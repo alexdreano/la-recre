@@ -46,12 +46,44 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 - **Cinq fichiers sont communs et copiés** : `cadre.js`, `son.js`, `tactile.js`, `mesure.js`, `cadre.css`. Une correction dans l'un se recopie dans tous les jeux ; le vérificateur le contrôle. Froufrou n'utilise que `mesure.js`, dans `froufrou/js/`.
 - **Clavier et doigt**, ordinateur et téléphone, pour chaque jeu et chaque nouvelle action. Sur téléphone, un jeu se joue debout comme couché : la caméra s'adapte quand `cam.aspect < 1`.
 - **Même expérience partout** : « La Récré » en haut à gauche hors partie, pause et son en haut à droite. Boutons « Jouer », « Reprendre » (Espace), « Recommencer » (R), « Rejouer », « La Récré » (Échap). Le record est rappelé au départ et à la fin.
-- **Neutre** : aucun prénom, aucune allusion à des proches, à une marque ou à un autre projet, aucun cliché sur un pays.
+- **Neutre** : aucun vrai prénom (un surnom inventé et drôle est permis, comme Squatteur Black), aucune allusion à des proches, à une marque ou à un autre projet, aucun cliché sur un pays.
 - **Personnages tirés au hasard**, jamais de choix homme / femme (seule exception : Froufrou, où on choisit au départ). Pas de spectateurs ni de figurants.
 - **Peu de texte.** Simple, clair, pas d'âge conseillé.
-- **Beau d'abord** : couleurs franches, belle lumière, pas de jaune partout ni de style générique.
+- **Beau d'abord** : suivre le standard ci-dessous, pas de jaune partout ni de style générique.
 - **Pas de mur invisible** : une limite se voit, et on ne traverse pas les éléments.
 - **Vignettes** : un bel objet devant un beau décor (la planche, la raquette, le tofu, la grenouille), jamais de personnage humain. Seule exception : la poupée de Froufrou. JPEG de 1100 × 688.
+
+## Le standard
+
+Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde miniature qu'on a envie de toucher**. Chaque jeu a son lieu et son ambiance, mais tous semblent venir du même film d'animation. Références : `chut/` (nuit, fourrure), `miam/` (couchant, matières), `hop/` (nature, profondeur, musique), `zou/` (grands espaces).
+
+**Image**
+- Un moment précis (matin, couchant, nuit de lune…) : une lumière principale chaude, des ombres douces et colorées, jamais noires ; le soleil et les lampes rayonnent. Même la nuit reste colorée et lisible.
+- Couleurs franches et harmonieuses, deux ou trois teintes dominantes par lieu, jamais d'image voilée ou délavée.
+- Trois plans : premier plan détaillé, zone de jeu nette, lointains légèrement flous (`hop/image.js`, à copier dans le jeu).
+- De vraies matières : fourrure, bois ciré, céramique, feuillage dense, eau qui reflète. Ni plastique lisse, ni contour noir, ni aplat de dessin animé, ni grand sol vide, ni élément répété à l'identique.
+- Le décor vit même quand on ne joue pas (herbe, pétales, eau, lumières). Plusieurs ambiances par jeu.
+
+**Personnages**
+- Des animaux ou des objets ronds, grands yeux brillants, joues roses, un détail qui les rend uniques. Pas d'humain, sauf la poupée de Froufrou.
+- Ils respirent, clignent des yeux, réagissent. L'échec fait rire.
+
+**Musique et bruitages**
+- Instruments doux : cordes frottées, flûte, piano feutré, cor, basson, marimba, chœur, cloches douces. **Interdits** : guitare, clavecin, corde pincée de synthèse (`audio.pluck`), ondes carrées ou en dents de scie à nu, sons de vieille console, aigus stridents.
+- Une vraie mélodie originale (ou du domaine public pour Tralala), en plusieurs parties, d'au moins une minute avant de boucler, adaptée au jeu et différente selon les mondes.
+- Méthode : écrire la partition et l'orchestre dans `orchestre.js`, enregistrer en `musique/*.m4a`, comme `hop/` et `ding/`.
+- Bruitages ronds, courts, boisés, accordés à la musique. Réussir fait monter les notes, rater donne un son grave et drôle. La musique reste derrière.
+
+**Interface**
+- Le tableau de bord est fait de `.capsule` (dans `cadre.css`) : icônes en relief, gros chiffres, rien posé à nu sur l'image. Tout glisse ou rebondit doucement, rien n'apparaît d'un coup. L'image explique plus que le texte.
+
+**Jeu**
+- Compris en cinq secondes. Facile au début, puis la difficulté monte sans plafonner. Rien d'injuste : pas de sol qui disparaît, un danger se voit venir.
+
+**Avant de montrer un jeu**
+1. Comparer ses captures à celles de `chut/`, `miam/` et `hop/` : s'il paraît plus pauvre à côté, il n'est pas fini.
+2. Le regarder en pleine partie, pas seulement sur la vignette : ordinateur, 844 × 390 et 390 × 844.
+3. Mesurer la fluidité, et les aigus et la saturation de la musique ; dire ce qui n'a pas pu être écouté ou essayé sur un vrai téléphone.
 
 ## Le contrat d'un jeu
 
@@ -128,7 +160,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 
 ## Ajouter un jeu
 
-1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les cinq fichiers communs. `plouf/` est un bon modèle.
+1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les cinq fichiers communs. `hop/` est le modèle, pour la structure, l'image et la musique ; suivre « Le standard » de bout en bout.
 2. Mettre sa vignette dans `portail/img/`.
 3. L'ajouter à `projets.json` (`texte` : une ou deux phrases courtes adressées aux enfants ; `couleur` : fond clair de la carte, le texte est foncé ; `type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
 4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.

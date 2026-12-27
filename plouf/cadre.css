@@ -21,6 +21,11 @@ button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:3px;b
 @media (hover:hover){.rond:hover,.maison:hover{background:var(--vif)}}
 body:not([data-st=play]) .pause,body:is([data-st=play],[data-st=dying]) .maison{display:none}
 
+/* Tableau de bord : une capsule translucide par information (vies, score, jauge…) */
+.capsule{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 16px;border-radius:23px;background:color-mix(in srgb,var(--ink) 58%,transparent);box-shadow:inset 0 0 0 2px #ffffff38,0 4px 14px color-mix(in srgb,var(--ink) 30%,transparent);color:#fff;font:900 28px/1 var(--police);font-variant-numeric:tabular-nums;white-space:nowrap}
+.capsule svg{display:block;width:30px;height:30px;flex:none}
+.touch .capsule{height:40px;padding:0 13px;border-radius:20px;gap:6px;font-size:23px}.touch .capsule svg{width:25px;height:25px}
+
 /* Fiches : départ, pause, fin */
 .panneau{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none}
 .jeu:is([data-st=intro],[data-st=choix],[data-st=pause],[data-st=end]) .panneau{background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 88%,transparent),color-mix(in srgb,var(--ink) 52%,transparent) 36%,transparent 66%)}
