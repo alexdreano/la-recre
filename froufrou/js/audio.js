@@ -1,14 +1,46 @@
-// Petite musique et bruitages synthétisés.
-let ctx, master, music, on = true, timer, step = 0, tune = 'printemps', next = 0;
-const SC = { hiver: [[60, 63, 67, 70, 72, 75], 92], printemps: [[60, 62, 64, 67, 69, 72], 108], ete: [[60, 64, 65, 67, 71, 72], 116], automne: [[57, 60, 62, 64, 67, 69], 88], halloween: [[57, 60, 63, 64, 68, 69], 96], soiree: [[58, 62, 65, 69, 70, 74], 84],
-  valentin: [[60, 64, 67, 69, 71, 74], 88], noel: [[65, 67, 69, 72, 74, 77], 104], carnaval: [[57, 60, 62, 64, 68, 69], 118], anniv: [[60, 62, 64, 67, 69, 72], 126], manga: [[62, 64, 66, 69, 71, 74], 132], popstar: [[57, 60, 64, 65, 67, 72], 124], sirenes: [[62, 66, 69, 71, 73, 78], 76], conte: [[60, 64, 66, 67, 71, 74], 90],
-  france: [[57, 60, 64, 65, 68, 71], 108], japon: [[62, 63, 67, 69, 70, 74], 78], mexique: [[60, 64, 65, 67, 69, 72], 128], ballet: [[59, 62, 66, 67, 71, 74], 86], patissiere: [[65, 69, 70, 72, 74, 77], 116], espace: [[60, 62, 66, 67, 71, 74], 72], pirates: [[62, 64, 65, 69, 72, 74], 122], heroine: [[60, 63, 65, 67, 70, 75], 120],
-  disco: [[57, 60, 62, 64, 67, 69], 122], egypte: [[62, 63, 66, 67, 69, 74], 82], balroyal: [[62, 66, 67, 69, 73, 74], 96], bonbons: [[67, 69, 71, 74, 76, 79], 120] };
-const CH = [[0, 2, 4], [1, 3, 5], [0, 3, 4], [2, 4, 5]], f = n => 440 * 2 ** ((n - 69) / 12);
-function tone(fr, t, d, v, type = 'sine', out = master, bend = 0) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(fr, t); if (bend) o.frequency.exponentialRampToValueAtTime(fr * bend, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0004, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + .02); }
-function sched() { const [S, bpm] = SC[tune], q = 60 / bpm / 2; while (next < ctx.currentTime + .25) { const b = step % 16, c = CH[(step >> 4) % 4]; if (b % 8 === 0) { tone(f(S[c[0]] - 12), next, q * 7, .16, 'triangle', music); for (const k of c) tone(f(S[k]), next, q * 7.5, .035, 'sine', music); } const r = Math.sin(step * 12.9898 + (step >> 5) * 4.1) * 43758.5453 % 1, p = Math.abs(r); if (b % 2 === 0 ? p > .22 : p > .72) { const n = f(S[c[(p * 97 | 0) % 3]] + 12); tone(n, next, .9, .075, 'sine', music); tone(n * 2.01, next, .35, .02, 'sine', music); } next += q; step++; } }
+// La musique (six airs originaux, musique/*.m4a, écrits et joués par orchestre.js) et les bruitages, boisés et accordés à l'air du moment.
+const AIRS = { // durée exacte de la boucle, et cinq notes de l'air pour accorder les bruitages
+  valse: [48 * 3 * 60 / 104, [65, 67, 69, 72, 74]], flanerie: [32 * 4 * 60 / 104, [67, 69, 71, 74, 76]], flocons: [24 * 4 * 60 / 76, [62, 64, 66, 69, 71]],
+  mystere: [24 * 4 * 60 / 88, [62, 65, 67, 69, 72]], bal: [32 * 4 * 60 / 118, [60, 62, 64, 67, 69]], promenade: [24 * 4 * 60 / 84, [64, 67, 69, 71, 74]],
+};
+const LIEUX = { hiver: 'flocons', noel: 'flocons', espace: 'flocons', sirenes: 'flocons', soiree: 'valse', valentin: 'valse', conte: 'valse', ballet: 'valse', balroyal: 'valse', printemps: 'flanerie', ete: 'flanerie', france: 'flanerie', patissiere: 'flanerie', bonbons: 'flanerie',
+  automne: 'promenade', japon: 'promenade', egypte: 'promenade', halloween: 'mystere', pirates: 'mystere', carnaval: 'bal', anniv: 'bal', manga: 'bal', popstar: 'bal', mexique: 'bal', heroine: 'bal', disco: 'bal' };
+const MARGE = .25, FORT = .9; // la boucle commence un quart de seconde après le début du fichier
+let ctx, master, music, salle, on = true, id = 'flanerie', src = null, pas = 0, rate = -1e9;
+const prets = new Map(), encours = new Set(), f = n => 440 * 2 ** ((n - 69) / 12);
+
+function preparer(i) {
+  if (prets.has(i) || encours.has(i)) return; encours.add(i);
+  fetch(new URL(`../musique/${i}.m4a`, import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(a => new Promise((ok, non) => ctx.decodeAudioData(a, ok, non)))
+    .then(b => { prets.set(i, b); for (const k of prets.keys()) if (prets.size > 2 && k !== id) prets.delete(k); }).catch(() => { rate = performance.now(); }).finally(() => { encours.delete(i); });
+}
+function couper(d) { if (!src) return; const { g, s } = src; src = null; g.gain.setTargetAtTime(0, ctx.currentTime, d / 4); s.stop(ctx.currentTime + d * 1.6); }
+function vivre() { // le bon air, avec un fondu ; rien ne joue quand le son est coupé ou l'onglet caché
+  if (!ctx) return; if (document.hidden) { if (ctx.state === 'running') ctx.suspend(); return; } if (ctx.state === 'suspended') ctx.resume();
+  if (!on || (src && src.id === id)) return; if (!prets.has(id)) { if (!encours.size && performance.now() - rate > 5000) preparer(id); return; }
+  couper(1.6); const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = prets.get(id); s.loop = true; s.loopStart = MARGE; s.loopEnd = MARGE + AIRS[id][0]; g.gain.value = 0; g.gain.setTargetAtTime(FORT, ctx.currentTime, .6); s.connect(g).connect(music); s.start(0, MARGE * 2); src = { s, g, id };
+}
+// marimba : une lame de bois et son tube ; souffle : un froissement d'étoffe
+function lame(n, t, v, d = .5) { const g = ctx.createGain(); g.connect(master); g.connect(salle); for (const [m, a, l] of [[1, 1, 1], [2, .10, .6], [3.93, .07, .16]]) { const o = ctx.createOscillator(), e = ctx.createGain(); o.frequency.value = f(n) * m; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v * a, t + .006); e.gain.setTargetAtTime(0, t + .008, d * l / 4); o.connect(e).connect(g); o.start(t); o.stop(t + d * 2); } }
+let bruit; function souffle(t, d, v, a, b) { if (!bruit) { bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const D = bruit.getChannelData(0); let l = 0; for (let i = 0; i < D.length; i++) D[i] = (l += (Math.random() * 2 - 1 - l) * .3) * 1.6; } const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = bruit; q.type = 'bandpass'; q.Q.value = .8; q.frequency.setValueAtTime(a, t); q.frequency.exponentialRampToValueAtTime(b, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .35); g.gain.linearRampToValueAtTime(0, t + d); s.connect(q).connect(g).connect(master); s.start(t, Math.random() * .5); s.stop(t + d + .02); }
+const note = k => { const G = AIRS[id][1], n = G.length; return G[((k % n) + n) % n] + 12 * Math.floor(k / n); };
+const BRUITS = {
+  tap: t => lame(note(2), t, .16, .22),
+  wear: t => { souffle(t, .22, .13, 500, 1500); const k = pas++ % 5; lame(note(k), t + .05, .17); lame(note(k + 2), t + .12, .13); }, // les tenues essayées montent la gamme
+  tick: t => lame(note(pas++ % 8), t, .11, .16),
+  win: t => { [0, 2, 3, 5, 7].forEach((k, i) => lame(note(k), t + i * .1, .2, .9)); [5, 7, 8].forEach(k => lame(note(k), t + .56, .1, 1.4)); },
+  star: t => { lame(note(5), t, .17, .8); lame(note(7), t + .09, .13, 1); },
+  photo: t => { souffle(t, .05, .3, 1100, 600); lame(note(0), t + .01, .16, .12); souffle(t + .1, .07, .22, 700, 1200); lame(note(3), t + .11, .13, .3); },
+};
 export const Sound = {
-  start() { if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A(); master = ctx.createGain(); master.gain.value = on ? .8 : 0; master.connect(ctx.destination); music = ctx.createGain(); music.gain.value = .5; const d = ctx.createDelay(), g = ctx.createGain(); d.delayTime.value = .28; g.gain.value = .25; music.connect(master); music.connect(d); d.connect(g); g.connect(d); g.connect(master); next = ctx.currentTime + .1; timer = setInterval(() => { if (!document.hidden) { if (next < ctx.currentTime) next = ctx.currentTime + .05; sched(); } }, 100); },
-  theme(t) { tune = SC[t] ? t : 'printemps'; }, get on() { return on; }, set on(v) { on = v; if (master) master.gain.setTargetAtTime(v ? .8 : 0, ctx.currentTime, .05); },
-  play(n) { if (!ctx || !on) return; const t = ctx.currentTime; ({ tap: () => tone(760, t, .09, .12, 'sine', master, 1.25), wear: () => { tone(520, t, .12, .12, 'sine', master, 1.5); tone(1040, t + .06, .16, .07); }, tick: () => tone(980, t, .05, .08, 'triangle'), win: () => [0, 4, 7, 12, 16].forEach((n, i) => tone(f(72 + n), t + i * .09, .5, .13)), star: () => { tone(1320, t, .5, .13); tone(1980, t + .04, .5, .06); }, photo: () => { tone(2400, t, .03, .1, 'square'); tone(1500, t + .07, .04, .08, 'square'); }, gift: () => [0, 3, 7, 10, 14, 19].forEach((n, i) => tone(f(70 + n), t + i * .06, .6, .1)), no: () => tone(300, t, .14, .1, 'triangle', master, .8) }[n] || (() => { }))(); },
+  start() {
+    if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A();
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 6; lim.connect(ctx.destination); master = ctx.createGain(); master.gain.value = on ? .8 : 0; master.connect(lim);
+    music = ctx.createGain(); music.gain.value = .55; music.connect(master); salle = ctx.createGain(); salle.gain.value = .22; const d = ctx.createDelay(), r = ctx.createGain(), b = ctx.createBiquadFilter(); d.delayTime.value = .13; r.gain.value = .35; b.type = 'lowpass'; b.frequency.value = 1600; salle.connect(d).connect(b).connect(master); b.connect(r).connect(d);
+    vivre(); setInterval(vivre, 250); document.addEventListener('visibilitychange', vivre);
+  },
+  theme(t) { id = LIEUX[t] || 'flanerie'; pas = 0; vivre(); },
+  get on() { return on; }, set on(v) { on = v; if (!ctx) return; master.gain.setTargetAtTime(v ? .8 : 0, ctx.currentTime, .05); if (!v) couper(.3); else vivre(); },
+  play(n) { if (ctx && on && BRUITS[n]) BRUITS[n](ctx.currentTime + .005); },
+  get etat() { return { id, joue: src?.id, prets: [...prets.keys()], ctx: ctx?.state }; },
 };
