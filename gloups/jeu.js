@@ -45,7 +45,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   function reprendre() { if (st !== 'pause') return; setSt('play'); panel.replaceChildren(); musique.jouer(); V.attente = Math.max(V.attente, .25); last = performance.now(); }
   function fin() {
     const rec = G.score > record, m = G.mort; record = Math.max(record, G.score); garder(record); setSt('end'); const mot = MOT[m.c === 'obstacle' ? P.obstacle(m.x, m.y)?.k : m.c] ?? MOT.bord;
-    panel.replaceChildren(E('carte', `<h2>${nf(G.score)}</h2><p class="record">${rec ? 'Nouveau record !' : `Ton record : ${nf(record)}`}</p><p>${mot}</p><p>${G.fruitsManges} fruit${G.fruitsManges > 1 ? 's' : ''}${G.metas ? `, ${G.metas} papillon${G.metas > 1 ? 's' : ''}` : ''}, longueur ${G.max}</p>${boutons('Rejouer', QUITTER)}`)); if (rec) audio.badge(); else audio.ok();
+    panel.replaceChildren(E('carte', `<h2>${nf(G.score)}</h2><p class="record">${rec ? 'Nouveau record !' : `Ton record : ${nf(record)}`}</p><p>${mot}</p><p>${G.fruitsManges} fruit${G.fruitsManges > 1 ? 's' : ''}${G.metas ? `, ${G.metas} papillon${G.metas > 1 ? 's' : ''}` : ''}, longueur ${G.max}</p>${boutons('Rejouer', QUITTER)}`)); musique.fin(rec);
   }
   const VP = new THREE.Vector3(); function pop(t, x, z, c = '', y = 1.3) { VP.set(x, y, z).project(sc.cam); const e = E('p ' + c, t), w = ui.clientWidth, h = ui.clientHeight; e.style.left = clamp((VP.x + 1) / 2 * w, 70, w - 70) + 'px'; e.style.top = clamp((1 - VP.y) / 2 * h, 90, h - 40) + 'px'; pops.append(e); setTimeout(() => e.remove(), 1100); }
 
