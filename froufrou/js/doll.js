@@ -50,7 +50,7 @@ export class Doll {
     this.mesh = { skin: this.add(b.skin, this.mSkin), suit: this.add(b.suit, fabric({ f: 'jersey', c1: m === 'h' ? '#5f86b8' : '#fdf3f0' })), head: this.add(b.head, this.mHead) };
     this.slots = {}; this.hair = []; this.pose = 'douce'; this.cur = {}; this.lift = 0; this.footA = 0; this.t = 0; this.blink = 2; this.mood = 'calme'; this.out = 0; this.spin = 0; this.hop = 0;
   }
-  add(geo, mat) { const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.bind(this.skeleton, new THREE.Matrix4()); this.turn.add(m); if (this.look) m.morphTargetInfluences[0] = this.fat; return m; }
+  add(geo, mat) { const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.layers.enable(1); m.bind(this.skeleton, new THREE.Matrix4()); this.turn.add(m); if (this.look) m.morphTargetInfluences[0] = this.fat; return m; }
   drop(m) { this.turn.remove(m); m.material.dispose(); }
   get fat() { return lerp(-.38, 1.0, this.look?.girth ?? .28); }
   // look : apparence ; outfit : { cat: {id,c1,c2,pat} }

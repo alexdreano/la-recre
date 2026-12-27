@@ -1,7 +1,7 @@
 // Les six premiers décors, et la scène qui les affiche tous.
 import * as THREE from '../vendor/three.min.js';
 import { rng, lerp, sstep, clamp, TAU, LOW } from './sdf.js';
-import { V, C, nz, G, Batch, lit, sky, ground, ridge, glowT, glows, flurry, inst, grass, tree, leaves, podium, cloud, lampPost } from './decor.js';
+import { V, C, nz, G, Batch, lit, sky, ground, ridge, glowT, glows, flurry, inst, grass, tree, leaves, podium, cloud, lampPost, VENT } from './decor.js';
 import { FETES } from './scenes-fetes.js';
 import { UNIVERS } from './scenes-univers.js';
 import { MONDE } from './scenes-monde.js';
@@ -133,19 +133,28 @@ const BASE = {
 
 const SCENES = { ...BASE, ...FETES, ...UNIVERS, ...MONDE };
 
+// Calques : 1 la poupée (ombre nette, recalculée à chaque image), 2 le décor (ombre fixe, calculée une fois).
 export class Stage {
   constructor(renderer) {
     this.r = renderer; this.scene = new THREE.Scene(); this.pm = new THREE.PMREMGenerator(renderer);
-    this.key = new THREE.DirectionalLight(); this.key.castShadow = true; const s = this.key.shadow; s.mapSize.setScalar(LOW ? 1024 : 2048); s.camera.left = -1.3; s.camera.right = 1.3; s.camera.top = 1.6; s.camera.bottom = -1.3; s.camera.near = .5; s.camera.far = 9; s.bias = -.0006; s.normalBias = .012; s.radius = 5; this.key.target.position.set(0, .8, 0);
-    this.rim = new THREE.DirectionalLight(); this.hemi = new THREE.HemisphereLight(); this.scene.add(this.key, this.key.target, this.rim, this.hemi); this.group = null;
+    const lampe = (px, k, n, f, c) => { const l = new THREE.DirectionalLight(), s = l.shadow; l.castShadow = true; s.mapSize.setScalar(px); s.camera.left = -k; s.camera.right = k; s.camera.top = k; s.camera.bottom = -k; s.camera.near = n; s.camera.far = f; s.camera.layers.set(c); return l; };
+    this.key = lampe(LOW ? 1024 : 2048, 1.35, .5, 9, 1); this.key.shadow.camera.top = 1.6; this.key.shadow.bias = -.0006; this.key.shadow.normalBias = .012; this.key.shadow.radius = 4; this.key.target.position.set(0, .8, 0);
+    this.fixe = lampe(LOW ? 1024 : 2048, 9.5, 1, 60, 2); this.rim = lampe(LOW ? 1024 : 2048, 10.5, 1, 60, 2); for (const l of [this.fixe, this.rim]) { l.shadow.autoUpdate = false; l.shadow.bias = -.0008; l.shadow.normalBias = .035; l.shadow.radius = 3; l.target.position.set(0, 0, -4); }
+    this.fixe.intensity = 1e-4; this.hemi = new THREE.HemisphereLight(); this.scene.add(this.key, this.key.target, this.fixe, this.fixe.target, this.rim, this.rim.target, this.hemi); this.group = null;
   }
   load(id) {
-    if (this.id === id) return; this.id = id; if (this.group) { this.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); if (o.material) { for (const k of ['map']) if (o.material[k] && o.material[k] !== glowT) o.material[k].dispose(); if (o.material.uniforms?.map && o.material.uniforms.map.value !== glowT) o.material.uniforms.map.value.dispose(); o.material.dispose(); } }); }
+    if (this.id === id) return; this.id = id; if (this.group) { this.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { for (const k of ['map']) if (o.material[k] && o.material[k] !== glowT) o.material[k].dispose(); if (o.material.uniforms?.map && o.material.uniforms.map.value !== glowT) o.material.uniforms.map.value.dispose(); o.material.dispose(); } }); }
     const s = this.cur = SCENES[id](); this.group = new THREE.Group(); this.group.add(...s.g); this.scene.add(this.group); this.ticks = s.g.filter(o => o.userData.tick); this.sky = s.g.find(o => o.material?.uniforms?.st); this.height = s.h;
-    this.scene.fog = new THREE.Fog(s.fog[0], s.fog[1], s.fog[2]); for (const [l, d] of [[this.key, s.key], [this.rim, s.rim]]) { l.color.set(d[0]); l.intensity = d[1]; l.position.set(...d[2]); } this.hemi.color.set(s.hemi[0]); this.hemi.groundColor.set(s.hemi[1]); this.hemi.intensity = s.hemi[2];
-    // éclairage d'ambiance pour les reflets
-    const e = new THREE.Scene(), [a, b, c] = s.env, d = sky(a, b, c); d.scale.setScalar(.1); e.add(d); const fl = new THREE.Mesh(new THREE.CircleGeometry(15, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c })); fl.position.y = -2; e.add(fl); for (const [x, y, z, w, k] of [[4, 5, 4, 3.4, 7], [-5, 3, 3, 2.6, 3], [0, 6, -4, 3, 3]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ color: C(b).lerp(C('#fff'), .6).multiplyScalar(k), side: 2 })); p.position.set(x, y, z); p.lookAt(0, 0, 0); e.add(p); }
-    this.env?.dispose(); this.env = this.pm.fromScene(e, .04, .1, 60); this.scene.environment = this.env.texture; this.scene.environmentIntensity = .62; e.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+    const dehors = s.dehors ?? this.sky.material.uniforms.s.value.y > -.99;
+    this.group.traverse(o => { if (o.isMesh && (o.isInstancedMesh || o.userData.ombre) && o.material.isMeshStandardMaterial && !o.material.transparent && o.scale.y > 0) { o.castShadow = true; o.receiveShadow = true; o.layers.enable(2); } });
+    this.scene.fog = new THREE.Fog(s.fog[0], s.fog[1], s.fog[2]); const K = V(...s.key[2]), Rm = V(...s.rim[2]); this.key.color.set(s.key[0]); this.key.intensity = s.key[1] * (s.kk ?? .92); this.key.position.copy(K); this.fixe.position.copy(K).normalize().multiplyScalar(26).add(this.fixe.target.position); this.fixe.color.set('#000');
+    this.rim.color.set(s.rim[0]); this.rim.intensity = s.rim[1] * (s.kr ?? 1.15); this.rim.castShadow = dehors; this.rim.position.copy(Rm).normalize().multiplyScalar(26).add(this.rim.target.position); this.hemi.color.set(s.hemi[0]); this.hemi.groundColor.set(s.hemi[1]); this.hemi.intensity = s.hemi[2] * (s.kh ?? .32);
+    this.fixe.shadow.needsUpdate = this.rim.shadow.needsUpdate = true;
+    // le décor lui-même éclaire la poupée, avec trois grands panneaux doux devant elle
+    const vu = this.perso?.visible, [a, b, c] = s.env, P = [], e = new THREE.Group(); if (this.perso) this.perso.visible = false;
+    for (const [x, y, z, w, k, q] of [[4, 4.5, 5, 3.6, 5.5, b], [-5, 3, 4, 3, 2.6, b], [0, -1.6, 5, 7, .7, c], [0, 7, 3, 5, 1.5, a]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ color: C(q).lerp(C('#fff'), .45).multiplyScalar(k), side: 2, fog: false })); p.position.set(x, y, z); p.lookAt(0, 1, 0); e.add(p); P.push(p); }
+    this.scene.add(e); this.scene.environment = null; const vieux = this.env; this.env = this.pm.fromScene(this.scene, .05, .1, 400, { position: V(0, 1.3, .4) }); vieux?.dispose(); this.scene.environment = this.env.texture; this.scene.environmentIntensity = s.ke ?? .58; this.scene.remove(e); for (const p of P) { p.geometry.dispose(); p.material.dispose(); } if (this.perso) this.perso.visible = vu;
+    this.image = { ombre: s.ombre, sat: s.sat, eclat: s.eclat, flou: s.flou, expo: s.expo, net: null };
   }
-  tick(t, h) { if (!this.cur) return; this.cur.tick?.(t); for (const o of this.ticks) o.userData.tick(t, h); if (this.sky) this.sky.material.uniforms.t.value = t; }
+  tick(t, h) { if (!this.cur) return; VENT.value = t; this.cur.tick?.(t); for (const o of this.ticks) o.userData.tick(t, h); if (this.sky) this.sky.material.uniforms.t.value = t; }
 }

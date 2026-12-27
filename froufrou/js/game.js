@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { Doll, itemParts, partMat, body } from './doll.js';
 import { Stage } from './scenes.js';
+import { creerImage } from './image.js';
 import { THEMES } from './themes.js';
 import { byKey, ofCat, nom, teintes } from './catalog.js';
 import { HAIRS, FRINGES, BARBES, coiffures, buildHair, buildBarbe } from './hair.js';
@@ -48,20 +49,20 @@ delete S.unlocked; delete S.fresh; delete S.stars; const NT = Object.keys(THEMES
 const H_ = () => S.m === 'h', tnom = id => H_() && THEMES[id].h?.name || THEMES[id].name, tindice = id => H_() && THEMES[id].h?.hint || THEMES[id].hint, titre = k => H_() && TITLES_H[k] || TITLES[k];
 
 // ---------------------------------------------------------------- moteur
-let R, stage, cam, doll, W = 1, H = 1, ratio = 1;
+let R, image, stage, cam, doll, W = 1, H = 1, ratio = 1;
 const view = { offy: 0, toffy: 0, near: 1, y: 1.03, d: 4.9, ty: 1.03, td: 4.9, off: 0, toff: 0, tilt: .06, ttilt: .06 };
 let rotV = 0, dragging = false, screen = 'load', T = 0, spinTo = null;
 function initGL() {
-  R = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, alpha: true, powerPreference: 'high-performance' });
+  R = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, alpha: true, powerPreference: 'high-performance' });
   R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.0; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.setClearColor(0, 0);
-  if (!shadowsOK()) R.shadowMap.type = THREE.BasicShadowMap; cam = new THREE.PerspectiveCamera(28, 1, .1, 420); stage = new Stage(R); ratio = Math.min(devicePixelRatio || 1, LOW ? 1.8 : 2); resize(); addEventListener('resize', onResize);
+  if (!shadowsOK()) R.shadowMap.type = THREE.BasicShadowMap; cam = new THREE.PerspectiveCamera(28, 1, .1, 420); stage = new Stage(R); image = creerImage(R); ratio = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt((LOW ? 1.5e6 : 3.4e6) / (innerWidth * innerHeight)))); resize(); addEventListener('resize', onResize);
   R.domElement.addEventListener('webglcontextrestored', () => { stage.id = null; if (S.cur) setTheme(S.cur.theme); else location.reload(); });
 }
 const PORT = matchMedia('(orientation: portrait)'), FLAT = matchMedia('(orientation: landscape) and (max-height: 520px)'); let compact = false;
 // certains appareils ratent les ombres douces : un plan blanc sans obstacle doit rester clair
 function shadowsOK() { const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(40, 1, .1, 10), l = new THREE.DirectionalLight('#fff', 4), g = new THREE.PlaneGeometry(9, 9), t = new THREE.MeshStandardMaterial(), m = new THREE.Mesh(g, t), b = new Uint8Array(4), x = R.getContext(); l.castShadow = true; l.position.set(0, 0, 3); m.receiveShadow = true; s.add(m, l); c.position.z = 3; R.setSize(8, 8, false); R.render(s, c); x.readPixels(x.drawingBufferWidth >> 1, x.drawingBufferHeight >> 1, 1, 1, x.RGBA, x.UNSIGNED_BYTE, b); l.shadow.map?.dispose(); g.dispose(); t.dispose(); return b[0] > 60; }
 function onResize() { const was = compact + ' ' + PORT.matches; resize(); if (screen === 'studio' && was !== compact + ' ' + PORT.matches) openCat(studio.cat, true); }
-function resize() { const cv = $('#gl'); W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; compact = PORT.matches || FLAT.matches; R.setPixelRatio(ratio); R.setSize(W, H, false); cam.aspect = W / H; const c = $('#confetti'); c.width = W; c.height = H; place(); }
+function resize() { const cv = $('#gl'); W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; compact = PORT.matches || FLAT.matches; R.setPixelRatio(ratio); R.setSize(W, H, false); image.taille(W * ratio, H * ratio); cam.aspect = W / H; const c = $('#confetti'); c.width = W; c.height = H; place(); }
 function place() { // garde la poupée au milieu de la zone libre
   const s = getComputedStyle(document.documentElement), px = n => parseFloat(s.getPropertyValue(n)) || 0; let pw = px('--pw'), rw = px('--rw'); view.toffy = 0; view.near = 1;
   if (PORT.matches) {
@@ -79,7 +80,7 @@ function frame(now) {
   if (!dragging) { if (spinTo !== null) { doll.turn.rotation.y = lerp(doll.turn.rotation.y, spinTo, k * .8); if (Math.abs(doll.turn.rotation.y - spinTo) < .01) spinTo = null; } else { doll.turn.rotation.y += rotV * dt; rotV *= Math.exp(-dt * 3.2); } if (screen === 'home') doll.turn.rotation.y = Math.sin(T * .35) * .35; }
   doll.update(dt); stage.tick(T, H * ratio); thumbs(); shot(); render();
 }
-function render() { const f = stage.height, sc = doll.root.scale.y, y = view.y * sc + f, d = view.d * (view.d > 3 ? view.fit * sc : view.near); cam.position.set(0, Math.max(.16, y + Math.sin(view.tilt) * d), Math.cos(view.tilt) * d); cam.lookAt(0, y, 0); cam.setViewOffset(W, H, view.off, view.offy, W, H); R.render(stage.scene, cam); }
+function render() { const f = stage.height, sc = doll.root.scale.y, y = view.y * sc + f, d = view.d * (view.d > 3 ? view.fit * sc : view.near); cam.position.set(0, Math.max(.16, y + Math.sin(view.tilt) * d), Math.cos(view.tilt) * d); cam.lookAt(0, y, 0); cam.setViewOffset(W, H, view.off, view.offy, W, H); image.rendre(stage.scene, cam, d, stage.image); }
 
 // ---------------------------------------------------------------- vignettes 3D (rendues à la demande)
 const MAN = new THREE.MeshStandardMaterial({ color: '#ffdfe9', roughness: .75 });
@@ -118,7 +119,7 @@ function choisir(m) {
   if (m === S.m) return; const autre = { level: S.level, cur: S.cur }; S.level = S.alt?.level || 1; S.cur = S.alt?.cur || null; S.alt = autre; S.m = m; hist = []; tq.length = 0; clearTimeout(timer); save();
   const ry = doll.turn.rotation.y; doll.libere(); creer(); doll.turn.rotation.y = ry; home(); albumLabel(); spinTo = null; doll.hop = 0;
 }
-function creer() { doll = new Doll(S.m); stage.scene.add(doll.root); planche(S.m); const th = S.cur?.theme || (THEMES[stage.id] ? stage.id : pick(Object.keys(THEMES))); if (stage.id !== th || !stage.cur) setTheme(th); else doll.root.position.y = stage.height; if (S.cur) apply(); else vitrine(th); doll.update(.001); }
+function creer() { doll = new Doll(S.m); stage.scene.add(doll.root); stage.perso = doll.root; planche(S.m); const th = S.cur?.theme || (THEMES[stage.id] ? stage.id : pick(Object.keys(THEMES))); if (stage.id !== th || !stage.cur) setTheme(th); else doll.root.position.y = stage.height; if (S.cur) apply(); else vitrine(th); doll.update(.001); }
 const ICONES_H = { ensemble: 'costume', chaussures: 'soulier', cheveux: 'cheveuxh' };
 const marque = () => { document.querySelectorAll('#rail button').forEach(b => { b.firstElementChild.outerHTML = icon(H_() && ICONES_H[b.dataset.k] || b.dataset.k); }); document.querySelectorAll('#choix button').forEach(b => { const on = b.dataset.m === S.m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }); };
 // tenue d'accueil, accordée au décor
@@ -239,7 +240,7 @@ export function rate(theme, O) {
   const coul = Math.min(1, n / d), tot = tenue * .5 + acc * .25 + coul * .25; return { tenue, acc, coul, tot, stars: tot >= .7 ? 3 : tot >= .4 ? 2 : 1 };
 }
 let shotReq = null;
-function shot() { if (!shotReq) return; const { ok, meta } = shotReq; shotReq = null; const w = 720, h = 900, o = { off: view.off }; const cw = W, ch = H, pr = ratio; R.setPixelRatio(1); R.setSize(w, h, false); cam.aspect = w / h; cam.clearViewOffset(); const sc = doll.root.scale.y, ry = doll.turn.rotation.y; doll.turn.rotation.y = .12; cam.position.set(0, 1.18 + stage.height, 5.15 * Math.max(1, sc)); cam.lookAt(0, 1.0 * sc + stage.height, 0); cam.updateProjectionMatrix(); R.render(stage.scene, cam);
+function shot() { if (!shotReq) return; const { ok, meta } = shotReq; shotReq = null; const w = 720, h = 900, o = { off: view.off }; const cw = W, ch = H, pr = ratio; R.setPixelRatio(1); R.setSize(w, h, false); cam.aspect = w / h; cam.clearViewOffset(); const sc = doll.root.scale.y, ry = doll.turn.rotation.y; doll.turn.rotation.y = .12; cam.position.set(0, 1.18 + stage.height, 5.15 * Math.max(1, sc)); cam.lookAt(0, 1.0 * sc + stage.height, 0); cam.updateProjectionMatrix(); image.taille(w, h); image.rendre(stage.scene, cam, 5.15, stage.image);
   const c = el('canvas'); c.width = w + 60; c.height = h + 150; const g = c.getContext('2d'); g.fillStyle = '#fffdfb'; g.fillRect(0, 0, c.width, c.height); g.drawImage(R.domElement, 30, 30); g.fillStyle = '#3b1d4a'; g.font = '700 46px Fredoka, sans-serif'; g.fillText(meta.name, 34, h + 88, 390); g.font = '500 25px Fredoka, sans-serif'; g.fillStyle = '#7a5c89'; g.fillText(meta.sub, 34, h + 124, 420); for (let i = 0; i < 3; i++) { g.save(); g.translate(560 + i * 74, h + 88); g.fillStyle = i < meta.stars ? '#ffc93c' : '#f3dbe6'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 15 : 32; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.restore(); }
   doll.turn.rotation.y = ry; W = cw; H = ch; ratio = pr; resize(); ok(c.toDataURL('image/jpeg', .88)); }
 const MSG = { 3: ['Magnifique !', 'Quel style !', 'Digne d\'un défilé !'], 2: ['Très joli look !', 'Bravo, bien vu !', 'Quelle allure !'], 1: ['Look original !', 'Quelle imagination !', 'Un style bien à toi !'] };
@@ -290,7 +291,7 @@ async function boot() {
   albumLabel(); home(); Object.assign(view, { y: view.ty, d: view.td, off: view.toff, offy: view.toffy }); requestAnimationFrame(frame);
 }
 // ?test : accès de test, et planche de vignettes du personnage homme (voir CLAUDE.md)
-if (/[?&]test/.test(location.search)) window.jeu = { dbg: { S, choisir, finish, get doll() { return doll; }, get stage() { return stage; },
+if (/[?&]test/.test(location.search)) window.jeu = { dbg: { S, choisir, finish, get doll() { return doll; }, get stage() { return stage; }, get R() { return R; }, get image() { return image; }, vit: id => { stage.load(id); doll.root.position.y = stage.height; vitrine(id); },
   vignettes() {
     if (S.m !== 'h') choisir('h'); setTheme('printemps'); tdone.clear(); tq.length = 0; const L = [...new Set(['haut', 'bas', 'ensemble', 'chaussures', 'collants', 'collier', 'boucles', 'tete', 'lunettes', 'dos', 'mains'].flatMap(c => ofCat(c).map(i => i.key))), ...coiffures('h').map(k => 'hair:' + k), ...Object.keys(FRINGES).map(k => 'fringe:' + k), ...Object.keys(BARBES).map(k => 'barbe:' + k)], A = el('canvas'); A.width = AN * TS; A.height = Math.ceil(L.length / AN) * TS;
     L.forEach((key, i) => { const c = el('canvas'); c.width = c.height = TS; document.body.append(c); tq.push({ key, c }); thumbs(); c.remove(); A.getContext('2d').drawImage(tdone.get('h' + key), i % AN * TS, (i / AN | 0) * TS); }); return { L, png: A.toDataURL('image/png') };
