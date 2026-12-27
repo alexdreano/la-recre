@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { buildBody, paintFace, mix, BONES, PARENT, bonePos, J, MOD, gabarit } from './body.js';
 import { rig } from './rig.js';
-import { skinMat, hairMat, fabric, FABRICS } from './materials.js';
+import { skinMat, hairMat, fabric, pelage, FABRICS } from './materials.js';
 import { buildHair, buildBarbe, squash } from './hair.js';
 import { heelMeta } from './accessories.js';
 import { byKey } from './catalog.js';
@@ -20,10 +20,9 @@ export function itemParts(it, ctx = {}) {
   geoCache.set(k, r); if (geoCache.size > GMAX) { const o = geoCache.keys().next().value; geoCache.delete(o); }
   return r;
 }
-export function partMat(p, w) {
-  const c = p.c === 1 ? w.c1 : p.c === 2 ? w.c2 : p.c;
-  return fabric({ f: p.f, c1: c, c2: w.c2, c3: '#fffaf2', pat: p.pat && w.pat ? w.pat : 'uni', uv: p.uv, double: p.double });
-}
+const reglage = (p, w) => ({ f: p.f, c1: p.c === 1 ? w.c1 : p.c === 2 ? w.c2 : p.c, c2: w.c2, c3: '#fffaf2', pat: p.pat && w.pat ? w.pat : 'uni', uv: p.uv, double: p.double });
+export const partMat = (p, w) => fabric(reglage(p, w));
+export const partPoils = (p, w) => pelage(reglage(p, w));
 const BODY = {};
 export const body = () => BODY[MOD] ||= (() => { const b = buildBody(); return { skin: rig(b.skin), head: rig(b.head, 'body'), suit: rig(b.suit) }; })();
 
@@ -79,7 +78,7 @@ export class Doll {
     for (const c of ['haut', 'bas', 'ensemble', 'chaussures', 'collants', 'collier', 'boucles', 'tete', 'lunettes', 'dos', 'mains']) {
       const w = O[c], s = this.slots[c], sig = w ? [w.id, w.c1, w.c2, w.pat, c === 'haut' && tuck, c === 'haut' && jupe, c === 'bas' && !!top && !tuck, (c === 'collier' || c === 'dos') && over, c === 'dos' && vol].join() : ''; if ((s?.sig || '') === sig) continue;
       s?.meshes.forEach(m => this.drop(m)); delete this.slots[c]; if (!w) { if (c === 'tete') this.setHat(null); continue; }
-      const it = byKey[c + ':' + w.id]; this.slots[c] = { sig, w, meshes: itemParts(it, { tuck, jupe, over, vol }).filter(p => !(p.taille && c === 'bas' && top && !tuck)).map(p => { const m = this.add(p.geo, partMat(p, w)); if (FABRICS[p.f].alpha) m.castShadow = false; return m; }) }; if (c === 'tete') this.setHat(it);
+      const it = byKey[c + ':' + w.id]; this.slots[c] = { sig, w, meshes: itemParts(it, { tuck, jupe, over, vol }).filter(p => !(p.taille && c === 'bas' && top && !tuck)).flatMap(p => { const m = this.add(p.geo, partMat(p, w)); if (FABRICS[p.f].alpha) m.castShadow = false; return [m, ...partPoils(p, w).map(q => { const c = this.add(p.geo, q); c.castShadow = false; return c; })]; }) }; if (c === 'tete') this.setHat(it);
     }
     const hv = Math.max(over, back?.over || 0), lv = hv > .04 ? 3 : over > .015 ? 2 : 1; if (lv !== this.ovl || !!O.boucles !== this.earOn) { this.ovl = lv; this.earOn = !!O.boucles; this.over = hv; if (this.look) this.buildHair(); }
     const sh = O.chaussures && byKey['chaussures:' + O.chaussures.id], hm = sh?.heel ? heelMeta(sh.heel) : null; this.liftT = hm ? hm.lift + .005 : sh?.lift || 0; this.footT = sh?.heel || 0;

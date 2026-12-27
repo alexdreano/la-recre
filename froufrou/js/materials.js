@@ -1,6 +1,7 @@
 // Matières : peau, tissus à motifs, cheveux, métal...
 import * as THREE from '../vendor/three.min.js';
-import { TAU, rng } from './sdf.js';
+import { TAU, rng, LOW } from './sdf.js';
+import { BRUIT, VENT } from './matiere.js';
 
 const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -63,35 +64,54 @@ const BUMP = {
 const bumpCache = {};
 const bumpTex = n => { if (!bumpCache[n]) { const c = canvas(BUMP[n][1] ? 256 : 4), g = c.getContext('2d'); g.fillStyle = '#555'; g.fillRect(0, 0, c.width, c.width); BUMP[n][1]?.(g, c.width); bumpCache[n] = tex(c); } return bumpCache[n]; };
 
+// g : famille de tissu (1 satin, 2 velours, 3 cuir, 4 laine, 5 toile, 6 tulle, 7 paillettes, 8 fourrure, 9 coton)
 export const FABRICS = {
-  coton: { rough: .82, sheen: .25, b: 'lisse' }, jersey: { rough: .8, sheen: .3, b: 'laine', bs: .0004 }, maille: { rough: .9, sheen: .5, b: 'mailles', bs: .0016 }, cotes: { rough: .9, sheen: .5, b: 'cotes', bs: .0012 },
-  jean: { rough: .85, sheen: .1, b: 'jean', bs: .0005 }, laine: { rough: .95, sheen: .7, b: 'laine', bs: .0012 }, satin: { rough: .32, sheen: .2, b: 'lisse', metal: .08 }, velours: { rough: .75, sheen: 1, b: 'laine', bs: .0003 },
-  cuir: { rough: .34, sheen: 0, b: 'laine', bs: .0003, coat: .35 }, verni: { rough: .16, sheen: 0, b: 'lisse', coat: .9 }, doudoune: { rough: .42, sheen: .1, b: 'lisse', coat: .15 }, paillettes: { rough: .28, sheen: 0, b: 'lisse', metal: .65, seq: 1 },
-  fourrure: { rough: 1, sheen: .9, b: 'laine', bs: .0045 }, metal: { rough: .2, sheen: 0, b: 'lisse', metal: 1 }, verre: { rough: .06, sheen: 0, b: 'lisse', coat: 1, alpha: .42 }, perle: { rough: .22, sheen: .3, b: 'lisse', coat: .6 }, gemme: { rough: .05, sheen: 0, b: 'lisse', metal: .25, coat: 1 }, paille: { rough: .85, sheen: 0, b: 'jean', bs: .0014 }, tulle: { rough: .9, sheen: .5, b: 'lisse', alpha: .62 }, caoutchouc: { rough: .5, sheen: 0, b: 'lisse' }, lueur: { rough: .5, sheen: 0, b: 'lisse', glow: .9 },
+  coton: { rough: .84, sheen: .35, b: 'lisse', g: 9 }, jersey: { rough: .8, sheen: .4, b: 'laine', bs: .0004, g: 9 }, maille: { rough: .92, sheen: .8, b: 'mailles', bs: .0024, g: 4 }, cotes: { rough: .92, sheen: .8, b: 'cotes', bs: .0016, g: 4 },
+  jean: { rough: .86, sheen: .15, b: 'jean', bs: .0008, g: 5 }, laine: { rough: .96, sheen: 1, b: 'laine', bs: .0018, g: 4 }, satin: { rough: .36, sheen: .25, b: 'lisse', g: 1 }, velours: { rough: .82, sheen: 1, b: 'laine', bs: .0004, g: 2 },
+  cuir: { rough: .40, sheen: 0, b: 'laine', bs: .0004, coat: .3, g: 3 }, verni: { rough: .16, sheen: 0, b: 'lisse', coat: 1 }, doudoune: { rough: .42, sheen: .15, b: 'lisse', coat: .2, g: 1 }, paillettes: { rough: .3, sheen: 0, b: 'lisse', metal: .6, seq: 1, g: 7 },
+  fourrure: { rough: 1, sheen: .8, b: 'laine', bs: .004, g: 8, poil: .017 }, metal: { rough: .2, sheen: 0, b: 'lisse', metal: 1 }, verre: { rough: .06, sheen: 0, b: 'lisse', coat: 1, alpha: .42 }, perle: { rough: .22, sheen: .3, b: 'lisse', coat: .6 }, gemme: { rough: .05, sheen: 0, b: 'lisse', metal: .25, coat: 1 }, paille: { rough: .85, sheen: .1, b: 'jean', bs: .0018, g: 5 }, tulle: { rough: .9, sheen: .6, b: 'lisse', alpha: .72, g: 6 }, caoutchouc: { rough: .5, sheen: 0, b: 'lisse' }, lueur: { rough: .5, sheen: 0, b: 'lisse', glow: 1.3 },
 };
 
-const VS_HEAD = `attribute vec3 aP; varying vec3 vP; varying vec3 vRN; varying vec2 vFU; varying float vSh; attribute float aSh; uniform float uUV;`;
-const FS_HEAD = `varying vec3 vP; varying vec3 vRN; varying vec2 vFU; varying float vSh; uniform float uUV; uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3; uniform sampler2D uPat; uniform sampler2D uBmp; uniform float uPS; uniform float uBS; uniform float uBA; uniform float uSeq;
+const VS_HEAD = `attribute vec3 aP; varying vec3 vP; varying vec3 vRN; varying vec2 vFU; varying float vSh; attribute float aSh; uniform float uUV; uniform float uCo; uniform float uLp;`;
+const FS_HEAD = `varying vec3 vP; varying vec3 vRN; varying vec2 vFU; varying float vSh; uniform float uUV; uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3; uniform sampler2D uPat; uniform sampler2D uBmp; uniform float uPS; uniform float uBS; uniform float uBA; uniform float uSeq; uniform float uG; uniform float uCo; uniform float uT;
+${BRUIT}
 vec3 fW; vec4 tri(sampler2D t, float s){ if(uUV>.5) return texture2D(t, vFU/s); return texture2D(t, vP.xy/s)*fW.z + texture2D(t, vP.zy/s)*fW.x + texture2D(t, vP.xz/s)*fW.y; }
 vec2 dom(){ if(uUV>.5) return vFU; return fW.z>.5? vP.xy : fW.x>.5 ? vP.zy : vP.xz; }
 vec2 h22(vec2 p){ vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); a+=dot(a,a.yzx+33.33); return fract((a.xx+a.yz)*a.zy); }`;
 const COL = `fW = pow(abs(normalize(vRN)), vec3(5.)); fW.y*=.12; fW /= fW.x+fW.y+fW.z; vec4 pt = tri(uPat,uPS); vec3 fc = mix(uC1,uC2,pt.r); fc = mix(fc,uC3,pt.g); diffuseColor.rgb = fc * vSh;
-vec2 sq = dom()/.0062; sq.x += .5*mod(floor(sq.y),2.); vec2 sqi=floor(sq); vec2 sqr=h22(sqi)-.5; float sqd=length(fract(sq)-.5); if(uSeq>.5) diffuseColor.rgb *= mix(1.15,.45,smoothstep(.36,.5,sqd))*(.8+.5*(sqr.x+.5));`;
-const NRM = `if(uBA>0.){ float hb = tri(uBmp,uBS).r*uBA; vec3 sX=dFdx(-vViewPosition), sY=dFdy(-vViewPosition); vec3 R1=cross(sY,normal), R2=cross(normal,sX); float dt=dot(sX,R1); vec3 gr=sign(dt)*(dFdx(hb)*R1+dFdy(hb)*R2); normal=normalize(abs(dt)*normal-gr); } if(uSeq>.5){ normal=normalize(normal+vec3(sqr*.55,0.)); }`;
+vec2 sq = dom()/.0058; sq.x += .5*mod(floor(sq.y),2.); vec2 sqi=floor(sq); vec2 sqr=h22(sqi)-.5; float sqd=length(fract(sq)-.5); if(uSeq>.5) diffuseColor.rgb *= mix(1.2,.35,smoothstep(.36,.5,sqd))*(.75+.6*(sqr.x+.5));
+float pli=0.; bool g1=uG>.5&&uG<1.5, g2=uG>1.5&&uG<2.5, g3=uG>2.5&&uG<3.5, g4=uG>3.5&&uG<4.5, g5=uG>4.5&&uG<5.5, g6=uG>5.5&&uG<6.5, g8=uG>7.5&&uG<8.5, g9=uG>8.5;
+{ vec3 q=vP; float r=fb(q*vec3(17.,7.,17.)); if(g1) pli=br(q*vec3(13.,4.5,13.))*.013+br(q*vec3(29.,9.,29.)+4.)*.003; else if(g2) pli=r*.012; else if(g9) pli=r*.010+br(q*vec3(620.,620.,620.))*.00022; else if(g4||g5) pli=r*.008; else if(g3) pli=r*.007+br(q*330.)*.0006;
+  if(g5) diffuseColor.rgb*=mix(.82,1.22,tri(uBmp,uBS).r)*(.88+.28*r); if(g4) diffuseColor.rgb*=.80+.34*tri(uBmp,uBS).r; if(g9) diffuseColor.rgb*=.965+.07*br(q*500.); if(g3) diffuseColor.rgb*=.86+.26*r;
+  if(g6){ vec2 t=abs(fract(dom()/.0046)-.5); float m=smoothstep(.36,.47,max(t.x,t.y)); diffuseColor.a*=mix(.62,1.25,m); }
+  if(g8){ vec2 c=dom()/.0021; c+=(vec2(br(q*160.),br(q*160.+9.))-.5)*2.4; float n=h22(floor(c)).x, d=length(fract(c)-.5); if(uCo>0.&&(n<uCo*.86||d>.62-uCo*.40)) discard; diffuseColor.rgb*=mix(.52,1.14,uCo)*(.86+.28*n); } }`;
+const NRM = `float hb = tri(uBmp,uBS).r*uBA+pli; { vec3 sX=dFdx(-vViewPosition), sY=dFdy(-vViewPosition); vec3 R1=cross(sY,normal), R2=cross(normal,sX); float dt=dot(sX,R1); vec3 gr=sign(dt)*(dFdx(hb)*R1+dFdy(hb)*R2); normal=normalize(abs(dt)*normal-gr); } if(uSeq>.5){ normal=normalize(normal+vec3(sqr*.8,0.)); }`;
+// reflets propres à chaque tissu
+const FIN = `{ vec3 Vv=normalize(vViewPosition); float nv=saturate(dot(normal,Vv)), fr=1.-nv; vec3 dc=diffuseColor.rgb;
+  if(g2) outgoingLight=outgoingLight*mix(.62,1.,fr)+dc*pow(fr,1.6)*1.1; else if(g4||g8) outgoingLight+=dc*pow(fr,2.2)*.55; else if(g9||g5) outgoingLight+=dc*pow(fr,3.)*.28;
+  #if NUM_DIR_LIGHTS > 0
+  { vec3 L=directionalLights[0].direction, Hh=normalize(L+Vv); float w=smoothstep(-.1,.4,dot(normal,L));
+    if(g1){ vec3 T=normalize(cross(normal,vec3(0.,0.,1.))+vec3(1e-4,1e-4,0.)); T=normalize(cross(vec3(1.,0.,0.),normal)); float th=dot(T,Hh), sn=sqrt(max(0.,1.-th*th)); outgoingLight+=directionalLights[0].color*w*(dc*.5+.05)*(pow(sn,26.)*.30+pow(sn,140.)*.22)*(.35+.65*nv); }
+    if(uSeq>.5){ float e=pow(max(0.,dot(normalize(normal+vec3(sqr.yx*.5,0.)),Hh)),70.); float tw=.5+.5*sin(uT*2.4+sqr.x*60.); outgoingLight+=directionalLights[0].color*(dc+.25)*e*(1.5+3.*tw)+dc*step(.965,h22(sqi+floor(uT*1.6+sqr.y*5.)).x)*1.6; } }
+  #endif
+}\n#include <opaque_fragment>`;
 
-export function fabric({ f = 'coton', c1 = '#ffffff', c2 = '#ffffff', c3 = '#fffaf2', pat = 'uni', uv = false, double = false }) {
+export function fabric({ f = 'coton', c1 = '#ffffff', c2 = '#ffffff', c3 = '#fffaf2', pat = 'uni', uv = false, double = false, couche = 0 }) {
   const F = FABRICS[f], m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: F.rough, metalness: F.metal || 0, sheen: F.sheen || 0, sheenRoughness: .5, clearcoat: F.coat || 0, clearcoatRoughness: .2, side: double ? THREE.DoubleSide : THREE.FrontSide });
   if (F.sheen) m.sheenColor.set(c1).lerp(new THREE.Color('#fff'), .4).multiplyScalar(.5);
   if (F.glow) { m.emissive.set(c1); m.emissiveIntensity = F.glow; }
   if (F.alpha) { m.transparent = true; m.opacity = F.alpha; m.depthWrite = true; }
-  const U = { uC1: { value: new THREE.Color(c1) }, uC2: { value: new THREE.Color(c2) }, uC3: { value: new THREE.Color(c3) }, uPat: { value: patternTex(pat) }, uPS: { value: PAT[pat][0] }, uBmp: { value: bumpTex(F.b) }, uBS: { value: BUMP[F.b][0] }, uBA: { value: F.bs || 0 }, uSeq: { value: F.seq || 0 }, uUV: { value: uv ? 1 : 0 } };
+  const U = { uC1: { value: new THREE.Color(c1) }, uC2: { value: new THREE.Color(c2) }, uC3: { value: new THREE.Color(c3) }, uPat: { value: patternTex(pat) }, uPS: { value: PAT[pat][0] }, uBmp: { value: bumpTex(F.b) }, uBS: { value: BUMP[F.b][0] }, uBA: { value: couche ? 0 : F.bs || 0 }, uSeq: { value: F.seq || 0 }, uUV: { value: uv ? 1 : 0 }, uG: { value: F.g || 0 }, uCo: { value: couche }, uLp: { value: F.poil || 0 }, uT: VENT };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = VS_HEAD + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=aP; vRN=normal; vFU=uv; vSh=aSh;');
-    s.fragmentShader = FS_HEAD + '\n' + s.fragmentShader.replace('#include <map_fragment>', COL).replace('#include <normal_fragment_maps>', NRM);
+    s.vertexShader = VS_HEAD + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=aP; vRN=normal; vFU=uv; vSh=aSh; if(uCo>0.) transformed+=normalize(normal+vec3(0.,-.35*uCo,0.))*uLp*uCo;');
+    s.fragmentShader = FS_HEAD + '\n' + s.fragmentShader.replace('#include <map_fragment>', COL).replace('#include <normal_fragment_maps>', NRM).replace('#include <opaque_fragment>', FIN);
   };
   m.customProgramCacheKey = () => 'fab'; m.userData.U = U; return m;
 }
+// fourrure : des couches de plus en plus clairsemées autour de la forme
+export const COUCHES = LOW ? 6 : 11;
+export const pelage = o => FABRICS[o.f].poil ? Array.from({ length: COUCHES }, (_, i) => fabric({ ...o, couche: (i + 1) / COUCHES })) : [];
 
 // ---------- peau
 export function skinMat(color, map) {
