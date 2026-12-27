@@ -33,11 +33,11 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const boutons = (a, ...l) => `<p class="go">${bouton('Space', a, 'Espace', 1)}${l.join('')}</p>`, QUITTER = bouton('Escape', 'La Récré', 'Échap'), ENCORE = bouton('KeyR', 'Recommencer', 'R'), CARTE = bouton('KeyC', 'Mondes', 'C');
   const mondes = () => `<div class="h-mondes">${MONDES.map((m, i) => `<button type="button" ${ouvert(i) ? `data-touche="Digit${i + 1}"` : 'disabled'} class="${i === choix ? 'on' : ''}" style="--c:${m.teinte}" aria-label="${m.nom}">${ouvert(i) ? i + 1 : CADENAS}</button>`).join('')}</div>`;
   function intro() { setSt('intro'); const c = E('carte', `<h2>Hop</h2>${mondes()}<p class="h-nom">${MONDES[choix].nom}</p><p class="h-bilan">${ETOILE}<span>${P.e[choix]} / ${nTot()}</span><span class="h-gr">${grandes(n => P.g[choix][n])}</span></p><dl class="cmd">${tactile ? '<dt>Pouce gauche</dt><dd>courir</dd><dt>Pouce droit</dt><dd>sauter (appui long : plus haut)</dd>' : '<dt><kbd>←</kbd><kbd>→</kbd></dt><dd>courir</dd><dt><kbd>Espace</kbd></dt><dd>sauter (appui long : plus haut)</dd>'}</dl>${record ? `<p class="record">Ton record : ${s1(record, 'étoile')}</p>` : ''}${boutons('Jouer')}`); if (panel.firstChild) c.style.animation = 'none'; panel.replaceChildren(c); }
-  function begin() { audio.unlock(); held.clear(); remettre(); mus.caler(); setSt('play'); panel.replaceChildren(); last = performance.now(); pop(MONDES[choix].nom, 'gros'); }
+  function begin() { audio.unlock(); held.clear(); remettre(); setSt('play'); panel.replaceChildren(); last = performance.now(); pop(MONDES[choix].nom, 'gros'); }
   function pause() { if (st !== 'play') return; setSt('pause'); held.clear(); panel.replaceChildren(E('carte', `<h2>Pause</h2>${boutons('Reprendre', ENCORE, CARTE, QUITTER)}`)); }
-  function reprendre() { if (st !== 'pause') return; setSt('play'); panel.replaceChildren(); last = performance.now(); mus.caler(); J.avantSaut = true; }
+  function reprendre() { if (st !== 'pause') return; setSt('play'); panel.replaceChildren(); last = performance.now(); J.avantSaut = true; }
   function mondesCarte() { remettre(); G.cam = null; intro(); }
-  function choisir(i) { if (i < 0 || i > 4 || i === choix || !ouvert(i)) return; audio.unlock(); audio.select(); charger(i); intro(); }
+  function choisir(i) { if (i < 0 || i > 4 || i === choix || !ouvert(i)) return; audio.unlock(); son.clic(); charger(i); intro(); }
   function fin() {
     const n = nPris(), av = record, dernier = choix === 4; P.e[choix] = max(P.e[choix], n); P.f = max(P.f, min(4, choix + 1)); sauver(); setSt('end'); const tout = n === nTot() && P.g[choix].every(Boolean);
     panel.replaceChildren(E('carte', `<h2 class="phrase">${dernier ? 'Tous les mondes sont en fête !' : tout ? 'Tout trouvé, bravo !' : 'Monde réussi !'}</h2><p class="h-bilan">${ETOILE}<span>${n} / ${nTot()}</span><span class="h-gr">${grandes(k => P.g[choix][k])}</span></p><p class="record">${record > av ? `Nouveau record : ${s1(record, 'étoile')} !` : `Ton record : ${s1(record, 'étoile')}`}</p>${dernier ? boutons('Rejouer', CARTE, QUITTER) : boutons('Monde suivant', bouton('KeyR', 'Rejouer', 'R'), QUITTER)}`));
@@ -45,12 +45,15 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const pop = (t, c = '') => { const e = E('p ' + c, t); popEl.replaceChildren(e); setTimeout(() => e.remove(), 1500); };
 
   /* ── Bruitages ── */
-  const GAM = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93], POUSS = { clairiere: '#fff6d8', vent: '#ffe6ea', glace: '#ffffff', grotte: '#9fe8e0', fete: '#fff1dc' };
+  const GAM = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81], TON = { clairiere: 2, vent: 7, glace: 7, grotte: 0, fete: 5 }, POUSS = { clairiere: '#fff6d8', vent: '#ffe6ea', glace: '#ffffff', grotte: '#9fe8e0', fete: '#fff1dc' };
   const son = {
-    saut() { audio.tone({ f: 330, to: 720, type: 'triangle', dur: .16, vol: .2 }); audio.tone({ f: 660, to: 1200, type: 'sine', dur: .1, vol: .05, at: .02 }); }, pose(v) { audio.noise({ dur: .07, vol: min(.22, v * .012), type: 'lowpass', f: 620 }); },
-    boing(f) { audio.tone({ f: 190, to: f ? 980 : 700, type: 'sine', dur: .34, vol: .32 }); audio.tone({ f: 380, to: f ? 1500 : 1100, type: 'triangle', dur: .22, vol: .1, at: .03 }); }, pouic() { audio.tone({ f: 900, to: 260, type: 'square', dur: .11, vol: .1 }); audio.tone({ f: 420, to: 1150, type: 'sine', dur: .18, vol: .22, at: .07 }); audio.noise({ dur: .08, vol: .15, type: 'bandpass', f: 1200 }); },
-    etoile(n) { const f = midi(GAM[min(9, n)]); audio.tone({ f, type: 'triangle', dur: .16, vol: .15 }); audio.tone({ f: f * 1.5, type: 'sine', dur: .26, vol: .1, at: .05, verb: true }); }, grande() { [72, 76, 79, 84, 88, 91].forEach((n, i) => { audio.tone({ f: midi(n), type: 'triangle', dur: .3, vol: .16, at: i * .07, verb: true }); audio.pluck(midi(n - 12), { vol: .25, at: i * .07 }); }); },
-    aie() { audio.tone({ f: 520, to: 150, type: 'sawtooth', dur: .22, vol: .13 }); audio.noise({ dur: .12, vol: .2, type: 'lowpass', f: 900 }); }, reprise() { [67, 72, 76, 79].forEach((n, i) => audio.pluck(midi(n), { vol: .34, at: i * .06, bright: .65 })); }, lampe() { [60, 67, 72, 76, 83].forEach((n, i) => audio.tone({ f: midi(n), type: 'sine', dur: .7, vol: .12, at: i * .09, verb: true, attack: .02 })); }, craque() { for (let i = 0; i < 4; i++) audio.noise({ dur: .03, vol: .16, type: 'bandpass', f: 1800 + 500 * i, at: i * .07 }); }, tombe() { audio.tone({ f: 620, to: 110, type: 'sine', dur: .45, vol: .18 }); audio.noise({ dur: .4, vol: .22, type: 'lowpass', f: 1400, to: 240, at: .12 }); }, secret() { [79, 78, 75, 69, 68, 76, 80, 84].forEach((n, i) => audio.tone({ f: midi(n), type: 'triangle', dur: .14, vol: .1, at: i * .06, verb: true })); }, ding() { for (let k = 0; k < 4; k++) for (const [m, v] of [[1, .26], [2.01, .13], [2.76, .09], [5.4, .04]]) audio.tone({ f: 523 * m, type: 'sine', dur: 1.5, vol: v * (1 - k * .15), at: k * .48, verb: true }); [72, 76, 79, 84, 79, 84, 88, 91].forEach((n, i) => { audio.tone({ f: midi(n), type: 'square', dur: .2, vol: .07, at: .1 + i * .12 }); audio.pluck(midi(n - 12), { vol: .3, at: .1 + i * .12 }); }); },
+// tout en rondeur : des sinus, des attaques douces, dans la tonalité du morceau
+    note(n, v, at = 0, dur = .55) { const f = midi(n + (TON[W.id] || 0)); audio.tone({ f, type: 'sine', dur, vol: v, at, attack: .008, verb: true }); audio.tone({ f: f * 2, type: 'sine', dur: dur * .4, vol: v * .16, at, attack: .006 }); },
+    saut() { audio.tone({ f: 260, to: 470, type: 'sine', dur: .17, vol: .17, attack: .012 }); audio.noise({ dur: .1, vol: .035, type: 'lowpass', f: 900, attack: .02 }); }, pose(v) { audio.noise({ dur: .07, vol: min(.16, v * .009), type: 'lowpass', f: 480 }); },
+    boing(f) { audio.tone({ f: 150, to: f ? 560 : 430, type: 'sine', dur: .36, vol: .3, attack: .01 }); audio.tone({ f: 226, to: f ? 840 : 640, type: 'sine', dur: .26, vol: .07, at: .03, attack: .015 }); }, pouic() { audio.tone({ f: 420, to: 190, type: 'sine', dur: .12, vol: .2, attack: .006 }); audio.tone({ f: 280, to: 620, type: 'sine', dur: .2, vol: .16, at: .08, attack: .015 }); audio.noise({ dur: .07, vol: .09, type: 'lowpass', f: 800 }); },
+    etoile(n) { this.note(GAM[min(9, n)], .12, 0, .5); }, grande() { [60, 64, 67, 72, 76, 79].forEach((n, i) => this.note(n, .13, i * .09, 1)); },
+    aie() { audio.tone({ f: 330, to: 130, type: 'sine', dur: .26, vol: .22, attack: .008 }); audio.noise({ dur: .12, vol: .14, type: 'lowpass', f: 600 }); }, reprise() { [60, 64, 67, 72].forEach((n, i) => this.note(n, .15, i * .1, .9)); }, lampe() { [55, 60, 64, 67, 72].forEach((n, i) => this.note(n, .12, i * .12, 1.2)); }, craque() { for (let i = 0; i < 4; i++) audio.noise({ dur: .04, vol: .13, type: 'lowpass', f: 700 + 160 * i, at: i * .07 }); }, tombe() { audio.tone({ f: 400, to: 100, type: 'sine', dur: .45, vol: .17, attack: .02 }); audio.noise({ dur: .4, vol: .17, type: 'lowpass', f: 900, to: 200, at: .12 }); }, secret() { [60, 62, 67, 69, 74, 76].forEach((n, i) => this.note(n, .11, i * .1, 1.1)); }, clic() { this.note(67, .08, 0, .2); },
+    ding() { for (let k = 0; k < 3; k++) for (const [m, v] of [[1, .2], [2, .07], [3, .025]]) audio.tone({ f: midi(60 + (TON[W.id] || 0)) * m, type: 'sine', dur: 2.2 / m, vol: v * (1 - k * .2), at: k * .65, attack: .01, verb: true }); [60, 64, 67, 72, 76, 72, 76, 79].forEach((n, i) => this.note(n, .12, .15 + i * .15, 1.1)); },
   };
   const JAUNE = ['#ffd23f', '#fff3b0', '#ffffff'];
   function evenement([n, a, b]) {
@@ -103,8 +106,8 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (J.porte && st === 'play' && Math.random() < dt * 20) sc.fx.un({ x: x + (Math.random() - .5) * 2.4, y: y - 1, z: Math.random() - .5, vy: 11, f: .3, v: .8, t: .16, k: 2, va: 6, c: ['#ffb8c8', '#fff3e0'][Math.random() * 2 | 0] });
     sc.tick(T, dt, J, q.x, q.y);
   }
-  function step(dt) { if (st === 'pause') return; if (st === 'play') { avancer(dt); if (st === 'play' && !G.fete && !J.fin) mus.suivre(J.t); } animer(dt); }
-  function loop(t) { raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; step(raw); sc.rendre();
+  function step(dt) { if (st === 'pause') return; if (st === 'play') { avancer(dt); } animer(dt); }
+  function loop(t) { raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; step(raw); mus.vivre(st, J.t, G.fete > 0 || J.fin); sc.rendre();
     if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(max(.75, sc.R.getPixelRatio() * .78)); dispatchEvent(new Event('resize')); lent = 0; } } }
 
   /* ── Commandes ── */
@@ -116,8 +119,8 @@ export function start(root, { best = 0, garder, tactile, done }) {
     else if (st === 'intro' && /^(Digit|Numpad)[1-5]$/.test(c)) choisir(+c.at(-1) - 1); else if (st === 'intro' && c === 'ArrowRight') choisir(choix + 1); else if (st === 'intro' && c === 'ArrowLeft') choisir(choix - 1);
   }, ku = e => MAP[e.code] && held.delete(MAP[e.code]); addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { mus.caler(); },
-    destroy() { dead = true; cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
+    etat: () => st, pause, reprendre, sonNeuf() { },
+    destroy() { dead = true; mus.arreter(); cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
     dbg: {
       vis, held, begin, charger, choisir, evenement, get st() { return st; }, get sc() { return sc; }, get J() { return J; }, get M() { return M; }, get G() { return G; }, get W() { return W; }, get P() { return P; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       va(x, y) { J.x = x0 = x; J.y = y0 = y; J.vx = J.vy = 0; J.sol = false; J.pf = -1; G.cam = null; G.cy = y; G.av = 0; },
