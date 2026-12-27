@@ -45,7 +45,7 @@ function down(G, R, { len, cutY = -9, part = 0, wave = 0, curl = 0, w = .021, of
   for (const L of only ? [1] : [0, 1]) {
     const O = L ? off : off * .5;
     if (!only) for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-      const f = (i + (L ? 0 : .5)) / (n - 1), z = lerp(.104, -.055, Math.pow(f, 1.1)), p = onHead([part + s * .003, lerp(.078, .118, clamp(f * 3)), z], O);
+      const f = (i + (L ? 0 : .5)) / (n - 1), z = lerp(.104, -.055, Math.pow(f, 1.1)), p = onHead([part + s * .0012, lerp(.078, .118, clamp(f * 3)), z], O + .003);
       const m = march({ p, d: [s, .05, -back * (1 - f) * .9 - .05], len: len + .08 - R() * tipJ, off: O + R() * .004, g, behind: behind + (L ? .004 : 0) + (L && i < front ? .022 - i * .003 : 0), cutY: cutY + R() * tipJ, comb: q => q[1] > Y0 - (i < front ? .055 : .1) ? [0, 0, -.10 * (1 - f)] : q[1] < 1.2 ? [0, 0, 0] : i < front && L ? [s * -.02, 0, (q[1] > 1.36 ? .17 : .02) * sstep(.10, .06, q[2])] : [s * -.05, 0, -.30 * sstep(-.115, -.06, q[2])] });
       lock(G, m, w * (i ? 1 : .8), opt(L ? 1 : .74, f * 9 + s));
     }
@@ -58,15 +58,16 @@ function down(G, R, { len, cutY = -9, part = 0, wave = 0, curl = 0, w = .021, of
 }
 // cheveux tirés vers un point d'attache
 function pull(G, R, Ts, { n = 44, w = .0112, off = .0085 } = {}) {
+  n = Math.round(n * 1.7); w *= .74;
   Ts.forEach((T, ti) => {
     const s = Ts.length > 1 ? (ti ? -1 : 1) : 0, tn = onHead([T[0] - X0, T[1] - Y0 - .02, T[2] - Z0]);
     for (let i = 0; i < n; i++) {
       let y, x, z; const f = (i + .5) / n; // racines : ligne des cheveux
       if (s) { const a = lerp(.03, Math.PI - .03, f), yy = lerp(.084, -.105, a / Math.PI); y = yy; z = zl(yy) - .003; x = s * .09 * Math.sin(Math.min(a * 1.25, P2)) + s * .004; if (f > .8) { y = -.105; z = -.10; x = s * lerp(.06, .004, (f - .8) / .2); } }
       else { const a = f * TAU - Math.PI, b = Math.abs(a) / Math.PI; y = lerp(.084, -.108, Math.pow(b, 1.0)); z = zl(y) - .003; x = Math.sign(a) * .1 * Math.sin(Math.min(b * 3.4, P2)); if (b > .82) { y = -.108; z = -.1; x = Math.sign(a) * lerp(.07, 0, (b - .82) / .18); } }
-      const p = onHead([x, y - .02, z], off * .6), low = !s && T[1] < Y0 - .05 && Math.abs(T[0]) > .04, far = q => low ? sstep(.03, -.03, q[0] * Math.sign(T[0])) : 0; // tresse de côté : on passe par la nuque, jamais devant le visage
+      const p = onHead([x, y - .02 + (R() - .5) * .005, z + (R() - .5) * .004], off * .5), low = !s && T[1] < Y0 - .05 && Math.abs(T[0]) > .04, far = q => low ? sstep(.03, -.03, q[0] * Math.sign(T[0])) : 0; // tresse de côté : on passe par la nuque, jamais devant le visage
       const m = march({ p, d: far(p) > .3 ? [0, -.1, -1] : [tn[0] - p[0], tn[1] - p[1], tn[2] - p[2]], len: low ? .42 : .34, off: off + R() * .002, g: 0, behind: low ? .002 : null, comb: q => { const e = far(q) * sstep(-.13, -.05, q[2] - Z0), v = norm([tn[0] - q[0], tn[1] - q[1], tn[2] - q[2]]); return [v[0] * .8 * (1 - e), v[1] * .8 * (1 - e * .4), lerp(v[2] * .8, -1.1, e)]; }, stop: q => hyp(q[0] - tn[0], q[1] - tn[1], q[2] - tn[2]) < .013 });
-      const k = m.P.length; G.tube(m.P, t => w * lerp(1.15, .55, t) * Math.min(1, .08 + Math.sqrt(t * 3.2)), { flat: .4, normals: m.N, uu: .5, sh: .9 + R() * .16 }); for (let j = G.n - k * 8; j < G.n; j++) G.uv[j * 2] += R() * 0 + i * .37;
+      const k = m.P.length; G.tube(m.P, t => w * lerp(1.2, .55, t) * Math.min(1, .05 + Math.sqrt(t * 2.2)), { flat: .4, normals: m.N, uu: .5, sh: .9 + R() * .16 }); for (let j = G.n - k * 8; j < G.n; j++) G.uv[j * 2] += R() * 0 + i * .37;
     }
   });
 }

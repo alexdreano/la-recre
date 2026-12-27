@@ -87,18 +87,18 @@ export function footD(x, y, z, toes = true) {
 // Tête
 const [hx, hy, hz] = HC;
 export function headD(x, y, z, ears = true, face = true) {
-  x = Math.abs(x); y -= hy; z -= hz;
+  x = Math.sqrt(x * x + 1.8e-5); y -= hy; z -= hz;
   let d = ell(x, y - .034, z + .014, .103, .108, .117);
   d = smin(d, ell(x, y + .030, z - .014, .082, .090, .083), .05);
   const H = MOD === 'h';
   if (face) {
-    d = smin(d, hyp(H ? Math.max(0, x - .014) : x, y + (H ? .103 : .1), z - .066) - (H ? .0235 : .022), .045);
+    d = smin(d, hyp(H ? Math.max(0, x - .012) : x, y + (H ? .102 : .0975), z - .062) - (H ? .0235 : .0225), .05);
     d = H ? smin(d, cap(x, y, z, .018, -.101, .058, .066, -.060, .006, .0235, .0285), .040) : smin(d, cap(x, y, z, .012, -.098, .058, .058, -.055, .008, .022, .026), .045);
     if (H) d = smin(d, cap(x, y, z, .012, .026, .092, .056, .022, .078, .012, .010), .022);
-    d = smin(d, hyp(x - .040, y + .040, z - .055) - .034, .05);
-    d = smax(d, -(ell(x - .043, y + .004, z - .136, .036, .024, .034)), .024);
-    d = smin(d, cap(x, y, z, 0, .004, H ? .096 : .094, 0, -.029, H ? .114 : .112, H ? .0045 : .003, H ? .0092 : .0075), .02);
-    d = smin(d, ell(x - (H ? .0085 : .006), y + .033, z - .105, H ? .0095 : .008, .0055, .008), .010);
+    d = smin(d, hyp(x - (H ? .041 : .0415), y + .040, z - (H ? .054 : .053)) - (H ? .034 : .0362), .055);
+    d = smax(d, -(ell(x - .044, y + .004, z - .139, .040, .028, .034)), .034);
+    d = smin(d, cap(x, y, z, 0, -.004, H ? .096 : .092, 0, -.029, H ? .1125 : .1085, H ? .0045 : .003, H ? .0092 : .0082), .022);
+    d = smin(d, ell(x - (H ? .0078 : .0055), y + .033, z - .1035, H ? .0088 : .0072, .0055, .0075), .012);
     d = smin(d, ell(x - .006, y + .0665, z - .0945, .015, .0052, .0095), .010);
     d = smin(d, ell(x, y + .0765, z - .0935, .014, .0062, .0095), .010);
   }
@@ -207,7 +207,7 @@ const haut = curve([0, -.0445], [.020, -.0455], [.034, -.060], [.050, -.066], [.
 export const duvetG = (x, y) => Math.max(y - haut(x), .0105 - hyp(x * .40, y + .0720, 0));
 export const duvet = (x, y) => duvetG(x, y) < 0;
 
-// ---- visage peint (texture projetée de face)
+// ---- peau du visage (texture projetée de face) ; yeux, sourcils et bouche sont dans visage.js
 export function paintFace(cv, o) {
   const S = cv.width, g = cv.getContext('2d'), k = S / .26, X = x => (x / .26 + .5) * S, Y = y => (1 - (y / .30 + .53)) * S, ky = S / .30, R = ky / k;
   const [r0, g0, b0] = hex(o.skin), dark = (r0 + g0 + b0) / 765 < .5, sh = (f, a) => `rgba(${r0 * f | 0},${g0 * f * .93 | 0},${b0 * f * .9 | 0},${a})`;
@@ -215,9 +215,9 @@ export function paintFace(cv, o) {
   const blob = (x, y, rx, ry, col, a) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx * k, ry * ky); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, col); q.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.globalAlpha = a; g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
   const H = o.m === 'h', blush = dark ? 'rgba(190,60,60,1)' : 'rgba(255,105,120,1)';
   for (const s of [-1, 1]) {
-    blob(s * .056, -.046, .032, .025, blush, (dark ? .30 : .34) * (H ? .42 : 1));
-    blob(s * .040, .010, .036, .026, sh(.72, 1), .32);
-    blob(s * .011, .012, .013, .03, sh(.72, 1), .22);
+    blob(s * .060, -.044, .036, .027, blush, (dark ? .34 : .44) * (H ? .5 : 1)); blob(s * .058, -.040, .015, .010, blush, (dark ? .10 : .16) * (H ? .5 : 1));
+    blob(s * .042, .012, .036, .026, sh(.74, 1), .16);
+    
     blob(s * .0075, -.0375, .004, .0026, sh(.5, 1), .4);
   }
   blob(0, -.045, .013, .006, sh(.7, 1), .12); blob(0, -.022, .006, .018, 'rgba(255,255,255,1)', dark ? .10 : .22); blob(0, -.034, .008, .006, blush, .22);
@@ -228,57 +228,6 @@ export function paintFace(cv, o) {
     let q = 11; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647; g.fillStyle = `rgba(${q0},${q1},${q2},.42)`; for (let i = 0; i < 2600; i++) { const x = (rnd() - .5) * .2, y = -.040 - rnd() * .10; if (!duvet(Math.abs(x), y)) continue; g.fillRect(X(x), Y(y), .0007 * k, .0011 * k); }
   }
   if (o.freckles) { g.fillStyle = sh(.6, .5); let q = 7; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 54; i++) { const x = (rnd() - .5) * .12, y = -.027 - rnd() * .024 + Math.abs(x) * .1; g.beginPath(); g.arc(X(x), Y(y), (.0006 + rnd() * .0007) * k, 0, 7); g.fill(); } }
-  // bouche
-  const ly = -.0715, w = (o.smile ? .0245 : .0225) * (H ? 1.08 : 1), up = o.smile ? .0062 : H ? .0030 : .0045, LP = H ? mix(o.lips, o.skin, .52) : o.lips;
-  const P = pts => { g.beginPath(); g.moveTo(X(pts[0][0]), Y(pts[0][1])); for (let i = 1; i < pts.length; i += 3) g.bezierCurveTo(...pts.slice(i, i + 3).flatMap(p => [X(p[0]), Y(p[1])])); };
-  const lip = g.createLinearGradient(0, Y(ly + .008), 0, Y(ly - .013)); lip.addColorStop(0, mix(LP, '#4a0f22', .18)); lip.addColorStop(.45, LP); lip.addColorStop(1, mix(LP, '#ffffff', .12));
-  P([[-w, ly + up], [-w * .6, ly + .0055 * (H ? .8 : 1)], [-.006, ly + .0098], [-.0032, ly + .0092], [-.0015, ly + .0088], [-.001, ly + .0074], [0, ly + .0074], [.001, ly + .0074], [.0015, ly + .0088], [.0032, ly + .0092], [.006, ly + .0098], [w * .6, ly + .0055], [w, ly + up], [w * .62, ly - .0095], [.007, ly - .0128], [0, ly - .0128], [-.007, ly - .0128], [-w * .62, ly - .0095], [-w, ly + up]]);
-  g.fillStyle = lip; g.fill();
-  if (o.smile) { P([[-w * .84, ly + up * .62], [-w * .4, ly + .001], [-.004, ly + .0012], [0, ly + .0008], [.004, ly + .0012], [w * .4, ly + .001], [w * .84, ly + up * .62], [w * .5, ly - .0052], [.006, ly - .0066], [0, ly - .0066], [-.006, ly - .0066], [-w * .5, ly - .0052], [-w * .84, ly + up * .62]]); g.fillStyle = '#fffdfa'; g.fill(); g.strokeStyle = mix(LP, '#3a0a1a', .55); g.lineWidth = .0007 * k; g.stroke(); }
-  else { P([[-w, ly + up], [-w * .5, ly - .0012], [-.004, ly + .0022], [0, ly + .0012], [.004, ly + .0022], [w * .5, ly - .0012], [w, ly + up]]); g.strokeStyle = mix(LP, '#3a0a1a', .6); g.lineWidth = .001 * k; g.lineCap = 'round'; g.stroke(); }
-  for (const s of [-1, 1]) blob(s * (w + .001), ly + up, .004, .0035, sh(.5, 1), .5);
-  blob(-.004, ly - .0085, .008, .0022, 'rgba(255,255,255,1)', H ? .22 : .55);
-  // yeux
-  for (const s of [-1, 1]) {
-    g.save(); g.translate(X(s * .0415), Y(-.003)); g.scale(s * k * (H ? .95 : 1), -ky * (H ? .84 : 1)); // repère en mètres, extérieur = +x
-    const tilt = H ? .04 : .10; g.transform(Math.cos(tilt), Math.sin(tilt), -Math.sin(tilt), Math.cos(tilt), 0, 0);
-    const a = .0265, top = [[-a, -.0045], [-a * .72, .0115], [-a * .1, .0190], [a * .42, .0160], [a * .75, .0138], [a * .95, .009], [a, .0035]], bot = [[a, .0035], [a * .85, -.0085], [a * .4, -.0155], [-a * .05, -.0155], [-a * .5, -.0152], [-a * .85, -.0115], [-a, -.0045]];
-    const line = (p, mv = true) => { if (mv) g.moveTo(...p[0]); for (let i = 1; i < p.length; i += 3) g.bezierCurveTo(...p[i], ...p[i + 1], ...p[i + 2]); };
-    const lash = '#1d1016';
-    if (o.shadow) { // fard : croissants superposés, dégradé vers le sourcil
-      const n = 26, [r1, g1, b1] = hex(o.shadow), c = o.closed === 'happy' ? .010 : -.0115; g.fillStyle = `rgba(${r1},${g1},${b1},${1 - Math.pow(dark ? .24 : .34, 1 / n)})`;
-      for (let i = 0; i < n; i++) { const t = (i + .5) / n, h = lerp(.0215, .0375, t), e = lerp(1.02, 1.42, t), d = lerp(.0005, .0032, t); g.beginPath(); g.moveTo(-a - d * .5, -.004 + d * .4); g.bezierCurveTo(-a * .88 - d, h * .72, -a * .35, h * 1.04, a * .22, h); g.bezierCurveTo(a * .72, h * .95, a * (e - .12), h * .74, a * e, lerp(.0065, .0150, t)); g.bezierCurveTo(a * (e - .1), .005 - d * .4, a * 1.05, .003, a, .0035); if (o.closed) g.bezierCurveTo(a * .5, c, -a * .5, c, -a, -.004); g.closePath(); g.fill(); }
-    }
-    if (o.closed) {
-      const c = o.closed === 'happy' ? 1 : -1, arc = [[-a, c > 0 ? -.006 : .001], [-a * .5, c > 0 ? .010 : -.0115], [a * .5, c > 0 ? .011 : -.0115], [a, c > 0 ? -.003 : .004]];
-      g.beginPath(); line(arc); g.strokeStyle = lash; g.lineWidth = .0032; g.lineCap = 'round'; g.stroke();
-      if (!H) for (let i = 0; i < 6; i++) { const t = .35 + i * .125, q = bz(arc, t), L = .006 + i * .0009; g.beginPath(); g.moveTo(...q); g.quadraticCurveTo(q[0] + L * .3, q[1] + (c > 0 ? L * .2 : -L * .7), q[0] + L * .8 + i * .0006, q[1] + (c > 0 ? L * .7 : -L * .55)); g.lineWidth = .0012; g.stroke(); }
-    } else {
-      g.save(); g.beginPath(); line(top); line(bot, false); g.closePath(); g.fillStyle = '#fffefd'; g.fill(); g.clip();
-      const ix = -.0012, iy = .0025, ir = .0167; let q = g.createRadialGradient(ix, iy - .004, 0, ix, iy, ir);
-      q.addColorStop(0, mix(o.eyes, '#ffffff', .55)); q.addColorStop(.55, o.eyes); q.addColorStop(.86, mix(o.eyes, '#120818', .45)); q.addColorStop(1, mix(o.eyes, '#120818', .85));
-      g.fillStyle = q; g.beginPath(); g.arc(ix, iy, ir, 0, 7); g.fill();
-      g.lineWidth = .0004; for (let i = 0; i < 64; i++) { const t = i / 64 * 6.283, l = .55 + (i * 7 % 5) * .08; g.strokeStyle = i % 2 ? 'rgba(255,255,255,.28)' : 'rgba(15,5,25,.22)'; g.beginPath(); g.moveTo(ix + Math.cos(t) * ir * .42, iy + Math.sin(t) * ir * .42); g.lineTo(ix + Math.cos(t) * ir * l * 1.05, iy + Math.sin(t) * ir * l * 1.05); g.stroke(); }
-      g.fillStyle = '#0c0610'; g.beginPath(); g.arc(ix, iy, ir * .44, 0, 7); g.fill();
-      q = g.createLinearGradient(0, .022, 0, .004); q.addColorStop(0, 'rgba(40,15,45,.62)'); q.addColorStop(1, 'rgba(40,15,45,0)'); g.fillStyle = q; g.fillRect(-.04, 0, .08, .03);
-      g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.ellipse(ix - s * .0058, iy + .0068, .0048, .0052, 0, 0, 7); g.fill();
-      g.beginPath(); g.arc(ix + s * .0062, iy - .0068, .0023, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(ix + s * .0085, iy - .002, .0012, 0, 7); g.fill();
-      g.restore();
-      g.strokeStyle = sh(.42, .8); g.lineWidth = .0009; g.beginPath(); line(bot); g.stroke();
-      // trait de cils épais, en amande
-      g.fillStyle = lash; g.beginPath(); line(top); if (H) { g.bezierCurveTo(a * 1.05, .006, a * .95, .0125, a * .74, .0156); g.bezierCurveTo(a * .4, .0184, -a * .1, .0212, -a * .72, .0130); g.bezierCurveTo(-a * .9, .006, -a, 0, -a, -.0045); } else g.bezierCurveTo(a * 1.12, .0065, a * 1.2, .010, a * 1.32, .0135); if (!H) { g.bezierCurveTo(a * 1.1, .0165, a * .85, .0190, a * .42, .0205); g.bezierCurveTo(-a * .1, .0228, -a * .74, .0142, -a, -.0045); } g.fill();
-      g.strokeStyle = lash; g.lineCap = 'round';
-      if (!H) for (let i = 0; i < 7; i++) { const t = i / 6, e = bz(top.slice(3), .28 + t * .72), L = .0048 + t * .0075; e[1] += .0026; g.lineWidth = .0019 - t * .0002; g.beginPath(); g.moveTo(...e); g.quadraticCurveTo(e[0] + L * .35, e[1] + L * .35, e[0] + L * (.45 + t * .55), e[1] + L * (.95 - t * .35)); g.stroke(); }
-      if (!H) for (let i = 0; i < 4; i++) { const e = bz(bot.slice(0, 4), .1 + i * .2); g.lineWidth = .0007; g.beginPath(); g.moveTo(...e); g.lineTo(e[0] + .0022, e[1] - .0034); g.stroke(); }
-      g.strokeStyle = sh(.5, .65); g.lineWidth = .0011; g.beginPath(); g.moveTo(-a * .78, .0125); g.bezierCurveTo(-a * .3, .0262, a * .5, .0258, a * 1.02, .0185); g.stroke();
-    }
-    g.restore();
-    // sourcil
-    g.save(); g.translate(X(s * .0415), Y(.0345 + (o.smile ? .002 : 0))); g.scale(s * k, -ky); g.fillStyle = o.brow; g.globalAlpha = .9;
-    if (H) { g.translate(0, .0035); g.beginPath(); g.moveTo(-.0265, .0004); g.bezierCurveTo(-.014, .0046, .002, .0066, .0150, .0050); g.bezierCurveTo(.023, .0038, .0290, 0, .0335, -.0062); g.bezierCurveTo(.024, -.0032, .014, -.0030, .004, -.0034); g.bezierCurveTo(-.008, -.0038, -.017, -.0062, -.0255, -.0078); g.bezierCurveTo(-.0282, -.0074, -.0286, -.003, -.0265, .0004); g.fill(); g.restore(); continue; }
-    g.beginPath(); g.moveTo(-.024, -.0008); g.bezierCurveTo(-.014, .0036, .002, .0066, .0135, .0050); g.bezierCurveTo(.022, .0036, .028, -.002, .0325, -.0078); g.bezierCurveTo(.023, -.0006, .013, .0002, .004, .0002); g.bezierCurveTo(-.008, .0002, -.017, -.0025, -.0228, -.0058); g.bezierCurveTo(-.0252, -.0062, -.0256, -.003, -.024, -.0008); g.fill(); g.restore();
-  }
 }
-const bz = (p, t) => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t; return [0, 1].map(i => a * p[0][i] + b * p[1][i] + c * p[2][i] + d * p[3][i]); };
 export const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 export const mix = (a, b, t) => { const p = hex(a), q = hex(b); return '#' + p.map((v, i) => Math.round(lerp(v, q[i], t)).toString(16).padStart(2, '0')).join(''); };

@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { TAU, rng, LOW } from './sdf.js';
 import { BRUIT, VENT } from './matiere.js';
+import { PEAU } from './visage.js';
 
 const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -81,7 +82,7 @@ vec2 h22(vec2 p){ vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); a+=dot(a,a.
 const COL = `fW = pow(abs(normalize(vRN)), vec3(5.)); fW.y*=.12; fW /= fW.x+fW.y+fW.z; vec4 pt = tri(uPat,uPS); vec3 fc = mix(uC1,uC2,pt.r); fc = mix(fc,uC3,pt.g); diffuseColor.rgb = fc * vSh;
 vec2 sq = dom()/.0058; sq.x += .5*mod(floor(sq.y),2.); vec2 sqi=floor(sq); vec2 sqr=h22(sqi)-.5; float sqd=length(fract(sq)-.5); if(uSeq>.5) diffuseColor.rgb *= mix(1.2,.35,smoothstep(.36,.5,sqd))*(.75+.6*(sqr.x+.5));
 float pli=0.; bool g1=uG>.5&&uG<1.5, g2=uG>1.5&&uG<2.5, g3=uG>2.5&&uG<3.5, g4=uG>3.5&&uG<4.5, g5=uG>4.5&&uG<5.5, g6=uG>5.5&&uG<6.5, g8=uG>7.5&&uG<8.5, g9=uG>8.5;
-{ vec3 q=vP; float r=fb(q*vec3(17.,7.,17.)); if(g1) pli=br(q*vec3(13.,4.5,13.))*.013+br(q*vec3(29.,9.,29.)+4.)*.003; else if(g2) pli=r*.012; else if(g9) pli=r*.010+br(q*vec3(620.,620.,620.))*.00022; else if(g4||g5) pli=r*.008; else if(g3) pli=r*.007+br(q*330.)*.0006;
+{ vec3 q=vP; float r=fb(q*vec3(17.,7.,17.)); if(g1) pli=br(q*vec3(13.,4.5,13.))*.013+br(q*vec3(29.,9.,29.)+4.)*.003; else if(g2) pli=r*.012; else if(g9) pli=r*.0042+br(q*vec3(620.,620.,620.))*.00022; else if(g4||g5) pli=r*.008; else if(g3) pli=r*.007+br(q*330.)*.0006;
   if(g5) diffuseColor.rgb*=mix(.82,1.22,tri(uBmp,uBS).r)*(.88+.28*r); if(g4) diffuseColor.rgb*=.80+.34*tri(uBmp,uBS).r; if(g9) diffuseColor.rgb*=.965+.07*br(q*500.); if(g3) diffuseColor.rgb*=.86+.26*r;
   if(g6){ vec2 t=abs(fract(dom()/.0046)-.5); float m=smoothstep(.36,.47,max(t.x,t.y)); diffuseColor.a*=mix(.62,1.25,m); }
   if(g8){ vec2 c=dom()/.0021; c+=(vec2(br(q*160.),br(q*160.+9.))-.5)*2.4; float n=h22(floor(c)).x, d=length(fract(c)-.5); if(uCo>0.&&(n<uCo*.86||d>.62-uCo*.40)) discard; diffuseColor.rgb*=mix(.52,1.14,uCo)*(.86+.28*n); } }`;
@@ -116,7 +117,7 @@ export const pelage = o => FABRICS[o.f].poil ? Array.from({ length: COUCHES }, (
 // ---------- peau
 export function skinMat(color, map) {
   const m = new THREE.MeshPhysicalMaterial({ color: map ? 0xffffff : color, map: map || null, roughness: .52, sheen: .45, sheenRoughness: .45, clearcoat: map ? .12 : .06, clearcoatRoughness: .35 });
-  m.sheenColor.set('#ff9a80').multiplyScalar(.45); return m;
+  m.sheenColor.set('#ff9a80').multiplyScalar(.45); m.onBeforeCompile = s => { s.fragmentShader = 'float peauM=1.;\n' + s.fragmentShader.replace('#include <opaque_fragment>', PEAU); }; m.customProgramCacheKey = () => 'peau'; return m;
 }
 
 // ---------- cheveux
@@ -127,20 +128,24 @@ function strandTex() {
   return strand = tex(c);
 }
 export function hairMat(c1, c2) {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .5, side: THREE.DoubleSide, envMapIntensity: .75 });
-  const U = { uC1: { value: new THREE.Color(c1) }, uC2: { value: new THREE.Color(c2) }, uSt: { value: strandTex() } };
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .56, side: THREE.DoubleSide, envMapIntensity: .7 });
+  const U = { uC1: { value: new THREE.Color(c1) }, uC2: { value: new THREE.Color(c2) }, uSt: { value: strandTex() }, uT: VENT, uBal: { value: new THREE.Vector3() } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = 'attribute float aTip; attribute float aSh; attribute vec3 aT; varying vec3 vT; varying float vTip; varying float vSh; varying vec2 vHU;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTip=aTip; vSh=aSh; vHU=uv; vT=normalMatrix*aT;');
-    s.fragmentShader = 'varying vec3 vT; varying float vTip; varying float vSh; varying vec2 vHU; uniform vec3 uC1; uniform vec3 uC2; uniform sampler2D uSt; float st0;\n' + s.fragmentShader
-      .replace('#include <map_fragment>', 'st0 = texture2D(uSt, vHU*vec2(1.,.25)).r; diffuseColor.rgb = mix(uC1,uC2,vTip) * vSh * mix(.5,1.35,st0);')
-      .replace('#include <normal_fragment_maps>', 'vec3 hT=normalize(vT+vec3(1e-5)); vec3 hB=cross(normal,hT); normal=normalize(normal+hB*(st0-.6)*.55);')
+    s.vertexShader = 'attribute float aTip; attribute float aSh; attribute vec3 aT; attribute vec3 aP; uniform float uT; uniform vec3 uBal; varying vec3 vT; varying float vTip; varying float vSh; varying vec2 vHU; varying vec3 vHP;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvTip=aTip; vSh=aSh; vHU=uv; vHP=aP; vT=normalMatrix*aT;
+      { float lo=smoothstep(1.56,1.12,aP.y)+.5*smoothstep(.13,.30,length(aP-vec3(0.,1.62,0.))); float ph=aP.x*9.+aP.y*7.+aP.z*5.; vec3 vb=vec3(sin(uT*1.35+ph)*.0042+sin(uT*2.3+ph*1.7)*.0015,0.,cos(uT*1.1+ph)*.0028)+uBal; vec2 rd=normalize(aP.xz+1e-4); float de=dot(vb.xz,rd); vb.xz+=rd*max(0.,-de); transformed+=vb*lo; }`);
+    s.fragmentShader = `varying vec3 vT; varying float vTip; varying float vSh; varying vec2 vHU; varying vec3 vHP; uniform vec3 uC1; uniform vec3 uC2; uniform sampler2D uSt; float st0,st1;\n${BRUIT}\n` + s.fragmentShader
+      .replace('#include <map_fragment>', `st0=texture2D(uSt,vHU*vec2(1.,.25)).r; st1=texture2D(uSt,vHU*vec2(2.7,.31)+.37).r; float me=br(vec3(floor(vHU.x*7.)*3.1,vHU.y*.6,2.));
+        vec3 hc=mix(uC1,uC2,vTip); hc=mix(hc*vec3(.80,.74,.72),hc*vec3(1.20,1.12,1.02),me); diffuseColor.rgb=hc*smoothstep(.35,1.1,vSh)*1.08*mix(.62,1.22,st0*.6+st1*.4); diffuseColor.rgb*=mix(1.,.80,smoothstep(.10,.0,length(vHP-vec3(vHP.x,1.735,.03)))*.5);`)
+      .replace('#include <normal_fragment_maps>', 'vec3 hT=normalize(vT+vec3(1e-5)); vec3 hB=cross(normal,hT); normal=normalize(normal+hB*((st0-.6)*.42+(st1-.6)*.26));')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
-      { vec3 L=directionalLights[0].direction, V=normalize(vViewPosition); vec3 H=normalize(L+V); vec3 T=normalize(hT+normal*(st0-.6)*.35); float th=dot(T,H); float sn=sqrt(max(0.,1.-th*th)); float w=smoothstep(-.1,.5,dot(normal,L));
-        float th2=dot(normalize(T+normal*.22),H); float sn2=sqrt(max(0.,1.-th2*th2));
-        reflectedLight.directSpecular += directionalLights[0].color*w*(vec3(.045)*pow(sn,130.)+ (diffuseColor.rgb*.42+.006)*pow(sn2,30.)); }
-      #endif`);
+      { vec3 L=directionalLights[0].direction, V=normalize(vViewPosition), H=normalize(L+V); float dc=(st0-.6)*.34+(st1-.6)*.22; float w=smoothstep(-.25,.55,dot(normal,L));
+        vec3 T1=normalize(hT+normal*(dc-.10)), T2=normalize(hT+normal*(dc+.17)); float a=dot(T1,H), b=dot(T2,H); float s1=pow(sqrt(max(0.,1.-a*a)),150.), s2=pow(sqrt(max(0.,1.-b*b)),24.);
+        vec3 lc=directionalLights[0].color; reflectedLight.directSpecular+=lc*w*(vec3(.055)*s1+(diffuseColor.rgb*.46+.008)*s2*(.55+.7*st1));
+        float bk=pow(saturate(dot(-L,V)*.5+.5),3.)*pow(1.-saturate(dot(normal,V)),2.); reflectedLight.directDiffuse+=lc*diffuseColor.rgb*bk*.7; }
+      #endif
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.5)*.28;`);
   };
   m.customProgramCacheKey = () => 'hair'; m.userData.U = U; return m;
 }

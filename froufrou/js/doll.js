@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { buildBody, paintFace, mix, BONES, PARENT, bonePos, J, MOD, gabarit } from './body.js';
 import { rig } from './rig.js';
+import { visageMat } from './visage.js';
 import { skinMat, hairMat, fabric, pelage, FABRICS } from './materials.js';
 import { buildHair, buildBarbe, squash } from './hair.js';
 import { heelMeta } from './accessories.js';
@@ -44,10 +45,9 @@ export class Doll {
     PARENT.forEach((p, i) => { const a = bonePos(i), b = p < 0 ? [0, 0, 0] : bonePos(p); this.bones[i].position.set(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (p >= 0) this.bones[p].add(this.bones[i]); });
     this.turn.add(this.bones[0]); this.root.updateMatrixWorld(true); this.skeleton = new THREE.Skeleton(this.bones); this.B = Object.fromEntries(BONES.map((n, i) => [n, this.bones[i]]));
     this.face = document.createElement('canvas'); this.face.width = this.face.height = 2048; this.tex = new THREE.CanvasTexture(this.face); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
-    this.faceB = document.createElement('canvas'); this.faceB.width = this.faceB.height = 2048; this.texB = new THREE.CanvasTexture(this.faceB); this.texB.colorSpace = THREE.SRGBColorSpace; this.texB.anisotropy = 8;
-    this.mSkin = skinMat('#ffffff'); this.mHead = skinMat('#ffffff', this.tex); const b = body();
+    this.mSkin = skinMat('#ffffff'); this.mHead = visageMat(this.tex); this.V = this.mHead.userData.U; this.V.uH.value = m === 'h' ? 1 : 0; const b = body();
     this.mesh = { skin: this.add(b.skin, this.mSkin), suit: this.add(b.suit, fabric({ f: 'jersey', c1: m === 'h' ? '#5f86b8' : '#fdf3f0' })), head: this.add(b.head, this.mHead) };
-    this.slots = {}; this.hair = []; this.pose = 'douce'; this.cur = {}; this.lift = 0; this.footA = 0; this.t = 0; this.blink = 2; this.mood = 'calme'; this.out = 0; this.spin = 0; this.hop = 0;
+    this.slots = {}; this.hair = []; this.pose = 'douce'; this.cur = {}; this.lift = 0; this.footA = 0; this.t = 0; this.blink = 2; this.mood = 'calme'; this.fv = { ouv: 1, joie: 0, gx: 0, gy: 0, sou: .35, bou: 0, lev: 0, fro: 0, rx: 0, ry: 0 }; this.regard = null; this.envie = null; this.vx = {}; this.out = 0; this.spin = 0; this.hop = 0;
   }
   add(geo, mat) { const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.layers.enable(1); m.bind(this.skeleton, new THREE.Matrix4()); this.turn.add(m); if (this.look) m.morphTargetInfluences[0] = this.fat; return m; }
   drop(m) { this.turn.remove(m); m.material.dispose(); }
@@ -60,15 +60,17 @@ export class Doll {
     if (ch('barbe')) this.buildBarbe(); else if (this.poil && ch('hairColor')) { const U = this.poil.material.userData.U; U.uC1.value.set(L.hairColor); U.uC2.value.set(L.hairColor); }
     if (ch('hair', 'fringe')) this.buildHair(); else if (ch('hairColor', 'hairTip')) { const U = this.hair[0].material.userData.U; U.uC1.value.set(L.hairColor); U.uC2.value.set(L.hairTip); }
     if (ch('girth')) this.turn.traverse(m => { if (m.morphTargetInfluences) m.morphTargetInfluences[0] = this.fat; });
-    const h = lerp(.90, 1.08, L.height) + (this.m === 'h' ? .045 : 0); this.root.scale.setScalar(h); this.B.head.scale.setScalar(1.10 * Math.pow(1 / h, .55));
+    const h = lerp(.90, 1.08, L.height) + (this.m === 'h' ? .045 : 0); this.root.scale.setScalar(h); this.B.head.scale.setScalar((this.m === 'h' ? 1.20 : 1.27) * Math.pow(1 / h, .55));
   }
   paint() {
-    const L = this.look, o = { skin: L.skin, eyes: L.eyes, lips: L.lips, freckles: L.freckles, shadow: L.shadow, brow: mix(L.hairColor, '#2a1712', .35), smile: this.mood === 'joie', m: this.m, ombre: L.barbe === 'naissante' ? mix(L.hairColor, '#2a1712', .3) : null };
-    paintFace(this.face, o); this.tex.needsUpdate = true; paintFace(this.faceB, { ...o, closed: this.mood === 'joie' ? 'happy' : 'blink' }); this.texB.needsUpdate = true;
+    const L = this.look, V = this.V, H = this.m === 'h'; paintFace(this.face, { skin: L.skin, freckles: L.freckles, m: this.m, ombre: L.barbe === 'naissante' ? mix(L.hairColor, '#2a1712', .3) : null }); this.tex.needsUpdate = true;
+    V.uIris.value.set(L.eyes); V.uLev.value.set(H ? mix(L.lips, L.skin, .5) : mix(L.lips, L.skin, .12)); V.uSour.value.set(mix(L.hairColor, '#2a1712', .4)); V.uFa.value = L.shadow ? 1 : 0; if (L.shadow) V.uFard.value.set(L.shadow);
   }
-  setMood(m) { if (m !== this.mood) { this.mood = m; this.paint(); } }
+  setMood(m) { this.mood = m; }
+  // petite réaction : elle regarde ce qui change, saute de joie, sourit
+  reagir(o = {}) { this.envie = { t: 0, d: 1.5, ...o }; if (o.saut) this.vsaut = Math.max(this.vsaut || 0, o.saut); }
   buildBarbe() { if (this.poil) { this.drop(this.poil); this.poil = null; } const L = this.look, g = L.barbe && buildBarbe(L.barbe); if (g) { this.poil = this.add(g.geo ||= rig(g.g, 'hair'), hairMat(L.hairColor, L.hairColor)); } }
-  libere() { this.root.parent?.remove(this.root); this.hair.forEach(m => m.geometry.dispose()); this.turn.traverse(m => m.material?.dispose()); this.tex.dispose(); this.texB.dispose(); this.skeleton.dispose(); }
+  libere() { this.root.parent?.remove(this.root); this.hair.forEach(m => m.geometry.dispose()); this.turn.traverse(m => m.material?.dispose()); this.tex.dispose(); this.skeleton.dispose(); }
   buildHair() {
     const L = this.look, r = buildHair(L.hair, L.fringe, this.over), lim = this.hat?.lim, ear = !!this.slots.boucles && /^(lisse|ondule|boucle|carre|court|demi|afro|milong|locks)$/.test(L.hair), f = g => g.n ? rig(lim || ear ? squash(g, lim, ear) : g, 'hair') : null; this.hair.forEach(m => { this.drop(m); m.geometry.dispose(); }); this.hair = [];
     this.hair.push(this.add(f(r.hair), hairMat(L.hairColor, L.hairTip))); const b = f(r.bands); if (b) this.hair.push(this.add(b, fabric({ f: 'satin', c1: this.slots.haut?.w.c1 || '#ff8fb8' })));
@@ -87,14 +89,28 @@ export class Doll {
   }
   setHat(it) { if (this.hat === it) return; this.hat = it; if (this.look) this.buildHair(); }
   update(dt) {
-    this.t += dt; const t = this.t, k = 1 - Math.exp(-dt * 5), P = POSES[this.pose] || {}, B = this.B;
+    this.t += dt; const t = this.t, k = 1 - Math.exp(-dt * 5), P = POSES[this.pose] || {}, B = this.B, sn = Math.sin, e = this.envie; if (e && (e.t += dt) > e.d) this.envie = null; const ev = e ? sn(Math.min(1, e.t / .3) * 1.571) * (1 - clamp((e.t - e.d + .5) / .5)) : 0;
     this.lift = lerp(this.lift, this.liftT || 0, k); this.footA = lerp(this.footA, this.footT || 0, k); this.out = lerp(this.out, (this.outT || 0) + Math.max(0, this.fat) * .13, k);
-    for (const n in REST) { const r = REST[n], p = P[n], c = this.cur[n] || (this.cur[n] = r.slice()), arm = n.startsWith('arm'); for (let i = 0; i < 3; i++) c[i] = lerp(c[i], p ? p[i] : r[i], k); let [x, y, z] = c; if (n[0] === 't' || n[0] === 's' && n[2] === 'i') x *= this.legK ?? 1; if (arm && !p) z += n === 'armL' ? this.out : -this.out; if (arm && p && abs1(z) < .5 && this.pose !== 'reverence') z += (n === 'armL' ? 1 : -1) * this.out * (this.pose === 'douce' ? 1 : .4);
-      const s = Math.sin; if (n === 'chest') x += s(t * 1.7) * .012; if (n === 'spine') z += s(t * .8) * .010; if (n === 'head') { x += s(t * .7) * .02; y += s(t * .43) * .06; z += s(t * .55) * .018; } if (arm) z += s(t * 1.7) * .010 * (n === 'armL' ? 1 : -1); if (n === 'foreR' && this.pose === 'coucou') z += s(t * 7) * .26; if (n === 'hips') y += s(t * .5) * .015; B[n].rotation.set(x, y, z); }
+    // saut à ressort
+    this.vsaut = (this.vsaut || 0) - (this.bond > 0 || this.vsaut > 0 ? dt * 5.2 : 0); this.bond = Math.max(0, (this.bond || 0) + this.vsaut * dt); if (this.bond === 0 && this.vsaut < 0) { this.tasse = Math.min(.05, -this.vsaut * .05); this.vsaut = 0; } this.tasse = lerp(this.tasse || 0, 0, 1 - Math.exp(-dt * 9));
+    for (const n in REST) { const r = REST[n], p = P[n], c = this.cur[n] || (this.cur[n] = r.slice()), v = this.vx[n] || (this.vx[n] = [0, 0, 0]), arm = n.startsWith('arm'), w = n[0] === 'f' && n[2] === 'r' || n[0] === 'h' && n[2] === 'n' ? 62 : arm ? 48 : 38, h = Math.min(dt, .034); for (let i = 0; i < 3; i++) { v[i] += ((p ? p[i] : r[i]) - c[i]) * w * h; v[i] *= Math.exp(-h * 8.6); c[i] += v[i] * h; } let [x, y, z] = c; if (n[0] === 't' || n[0] === 's' && n[2] === 'i') x *= this.legK ?? 1; if (arm && !p) z += n === 'armL' ? this.out : -this.out; if (arm && p && abs1(z) < .5 && this.pose !== 'reverence') z += (n === 'armL' ? 1 : -1) * this.out * (this.pose === 'douce' ? 1 : .4);
+      if (n === 'chest') { x += sn(t * 1.7) * .014; z += sn(t * .62 + 1) * .006; } if (n === 'spine') { z += sn(t * .8) * .013; y += sn(t * .37) * .018; } if (n === 'neck') x += -sn(t * 1.7) * .006; if (n === 'head') { x += sn(t * .7) * .018 + this.fv.ry * -.9 + ev * (e?.x || 0); y += sn(t * .43) * .05 + this.fv.rx * 1.1 + ev * (e?.y || 0); z += sn(t * .55) * .024 + ev * (e?.z || 0); } if (arm) z += sn(t * 1.7) * .012 * (n === 'armL' ? 1 : -1) + ev * (e?.bras || 0) * (n === 'armL' ? 1 : -1); if (n[0] === 'f' && n[2] === 'r') { z += sn(t * 1.1 + (n === 'foreL' ? 0 : 1.4)) * .016; } if (n === 'foreR' && this.pose === 'coucou') z += sn(t * 7) * .26; if (n === 'hips') { y += sn(t * .5) * .018; z += sn(t * .8 + .6) * .006; } if (n[0] === 't') x -= this.tasse * 3; if (n[0] === 's' && n[2] === 'i') x += this.tasse * 6; B[n].rotation.set(x, y, z); }
     for (const s of ['L', 'R']) { // pieds toujours à plat, compensés par la jambe
       const a = B['thigh' + s].rotation, b = B['shin' + s].rotation; B['foot' + s].rotation.set(this.footA - (a.x + b.x) * (this.pose === 'joie' ? 0 : 1), 0, this.pose === 'joie' ? 0 : -(a.z + B.hips.rotation.z)); B['toe' + s].rotation.x = -this.footA; }
-    const drop = Math.max(0, 1 - Math.cos(B.thighR.rotation.x)) * .4; B.hips.position.y = J.hips[1] + this.lift - drop - (this.pose === 'hanche' ? .004 : 0); this.turn.position.y = this.hop;
-    this.blink -= dt; const shut = this.mood === 'joie' ? (t % 3.4) < 1.9 : this.blink < .11; if (this.blink < 0) this.blink = 2.2 + Math.random() * 3; const T = shut ? this.texB : this.tex; if (this.mHead.map !== T) this.mHead.map = T;
+    const drop = Math.max(0, 1 - Math.cos(B.thighR.rotation.x)) * .4; B.hips.position.y = J.hips[1] + this.lift - drop - (this.pose === 'hanche' ? .004 : 0) - this.tasse * .4; this.turn.position.y = this.hop + this.bond;
+    this.expression(dt, t, ev, e); this.cheveux(dt);
+  }
+  cheveux(dt) { // les longueurs traînent derrière chaque mouvement
+    const M = this.hair[0]?.material.userData.U; if (!M) return; const h = this.bal || (this.bal = { x: 0, vx: 0, y: 0, vy: 0, z: 0, vz: 0, r: this.turn.rotation.y, p: 0 }), d = Math.max(dt, .008), vr = clamp((this.turn.rotation.y - h.r) / d, -7, 7), vp = clamp((this.turn.position.y - h.p) / d, -2, 2); h.r = this.turn.rotation.y; h.p = this.turn.position.y; const s = Math.min(dt, .034), T = { x: -vr * .004, y: -vp * .014, z: Math.abs(vr) * .002 }; for (const k of ['x', 'y', 'z']) { const v = 'v' + k; h[v] += ((T[k] - h[k]) * 70) * s; h[v] *= Math.exp(-s * 5); h[k] = clamp(h[k] + h[v] * s, -.035, .035); } M.uBal.value.set(h.x, h.y, h.z);
+  }
+  expression(dt, t, ev, e) { // regard, paupières, sourire
+    const f = this.fv, V = this.V, a = (n, v, w) => { f[n] = lerp(f[n], v, 1 - Math.exp(-dt * w)); }, joie = this.mood === 'joie';
+    this.blink -= dt; if (this.blink < -.16) this.blink = Math.random() < .18 ? .12 : 1.8 + Math.random() * 3.4; let ouv = this.blink < 0 ? abs1(this.blink + .08) / .08 : 1; ouv = ouv * ouv * (3 - 2 * ouv);
+    const plis = joie && t % 3.6 < 1.7; a('ouv', plis ? 0 : 1, 14); a('joie', plis ? 1 : joie ? .5 : .5 * ev * (e?.rire ?? 1), 10);
+    if ((this.nr = (this.nr || 0) - dt) < 0) { this.nr = .7 + Math.random() * 2.6; this.er = Math.random() < .55 ? [0, 0] : [(Math.random() - .5) * .006, (Math.random() - .5) * .0026]; }
+    const r = this.regard, gx = e?.gx ?? (r ? clamp(r[0], -1, 1) * .0062 : 0) + this.er[0], gy = e?.gy ?? (r ? clamp(r[1], -1, 1) * .0040 : 0) + this.er[1]; a('gx', gx, 22); a('gy', gy, 22); a('rx', clamp((r ? r[0] : 0) * .16, -.2, .2) + (e?.gx || 0) * 12, 3.5); a('ry', clamp((r ? r[1] : 0) * .10, -.12, .12) + (e?.gy || 0) * 14, 3.5);
+    a('sou', joie ? 1 : .42 + ev * .58, 8); a('bou', joie ? .62 + .10 * Math.sin(t * 5) : ev * (e?.bouche ?? .5), 9); a('lev', joie ? .7 : ev * .9, 8);
+    V.uOeil.value.set(Math.min(f.ouv, ouv), Math.min(f.ouv, ouv), f.joie, 0); V.uReg.value.set(f.gx, f.gy); V.uBou.value.set(f.sou, f.bou, f.lev, 0);
   }
 }
 const abs1 = Math.abs;
