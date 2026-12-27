@@ -13,10 +13,10 @@ export function creerEau(R, leger) {
       vec3 miroir(vec3 p,vec2 g){ vec4 w=uVR*vec4(p.x,${NIV.toFixed(2)},p.z,1.); w.y-=.0022*w.z*w.z; vec4 c=uPR*w; vec2 u=c.xy/c.w*.5+.5; u+=g; return texture2D(tR,clamp(u,.003,.997)).rgb; }
       float on; float prof;\n`,
     couleur: `prof=rivage(vM.x,vM.z)-abs(vM.x); float lo=smoothstep(60.,8.,length(vM-cameraPosition)); on=0.; vec3 peint=vec3(0.); float pa=0.; vec2 rid=vec2(0.);
-      for(int i=0;i<10;i++){ float t=uT-uRonds[i].z; if(t<3.){ vec2 e=vM.xz-uRonds[i].xy; float d=length(e), f=uCoul[i].w, k=1.-t/3., R=.8+t*(1.6+f*1.5); float a1=(smoothstep(.2,.0,abs(d-R))+smoothstep(.14,.0,abs(d-R*.7))*.6+smoothstep(.1,.0,abs(d-R*.44))*.4)*k*k; on+=a1; rid+=e/max(d,.01)*a1*sin(d*9.-uT*8.); float a=smoothstep(R+.1,R-1.2,d)*smoothstep(0.,R,d+R*.45)*k*k*f*1.35; peint+=uCoul[i].rgb*a; pa+=a; } } pa=min(pa,1.);
+      for(int i=0;i<10;i++){ float t=uT-uRonds[i].z; if(t<3.){ vec2 e=vM.xz-uRonds[i].xy; float d=length(e), f=uCoul[i].w, k=1.-t/3., R=.8+t*(1.6+f*1.5); float a1=(smoothstep(.2,.0,abs(d-R))+smoothstep(.14,.0,abs(d-R*.7))*.6+smoothstep(.1,.0,abs(d-R*.44))*.4)*k*k; on+=a1; rid+=e/max(d,.01)*a1*sin(d*9.-uT*8.); float a=smoothstep(R+.1,R-1.2,d)*smoothstep(0.,R,d+R*.45)*k*k*f*1.1; peint+=uCoul[i].rgb*a; pa+=a; } } pa=min(pa,1.);
       float gros=bf(vM.xz*.12+4.), creux=smoothstep(.3,4.4,prof+gros*1.5); vec3 fo=mix(uClair,uProf,creux); fo=mix(fo,mix(uClair,vec3(.98,.88,.66)*mix(1.,.45,uNuit),.55),smoothstep(1.3,-.1,prof)*.85);
       float mai=1.-smoothstep(.0,.15,maille(vM.xz*.62+vec2(bn(vM.xz*.9)*.5,uT*.22))); fo+=mix(uClair,uSol,.4)*mai*(.05+.24*smoothstep(4.4,.4,prof))*lo*mix(1.,.5,uNuit);
-      diffuseColor.rgb=mix(fo,peint/max(pa,.001)*mix(.95,.6,uNuit),pa*.82);`,
+      diffuseColor.rgb=mix(fo,peint/max(pa,.001)*mix(.95,.6,uNuit),pa*.74);`,
     sortie: `vec2 pp=vM.xz; float e=.14, D=length(vM-cameraPosition), h0=houle(pp); vec2 g=vec2(h0-houle(pp+vec2(e,0.)),h0-houle(pp+vec2(0.,e)))+rid*.12; vec3 vv=(vM-cameraPosition)/D; float fr=.16+.84*pow(1.-max(-vv.y,0.),2.7);
       vec3 rf=miroir(vM,g*vec2(.1,.34)*min(1.,16./D)); float lr=dot(rf,vec3(.3,.6,.1)); rf=mix(vec3(lr),rf,1.12);
       outgoingLight=outgoingLight*mix(1.05,.7,fr)+peint*.1; outgoingLight=mix(outgoingLight,rf*mix(vec3(1.),uClair*.5+.55,.25),clamp(fr*(1.-pa*.6),0.,.94));

@@ -33,7 +33,7 @@ function cuire(R) {
   S.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); const av = R.toneMapping; R.toneMapping = THREE.NoToneMapping; R.setRenderTarget(t); R.setClearColor(0, 0); R.clear(); R.render(S, cam); R.setRenderTarget(null); R.toneMapping = av; m.dispose(); return t;
 }
 // posés tout autour du ciel : [direction, hauteur, largeur, dessin]
-const PLACES = [[-.92, .19, 210, 0], [-.52, .3, 170, 1], [-.2, .43, 230, 2], [.1, .2, 120, 3], [.42, .33, 200, 0], [.8, .2, 230, 2], [1.12, .37, 240, 1], [-1.2, .4, 250, 3], [.55, .58, 260, 1], [-.55, .62, 280, 0], [-.05, .13, 90, 1], [.3, .11, 80, 2]];
+const PLACES = [[-.92, .19, 210, 0], [-.52, .3, 170, 1], [-.2, .43, 230, 2], [.14, .56, 130, 3], [.68, .4, 210, 0], [.95, .2, 230, 2], [1.12, .37, 240, 1], [-1.2, .4, 250, 3], [.55, .58, 260, 1], [-.55, .62, 280, 0], [-.78, .1, 90, 1], [.62, .1, 90, 2]];
 export function creerNuages(R) {
   const t = cuire(R), p = [], uv = [], d = [], ix = []; PLACES.forEach(([a, h, w, k], i) => { const x = Math.sin(a) * 420, y = h * 420 - 60, z = -Math.cos(a) * 420, X = Math.cos(a) * w / 2, Z = Math.sin(a) * w / 2, f = i % 2 ? -1 : 1, o = i * 4; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { p.push(x + u * X, y + v * w * .5, z + u * Z); uv.push((k % 2 + .5 + u * .5 * f) / 2, ((k >> 1) + v) / 2); d.push(i * 1.7, f); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('don', new THREE.Float32BufferAttribute(d, 2)); g.setIndex(ix);
