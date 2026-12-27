@@ -1,15 +1,15 @@
 // Les gardiens de la maison : le chien en bonnet de nuit, le robot aspirateur et le perroquet. Ils regardent vers +z.
-import { THREE, Tube, Maquette, matiere, genou, PI, borne, mel, rnd } from './formes.js';
+import { THREE, Tube, Maquette, matiere, genou, fourrure, PI, borne, mel, rnd } from './formes.js';
 const lire = f => (q, u, v, h) => q.set(f(u, v, h));
 
 /* ── Le chien : il ronfle, une bulle au bout de la truffe ── */
 export function creerChien() {
   const g = new THREE.Group(), corps = new THREE.Group(), tete = new THREE.Group(), mat = matiere({ vertexColors: true, roughness: .88, lisere: .9 }), BRUN = '#c9713a', CREME = '#fff0d6', FONCE = '#7d3f2a'; g.add(corps); corps.add(tete);
   const tronc = new Tube(mat, 24, 20, lire((u, v, h) => h < -.35 || u > .9 ? CREME : Math.sin(u * 11 + Math.sin(v * 12.6) * .7) > .55 ? FONCE : BRUN)), queue = new Tube(mat, 10, 10, lire(u => u > .68 ? CREME : BRUN)), pat = [0, 1, 2, 3].map(() => new Tube(mat, 20, 12, lire(u => u > .5 ? CREME : BRUN), [1, 0, 0])); corps.add(tronc.m, queue.m, ...pat.map(p => p.m));
-  const M = new Maquette(); M.geo(new THREE.SphereGeometry(.36, 32, 24), 0, .02, 0, BRUN, { sx: 1.05, sy: .98, sz: 1, fn: (q, x, y, z) => { if (Math.abs(x) < .075 + Math.max(0, -y) * .5 && z > -.1) q.set(CREME); } });
+  const M = new Maquette(), MC = new Maquette(); MC.geo(new THREE.SphereGeometry(.36, 40, 30), 0, .02, 0, BRUN, { sx: 1.05, sy: .98, sz: 1, fn: (q, x, y, z) => { if (Math.abs(x) < .075 + Math.max(0, -y) * .5 && z > -.1) q.set(CREME); } });
   for (const s of [-1, 1]) { M.boule(.17, s * .115, -.13, .32, CREME, { sx: 1, sy: .92, sz: 1.05, n: 20 }); for (const [a, b] of [[.05, .02], [.11, -.02], [.08, -.07]]) M.boule(.011, s * (.1 + a * .6), -.1 + b, .485 - a * .25, '#b98a6a', { n: 6 }); } M.boule(.13, 0, -.25, .26, '#ffd9c2'); M.boule(.092, 0, -.015, .47, '#33203f', { sx: 1.25, sy: .85, n: 18 }); M.boule(.025, -.035, .025, .535, '#ffffff', { n: 8 });
-  const mt = M.fini({ mat }); tete.add(mt);
-  const oreilles = [-1, 1].map(s => { const t = new Tube(mat, 10, 12, lire(() => FONCE), [0, 0, 1]); t.s = s; t.a = 0; t.m.scale.z = 1; tete.add(t.m); return t; });
+  const mt = M.fini({ mat }), mc = MC.fini({ mat }); tete.add(mt, mc);
+  const oreilles = [-1, 1].map(s => { const t = new Tube(mat, 14, 14, lire(() => FONCE), [0, 0, 1]); t.s = s; t.a = 0; t.m.scale.z = 1; tete.add(t.m); return t; });
   const blanc = new THREE.MeshStandardMaterial({ color: '#fffdf5', roughness: .25, emissive: '#fffdf5', emissiveIntensity: .35 }), noir = new THREE.MeshBasicMaterial({ color: '#1c1238' }), pau = matiere({ color: BRUN, roughness: .88 }), cil = new THREE.MeshStandardMaterial({ color: '#4b2436' });
   const yeux = [-1, 1].map(s => { const o = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(.098, 20, 16), blanc), p = new THREE.Mesh(new THREE.SphereGeometry(.045, 14, 12), noir), l = new THREE.Mesh(new THREE.SphereGeometry(.112, 24, 14, 0, 2 * PI, 0, PI / 2), pau), c = new THREE.Mesh(new THREE.TorusGeometry(.085, .014, 6, 16, PI), cil); p.position.z = .07; c.rotation.z = PI; c.position.set(0, .02, .06); o.add(b, p, l, c); o.position.set(s * .165, .12, .275); o.rotation.y = s * .32; Object.assign(o.userData, { p, l, c, o: 0 }); tete.add(o); return o; });
   // bonnet de nuit rayé
@@ -17,6 +17,7 @@ export function creerChien() {
   const langue = new THREE.Mesh(new THREE.SphereGeometry(.09, 14, 10), new THREE.MeshStandardMaterial({ color: '#ff6f8f', roughness: .4 })); langue.scale.set(.8, .28, 1.5); langue.position.set(0, -.27, .44); langue.rotation.x = .5; tete.add(langue);
   const bulle = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshPhysicalMaterial({ color: '#bfe9ff', transparent: true, opacity: .42, roughness: .05, emissive: '#5fb8ff', emissiveIntensity: .35, clearcoat: 1, depthWrite: false })); tete.add(bulle);
   g.traverse(o => { if (o.isMesh) { o.castShadow = o !== bulle; o.renderOrder = 2; } });
+  const po = { clair: '#ffd9a0', long: .06, dens: 84 }; fourrure(tronc.m, po); fourrure(queue.m, { ...po, long: .08 }); for (const q of pat) fourrure(q.m, { ...po, long: .035 }); for (const q of oreilles) fourrure(q.m, { ...po, long: .045 }); fourrure(mc.children[0], { ...po, dens: 90, grain: (x, y, z) => y > .1 || (z > .12 && y > -.06) ? 0 : 1 });
   const p = { d: 1, pas: 0, reg: 0, px: 0, pv: 0, lang: 0 }; let T = rnd(0, 9);
   // e : { v, dort, oeil 0..1 (un seul), regard, surprise, langue }
   function pose(dt, e) {

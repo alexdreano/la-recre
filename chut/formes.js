@@ -14,6 +14,21 @@ export function matiere(o = {}) {
   m.customProgramCacheKey = () => 'chut' + base + lisere; return m;
 }
 
+/* ── Fourrure : la forme est redessinée en couches de plus en plus larges, trouées comme des poils (un seul dessin par morceau) ── */
+export const POIL = { couches: 16 };
+export function fourrure(mesh, { long = .045, dens = 60, clair = '#8f96d8', grain = null, peigne = [0, -.4, 0] } = {}) {
+  const src = mesh.geometry, n = POIL.couches, g = new THREE.InstancedBufferGeometry(); g.index = src.index; for (const k of ['position', 'normal', 'color', 'grain']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
+  if (!g.attributes.grain) { const p = src.attributes.position, a = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); a.set([x, y, z, grain ? grain(x, y, z) : 1], i * 4); } g.setAttribute('grain', new THREE.BufferAttribute(a, 4)); }
+  g.setAttribute('couche', new THREE.InstancedBufferAttribute(new Float32Array(n).map((_, i) => (i + 1) / n), 1)); g.instanceCount = n;
+  const m = matiere({ vertexColors: true, roughness: .9, lisere: 1.6 }), base = m.onBeforeCompile; m.onBeforeCompile = s => { base(s); s.uniforms.uP = { value: new THREE.Vector4(long, dens, 0, 0) }; s.uniforms.uK = { value: C(clair) }; s.uniforms.uG = { value: V(...peigne) };
+    s.vertexShader = 'attribute float couche; attribute vec4 grain; varying float vC; varying vec4 vG; uniform vec4 uP; uniform vec3 uG;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC=couche; vG=grain; transformed+=(normalize(normal+1e-5)+uG*couche*couche)*couche*uP.x*grain.w;');
+    s.fragmentShader = `varying float vC; varying vec4 vG; uniform vec4 uP; uniform vec3 uK;
+vec3 hp(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453); }\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+ vec3 w=vG.xyz*uP.y; w+=.55*sin(w.yzx*.37+1.7)+.3*sin(w.zxy*.83); vec3 q=w, c=floor(q), h=hp(c); float d=length(fract(q)-.5-(h-.5)*.55), t=.3+.7*h.x; if(vG.w<.05||d>.62*(1.-vC/t)) discard;
+ diffuseColor.rgb=diffuseColor.rgb*(.6+.75*vC)*(.8+.4*h.y)+uK*vC*vC*.09;`); };
+  m.customProgramCacheKey = () => 'poil'; const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 2; o.userData.poil = true; mesh.add(o); return o;
+}
+
 /* ── Maquette : on empile des formes colorées, tout est fusionné en deux objets (mat et lumineux) ── */
 const O = new THREE.Object3D(), M4 = new THREE.Matrix4();
 export class Maquette {
@@ -47,6 +62,7 @@ export class Tube {
   constructor(mat, n, k, couleur, ref = [0, 1, 0]) {
     this.n = n; this.k = k; this.ref = ref; const N = (n + 1) * (k + 1), g = this.g = new THREE.BufferGeometry(), ix = []; for (const a of ['position', 'normal', 'color']) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.attributes.position.setUsage(THREE.DynamicDrawUsage); g.attributes.normal.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = i * (k + 1) + j, b = a + k + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); } g.setIndex(ix); this.teindre(couleur);
+    { const a = new Float32Array(N * 4); for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) { const f = j / k * 2 * PI; a.set([Math.cos(f) * .14, Math.sin(f) * .14, i / n * .85, doux(0, .06, i / n) * doux(1, .9, i / n)], (i * (k + 1) + j) * 4); } g.setAttribute('grain', new THREE.BufferAttribute(a, 4)); } // place des poils
     this.m = new THREE.Mesh(g, mat); this.m.castShadow = true; this.m.frustumCulled = false; this.c = new Float32Array((n + 1) * 4);
   }
   // couleur(q, u, v, haut) : u le long du tube, v autour ; haut vaut 1 sur le dessus, -1 dessous

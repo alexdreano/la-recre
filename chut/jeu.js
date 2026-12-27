@@ -3,6 +3,7 @@ import { audio } from './son.js';
 import { E, bouton } from './cadre.js';
 import { THREE, creerScene, vitrine } from './scene.js';
 import { nuit, solSous, voit, rayon, pousser, viser, dans, RC } from './nuits.js';
+import { POIL } from './formes.js';
 import { creerChat } from './chat.js';
 import { creerChien, creerRobot, creerPerroquet } from './gardiens.js';
 import { Signes, V } from './formes.js';
@@ -20,9 +21,9 @@ const NB = 18, COULEURS = Array.from({ length: NB }, (_, i) => `hsl(${[190, 175,
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu chut', `<div class="ch-vu"></div><div class="ch-vies"></div><div class="ch-bis"></div><div class="ch-nuit"></div><div class="ch-bruit"><div class="lune">${LUNE}</div><div class="barres">${COULEURS.map(c => `<i style="--c:${c}"></i>`).join('')}</div></div><div class="ch-pop"></div><div class="ch-iris"></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.ch-pop'), jauge = $('.ch-bruit'), barres = [...$('.barres').children], irisEl = $('.ch-iris'), vuEl = $('.ch-vu');
-  let sc, chat, signes, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = 0, G = null, kam = null, fleche, aura; const held = new Set(), vis = {}, manette = { x: 0, y: 0 }, musique = creerMusique();
+  let sc, chat, signes, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = -60, niveau = tactile ? 2 : 0, avant = 0, fige = false, G = null, kam = null, fleche, aura; const held = new Set(), vis = {}, manette = { x: 0, y: 0 }, musique = creerMusique();
   const setSt = s => { st = s; ui.dataset.st = s; };
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; signes = new Signes(sc.S); aura = new THREE.Mesh(sc.aplat1, sc.lueur('#a9c0ff', .26)); aura.renderOrder = 3; aura.scale.setScalar(2.5); sc.S.add(aura); chat = creerChat(); sc.S.add(chat.g);
+  POIL.couches = tactile ? 8 : 16; creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; signes = new Signes(sc.S); aura = new THREE.Mesh(sc.aplat1, sc.lueur('#a9c0ff', .26)); aura.renderOrder = 3; aura.scale.setScalar(2.5); sc.S.add(aura); chat = creerChat(); sc.S.add(chat.g);
     const f = new THREE.Shape(); f.moveTo(0, .3); f.lineTo(.26, -.06); f.lineTo(.13, -.12); f.lineTo(0, .07); f.lineTo(-.13, -.12); f.lineTo(-.26, -.06); fleche = new THREE.Mesh(new THREE.ShapeGeometry(f).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd257', transparent: true, side: 2, depthWrite: false })); fleche.renderOrder = 8; fleche.visible = false; sc.S.add(fleche);
     accueil(); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); }).catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
@@ -160,7 +161,8 @@ export function start(root, { best = 0, garder, tactile, done }) {
 
   function step(dt) { if (st === 'pause') return; if (st === 'play') update(dt); animate(dt); }
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t; if (raw) step(raw); sc.rendre();
-    if (raw > .005 && raw < .04) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { if (!sc.alleger()) sc.R.setPixelRatio(Math.max(.75, sc.R.getPixelRatio() * .75)); lent = 0; } } }
+    // trop lent : on allège par étapes ; si alléger n'y change rien (écran limité à 30 images par seconde), on remet la belle image
+    if (raw > .005 && raw < .04 && !fige) { avg += (raw - avg) * .03; if (++lent > 110) { lent = 0; if (avant && avg > avant * .9) { sc.qualite(tactile ? 2 : 0); fige = true; } else if (avg > .028 && niveau < 4) { avant = avg; sc.qualite(++niveau); } else if (avant) fige = true; } } }
 
   /* ── Clavier ── */
   const MAP = { ArrowLeft: 'L', KeyA: 'L', KeyQ: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', KeyZ: 'U', ArrowDown: 'D', KeyS: 'D' }, quitter = () => { if (over) return; over = true; done({ score: Math.max(record, G?.score || 0) }); };
@@ -181,7 +183,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   return {
     etat: () => st, pause, reprendre, sonNeuf() { musique.taire(); if (st === 'play') musique.jouer(); },
     destroy() { dead = true; cancelAnimationFrame(raf); musique.taire(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
-    dbg: { vis, held, manette, begin, bondir, placer, pilote, get G() { return G; }, get st() { return st; }, get sc() { return sc; }, get chat() { return chat; }, set chat(v) { sc.S.remove(chat.g); chat = v; sc.S.add(v.g); }, creerChat, get kam() { return kam; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
+    dbg: { vis, held, manette, begin, bondir, placer, pilote, get G() { return G; }, get st() { return st; }, get sc() { return sc; }, get chat() { return chat; }, set chat(v) { sc.S.remove(chat.g); chat = v; sc.S.add(v.g); }, creerChat, get rendu() { return { niveau, fige, avg, avant }; }, get kam() { return kam; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; try { for (let i = 0; i < s * 60 && st === 'play'; i++) { if (bot) (bot === true ? pilote : bot)(G); step(1 / 60); } } finally { manette.x = manette.y = 0; audio.ctx = cx; } sc.rendre(); return { st, t: +G.t.toFixed(1), nuit: G.n, score: G.score, vies: G.vies, bruit: +G.bruit.toFixed(2), chien: G.ch.etat }; } },
   };
 }

@@ -1,5 +1,5 @@
 // Le chat cambrioleur : corps souple et dodu, bandeau noué. Il avance vers +z.
-import { THREE, Tube, Maquette, matiere, genou, PI, C, borne, mel, doux, rnd, toile } from './formes.js';
+import { THREE, Tube, Maquette, matiere, genou, fourrure, PI, C, borne, mel, doux, rnd, toile } from './formes.js';
 
 // Squatteur Black : tout noir, un peu grassouillet. Seule la couleur du bandeau change d'une partie à l'autre.
 const BANDEAUX = ['#ff3f6e', '#12b8c4', '#ff8a1f', '#8a5bff', '#2fc46a'], NOIR = '#16141f', DESSOUS = '#2b283e', OEIL = '#ffd83d';
@@ -16,10 +16,10 @@ export function creerChat(k = Math.random() * BANDEAUX.length | 0) {
   /* ── Tête ── */
   const M = new Maquette(), RT = .27, tx = (q, x, y, z) => { // masque de couleurs sur la tête
     q.copy(dos).lerp(ventre, doux(-.1, -.5, y / RT) * doux(-.1, .5, z / RT)); };
-  M.geo(new THREE.SphereGeometry(RT, 36, 26), 0, 0, 0, NOIR, { sx: 1.2, sy: .95, sz: .98, fn: tx });
-  for (const s of [-1, 1]) { M.boule(.092, s * .066, -.09, .224, '#4b4670', { sy: .74, sz: .7, n: 26 }); M.boule(.12, s * .19, -.09, .07, NOIR, { sy: .88, n: 22 }); for (const [i, a] of [.22, 0, -.22].entries()) M.cyl(.0045, .002, .3, s * .15, -.075 + (1 - i) * .02, .25, '#ffffff', { rz: -s * (PI / 2 - a), rx: 0, ry: s * -.35, n: 5 }); }
+  const MC = new Maquette(); MC.geo(new THREE.SphereGeometry(RT, 40, 30), 0, 0, 0, NOIR, { sx: 1.2, sy: .95, sz: .98, fn: tx });
+  for (const s of [-1, 1]) { M.boule(.092, s * .066, -.09, .224, '#4b4670', { sy: .74, sz: .7, n: 26 }); MC.boule(.12, s * .19, -.09, .07, NOIR, { sy: .88, n: 22 }); for (const [i, a] of [.22, 0, -.22].entries()) M.cyl(.0045, .002, .3, s * .15, -.075 + (1 - i) * .02, .25, '#ffffff', { rz: -s * (PI / 2 - a), rx: 0, ry: s * -.35, n: 5 }); }
   M.boule(.06, 0, -.16, .18, DESSOUS); M.boule(.033, 0, -.04, .3, '#ff7f96', { sx: 1.25, sy: .8, sz: .7 }); M.fil([[-.05, -.1, .292], [-.022, -.118, .3], [0, -.098, .305], [.022, -.118, .3], [.05, -.1, .292]], .0075, '#17122e', { n: 14 });
-  const mt = M.fini({ mat }); tete.add(mt);
+  const mt = M.fini({ mat }), mc = MC.fini({ mat }); tete.add(mt, mc);
   // bandeau de cambrioleur, avec deux pans qui flottent
   const bmat = matiere({ color: bandeau, roughness: .6, lisere: .9, side: 2 }), band = new THREE.Mesh(new THREE.SphereGeometry(RT * 1.045, 40, 8, 0, 2 * PI, 1.13, .66), bmat); band.scale.set(1.2, .95, .98); band.rotation.x = -.05; tete.add(band);
   const noeud = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 10), bmat); noeud.position.set(0, .06, -.285); tete.add(noeud);
@@ -31,9 +31,12 @@ export function creerChat(k = Math.random() * BANDEAUX.length | 0) {
   const yeux = [-1, 1].map(s => { const o = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(.086, 24, 18), ymat), p = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 12), noir), l = new THREE.Mesh(new THREE.SphereGeometry(.021, 10, 8), blanc), c = new THREE.Mesh(new THREE.SphereGeometry(.096, 24, 16), noir); c.scale.set(1, 1, .3); c.position.z = -.012; b.scale.z = .45; p.scale.z = .4; p.position.z = .024; l.position.set(-.02, .026, .048); o.add(c, b, p, l); o.position.set(s * .124, .035, .24); o.rotation.set(-.08, s * .42, 0); o.userData.p = p; tete.add(o); return o; });
   // pile de biscuits sur le dos
   const pile = new THREE.Group(); corps.add(pile); const bis = [];
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.renderOrder = 2; } }); // dessiné après sa silhouette
-  const smat = new THREE.MeshBasicMaterial({ color: '#a9b8ff', depthFunc: THREE.GreaterDepth, depthWrite: false }), fant = []; for (const o of [tronc.m, queue.m, mt.children[0]]) { const f = new THREE.Mesh(o.geometry, smat); f.renderOrder = 1; f.frustumCulled = false; o.parent.add(f); fant.push(f); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.renderOrder = 2; } }); // dessiné après sa silhouette
+  const smat = new THREE.MeshBasicMaterial({ color: '#a9b8ff', depthFunc: THREE.GreaterDepth, depthWrite: false }), fant = []; for (const o of [tronc.m, queue.m, mc.children[0]]) { const f = new THREE.Mesh(o.geometry, smat); f.renderOrder = 1; f.frustumCulled = false; o.parent.add(f); fant.push(f); }
 
+  // le pelage : court sous le bandeau et autour des yeux, long sur les joues et le ventre
+  fourrure(tronc.m, { long: .05, dens: 104 }); fourrure(queue.m, { long: .055, dens: 96 }); for (const q of pat) fourrure(q.m, { long: .024, dens: 100 });
+  fourrure(mc.children[0], { long: .045, dens: 118, grain: (x, y, z) => (y > -.075 && y < .125 ? .0 : 1) * (z > .2 && y < .1 ? .35 : 1) * (y > .125 ? .62 : 1) });
   const p = { pas: 0, tapi: 0, assis: 1, saut: 0, peur: 0, sommeil: 0, regard: 0, haut: 0, cligne: 2, tq: 0, mou: 0 }; let T = rnd(0, 9), ra = 0, inc = 0;
   // e : { v vitesse, max, saut 0..1 ou -1, assis, tapi, peur, regard, haut, dors, etourdi }
   function pose(dt, e) {
