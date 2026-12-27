@@ -1,47 +1,43 @@
-// La valse d'orgue de barbarie et tous les bruits du flipper, synthétisés.
-import { audio, midi, Sequencer } from './son.js';
-// air original : une mesure à trois temps par ligne de six croches ; 0 laisse sonner
-const AIR = [[76, 0, 79, 0, 84, 0], [83, 84, 83, 79, 76, 0], [74, 0, 77, 0, 83, 0], [81, 83, 81, 77, 74, 0], [71, 0, 74, 0, 79, 0], [81, 79, 77, 74, 71, 0], [72, 0, 76, 0, 79, 0], [84, 0, 0, 0, 0, 0], [76, 0, 79, 0, 84, 0], [86, 84, 82, 79, 76, 0], [77, 0, 81, 0, 84, 0], [86, 84, 81, 77, 0, 0], [74, 77, 81, 0, 86, 0], [83, 0, 79, 0, 77, 74], [76, 0, 79, 0, 72, 0], [72, 0, 0, 0, 0, 0],
-  [81, 0, 0, 84, 81, 77], [81, 0, 77, 0, 72, 0], [79, 0, 0, 84, 79, 76], [79, 0, 76, 0, 72, 0], [77, 79, 77, 74, 71, 74], [77, 0, 74, 0, 71, 0], [76, 77, 79, 0, 84, 0], [79, 0, 0, 0, 0, 0], [81, 0, 0, 84, 81, 77], [81, 0, 84, 0, 89, 0], [88, 0, 86, 84, 79, 0], [81, 0, 76, 0, 72, 0], [74, 78, 81, 78, 81, 84], [83, 0, 79, 0, 74, 0], [77, 0, 76, 74, 71, 74], [72, 0, 76, 0, 84, 0]];
-const AC = { C: [48, 60, 64, 67], G: [43, 59, 65, 67], F: [41, 60, 65, 69], D: [50, 57, 62, 65], K: [48, 58, 64, 67], A: [45, 60, 64, 69], E: [50, 60, 62, 66] }, SUITE = 'CCGGGGCCCKFFDGCCFFCCGGCCFFCAEGGC';
-let accord = AC.C;
+// La musique (deux valses de musique/*.m4a, écrites et jouées par orchestre.js) et les bruits du flipper :
+// marimba, bois et cloches douces, toujours dans le ton de la valse (ré majeur). Rien d'aigu ni de dur.
+import { audio, midi } from './son.js';
+const DUREES = { valse: 64 * 3 * 60 / 112, fete: 48 * 3 * 60 / 156 }, MARGE = .25, FORCE = { valse: .8, fete: .85 }; // la boucle commence un quart de seconde après le début du fichier
 
 export function musique() {
-  const e = { niveau: 0, fete: false }; let seq = null;
-  const pas = (n, t) => {
-    const i = n % 6, m = (n / 6 | 0) % 32, a = accord = AC[SUITE[m]], b = audio.music, note = AIR[m][i], d = 60 / seq.bpm / 2;
-    if (note) { let l = 1; while (i + l < 6 && !AIR[m][i + l]) l++; const f = midi(note), u = l * d * .92; audio.tone({ f, type: 'triangle', dur: u + .06, vol: .17, attack: .018, t, bus: b, verb: true }); audio.tone({ f: f * 2.003, type: 'sine', dur: u, vol: .055, attack: .012, t, bus: b }); audio.tone({ f: f * .998, type: 'square', dur: u, vol: .016, attack: .02, t, bus: b }); if (e.niveau > 0) audio.tone({ f: f * 2, type: 'sine', dur: .5, vol: .05, t, bus: b, verb: true }); }
-    if (i === 0) { audio.tone({ f: midi(m % 2 ? a[0] + (a === AC.C || a === AC.F ? 7 : 0) : a[0]), type: 'triangle', dur: d * 1.9, vol: .32, t, bus: b }); if (e.fete) audio.tone({ f: 130, to: 46, type: 'sine', dur: .16, vol: .4, t, bus: b }); }
-    if (i === 2 || i === 4) { for (const q of a.slice(1)) audio.tone({ f: midi(q), type: 'triangle', dur: d * .9, vol: .07, t, bus: b }); if (e.niveau > 1 || e.fete) audio.noise({ dur: .04, vol: .07, f: 6000, t, bus: b }); if (e.fete) audio.noise({ dur: .09, vol: .12, type: 'bandpass', f: 1800, t, bus: b }); }
-    if (e.niveau > 2 || e.fete) audio.tone({ f: midi(a[1 + n % 3] + 24), type: 'sine', dur: .14, vol: .035, t, bus: b, verb: true });
-  };
-  return { e, start() { seq?.stop(); seq = new Sequencer(e.fete ? 196 : 164, 2, pas); seq.start(); }, stop() { seq?.stop(); seq = null; }, regle(niveau, fete) { e.niveau = niveau; e.fete = fete; if (seq) seq.bpm = fete ? 196 : 164; } };
+  const prets = new Map(); let id = 'valse', voulu = false, src = null, pos = { valse: 0, fete: 0 }, fini = false;
+  const charger = i => prets.has(i) ? null : (prets.set(i, null), fetch(new URL(`musique/${i}.m4a`, import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(a => new Promise((ok, non) => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(a, ok, non))).then(b => { if (fini) return; prets.set(i, b); jouer(); }).catch(() => { prets.delete(i); }));
+  const couper = d => { if (!src) return; const { g, s, c, i, t0 } = src; src = null; pos[i] = (c.currentTime - t0) % DUREES[i]; try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, d / 4); s.stop(c.currentTime + d * 1.5); } catch { } };
+  function jouer() { const c = audio.ctx, b = prets.get(id); if (!voulu || !c || !b) return; if (src && src.c !== c) src = null; if (src?.i === id) return; const d = src ? .9 : .35; couper(d); const s = c.createBufferSource(), g = c.createGain(), L = DUREES[id], p = id === 'fete' ? 0 : pos[id]; s.buffer = b; s.loop = true; s.loopStart = MARGE; s.loopEnd = MARGE + L; g.gain.value = 0; g.gain.setTargetAtTime(FORCE[id], c.currentTime, d / 3); s.connect(g).connect(audio.music); s.start(0, MARGE + (p + .5 - MARGE) % L); src = { s, g, c, i: id, t0: c.currentTime - p }; }
+  charger('valse')?.then(() => charger('fete'));
+  return { start() { voulu = true; charger(id); jouer(); }, stop() { voulu = false; couper(.4); }, regle(niveau, fete) { const n = fete ? 'fete' : 'valse'; if (n === id) return; if (n === 'valse') pos.valse = 0; id = n; charger(id); jouer(); }, neuve() { pos.valse = 0; }, fin() { fini = true; voulu = false; couper(.4); prets.clear(); } };
 }
 
-const cloche = (n, vol = .16, at = 0, d = .5) => { const f = midi(n); audio.tone({ f, type: 'sine', dur: d, vol, at, verb: true }); audio.tone({ f: f * 2.76, type: 'sine', dur: d * .3, vol: vol * .4, at }); audio.tone({ f: f * 5.4, type: 'sine', dur: .05, vol: vol * .3, at }); };
-let tour = 0;
+/* ── Une note douce : glisse (`to`), arrondie au-dessus de `lp` hertz ── */
+function T({ f, to, type = 'sine', dur = .1, vol = .2, at = 0, attack = .006, verb = false, lp = 1600 }) {
+  const c = audio.ctx; if (!c) return; const s = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), q = c.createBiquadFilter(); o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + dur); q.type = 'lowpass'; q.Q.value = .4; q.frequency.value = lp;
+  g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(vol, s + attack); g.gain.exponentialRampToValueAtTime(.0001, s + dur); o.connect(q).connect(g).connect(audio.sfx); if (verb) { const e = c.createGain(); e.gain.value = .6; g.connect(e).connect(audio.verb); } o.start(s); o.stop(s + dur + .02);
+}
+const N = o => audio.noise(o), hz = (a, b) => a + Math.random() * (b - a);
+const marimba = (n, vol = .2, at = 0) => { const f = midi(n); T({ f, dur: .5, vol, at, attack: .004, verb: true }); T({ f: f * 3.93, dur: .06, vol: vol * .14, at, attack: .003, lp: 2400 }); };
+const cloche = (n, vol = .12, at = 0, dur = 1.1) => { const f = midi(n); T({ f, dur, vol, at, attack: .008, verb: true, lp: 3000 }); T({ f: f * 2, dur: dur * .5, vol: vol * .18, at, attack: .008, lp: 3000 }); };
+const bois = (f, vol, at = 0) => { T({ f, to: f * .55, type: 'triangle', dur: .07, vol, at, attack: .003, lp: 1100 }); };
+const GAMME = [62, 64, 66, 69, 71, 74, 76, 78, 81]; let tour = 0;
 export const bruit = {
-  batteur() { audio.noise({ dur: .035, vol: .22, type: 'bandpass', f: 1300 }); audio.tone({ f: 190, to: 80, type: 'triangle', dur: .06, vol: .3 }); },
-  lache() { audio.noise({ dur: .025, vol: .07, type: 'bandpass', f: 800 }); },
-  frappe(v) { audio.noise({ dur: .03, vol: Math.min(.16, v * .006), type: 'bandpass', f: 2300 }); },
-  mur(v) { audio.tone({ f: 900 + v * 12, to: 500, type: 'sine', dur: .03, vol: Math.min(.08, v * .004) }); audio.noise({ dur: .02, vol: Math.min(.09, v * .004), type: 'bandpass', f: 3200 }); },
-  bumper(i) { cloche(accord[1 + tour++ % 3] + 12 + (i ? 12 : 0), .2); audio.tone({ f: 210, to: 60, type: 'sine', dur: .13, vol: .42 }); audio.noise({ dur: .04, vol: .16, type: 'lowpass', f: 1500 }); },
-  fronde() { audio.tone({ f: 330, to: 720, type: 'triangle', dur: .09, vol: .2 }); audio.noise({ dur: .03, vol: .15, type: 'bandpass', f: 1700 }); },
-  canards(i) { for (const at of [0, .11]) { audio.tone({ f: 620 + i * 60, to: 380 + i * 40, type: 'sawtooth', dur: .09, vol: .085, at }); audio.tone({ f: 1250 + i * 90, to: 800, type: 'square', dur: .07, vol: .03, at }); } audio.noise({ dur: .2, vol: .1, type: 'lowpass', f: 1400, to: 300, at: .1 }); },
-  boites() { for (let i = 0; i < 6; i++) { const at = i * .045 + Math.random() * .02; audio.tone({ f: 1500 + Math.random() * 1700, type: 'square', dur: .05, vol: .05, at }); audio.noise({ dur: .05, vol: .12 - i * .015, type: 'bandpass', f: 2600 + Math.random() * 2000, q: 4, at }); } },
-  borne() { cloche(91, .05, 0, .2); },
-  lettre(i) { cloche(accord[1 + i % 3] + 24, .16, 0, .7); cloche(accord[1 + (i + 1) % 3] + 24, .1, .07, .6); },
-  tend(k) { audio.tone({ f: 130 + k * 160, type: 'triangle', dur: .04, vol: .1 }); },
-  lance(f) { audio.noise({ dur: .35, vol: .25, type: 'bandpass', f: 500, to: 2600 }); audio.tone({ f: 160, to: 620 + f * 300, type: 'triangle', dur: .22, vol: .25 }); },
-  rampe() { for (let i = 0; i < 9; i++) audio.noise({ dur: .03, vol: .13, type: 'bandpass', f: 1500 + i * 160, q: 3, at: i * .065 }); audio.noise({ dur: 2.6, vol: .13, type: 'bandpass', f: 500, to: 2400, q: 1.5, at: .55, attack: .7 }); audio.tone({ f: 330, to: 990, type: 'sine', dur: .8, vol: .09, at: .5, attack: .2, verb: true }); audio.tone({ f: 990, to: 420, type: 'sine', dur: 1.2, vol: .08, at: 1.3, attack: .2, verb: true }); },
-  roue() { [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => cloche(n, .12, i * .13, .6)); },
-  trampo() { audio.tone({ f: 170, to: 760, type: 'sine', dur: .3, vol: .35 }); audio.tone({ f: 340, to: 1500, type: 'triangle', dur: .24, vol: .1, at: .04 }); },
-  fini() { [72, 76, 79, 84, 88].forEach((n, i) => { cloche(n, .17, i * .075, .7); audio.tone({ f: midi(n - 12), type: 'square', dur: .1, vol: .035, at: i * .075 }); }); },
-  pret() { [79, 84, 79, 84, 88, 91].forEach((n, i) => cloche(n, .15, i * .1, .5)); },
-  fete() { [60, 67, 72, 76, 79, 84, 88, 91, 96].forEach((n, i) => { cloche(n, .18, i * .06, .9); audio.tone({ f: midi(n - 12), type: 'sawtooth', dur: .16, vol: .05, at: i * .06, verb: true }); }); audio.taiko({ vol: .7 }); },
-  gros() { [84, 88, 91, 96].forEach((n, i) => cloche(n, .2, i * .06, .9)); audio.taiko({ vol: .5 }); },
-  fusee() { audio.tone({ f: 95, to: 40, type: 'sine', dur: .4, vol: .3, verb: true }); audio.noise({ dur: .7, vol: .13, type: 'bandpass', f: 1800, to: 500, verb: true }); },
-  sauve() { [67, 72, 76].forEach((n, i) => cloche(n, .16, i * .08, .4)); },
-  perdue() { [67, 64, 60, 55].forEach((n, i) => audio.tone({ f: midi(n), to: midi(n - 1.5), type: 'triangle', dur: .24, vol: .2, at: i * .15, verb: true })); },
-  billes() { audio.tone({ f: 2400, type: 'sine', dur: .04, vol: .09 }); audio.tone({ f: 3700, type: 'sine', dur: .03, vol: .05 }); },
+  batteur() { bois(230, .3); N({ dur: .03, vol: .07, type: 'bandpass', f: 900 }); }, lache() { bois(170, .1); }, frappe(v) { bois(320, Math.min(.2, v * .008)); },
+  mur(v) { bois(380, Math.min(.12, v * .005)); }, borne() { marimba(74 + [0, 2, 4][tour++ % 3], .07); },
+  bumper(i) { marimba(GAMME[(tour++ * 2 + i) % 9], .3); T({ f: 150, to: 62, dur: .14, vol: .34 }); }, // chaque choc ajoute sa note à la valse
+  fronde() { T({ f: 210, to: 430, type: 'triangle', dur: .12, vol: .22, lp: 900 }); marimba(66, .1); },
+  canards(i) { for (const at of [0, .15]) { T({ f: 330 + i * 24, to: 235 + i * 18, type: 'sawtooth', dur: .12, vol: .17, at, attack: .014, lp: 950 }); N({ dur: .08, vol: .03, type: 'bandpass', f: 700, q: 4, at }); } N({ dur: .3, vol: .1, type: 'lowpass', f: 900, to: 260, at: .2, attack: .03 }); },
+  boites() { for (let i = 0; i < 6; i++) { const at = i * .055 + hz(0, .025), f = hz(420, 900); T({ f, dur: .13, vol: .12, at, lp: 1700, verb: true }); bois(f * .6, .1, at); } N({ dur: .16, vol: .06, type: 'bandpass', f: 1000, to: 600, at: .02 }); },
+  lettre(i) { cloche([74, 78, 81, 86][i], .13); marimba([62, 66, 69, 74][i], .14, .02); },
+  tend(k) { bois(130 + k * 130, .12); }, lance(f) { N({ dur: .4, vol: .14, type: 'bandpass', f: 350, to: 1300, attack: .03 }); T({ f: 130, to: 380 + f * 200, type: 'triangle', dur: .24, vol: .24, lp: 900 }); },
+  rampe() { for (let i = 0; i < 10; i++) bois(240 + i * 16, .13, i * .075); N({ dur: 2.4, vol: .1, type: 'bandpass', f: 380, to: 1300, q: 1.1, at: .6, attack: .7 }); [62, 66, 69, 74, 78, 81].forEach((n, i) => marimba(n, .13, .8 + i * .11)); [78, 74, 69, 66].forEach((n, i) => marimba(n, .1, 1.7 + i * .13)); },
+  roue() { [62, 66, 69, 74, 78, 81, 86].forEach((n, i) => cloche(n, .1, i * .16)); },
+  trampo() { T({ f: 150, to: 480, dur: .26, vol: .34 }); T({ f: 300, to: 720, type: 'triangle', dur: .2, vol: .08, at: .05, lp: 1100 }); },
+  fini() { [62, 66, 69, 74, 78].forEach((n, i) => { marimba(n, .2, i * .09); cloche(n + 12, .06, i * .09); }); }, pret() { [69, 74, 78, 74, 78, 81].forEach((n, i) => { marimba(n, .17, i * .13); cloche(n, .07, i * .13); }); },
+  fete() { [50, 57, 62, 66, 69, 74, 78, 81, 86].forEach((n, i) => { marimba(n, .2, i * .08); if (i > 3) cloche(n, .1, i * .08, 1.6); }); T({ f: 98, to: 55, dur: .8, vol: .4, verb: true }); },
+  gros() { [74, 78, 81, 86].forEach((n, i) => cloche(n, .13, i * .09, 1.4)); marimba(62, .22); }, record() { [62, 66, 69, 74, 69, 74, 78, 81, 86].forEach((n, i) => { marimba(n, .2, i * .13); cloche(n, .07, i * .13); }); }, fin() { [69, 66, 64, 62].forEach((n, i) => marimba(n, .2, i * .2)); },
+  fusee() { T({ f: 90, to: 42, dur: .45, vol: .22, verb: true }); N({ dur: .9, vol: .06, type: 'bandpass', f: 1300, to: 420, attack: .02, verb: true }); },
+  sauve() { [66, 69, 74].forEach((n, i) => marimba(n, .2, i * .1)); }, perdue() { [69, 66, 62, 57].forEach((n, i) => T({ f: midi(n), to: midi(n - .7), type: 'triangle', dur: .36, vol: .2, at: i * .2, attack: .02, lp: 900, verb: true })); },
+  billes() { T({ f: 880, dur: .09, vol: .12, attack: .003, verb: true }); T({ f: 1320, dur: .05, vol: .04, attack: .003 }); },
 };
