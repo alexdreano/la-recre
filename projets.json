@@ -1,17 +1,18 @@
 [
+  {"titre": "Chut", "texte": "La maison dort… Vole les biscuits à pas de loup, sans réveiller le chien !", "couleur": "#9fc0e8", "type": "jeu", "image": "portail/img/chut.jpg", "lien": "chut/"},
+  {"titre": "Miam", "texte": "Crêpe au chocolat, pizza au canard… Cuisine vite, ton client a faim !", "couleur": "#ffb08f", "type": "jeu", "image": "portail/img/miam.jpg", "lien": "miam/"},
+  {"titre": "Zou", "texte": "Un avion en papier s'échappe par la fenêtre ! Suis les courants d'air jusqu'à la mer.", "couleur": "#9af0cf", "type": "jeu", "image": "portail/img/zou.jpg", "lien": "zou/"},
+  {"titre": "Hop", "texte": "Cours et rebondis sur les champignons ! Trouveras-tu toutes les étoiles cachées ?", "couleur": "#8fe08a", "type": "jeu", "image": "portail/img/hop.jpg", "lien": "hop/"},
+  {"titre": "Vroum", "texte": "Trois tours en kart ! Dérape, attrape des surprises et file vers l'arrivée.", "couleur": "#7fd0ff", "type": "jeu", "image": "portail/img/vroum.jpg", "lien": "vroum/"},
+  {"titre": "Gloups", "texte": "Une chenille gourmande dans le jardin ! Mange, grandis… et deviens papillon.", "couleur": "#d5e86a", "type": "jeu", "image": "portail/img/gloups.jpg", "lien": "gloups/"},
+  {"titre": "Badaboum", "texte": "Une vache sur un canapé, un gâteau sur la vache… Jusqu'où montera ta tour ?", "couleur": "#e8c39e", "type": "jeu", "image": "portail/img/badaboum.jpg", "lien": "badaboum/"},
+  {"titre": "Ding", "texte": "Une fête foraine dans un flipper ! Allume les attractions et monte dans la grande roue.", "couleur": "#d3a6ff", "type": "jeu", "image": "portail/img/ding.jpg", "lien": "ding/"},
+  {"titre": "Pop", "texte": "Vise et lance tes bulles de savon. Trois pareilles, et tout éclate !", "couleur": "#f7a6c4", "type": "jeu", "image": "portail/img/pop.jpg", "lien": "pop/"},
+  {"titre": "Splatch", "texte": "Un monde tout blanc et plein de peinture ! Vise, lance, et tout s'éveille.", "couleur": "#5fe0e6", "type": "jeu", "image": "portail/img/splatch.jpg", "lien": "splatch/"},
   {"titre": "Plouf", "texte": "Saute de nénuphar en nénuphar. Chaque bond joue une note !", "couleur": "#b9ee5c", "type": "jeu", "image": "portail/img/plouf.jpg", "lien": "plouf/"},
   {"titre": "Froufrou", "texte": "Coiffures, robes, costumes, chapeaux… Invente la plus belle des tenues !", "couleur": "#ffb5e0", "type": "jeu", "image": "portail/img/froufrou.jpg", "lien": "froufrou/"},
   {"titre": "Petit Tofu", "texte": "Attention, le grand couteau arrive ! Glisse vite pour lui échapper.", "couleur": "#ff9d9d", "type": "jeu", "image": "portail/img/tofu.jpg", "lien": "tofu/"},
-  {"titre": "Vroum", "texte": "Trois tours en kart ! Dérape, attrape des surprises et file vers l'arrivée.", "couleur": "#7fd0ff", "type": "jeu", "image": "portail/img/vroum.jpg", "lien": "vroum/"},
   {"titre": "Paf", "texte": "Attrape ta raquette et renvoie la balle. Qui va gagner le match ?", "couleur": "#a9b8ff", "type": "jeu", "image": "portail/img/padel.jpg", "lien": "paf/"},
   {"titre": "Patatras", "texte": "À toi les sauts et les figures ! Tu tombes ? Hop, tu remontes.", "couleur": "#ff9a5c", "type": "jeu", "image": "portail/img/skate.jpg", "lien": "patatras/"},
-  {"titre": "Tralala", "texte": "Joue de la guitare dans les nuages ! Touche la bonne couleur quand la note arrive.", "couleur": "#ffd65c", "type": "jeu", "image": "portail/img/tralala.jpg", "lien": "tralala/"},
-  {"titre": "Splatch", "texte": "Un monde tout blanc et plein de peinture ! Vise, lance, et tout s'éveille.", "couleur": "#5fe0e6", "type": "jeu", "image": "portail/img/splatch.jpg", "lien": "splatch/"},
-  {"titre": "Gloups", "texte": "Une chenille gourmande dans le jardin ! Mange, grandis… et deviens papillon.", "couleur": "#d5e86a", "type": "jeu", "image": "portail/img/gloups.jpg", "lien": "gloups/"},
-  {"titre": "Zou", "texte": "Un avion en papier s'échappe par la fenêtre ! Suis les courants d'air jusqu'à la mer.", "couleur": "#9af0cf", "type": "jeu", "image": "portail/img/zou.jpg", "lien": "zou/"},
-  {"titre": "Chut", "texte": "La maison dort… Vole les biscuits à pas de loup, sans réveiller le chien !", "couleur": "#9fc0e8", "type": "jeu", "image": "portail/img/chut.jpg", "lien": "chut/"},
-  {"titre": "Miam", "texte": "Crêpe au chocolat, pizza au canard… Cuisine vite, ton client a faim !", "couleur": "#ffb08f", "type": "jeu", "image": "portail/img/miam.jpg", "lien": "miam/"},
-  {"titre": "Ding", "texte": "Une fête foraine dans un flipper ! Allume les attractions et monte dans la grande roue.", "couleur": "#d3a6ff", "type": "jeu", "image": "portail/img/ding.jpg", "lien": "ding/"},
-  {"titre": "Hop", "texte": "Cours et rebondis sur les champignons ! Trouveras-tu toutes les étoiles cachées ?", "couleur": "#8fe08a", "type": "jeu", "image": "portail/img/hop.jpg", "lien": "hop/"},
-  {"titre": "Pop", "texte": "Vise et lance tes bulles de savon. Trois pareilles, et tout éclate !", "couleur": "#f7a6c4", "type": "jeu", "image": "portail/img/pop.jpg", "lien": "pop/"}
+  {"titre": "Tralala", "texte": "Joue de la guitare dans les nuages ! Touche la bonne couleur quand la note arrive.", "couleur": "#ffd65c", "type": "jeu", "image": "portail/img/tralala.jpg", "lien": "tralala/"}
 ]

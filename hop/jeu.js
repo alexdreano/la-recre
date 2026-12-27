@@ -52,7 +52,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     saut() { audio.tone({ f: 260, to: 470, type: 'sine', dur: .17, vol: .17, attack: .012 }); audio.noise({ dur: .1, vol: .035, type: 'lowpass', f: 900, attack: .02 }); }, pose(v) { audio.noise({ dur: .07, vol: min(.16, v * .009), type: 'lowpass', f: 480 }); },
     boing(f) { audio.tone({ f: 150, to: f ? 560 : 430, type: 'sine', dur: .36, vol: .3, attack: .01 }); audio.tone({ f: 226, to: f ? 840 : 640, type: 'sine', dur: .26, vol: .07, at: .03, attack: .015 }); }, pouic() { audio.tone({ f: 420, to: 190, type: 'sine', dur: .12, vol: .2, attack: .006 }); audio.tone({ f: 280, to: 620, type: 'sine', dur: .2, vol: .16, at: .08, attack: .015 }); audio.noise({ dur: .07, vol: .09, type: 'lowpass', f: 800 }); },
     etoile(n) { this.note(GAM[min(9, n)], .12, 0, .5); }, grande() { [60, 64, 67, 72, 76, 79].forEach((n, i) => this.note(n, .13, i * .09, 1)); },
-    aie() { audio.tone({ f: 330, to: 130, type: 'sine', dur: .26, vol: .22, attack: .008 }); audio.noise({ dur: .12, vol: .14, type: 'lowpass', f: 600 }); }, reprise() { [60, 64, 67, 72].forEach((n, i) => this.note(n, .15, i * .1, .9)); }, lampe() { [55, 60, 64, 67, 72].forEach((n, i) => this.note(n, .12, i * .12, 1.2)); }, craque() { for (let i = 0; i < 4; i++) audio.noise({ dur: .04, vol: .13, type: 'lowpass', f: 700 + 160 * i, at: i * .07 }); }, tombe() { audio.tone({ f: 400, to: 100, type: 'sine', dur: .45, vol: .17, attack: .02 }); audio.noise({ dur: .4, vol: .17, type: 'lowpass', f: 900, to: 200, at: .12 }); }, secret() { [60, 62, 67, 69, 74, 76].forEach((n, i) => this.note(n, .11, i * .1, 1.1)); }, clic() { this.note(67, .08, 0, .2); },
+    aie() { audio.tone({ f: 330, to: 130, type: 'sine', dur: .26, vol: .22, attack: .008 }); audio.noise({ dur: .12, vol: .14, type: 'lowpass', f: 600 }); }, reprise() { [60, 64, 67, 72].forEach((n, i) => this.note(n, .15, i * .1, .9)); }, lampe() { [55, 60, 64, 67, 72].forEach((n, i) => this.note(n, .12, i * .12, 1.2)); }, tombe() { audio.tone({ f: 400, to: 100, type: 'sine', dur: .45, vol: .17, attack: .02 }); audio.noise({ dur: .4, vol: .17, type: 'lowpass', f: 900, to: 200, at: .12 }); }, secret() { [60, 62, 67, 69, 74, 76].forEach((n, i) => this.note(n, .11, i * .1, 1.1)); }, clic() { this.note(67, .08, 0, .2); },
     ding() { for (let k = 0; k < 3; k++) for (const [m, v] of [[1, .2], [2, .07], [3, .025]]) audio.tone({ f: midi(60 + (TON[W.id] || 0)) * m, type: 'sine', dur: 2.2 / m, vol: v * (1 - k * .2), at: k * .65, attack: .01, verb: true }); [60, 64, 67, 72, 76, 72, 76, 79].forEach((n, i) => this.note(n, .12, .15 + i * .15, 1.1)); },
   };
   const JAUNE = ['#ffd23f', '#fff3b0', '#ffffff'];
@@ -67,7 +67,6 @@ export function start(root, { best = 0, garder, tactile, done }) {
     else if (n === 'aie') { son.aie(); H.ecrase(5); G.arret = .06; G.secousse = .3; fx.eclats(a, b + .5, ['#ff5f7f', '#fff'], 12, 1.1, 1); dessineTab(); }
     else if (n === 'reprise') { son.reprise(); const r = M.reps[a]; fx.eclats(r.x, r.y + 1.75, ['#ff5f7f', '#ffcf4a', '#4fc8f0', '#7fe07a'], 16, 1, 2); dessineTab(); }
     else if (n === 'lampe') { son.lampe(); const f = M.fleurs.find(q => q.n === a); fx.eclats(f.x, f.y + .7, ['#fff0b0', '#ff9fe8', '#8ffff0'], 26, 1.4, 0); H.joie(.8); G.vise = { x: M.plates.find(p => p.id2 === a).x, t: 1.5 }; }
-    else if (n === 'craque') { son.craque(); const p = M.plates[a]; fx.eclats(p.x, p.y - .2, ['#e8fbff', '#a8f0fa'], 7, .5, 0); }
     else if (n === 'plouf') { son.tombe(); G.chutes++; }
     else if (n === 'cloche') { G.fete = .001; G.arret = .08; W.obj.sonne = 1.6; son.ding(); held.clear(); H.tourne(); }
   }
@@ -107,7 +106,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     sc.tick(T, dt, J, q.x, q.y);
   }
   function step(dt) { if (st === 'pause') return; if (st === 'play') { avancer(dt); } animer(dt); }
-  function loop(t) { raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; step(raw); mus.vivre(st, J.t, G.fete > 0 || J.fin); sc.rendre();
+  function loop(t) { raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; step(raw); mus.vivre(st, G.fete > 0 || J.fin); sc.rendre();
     if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(max(.75, sc.R.getPixelRatio() * .78)); dispatchEvent(new Event('resize')); lent = 0; } } }
 
   /* ── Commandes ── */
