@@ -1,4 +1,4 @@
-// « Skate » : ride libre. Physique, figures, caméra, interface et son.
+// « Patatras » : ride libre. Physique, figures, caméra, interface et son.
 import { audio, midi, Sequencer, lire, ecrire } from './son.js';
 import { THREE, buildPark, H, normal, trans, obstacle, LIM, RAILS } from './parc.js';
 import { buildBoard, Skater, tirage } from './perso.js';
@@ -190,7 +190,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     seq?.stop(); snd?.set(0, 0); keys.clear(); setSt('intro'); const D = tactile
       ? [['Joystick', 'avancer, tourner, tournoyer en l\'air'], [`<kbd>Sauter</kbd>`, 'maintiens, puis lâche'], ['<kbd>Flip</kbd>', 'en l\'air, avec une direction'], ['<kbd>Grab</kbd>', 'en l\'air, maintiens']]
       : [['<kbd>↑</kbd><kbd>↓</kbd>', 'pousser, freiner'], ['<kbd>←</kbd><kbd>→</kbd>', 'tourner, et tournoyer en l\'air'], ['<kbd>Espace</kbd>', 'maintiens, puis lâche'], ['<kbd>F</kbd>', 'flip en l\'air, avec une flèche'], ['<kbd>G</kbd>', 'attraper la planche en l\'air'], ['<kbd>R</kbd>', 'revenir au départ']];
-    const c = E('carte sk-card', `<h2>Skate</h2><dl>${D.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p class="go">${bouton('Space', 'Rouler', 'Espace', 1)}${bouton('Escape', 'Quitter', 'Échap')}</p>`);
+    const c = E('carte sk-card', `<h2>Patatras</h2><dl>${D.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p class="go">${bouton('Space', 'Rouler', 'Espace', 1)}${bouton('Escape', 'Quitter', 'Échap')}</p>`);
     panel.replaceChildren(c);
   }
   function begin() { audio.unlock(); reset(); keys.clear(); setSt('play'); panel.replaceChildren(); seq?.stop(); seq = music(); seq.start(); snd ||= rolling(); }

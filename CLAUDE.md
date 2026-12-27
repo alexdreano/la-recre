@@ -19,14 +19,14 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | Chemin | Rôle |
 |---|---|
 | `index.html`, `projets.json`, `portail/` | l'accueil, la liste des jeux, ses images |
-| `skate/` | skatepark libre : figures, grinds, chutes (`chute.js`), décor (`parc.js`) |
-| `padel/` | un match contre un adversaire, 3 niveaux ; court (`terrain.js`) et quatre décors tirés au hasard (`decor-*.js`) |
+| `patatras/` | « Patatras », skatepark libre : figures, grinds, chutes (`chute.js`), décor (`parc.js`) |
+| `paf/` | « Paf », padel : un match contre un adversaire, 3 niveaux ; court (`terrain.js`) et quatre décors tirés au hasard (`decor-*.js`) |
 | `tofu/` | « Petit Tofu » : esquiver les coups de couteau |
 | `plouf/` | une grenouille bondit en musique de nénuphar en nénuphar ; décor (`scene.js`, `rives.js`), flore (`flore.js`), grenouille (`perso.js`), outils communs (`formes.js`) |
-| `grenouille/` | ancienne adresse de Plouf, simple redirection |
+| `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
 | `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
 
-Girlz (la poupée) est dans un autre dépôt, `alexdreano/girlz` : le portail y mène par un lien.
+Froufrou (la poupée, ex-Girlz) est dans un autre dépôt, `alexdreano/girlz` : le portail y mène par un lien.
 
 Dans chaque jeu : `index.html` → `main.js` (commandes tactiles) → `cadre.js` (`lancer`) → `jeu.js` (`start`) → décor et personnages.
 
@@ -40,7 +40,7 @@ Dans chaque jeu : `index.html` → `main.js` (commandes tactiles) → `cadre.js`
 - **Peu de texte.** Simple, clair, pas d'âge conseillé.
 - **Beau d'abord** : couleurs franches, belle lumière, pas de jaune partout ni de style générique.
 - **Pas de mur invisible** : une limite se voit, et on ne traverse pas les éléments.
-- **Vignettes** : un bel objet devant un beau décor (la planche, la raquette, le tofu, la grenouille), jamais de personnage humain. Seule exception : la poupée de Girlz. JPEG de 1100 × 688.
+- **Vignettes** : un bel objet devant un beau décor (la planche, la raquette, le tofu, la grenouille), jamais de personnage humain. Seule exception : la poupée de Froufrou. JPEG de 1100 × 688.
 
 ## Le contrat d'un jeu
 
@@ -55,7 +55,7 @@ Dans chaque jeu : `index.html` → `main.js` (commandes tactiles) → `cadre.js`
 ```
 
 - Les boutons des fiches et du tactile envoient de vraies touches (`data-touche="Space"`) : un jeu n'écoute que le clavier.
-- Sauvegardes préfixées (`skate:record`) : tous les jeux partagent le stockage du navigateur. Seule `recre:muet` est commune.
+- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Seule `recre:muet` est commune.
 - Three.js 0.170 vient de jsDelivr par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois.
 - `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
 
@@ -63,7 +63,7 @@ Dans chaque jeu : `index.html` → `main.js` (commandes tactiles) → `cadre.js`
 
 - `?test` expose `window.jeu.dbg`. Les noms varient un peu ; voir la fin de `jeu.js`. En général `begin()` lance la partie, `sim(secondes)` avance sans attendre et `sc` donne la scène (`S`), la caméra (`cam`) et le rendu (`R`).
 - `?tactile` force les commandes au doigt. Regarder aussi en 844 × 390 et en 390 × 844.
-- Padel : `?decor=mer`, `serre`, `aurore` ou `ocean` force un décor. En ajouter un : créer `decor-nom.js` (exports `reglages` et `monter`) et l'inscrire dans `DECORS` de `terrain.js`.
+- Paf : `?decor=mer`, `serre`, `aurore` ou `ocean` force un décor. En ajouter un : créer `decor-nom.js` (exports `reglages` et `monter`) et l'inscrire dans `DECORS` de `terrain.js`.
 - Un navigateur piloté tourne au ralenti et met les jeux en pause : faire `jeu.dbg.vis.off = true`, puis `sim()`. Éviter les longues simulations en un seul appel.
 - Regarder une capture avant de dire qu'un décor est réussi, et vérifier la console.
 

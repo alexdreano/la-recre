@@ -1,4 +1,4 @@
-// « Padel » : un contre un, vitres, rebonds, point en or, premier à 2 jeux.
+// « Paf » : un contre un, vitres, rebonds, point en or, premier à 2 jeux.
 import * as THREE from 'three';
 import { audio, midi, Sequencer, lire, ecrire } from './son.js';
 import { buildCourt } from './terrain.js';
@@ -49,7 +49,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   /* ───────── Écrans ───────── */
   function choose() {
     tirer(); setSt('choix'); setTip(''); callEl.replaceChildren(); mark.visible = false; B = null; M = {}; ball.visible = shadow.visible = false; for (const t of trail) t.visible = false; cam0.p = null;
-    const c = E('carte pd-card', `<h2>Padel</h2><div class="niv">${NIVEAUX.map(n => `<button type="button">${n.nom}</button>`).join('')}</div>
+    const c = E('carte pd-card', `<h2>Paf</h2><div class="niv">${NIVEAUX.map(n => `<button type="button">${n.nom}</button>`).join('')}</div>
       <p class="aide">${tactile ? 'Joystick pour courir et viser' : '<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> courir et viser<br><kbd>Espace</kbd> frapper <kbd class="f">F</kbd> lob'}</p><p class="go">${bouton('Escape', 'Quitter', 'Échap')}</p>`);
     c.querySelectorAll('.niv button').forEach((b, i) => { b.onclick = () => { b.blur(); regler(i); audio.unlock(); audio.ok(); begin(); }; b.onpointerenter = () => regler(i); }); panel.replaceChildren(c); regler(foe);
   }

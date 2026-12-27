@@ -1,7 +1,7 @@
 [
   {"titre": "Plouf", "type": "jeu", "image": "portail/img/plouf.jpg", "lien": "plouf/"},
-  {"titre": "Skate", "type": "jeu", "image": "portail/img/skate.jpg", "lien": "skate/"},
-  {"titre": "Padel", "type": "jeu", "image": "portail/img/padel.jpg", "lien": "padel/"},
+  {"titre": "Patatras", "type": "jeu", "image": "portail/img/skate.jpg", "lien": "patatras/"},
+  {"titre": "Paf", "type": "jeu", "image": "portail/img/padel.jpg", "lien": "paf/"},
   {"titre": "Petit Tofu", "type": "jeu", "image": "portail/img/tofu.jpg", "lien": "tofu/"},
-  {"titre": "Girlz", "type": "jeu", "image": "portail/img/girlz.jpg", "lien": "https://alexdreano.github.io/girlz/"}
+  {"titre": "Froufrou", "type": "jeu", "image": "portail/img/girlz.jpg", "lien": "https://alexdreano.github.io/girlz/"}
 ]
