@@ -1,0 +1,97 @@
+// La poupée assemblée : corps, visage, cheveux, tenue, poses.
+import * as THREE from '../vendor/three.min.js';
+import { buildBody, paintFace, mix, BONES, PARENT, bonePos, J } from './body.js';
+import { rig } from './rig.js';
+import { skinMat, hairMat, fabric, FABRICS } from './materials.js';
+import { buildHair, squash } from './hair.js';
+import { heelMeta } from './accessories.js';
+import { byKey } from './catalog.js';
+import { lerp, clamp } from './sdf.js';
+
+const HEADKIND = { tete: 'headfix', boucles: 'headfix', lunettes: 'headfix' };
+// ampleur des jupes, pour que capes et sacs tombent par-dessus
+const VOL = { crinoline: 3, marquise: 3, bal: 3, cygne: 4, cupcake: 4, star: 2, barbapapa: 3, granvolants: 2, fiesta: 2, galaxie: 2, rubans: 2, longue: 2, toile: 2, tutu: 4, tutulong: 3, sorciere: 2, citrouille: 4, patineuse: 1, plissee: 1, jupecoeurs: 1, arcenciel: 1, jupepirate: 1, jupesucette: 1, egyptienne: 1, sirene: 1, ete: 1, cocktail: 1, manteau: 1, trench: 1, robecoeurs: 1, merenoel: 1, arlequin: 1, confettis: 1, magique: 1, fee: 1, petitenoire: 1, tablier: 1, heroine: 1 };
+const geoCache = new Map(), GMAX = 140;
+// parties géométriques d'un article (mises en cache)
+export function itemParts(it, ctx = {}) {
+  const k = it.key + (it.cat === 'haut' && ctx.tuck && !it.noTuck ? 't' : '') + (it.cat === 'haut' && it.noTuck && ctx.tuck ? 't' : '') + (it.cat === 'collier' || it.cat === 'dos' ? (ctx.over || 0).toFixed(3) : '') + (it.cat === 'dos' ? 'v' + (ctx.vol || 0) : '');
+  let r = geoCache.get(k); if (r) { geoCache.delete(k); geoCache.set(k, r); return r; }
+  r = it.b({ tuck: ctx.tuck, over: ctx.over || .002, vol: ctx.vol || 0 }).filter(p => p.g.n).map(p => ({ ...p, kind: p.kind || HEADKIND[it.cat] || 'body' })).map(p => ({ ...p, geo: rig(p.g, p.kind), g: null }));
+  geoCache.set(k, r); if (geoCache.size > GMAX) { const o = geoCache.keys().next().value; geoCache.delete(o); }
+  return r;
+}
+export function partMat(p, w) {
+  const c = p.c === 1 ? w.c1 : p.c === 2 ? w.c2 : p.c;
+  return fabric({ f: p.f, c1: c, c2: w.c2, c3: '#fffaf2', pat: p.pat && w.pat ? w.pat : 'uni', uv: p.uv, double: p.double });
+}
+let BODY;
+export const body = () => BODY || (BODY = (() => { const b = buildBody(); return { skin: rig(b.skin), head: rig(b.head, 'body'), suit: rig(b.suit) }; })());
+
+const REST = { spine: [0, 0, 0], chest: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], armL: [.02, 0, -.40], armR: [.02, 0, .40], foreL: [-.16, 0, .05], foreR: [-.16, 0, -.05], handL: [0, 0, .06], handR: [0, 0, -.06], thighL: [0, 0, .035], thighR: [0, 0, -.035], shinL: [0, 0, 0], shinR: [0, 0, 0], hips: [0, 0, 0] };
+export const POSES = {
+  douce: { hips: [0, 0, .035], spine: [0, 0, -.04], chest: [0, 0, -.02], head: [.02, .06, .05], armL: [.10, 0, -.36], foreL: [-.34, 0, .10], armR: [-.03, 0, .38], foreR: [-.22, 0, -.10], thighL: [-.05, .05, .02], shinL: [.10, 0, 0], thighR: [0, 0, -.055] },
+  hanche: { hips: [0, .05, -.06], spine: [0, 0, .06], chest: [0, .03, .03], head: [0, .08, -.06], armL: [.35, .1, .16], foreL: [-.35, .2, -1.72], handL: [.1, 0, .35], thighR: [-.12, -.05, .06], shinR: [.2, 0, 0], thighL: [0, 0, .08] },
+  coucou: { hips: [0, 0, .04], spine: [0, 0, -.04], head: [0, -.05, .10], armR: [.1, 0, -1.28], foreR: [-.15, .1, -.95], handR: [0, 0, .1], thighL: [-.08, .06, 0], shinL: [.14, 0, 0] },
+  joie: { hips: [0, 0, 0], head: [-.12, 0, 0], armL: [-.15, 0, 1.55], armR: [-.15, 0, -1.55], foreL: [-.2, 0, .35], foreR: [-.2, 0, -.35], thighL: [-.42, 0, 0], shinL: [.75, 0, 0] },
+  reverence: { hips: [.05, 0, 0], spine: [.12, 0, 0], chest: [.05, 0, 0], head: [.16, 0, .05], armL: [.1, 0, .12], armR: [.1, 0, -.12], foreL: [-.35, 0, .25], foreR: [-.35, 0, -.25], thighL: [-.12, .12, 0], shinL: [.25, 0, 0] },
+  star: { hips: [0, -.12, .07], spine: [0, .06, -.07], chest: [0, .05, -.05], head: [-.03, .12, .06], armR: [.35, -.1, -.16], foreR: [-.35, -.2, 1.72], handR: [.1, 0, -.35], armL: [0, 0, -.26], foreL: [-.1, 0, .22], thighL: [-.16, .14, .02], shinL: [.26, 0, 0] },
+};
+
+export class Doll {
+  constructor() {
+    this.root = new THREE.Group(); this.turn = new THREE.Group(); this.root.add(this.turn);
+    this.bones = BONES.map(n => { const b = new THREE.Bone(); b.name = n; b.rotation.order = 'ZXY'; return b; });
+    PARENT.forEach((p, i) => { const a = bonePos(i), b = p < 0 ? [0, 0, 0] : bonePos(p); this.bones[i].position.set(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (p >= 0) this.bones[p].add(this.bones[i]); });
+    this.turn.add(this.bones[0]); this.root.updateMatrixWorld(true); this.skeleton = new THREE.Skeleton(this.bones); this.B = Object.fromEntries(BONES.map((n, i) => [n, this.bones[i]]));
+    this.face = document.createElement('canvas'); this.face.width = this.face.height = 2048; this.tex = new THREE.CanvasTexture(this.face); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
+    this.faceB = document.createElement('canvas'); this.faceB.width = this.faceB.height = 2048; this.texB = new THREE.CanvasTexture(this.faceB); this.texB.colorSpace = THREE.SRGBColorSpace; this.texB.anisotropy = 8;
+    this.mSkin = skinMat('#ffffff'); this.mHead = skinMat('#ffffff', this.tex); const b = body();
+    this.mesh = { skin: this.add(b.skin, this.mSkin), suit: this.add(b.suit, fabric({ f: 'jersey', c1: '#fdf3f0' })), head: this.add(b.head, this.mHead) };
+    this.slots = {}; this.hair = []; this.pose = 'douce'; this.cur = {}; this.lift = 0; this.footA = 0; this.t = 0; this.blink = 2; this.mood = 'calme'; this.out = 0; this.spin = 0; this.hop = 0;
+  }
+  add(geo, mat) { const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.bind(this.skeleton, new THREE.Matrix4()); this.turn.add(m); if (this.look) m.morphTargetInfluences[0] = this.fat; return m; }
+  drop(m) { this.turn.remove(m); m.material.dispose(); }
+  get fat() { return lerp(-.38, 1.0, this.look?.girth ?? .28); }
+  // look : apparence ; outfit : { cat: {id,c1,c2,pat} }
+  setLook(L) {
+    const o = this.look; this.look = { ...L }; const ch = (...k) => !o || k.some(n => o[n] !== L[n]);
+    if (ch('skin')) this.mSkin.color.set(L.skin);
+    if (ch('skin', 'eyes', 'lips', 'hairColor', 'freckles', 'shadow')) this.paint();
+    if (ch('hair', 'fringe')) this.buildHair(); else if (ch('hairColor', 'hairTip')) { const U = this.hair[0].material.userData.U; U.uC1.value.set(L.hairColor); U.uC2.value.set(L.hairTip); }
+    if (ch('girth')) this.turn.traverse(m => { if (m.morphTargetInfluences) m.morphTargetInfluences[0] = this.fat; });
+    const h = lerp(.90, 1.08, L.height); this.root.scale.setScalar(h); this.B.head.scale.setScalar(1.10 * Math.pow(1 / h, .55));
+  }
+  paint() {
+    const L = this.look, o = { skin: L.skin, eyes: L.eyes, lips: L.lips, freckles: L.freckles, shadow: L.shadow, brow: mix(L.hairColor, '#2a1712', .35), smile: this.mood === 'joie' };
+    paintFace(this.face, o); this.tex.needsUpdate = true; paintFace(this.faceB, { ...o, closed: this.mood === 'joie' ? 'happy' : 'blink' }); this.texB.needsUpdate = true;
+  }
+  setMood(m) { if (m !== this.mood) { this.mood = m; this.paint(); } }
+  buildHair() {
+    const L = this.look, r = buildHair(L.hair, L.fringe, this.over), lim = this.hat?.lim, ear = !!this.slots.boucles && /^(lisse|ondule|boucle|carre|court|demi|afro)$/.test(L.hair), f = g => g.n ? rig(lim || ear ? squash(g, lim, ear) : g, 'hair') : null; this.hair.forEach(m => { this.drop(m); m.geometry.dispose(); }); this.hair = [];
+    this.hair.push(this.add(f(r.hair), hairMat(L.hairColor, L.hairTip))); const b = f(r.bands); if (b) this.hair.push(this.add(b, fabric({ f: 'satin', c1: this.slots.haut?.w.c1 || '#ff8fb8' })));
+  }
+  setOutfit(O) {
+    const top = O.haut && byKey['haut:' + O.haut.id], bot = O.bas && byKey['bas:' + O.bas.id], ens = O.ensemble && byKey['ensemble:' + O.ensemble.id], tuck = !!bot && /^(patineuse|plissee|jeanjupe|longue|tutu|crayon|toile|palazzo|jupecoeurs|arcenciel|sirene|tutulong|jupepirate|pattes|jupesucette|rubans)$/.test(bot.id), over = (ens || top)?.over || (ens || top ? .0105 : .001), vol = VOL[(ens || bot)?.id] || 0, back = O.dos && byKey['dos:' + O.dos.id];
+    for (const c of ['haut', 'bas', 'ensemble', 'chaussures', 'collants', 'collier', 'boucles', 'tete', 'lunettes', 'dos', 'mains']) {
+      const w = O[c], s = this.slots[c], sig = w ? [w.id, w.c1, w.c2, w.pat, c === 'haut' && tuck, (c === 'collier' || c === 'dos') && over, c === 'dos' && vol].join() : ''; if ((s?.sig || '') === sig) continue;
+      s?.meshes.forEach(m => this.drop(m)); delete this.slots[c]; if (!w) { if (c === 'tete') this.setHat(null); continue; }
+      const it = byKey[c + ':' + w.id]; this.slots[c] = { sig, w, meshes: itemParts(it, { tuck, over, vol }).map(p => { const m = this.add(p.geo, partMat(p, w)); if (FABRICS[p.f].alpha) m.castShadow = false; return m; }) }; if (c === 'tete') this.setHat(it);
+    }
+    const hv = Math.max(over, back?.over || 0), lv = hv > .04 ? 3 : over > .015 ? 2 : 1; if (lv !== this.ovl || !!O.boucles !== this.earOn) { this.ovl = lv; this.earOn = !!O.boucles; this.over = hv; if (this.look) this.buildHair(); }
+    const sh = O.chaussures && byKey['chaussures:' + O.chaussures.id], hm = sh?.heel ? heelMeta(sh.heel) : null; this.liftT = hm ? hm.lift + .005 : sh?.lift || 0; this.footT = sh?.heel || 0;
+    this.legK = /^(crayon|star|longue|bal|sirene|kimono|yukata|egyptienne|crinoline|marquise|granvolants|galaxie|rubans|fiesta)$/.test((ens || bot)?.id) ? .25 : ens || tuck ? .6 : 1;
+    this.outT = ens?.out || (bot?.id === 'tutu' ? .16 : bot && VOL[bot.id] === 2 ? .12 : ens && !['squelette', 'salopette', 'combiski', 'combistar', 'fluo', 'astronaute', 'egyptienne'].includes(ens.id) ? .09 : 0) + (top?.id === 'doudoune' ? .10 : top?.id === 'cape' ? .05 : 0);
+  }
+  setHat(it) { if (this.hat === it) return; this.hat = it; if (this.look) this.buildHair(); }
+  update(dt) {
+    this.t += dt; const t = this.t, k = 1 - Math.exp(-dt * 5), P = POSES[this.pose] || {}, B = this.B;
+    this.lift = lerp(this.lift, this.liftT || 0, k); this.footA = lerp(this.footA, this.footT || 0, k); this.out = lerp(this.out, (this.outT || 0) + Math.max(0, this.fat) * .13, k);
+    for (const n in REST) { const r = REST[n], p = P[n], c = this.cur[n] || (this.cur[n] = r.slice()), arm = n.startsWith('arm'); for (let i = 0; i < 3; i++) c[i] = lerp(c[i], p ? p[i] : r[i], k); let [x, y, z] = c; if (n[0] === 't' || n[0] === 's' && n[2] === 'i') x *= this.legK ?? 1; if (arm && !p) z += n === 'armL' ? this.out : -this.out; if (arm && p && abs1(z) < .5 && this.pose !== 'reverence') z += (n === 'armL' ? 1 : -1) * this.out * (this.pose === 'douce' ? 1 : .4);
+      const s = Math.sin; if (n === 'chest') x += s(t * 1.7) * .012; if (n === 'spine') z += s(t * .8) * .010; if (n === 'head') { x += s(t * .7) * .02; y += s(t * .43) * .06; z += s(t * .55) * .018; } if (arm) z += s(t * 1.7) * .010 * (n === 'armL' ? 1 : -1); if (n === 'foreR' && this.pose === 'coucou') z += s(t * 7) * .26; if (n === 'hips') y += s(t * .5) * .015; B[n].rotation.set(x, y, z); }
+    for (const s of ['L', 'R']) { // pieds toujours à plat, compensés par la jambe
+      const a = B['thigh' + s].rotation, b = B['shin' + s].rotation; B['foot' + s].rotation.set(this.footA - (a.x + b.x) * (this.pose === 'joie' ? 0 : 1), 0, this.pose === 'joie' ? 0 : -(a.z + B.hips.rotation.z)); B['toe' + s].rotation.x = -this.footA; }
+    const drop = Math.max(0, 1 - Math.cos(B.thighR.rotation.x)) * .4; B.hips.position.y = J.hips[1] + this.lift - drop - (this.pose === 'hanche' ? .004 : 0); this.turn.position.y = this.hop;
+    this.blink -= dt; const shut = this.mood === 'joie' ? (t % 3.4) < 1.9 : this.blink < .11; if (this.blink < 0) this.blink = 2.2 + Math.random() * 3; const T = shut ? this.texB : this.tex; if (this.mHead.map !== T) this.mHead.map = T;
+  }
+}
+const abs1 = Math.abs;

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Froufrou">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<meta name="robots" content="noindex, nofollow">
+<title>Froufrou · La Récré</title>
+<meta name="description" content="Un jeu d'habillage en 3D : crée ta poupée, choisis sa coiffure et sa tenue, et relève le thème du jour.">
+<meta property="og:title" content="Froufrou · La Récré">
+<meta property="og:description" content="Un jeu d'habillage en 3D : crée ta poupée, choisis sa coiffure et sa tenue, et relève le thème du jour.">
+<meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/froufrou.jpg">
+<meta name="theme-color" content="#3b1d4a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff4f93'/%3E%3Cpath d='M13 5v5l1.500 5L8 27h16l-6.500-12L19 10V5' fill='none' stroke='white' stroke-width='2.600' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="load">
+<canvas id="gl" aria-label="Ta poupée en 3D. Fais glisser pour la tourner."></canvas>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<div id="load" class="full"><div class="logo">Froufrou</div><div class="bobine"><i></i></div><p id="loadmsg">On prépare l'atelier…</p></div>
+
+<main id="home" class="screen">
+  <a id="recre" class="soft" href="../" aria-label="Retour à La Récré"></a>
+  <div id="htop"><h1 class="logo">Froufrou</h1>
+  <p class="tag">Crée ta poupée, habille&#8209;la, relève le thème&nbsp;!</p></div>
+  <div id="hbtn"><button id="play" class="big">Jouer</button>
+  <button id="homeAlbum" class="soft"></button></div>
+</main>
+
+<section id="intro" class="screen" aria-live="polite">
+  <p class="kick" id="introLvl"></p>
+  <h2>Quel sera le thème&nbsp;?</h2>
+  <div id="wheel"></div>
+  <p id="introHint"></p>
+  <button id="go" class="big">C'est parti&nbsp;!</button>
+</section>
+
+<section id="studio" class="screen">
+  <header id="bar">
+    <button id="toHome" class="round" aria-label="Accueil"></button>
+    <div id="chip"></div>
+    <label id="nameBox"><input id="dname" maxlength="14" aria-label="Prénom de la poupée" autocomplete="off" spellcheck="false"><span id="pen"></span></label>
+  </header>
+  <nav id="rail" aria-label="Catégories"></nav>
+  <aside id="panel"><h2 id="ptitle"></h2><div id="pbody"></div><div id="pcolor"></div></aside>
+  <div id="tools">
+    <button id="undo" class="round" aria-label="Annuler" title="Annuler"></button>
+    <button id="dice" class="round" aria-label="Tenue surprise" title="Tenue surprise"></button>
+    <span class="sep"></span>
+    <button id="rl" class="round" aria-label="Tourner à gauche" title="Tourner"></button>
+    <button id="rr" class="round" aria-label="Tourner à droite" title="Tourner"></button>
+    <button id="zi" class="round" aria-label="Zoomer" title="Zoomer"></button>
+    <button id="zo" class="round" aria-label="Dézoomer" title="Dézoomer"></button>
+    <button id="done" class="big">Terminé</button>
+  </div>
+</section>
+
+<section id="final" class="screen">
+  <div id="score">
+    <p class="kick" id="fKick"></p>
+    <h2 id="fTitle"></h2>
+    <div id="stars" role="img"></div>
+    <div id="crit"></div>
+    <p id="fTip"></p>
+    <div class="row"><button id="retouch" class="soft">Retoucher</button><button id="next" class="big">Niveau suivant</button></div>
+  </div>
+</section>
+
+<button id="mute" class="round" aria-label="Couper le son"></button>
+<dialog id="album"><header><h2>Mon album</h2><button class="round close" aria-label="Fermer"></button></header><div id="photos"></div></dialog>
+<dialog id="photo"><img alt=""><div class="row"><button id="pdel" class="soft"></button><a id="psave" class="soft" download></a><button class="soft close2">Fermer</button></div></dialog>
+<div id="toast" role="status"></div>
+<noscript>Ce jeu a besoin de JavaScript.</noscript>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

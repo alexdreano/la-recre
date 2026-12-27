@@ -23,17 +23,16 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `paf/` | « Paf », padel : un match contre un adversaire, 3 niveaux ; court (`terrain.js`) et quatre décors tirés au hasard (`decor-*.js`) |
 | `tofu/` | « Petit Tofu » : esquiver les coups de couteau |
 | `plouf/` | une grenouille bondit en musique de nénuphar en nénuphar ; décor (`scene.js`, `rives.js`), flore (`flore.js`), grenouille (`perso.js`), outils communs (`formes.js`) |
+| `froufrou/` | « Froufrou », la poupée à habiller : 26 thèmes, 210 articles ; voir plus bas |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
 | `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
 
-Froufrou (la poupée, ex-Girlz) est dans un autre dépôt, `alexdreano/girlz` : le portail y mène par un lien.
-
-Dans chaque jeu : `index.html` → `main.js` (commandes tactiles) → `cadre.js` (`lancer`) → `jeu.js` (`start`) → décor et personnages.
+Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles) → `cadre.js` (`lancer`) → `jeu.js` (`start`) → décor et personnages.
 
 ## Règles du projet
 
 - **Un dossier = un jeu autonome.** Jamais d'import d'un jeu vers un autre, chemins relatifs uniquement.
-- **Quatre fichiers sont communs et copiés** : `cadre.js`, `son.js`, `tactile.js`, `cadre.css`. Une correction dans l'un se recopie dans tous les jeux ; le vérificateur le contrôle.
+- **Quatre fichiers sont communs et copiés** : `cadre.js`, `son.js`, `tactile.js`, `cadre.css`. Une correction dans l'un se recopie dans tous les jeux ; le vérificateur le contrôle. Froufrou ne les utilise pas.
 - **Clavier et doigt**, ordinateur et téléphone, pour chaque jeu et chaque nouvelle action.
 - **Neutre** : aucun prénom, aucune allusion à des proches, à une marque ou à un autre projet, aucun cliché sur un pays.
 - **Personnages tirés au hasard**, jamais de choix homme / femme. Pas de spectateurs ni de figurants.
@@ -55,9 +54,29 @@ Dans chaque jeu : `index.html` → `main.js` (commandes tactiles) → `cadre.js`
 ```
 
 - Les boutons des fiches et du tactile envoient de vraies touches (`data-touche="Space"`) : un jeu n'écoute que le clavier.
-- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Seule `recre:muet` est commune.
+- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Seule `recre:muet` est commune, Froufrou compris.
 - Three.js 0.170 vient de jsDelivr par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois.
 - `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
+
+## Froufrou
+
+Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a sa propre interface et ne suit pas le contrat ci-dessus.
+
+| Fichier de `froufrou/js/` | Contenu |
+|---|---|
+| `themes.js` | les 26 thèmes : noms, indices, couleurs |
+| `clothes.js`, `clothes2.js` | hauts, bas, robes et ensembles |
+| `accessories.js`, `accessories2.js` | chaussures, bijoux, coiffes, lunettes, ailes et capes, gants et objets |
+| `body.js`, `hair.js`, `doll.js` | corps et visage, coiffures, assemblage |
+| `scenes*.js`, `decor.js` | décors et éléments communs aux décors |
+| `game.js`, `audio.js` | niveaux, notes, album, interface ; musique et bruitages |
+| `thumbs.js` | ordre des vignettes dans `img/vignettes.webp` |
+
+- `th: 'h2 a1'` dans un article : points rapportés par thème ; le code est le `k` de `themes.js` (`h` hiver, `va` Saint-Valentin).
+- Tout est disponible dès le départ, rien à débloquer.
+- Un article absent de `thumbs.js` est dessiné par le jeu. Si l'apparence d'un article change, vider la liste (`export default [];`) pour tout redessiner.
+- Three.js est ici une version réduite, dans `vendor/` : une classe qui n'y est pas encore doit y être ajoutée en la reconstruisant.
+- Les sauvegardes gardent l'ancien nom (`girlz-v1`, base `girlz`) pour ne perdre ni niveau ni photo.
 
 ## Tester un changement
 

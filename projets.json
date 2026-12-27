@@ -3,5 +3,5 @@
   {"titre": "Patatras", "type": "jeu", "image": "portail/img/skate.jpg", "lien": "patatras/"},
   {"titre": "Paf", "type": "jeu", "image": "portail/img/padel.jpg", "lien": "paf/"},
   {"titre": "Petit Tofu", "type": "jeu", "image": "portail/img/tofu.jpg", "lien": "tofu/"},
-  {"titre": "Froufrou", "type": "jeu", "image": "portail/img/girlz.jpg", "lien": "https://alexdreano.github.io/girlz/"}
+  {"titre": "Froufrou", "type": "jeu", "image": "portail/img/froufrou.jpg", "lien": "froufrou/"}
 ]
