@@ -1,0 +1,30 @@
+// Vérification rapide avant de publier : node outils/verifier.mjs
+import { readFileSync, existsSync, readdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
+
+process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'));
+const erreurs = [], dire = m => erreurs.push(m), COMMUNS = ['cadre.js', 'son.js', 'tactile.js', 'cadre.css'];
+const jeux = readdirSync('.', { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(join(d.name, 'cadre.js'))).map(d => d.name);
+
+// 1. chaque script se lit sans erreur (copié en .mjs pour être lu comme un module)
+const tmp = mkdtempSync(join(tmpdir(), 'recre-'));
+for (const dossier of [...jeux, 'portail', 'outils']) for (const f of readdirSync(dossier).filter(f => /\.m?js$/.test(f))) {
+  const src = readFileSync(join(dossier, f), 'utf8'), copie = join(tmp, 'x.mjs'); writeFileSync(copie, src);
+  try { execFileSync(process.execPath, ['--check', copie], { stdio: 'pipe' }); } catch (e) { dire(`${dossier}/${f} : ${String(e.stderr).split('\n').slice(0, 5).join('\n  ')}`); }
+  for (const [, chemin] of src.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) if (!existsSync(join(dossier, chemin))) dire(`${dossier}/${f} importe ${chemin}, qui n'existe pas`);
+}
+rmSync(tmp, { recursive: true });
+
+// 2. les fichiers communs sont identiques dans tous les jeux
+for (const f of COMMUNS) { const ref = readFileSync(join(jeux[0], f), 'utf8'); for (const j of jeux) if (!existsSync(join(j, f)) || readFileSync(join(j, f), 'utf8') !== ref) dire(`${j}/${f} diffère de ${jeux[0]}/${f}`); }
+
+// 3. la liste du portail pointe vers des dossiers et des images qui existent
+const projets = JSON.parse(readFileSync('projets.json', 'utf8'));
+for (const p of projets) { if (!existsSync(p.image)) dire(`${p.titre} : image absente (${p.image})`); if (!/^https:/.test(p.lien) && !p.bientot && !existsSync(join(p.lien, 'index.html'))) dire(`${p.titre} : ${p.lien}index.html absent`); }
+for (const j of jeux) if (!projets.some(p => p.lien === j + '/')) dire(`${j}/ n'est pas dans projets.json`);
+
+console.log(erreurs.length ? erreurs.map(e => '✗ ' + e).join('\n') : `✓ ${jeux.length} jeux vérifiés : ${jeux.join(', ')}`);
+process.exit(erreurs.length ? 1 : 0);

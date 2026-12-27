@@ -1,4 +1,4 @@
-// Décor, chef, tofu et effets du mini-jeu « Être le Tofu » (three.js).
+// Décor, chef, tofu et effets du mini-jeu « Petit Tofu » (three.js).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 export { THREE };

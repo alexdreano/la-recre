@@ -6,7 +6,9 @@ const racine = document.documentElement, down = c => touche(c), up = c => touche
 // suit un doigt, même s'il sort du bouton
 export function press(el, on, off, move) {
   const ids = new Set();
-  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { } ids.add(e.pointerId); el.classList.add('in'); on?.(e); });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); if (e.isPrimary) for (const i of [...ids]) end({ pointerId: i }); // doigt perdu (changement d'application)
+    try { el.setPointerCapture(e.pointerId); } catch { } ids.add(e.pointerId); el.classList.add('in'); on?.(e); });
+  addEventListener('blur', () => { for (const i of [...ids]) end({ pointerId: i }); });
   const end = e => { if (!ids.delete(e.pointerId)) return; if (!ids.size) el.classList.remove('in'); off?.(e); };
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, end);
   if (move) el.addEventListener('pointermove', e => ids.has(e.pointerId) && move(e));

@@ -39,3 +39,5 @@ button:focus-visible{outline:4px solid #2f8fe8;outline-offset:3px}
 .t-turn div{display:grid;justify-items:center;gap:14px}.t-turn svg{width:110px;color:#ffc94a}.t-turn b{font-size:32px;font-weight:800}.t-turn p{font-size:20px;line-height:1.35;max-width:300px}
 @media (orientation:portrait){.t-turn{display:grid}}
 .t-full{position:absolute;inset:0}
+
+.retour{position:fixed;left:0;right:0;top:12%;z-index:45;text-align:center;pointer-events:none;color:#fff;font:800 110px/1 Gabarito,system-ui,sans-serif;text-shadow:0 3px 24px #2b2a7299}.touch .retour{top:4%;font-size:64px}

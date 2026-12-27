@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "la-recre", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8140"], "port": 8140 }
+  ]
+}

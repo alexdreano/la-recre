@@ -1,0 +1,75 @@
+# La Récré
+
+Portail de petits jeux web, public : https://alexdreano.github.io/la-recre/
+HTML, CSS et modules JavaScript, sans build ni dépendance à installer. Textes du site, code et commits en français.
+
+## Démarrer
+
+```bash
+python3 -m http.server 8140     # puis http://localhost:8140/
+node outils/verifier.mjs        # syntaxe, imports, fichiers communs, projets.json
+```
+
+Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
+
+**Pousser sur `main` publie le site** (GitHub Pages, une minute environ). Vérifier avant, et ne pousser que si on te l'a demandé.
+
+## Plan du dépôt
+
+| Chemin | Rôle |
+|---|---|
+| `index.html`, `projets.json`, `portail/` | l'accueil, la liste des jeux, ses images |
+| `skate/` | skatepark libre : figures, grinds, chutes (`chute.js`), décor (`parc.js`) |
+| `padel/` | un match contre un adversaire, 3 niveaux ; court et décors (`terrain.js`) |
+| `tofu/` | « Petit Tofu » : esquiver les coups de couteau |
+| `grenouille/` | « Plouf » : une grenouille bondit en musique de nénuphar en nénuphar |
+| `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
+
+Girlz (la poupée) est dans un autre dépôt, `alexdreano/girlz` : le portail y mène par un lien.
+
+Dans chaque jeu : `index.html` → `main.js` (commandes tactiles) → `cadre.js` (`lancer`) → `jeu.js` (`start`) → décor et personnages.
+
+## Règles du projet
+
+- **Un dossier = un jeu autonome.** Jamais d'import d'un jeu vers un autre, chemins relatifs uniquement.
+- **Quatre fichiers sont communs et copiés** : `cadre.js`, `son.js`, `tactile.js`, `cadre.css`. Une correction dans l'un se recopie dans tous les jeux ; le vérificateur le contrôle.
+- **Clavier et doigt**, ordinateur et téléphone, pour chaque jeu et chaque nouvelle action.
+- **Neutre** : aucun prénom, aucune allusion à des proches, à une marque ou à un autre projet, aucun cliché sur un pays.
+- **Personnages tirés au hasard**, jamais de choix homme / femme. Pas de spectateurs ni de figurants.
+- **Peu de texte.** Simple, clair, pas d'âge conseillé.
+- **Beau d'abord** : couleurs franches, belle lumière, pas de jaune partout ni de style générique.
+- **Pas de mur invisible** : une limite se voit, et on ne traverse pas les éléments.
+- **Vignettes** : un bel objet devant un beau décor (la planche, la raquette, le tofu, la grenouille), jamais de personnage humain. Seule exception : la poupée de Girlz. JPEG de 1100 × 688.
+
+## Le contrat d'un jeu
+
+`main.js` appelle `lancer(start, 'identifiant', commandes)`. `start(scene, { best, garder, tactile, done })` doit renvoyer :
+
+```js
+{ etat: () => st,        // 'play' pendant la partie, 'pause' en pause ; le reste est libre
+  pause, reprendre,      // appelés quand on quitte l'onglet, puis après un décompte au retour
+  sonNeuf(),             // le moteur audio a été recréé : relancer la musique
+  destroy(),
+  dbg: { vis: {} } }     // accès de test ; vis.off = true coupe la pause automatique
+```
+
+- Les boutons des fiches et du tactile envoient de vraies touches (`data-touche="Space"`) : un jeu n'écoute que le clavier.
+- Sauvegardes préfixées (`skate:record`) : tous les jeux partagent le stockage du navigateur. Seule `recre:muet` est commune.
+- Three.js 0.170 vient de jsDelivr par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois.
+- `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
+
+## Tester un changement
+
+- `?test` expose `window.jeu.dbg`. Les noms varient un peu ; voir la fin de `jeu.js`. En général `begin()` lance la partie, `sim(secondes)` avance sans attendre et `sc` donne la scène (`S`), la caméra (`cam`) et le rendu (`R`).
+- `?tactile` force les commandes au doigt. Regarder aussi en 844 × 390 et en 390 × 844.
+- Un navigateur piloté tourne au ralenti et met les jeux en pause : faire `jeu.dbg.vis.off = true`, puis `sim()`. Éviter les longues simulations en un seul appel.
+- Regarder une capture avant de dire qu'un décor est réussi, et vérifier la console.
+
+## Ajouter un jeu
+
+1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les quatre fichiers communs. `grenouille/` est un bon modèle.
+2. Mettre sa vignette dans `portail/img/`.
+3. L'ajouter à `projets.json` (`type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
+4. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
+
+Pour une vignette, ouvrir un jeu avec `?test`, placer l'objet et la caméra depuis la console (`await import('/outils/vignettes.js')` fournit `skate()`, `balle()` et `cache()`, qui masque l'interface), puis capturer en 1280 × 800.

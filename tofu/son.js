@@ -43,7 +43,7 @@ class AudioEngine {
       const c = this.ctx; if (await this.alive(700)) { this.doubt = false; return; }
       await Promise.race([c.suspend().then(() => c.resume()).catch(() => { }), new Promise(r => setTimeout(r, 300))]); if (await this.alive(500)) { this.doubt = false; return; }
       if (this.busy || document.hidden || !(this.force || this.doubt)) return;
-      this.doubt = false; this.ctx = null; this.plucks.clear(); c.close().catch(() => { }); this.checked = performance.now(); this.unlock();
+      this.doubt = false; this.ctx = null; this.plucks.clear(); c.close().catch(() => { }); this.checked = performance.now(); this.unlock(); dispatchEvent(new Event('son-neuf'));
     })().finally(() => { this.healing = null; this.force = false; this.checked = performance.now(); });
   }
   bus(v, dest) { const g = this.ctx.createGain(); g.gain.value = v; g.connect(dest || this.master); return g; }

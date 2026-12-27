@@ -20,6 +20,15 @@ export async function lancer(start, id, commandes) {
   const pose = tactile ? (await import('./tactile.js')).preparer(scene) : null;
   const jeu = start(scene, { best, garder, tactile, done: r => { if (r.score) garder(r.score); location.href = PORTAIL; } });
   pose?.(jeu, commandes); if (new URLSearchParams(location.search).has('test')) window.jeu = jeu;
+  // on quitte l'onglet ou la fenêtre : pause ; on revient : petit décompte, puis la partie reprend toute seule
+  let seul = false, minut = 0; const chiffre = E('retour'); document.body.append(chiffre);
+  const stop = () => { clearInterval(minut); minut = 0; chiffre.textContent = ''; }, ici = () => !document.hidden && document.hasFocus();
+  const partir = () => { if (jeu.dbg.vis.off || ici()) return; stop(); if (jeu.etat() === 'play') { seul = true; jeu.pause(); } };
+  const revenir = () => { if (!seul || minut || !ici()) return; let n = 3; const pas = () => { if (jeu.etat() !== 'pause') { seul = false; return stop(); } if (!n) { seul = false; stop(); audio.unlock(); return jeu.reprendre(); } chiffre.textContent = n--; }; pas(); minut = setInterval(pas, 550); };
+  addEventListener('blur', partir); addEventListener('focus', revenir); document.addEventListener('visibilitychange', () => document.hidden ? partir() : revenir()); addEventListener('pointerdown', () => setTimeout(revenir, 60), true);
+  addEventListener('son-neuf', () => jeu.sonNeuf()); // le moteur audio a été remplacé : on rebranche la musique
+  // la carte graphique a oublié la scène (téléphone en veille, par exemple) : on recharge le jeu
+  scene.addEventListener('webglcontextlost', () => { const f = () => document.hidden ? document.addEventListener('visibilitychange', f, { once: true }) : location.reload(); setTimeout(f, 300); }, true);
   // retour arrière du navigateur : la page gardée en mémoire est relancée proprement
   addEventListener('pageshow', e => e.persisted && location.reload());
 }
