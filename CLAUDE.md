@@ -51,7 +51,7 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 - **Peu de texte.** Simple, clair, pas d'âge conseillé.
 - **Beau d'abord** : suivre le standard ci-dessous, pas de jaune partout ni de style générique.
 - **Pas de mur invisible** : une limite se voit, et on ne traverse pas les éléments.
-- **Vignettes** : un bel objet devant un beau décor (la planche, la raquette, le tofu, la grenouille), jamais de personnage humain. Seule exception : la poupée de Froufrou. JPEG de 1100 × 688.
+- **Vignettes** : toutes composées de la même façon, voir « Vignettes » dans le standard. JPEG de 1100 × 688.
 
 ## Le standard
 
@@ -79,6 +79,14 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 
 **Jeu**
 - Compris en cinq secondes. Facile au début, puis la difficulté monte sans plafonner. Rien d'injuste : pas de sol qui disparaît, un danger se voit venir.
+
+**Vignettes** : côte à côte sur l'accueil, elles doivent former une seule collection.
+- **Un seul héros** (l'animal ou l'objet du jeu), entier, en gros plan : 60 à 70 % de la hauteur de l'image. De trois quarts, à hauteur de ses yeux, il regarde vers nous et il est en pleine action, joyeux.
+- **Au centre** : le héros et l'action tiennent dans le carré central (688 × 688), car le téléphone coupe les côtés ; rien d'important à moins de 50 px du haut et du bas.
+- **Autour** : un ou deux objets qui racontent le jeu, plus petits. Derrière, le vrai lieu du jeu, reconnaissable mais flou.
+- **Lumière** : chaude, venant du haut à gauche, un liseré clair qui détache le héros, une ombre douce sous lui. Couleurs franches, jamais de grande zone vide, noire ou blanche.
+- Ni texte, ni interface, ni humain (sauf la poupée de Froufrou). La dominante s'accorde à la `couleur` de la carte.
+- La juger en petit (300 px de large), au milieu des autres, sur ordinateur et sur téléphone.
 
 **Avant de montrer un jeu**
 1. Comparer ses captures à celles de `chut/`, `miam/` et `hop/` : s'il paraît plus pauvre à côté, il n'est pas fini.
@@ -112,7 +120,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `mesure.js` suit `data-st` et signale l'ouverture du jeu, la fin du chargement (l'état quitte `load`), puis début, fin ou abandon de chaque partie, avec durée, score, choix, rang dans la visite et images par seconde. Rien n'est envoyé hors du site publié ni avec `?test` ; en local, écouter l'événement `mesure` sur `window`.
 - **Anonyme, et invisible** : ni cookie, ni identifiant, ni adresse IP, ni rien de ce que le joueur écrit. Ne pas en parler sur le site.
 - `outils/mesure/` est le programme Cloudflare gratuit qui reçoit et affiche ces parties : `serveur.js`, `page.html` (statistiques, ouvertes par une clé gardée hors du dépôt), `schema.sql` (base D1). Il se publie à part, depuis ce dossier : `npx wrangler deploy`. Une nouvelle colonne s'ajoute dans `schema.sql` et, avant de publier, par un `ALTER TABLE` sur la base en ligne.
-- `?moi=1` sur un jeu publié : cet appareil n'est plus compté (`recre:moi`) ; `?moi=0` annule. Le lien est en bas de la page de statistiques.
+- `?moi=1` sur un jeu publié : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule. Le lien est en bas de la page de statistiques.
 
 ## Froufrou
 
