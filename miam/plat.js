@@ -39,17 +39,17 @@ export class Plat {
           float cu=mix(uCuit,uDessous,dess), c=cel(p*6.5+bn(p*3.)*1.5), f=bf(p*2.2+4.), g2=bf(p*7.+2.);
           vec3 cru=mix(vec3(1.,.80,.42),vec3(1.,.87,.55),bn(p*5.));
           float an=1.-smoothstep(.0,.16,abs(length(p+vec2(.06,-.04))*2.6+(f-.5)*2.2-1.5)-.12); // l'anneau doré laissé par la poêle
-          float dor=saturate((f-.36)*1.9+(g2-.5)*1.1+an*.3);
-          vec3 cuite=mix(vec3(1.,.74,.36),vec3(.78,.38,.10),dor*saturate(cu*1.05)); cuite=mix(cuite,vec3(.50,.19,.045),smoothstep(.62,.95,dor)*.6);
+          float ri=1.-abs(2.*bf(p*3.1+vec2(9.,2.))-1.),den=smoothstep(.80,.98,ri+(g2-.5)*.22); float dor=saturate((f-.40)*1.7+(g2-.5)*.9+an*.35+den*.55);
+          vec3 cuite=mix(vec3(1.,.76,.36),vec3(.80,.37,.075),dor*saturate(cu*1.05)); cuite=mix(cuite,vec3(.50,.19,.045),smoothstep(.62,.95,dor)*.6);
           cuite=mix(cuite,vec3(1.,.82,.47),smoothstep(.2,.08,c)*.7*smoothstep(.35,.6,g2)); cuite=mix(cuite,vec3(.45,.17,.04),smoothstep(.9,1.,vU+(bn(p*22.)-.5)*.09)*.85);
           k=mix(cru,cuite,smoothstep(.05,.7,cu)); rug=mix(.22,.5,smoothstep(.0,.5,cu)); noir=smoothstep(1.35,1.9,cu+(f-.5)*.5);
           if(dess<.5){ float s=fSauce(p,m); k=mix(k,uSauce*(.82+.35*bn(p*6.)),s); rug=mix(rug,.13,s); }
         } else { // pizza
           float f=bf(p*4.), g2=bf(p*11.+9.), bord=smoothstep(.76,.9,vU);
           vec3 cru=mix(vec3(.97,.86,.66),vec3(1.,.93,.79),g2);
-          float d=smoothstep(.1,1.,uCuit)*(.35+.65*bord); vec3 cuite=mix(vec3(.95,.70,.36),vec3(.72,.36,.10),smoothstep(.3,.68,f*.6+g2*.5+bord*.12));
+          float d=smoothstep(.1,1.,uCuit)*(.35+.65*bord); vec3 cuite=mix(vec3(1.,.74,.34),vec3(.80,.38,.075),smoothstep(.3,.70,f*.6+g2*.5+bord*.10));
           float lep=smoothstep(.62,.72,bf(p*8.+20.))*bord*smoothstep(.6,1.,uCuit); cuite=mix(cuite,vec3(.24,.10,.03),lep*.8);
-          k=mix(cru,cuite,d); rug=.75;
+          k=mix(cru,cuite,d); rug=mix(.75,.48,d);
           float s=fSauce(p,m), fr=fFrom(p,m); k=mix(k,uSauce*(.7+.5*bn(p*13.)),s); rug=mix(rug,.3,s);
           vec3 fro=mix(vec3(1.,.70,.22),vec3(1.,.88,.52),smoothstep(.3,.65,bf(p*6.+5.)));
           float to=smoothstep(.34,.08,cel(p*4.6+2.)+(g2-.5)*.35)*smoothstep(.55,1.1,uCuit); fro=mix(fro,vec3(.80,.36,.07),to*.85);
@@ -63,7 +63,7 @@ export class Plat {
         diffuseColor.rgb=pow(k,vec3(1.35));`.replace(/borne1/g, 'saturate'))
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rug;')
         .replace('#include <normal_fragment_maps>', /* glsl */`{ float e=.012,h0=relief(p); vec3 gr=vec3(relief(p+vec2(e,0.))-h0,0.,relief(p+vec2(0.,e))-h0)/e; normal=normalize(normalMatrix*normalize(normalize(vNo)-gr*.85))*(dess>.5?-1.:1.); }`)
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=lueur+diffuseColor.rgb*.1;');
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=lueur+diffuseColor.rgb*vec3(.15,.12,.09);');
     };
     this.m = new THREE.Mesh(g, m); this.m.castShadow = this.m.receiveShadow = true; this.m.frustumCulled = false; this.g.add(this.m);
     this.matG = mat; this.modele();
