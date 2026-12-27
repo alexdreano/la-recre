@@ -1,6 +1,6 @@
 // Musique de « Paf » : un morceau par lieu (musique/*.m4a, écrits et joués par orchestre.js), en boucle, avec des fondus ; et les bruitages, accordés au morceau.
 import { audio, midi } from './son.js';
-const DUREES = { mer: 1, serre: 1, aurore: 1, ocean: 1 }, MARGE = .5; // la boucle commence une demi-seconde après le début du fichier
+const DUREES = { mer: 76.8, serre: 65.4545, aurore: 91.4286, ocean: 87.2727 }, MARGE = .5; // la boucle commence une demi-seconde après le début du fichier
 const NIVEAU = { play: .8, choix: .72, end: .6, pause: .2 };
 // gamme douce de chaque morceau (cinq notes) : les frappes d'un échange la montent marche après marche
 const GAMMES = { mer: [62, 64, 66, 69, 71], serre: [67, 69, 71, 74, 76], aurore: [64, 67, 69, 71, 74], ocean: [65, 67, 69, 72, 74] };

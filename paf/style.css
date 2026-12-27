@@ -20,5 +20,5 @@
 /* doigt */
 .touch .pd-board{gap:8px}.touch .pd-board .capsule{padding:0 10px 0 40px;gap:7px}.touch .pd-board .tete{width:40px;height:40px}.touch .pd-board .jeux i{width:10px;height:10px}.touch .pd-board .capsule::after{left:29px;width:13px;height:13px}
 .touch .pd-call .c{font-size:40px}.touch .pd-tip{bottom:10px}.touch .pd-tip .capsule{font-size:15px;height:36px}.touch .carte .res{font-size:42px}.touch .carte .res canvas{width:54px;height:54px}
-@media (orientation:portrait){.touch .pd-board{gap:6px;margin-left:4px}.touch .pd-board .capsule{padding:0 8px 0 34px;gap:5px;font-size:20px}.touch .pd-board .tete{width:36px;height:36px}.touch .pd-board b{min-width:1.15em}.touch .pd-tip{bottom:auto;top:calc(var(--t) + 58px)}}
+@media (orientation:portrait){.touch .pd-board{gap:6px;margin-left:4px}.touch .pd-board .capsule{padding:0 8px 0 34px;gap:5px;font-size:20px}.touch .pd-board .tete{width:36px;height:36px}.touch .pd-board b{min-width:1.15em}.touch .pd-tip{bottom:auto;top:calc(var(--t) + 58px);width:max-content;max-width:calc(100vw - 24px)}.touch .pd-tip .capsule{white-space:normal;text-align:center;display:block;height:auto;padding:7px 14px;font-size:15px;line-height:1.75;border-radius:20px;text-wrap:balance}}
 @media (prefers-reduced-motion:reduce){.pd-board b.hop,.pd-call .c,.pd-tip .capsule{animation:none}}
