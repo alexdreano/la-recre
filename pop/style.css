@@ -1,0 +1,14 @@
+:root{--ink:#47275f;--vif:#f7a6c4}
+.charge{background:linear-gradient(#6fb0f2,#c3dcfa 45%,#ffe0d6 70%,#f7a6c4);color:var(--ink)}
+.jeu.pop{cursor:default}.jeu[data-st=play]{cursor:crosshair}
+.pp-score{position:absolute;right:calc(var(--r) + 122px);top:calc(var(--t) - 2px);text-align:right;text-shadow:0 2px 0 #47275f99,0 2px 14px #47275fcc}.pp-score b{display:block;font-size:54px;line-height:.95;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pp-score span{font-size:16px;font-weight:800}
+.touch .pp-score b{font-size:34px}.touch .pp-score span{font-size:13px}
+.pop:not([data-st=play],[data-st=dying]) .pp-score{visibility:hidden}
+.pp-danger{position:absolute;inset:0;opacity:0;pointer-events:none;box-shadow:inset 0 0 70px 4px #ff1f4c;background:linear-gradient(0deg,#ff1f4c55,transparent 22%)}
+.pp-plus,.pp-mot{position:absolute;inset:0;pointer-events:none}
+.pp-plus .p{position:absolute;translate:-50% -50%;font-size:30px;font-weight:900;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;animation:ppplus 1s cubic-bezier(.2,.8,.3,1) forwards}.pp-plus .gros{font-size:48px;color:#ffe14d}
+@keyframes ppplus{from{transform:scale(.3);opacity:0}18%{transform:scale(1.2);opacity:1}35%,70%{transform:none;opacity:1}to{transform:translateY(-34px);opacity:0}}
+.pp-mot{inset:auto 0 auto 0;top:57%;display:grid;place-items:center}.pp-mot .p{font-size:46px;line-height:1.1;font-weight:900;text-align:center;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;animation:ppmot 1.3s forwards}.pp-mot .gros{font-size:clamp(46px,7vw,84px)}.pp-plus .alerte{color:#fff;-webkit-text-stroke-color:#d30a3e;font-size:44px}
+@keyframes ppmot{from{transform:scale(.6);opacity:0}14%{transform:scale(1.08);opacity:1}24%,72%{transform:none;opacity:1}to{transform:translateY(-20px);opacity:0}}
+.touch .pp-plus .p{font-size:22px}.touch .pp-plus .gros{font-size:32px}.touch .pp-mot .p{font-size:32px}.touch .pp-mot .gros{font-size:40px}.touch .pp-plus .alerte{font-size:26px}
+@media (orientation:portrait){.pp-score,.touch .pp-score{right:auto;left:var(--l);top:calc(var(--t) + 2px);text-align:left}.pp-score b,.touch .pp-score b{font-size:42px}}
