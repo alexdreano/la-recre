@@ -18,12 +18,13 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 
 | Chemin | Rôle |
 |---|---|
-| `index.html`, `projets.json`, `portail/` | l'accueil (une cour de récré vue de haut, titre en marelle, ballon dans `ballon.js`), la liste des jeux, ses images |
-| `patatras/` | « Patatras », skatepark libre : figures, grinds, chutes (`chute.js`), décor (`parc.js`) |
-| `paf/` | « Paf », padel : un match contre un adversaire, 3 niveaux ; court (`terrain.js`) et quatre décors tirés au hasard (`decor-*.js`) |
-| `tofu/` | « Petit Tofu » : esquiver les coups de couteau |
-| `plouf/` | une grenouille bondit en musique de nénuphar en nénuphar ; décor (`scene.js`, `rives.js`), flore (`flore.js`), grenouille (`perso.js`), frelon, plante carnivore et brochet (`dangers.js`), outils communs (`formes.js`) |
-| `tralala/` | « Tralala », jeu de rythme à quatre pistes : cinq morceaux tirés au hasard (`morceaux.js`), orchestre synthétisé (`groupe.js`), une ambiance par morceau (`decors.js`), scène (`scene.js`), musicien et guitare (`perso.js`) |
+| `index.html`, `projets.json`, `portail/` | l'accueil (une cour de récré vue de haut, titre en marelle, ballon dans `ballon.js`), la liste des jeux, ses images, la lecture des chiffres (`donnees.js`) |
+| `chiffres/` | « Les chiffres », les statistiques du site, publiques ; voir « Mesure des parties » |
+| `patatras/` | « Patatras », un animal tiré au hasard en planche dans un parc fleuri, au matin, au couchant ou le soir : figures, grinds et règles (`jeu.js`), relief et obstacles sans dessin (`plan.js`), chutes (`chute.js`), modules (`parc.js`), sol peint (`sol.js`), massifs, fresque et lampions (`jardin.js`), ciel, ville et heures (`ciel.js`), lumière (`scene.js`), flou et lueurs (`image.js`), poussière, étoiles et pétales (`effets.js`), animaux (`perso.js`), planches (`planche.js`), matières et outils (`formes.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
+| `paf/` | « Paf », padel entre animaux tirés au hasard : un match, 3 niveaux ; règles et balle (`jeu.js`), court et rendu (`terrain.js`), quatre lieux tirés au hasard (`decor-*.js`), animaux en fourrure et raquettes (`perso.js`), végétation et lanternes (`flore.js`), matières, fourrure et outils (`formes.js`), flou et lueurs (`image.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, un morceau par lieu, enregistrés avec `orchestre.js`) |
+| `tofu/` | « Couic », esquiver le couteau d'un panda roux cuisinier : règles et mise en scène (`jeu.js`), les trois moments du jour (`ambiances.js`), cuisine et planche (`cuisine.js`), lac et montagnes (`paysage.js`), panda (`cuisinier.js`), tofu, tranches et ligne du couteau (`tofu.js`), rendu (`scene.js`, `image.js`, `effets.js`), matières et fourrure (`formes.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
+| `plouf/` | « Plouf », une grenouille bondit en musique de nénuphar en nénuphar ; règles (`jeu.js`), neuf heures du jour (`ambiances.js`), ciel (`ciel.js`), eau miroir (`eau.js`), rives (`rives.js`), assemblage de la scène (`scene.js`), flore (`flore.js`), grenouille (`perso.js`), frelon, plante carnivore et brochet (`dangers.js`), flou et lueurs (`image.js`), outils communs (`formes.js`) ; quatre airs (`airs.js`) joués bond par bond (`musique.js`) avec les notes de `musique/*.m4a`, enregistrées avec `orchestre.js` |
+| `tralala/` | « Tralala », jeu de rythme à quatre pistes, un animal au marimba dans les nuages : cinq morceaux tirés au hasard et leurs notes (`morceaux.js`), orchestre enregistré (`musique/*.m4a`, écrit dans `orchestre.js`), marimba joué en direct (`voix.js`, `musique.js`), une ambiance par morceau (`decors.js`), scène et lumières (`scene.js`), nuages en volume (`nuages.js`, planche calculée par `atelier.js`), animaux (`betes.js`), instrument (`marimba.js`) et gestes calés sur les notes (`gestes.js`), flou et lueurs (`image.js`), matières (`formes.js`) |
 | `vroum/` | « Vroum », course de karts : cinq circuits ou au hasard, trois tours, sept adversaires, trois vitesses ; circuits (`circuits.js`), calcul de la piste (`piste.js`), conduite et pilotes automatiques (`physique.js`), outils de décor (`decor.js`) et un décor par circuit (`decor-*.js`), karts et animaux (`kart.js`), surprises (`objets.js`), fumée et traces (`effets.js`), musique et moteurs (`musique.js`) |
 | `hop/` | « Hop », jeu de plateforme vu de côté : cinq mondes dessinés à la main (`mondes.js`), saut et collisions sans Three.js (`physique.js`), sol (`terrain.js`), décors (`decor.js`), nuages, montagnes et cascades (`lointains.js`), rendu final : flou des lointains, lueurs, couleurs (`image.js`), plateformes et étoiles (`objets.js`), animal et adversaires (`perso.js`), musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
 | `pop/` | « Pop », lance-bulles : trois bulles pareilles éclatent, le reste tombe dans le lac ; grille et trajectoires sans image (`grille.js`), bulles et éclats en shader (`bulles.js`), ciels, eau et canard (`decor.js`), rives, glycine et lampions (`flore.js`), flou et lueurs (`image.js`), sons (`musique.js`) |
@@ -35,6 +36,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `badaboum/` | « Badaboum », la tour à empiler : une grue balance 18 objets, trois par terre et tout s'écroule ; formes d'appui, poids et hauteurs des décors (`catalogue.js`), moteur physique maison (`physique.js`), objets modelés (`objets.js`), grue et planchers à ballons (`grue.js`), jardin, toits, nuages, étoiles (`decor.js`), sons (`bruits.js`) |
 | `froufrou/` | « Froufrou », la poupée à habiller, femme ou homme : 26 thèmes, plus de 200 articles pour chacun ; voir plus bas |
 | `gloups/` | « Gloups », le serpent en chenille : règles sur grille sans affichage (`grille.js`), chenille, cocon et papillon (`chenille.js`), fruits et obstacles (`fruits.js`), jardin (`jardin.js`), lumière et caméra (`scene.js`), musique (`musique.js`) |
+| `oups/` | « Oups », un serveur porte un plateau de plus en plus chargé : ce que font les plats sur le plateau (`plateau.js`) et la salle, ses obstacles et la difficulté (`salle.js`), tous deux sans affichage ; trois lieux (`lieux.js`), obstacles et tables (`meubles.js`), plats (`plats.js`), serveurs et clients (`betes.js`), feuillages (`flore.js`), flou et lueurs (`image.js`), musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
 | `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
 
@@ -51,7 +53,7 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 - **Peu de texte.** Simple, clair, pas d'âge conseillé.
 - **Beau d'abord** : suivre le standard ci-dessous, pas de jaune partout ni de style générique.
 - **Pas de mur invisible** : une limite se voit, et on ne traverse pas les éléments.
-- **Vignettes** : un bel objet devant un beau décor (la planche, la raquette, le tofu, la grenouille), jamais de personnage humain. Seule exception : la poupée de Froufrou. JPEG de 1100 × 688.
+- **Vignettes** : toutes composées de la même façon, voir « Vignettes » dans le standard. JPEG de 1100 × 688.
 
 ## Le standard
 
@@ -80,6 +82,14 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 **Jeu**
 - Compris en cinq secondes. Facile au début, puis la difficulté monte sans plafonner. Rien d'injuste : pas de sol qui disparaît, un danger se voit venir.
 
+**Vignettes** : côte à côte sur l'accueil, elles doivent former une seule collection.
+- **Un seul héros** (l'animal ou l'objet du jeu), entier, en gros plan : 60 à 70 % de la hauteur de l'image. De trois quarts, à hauteur de ses yeux, il regarde vers nous et il est en pleine action, joyeux.
+- **Au centre** : le héros et l'action tiennent dans le carré central (688 × 688), car le téléphone coupe les côtés ; rien d'important à moins de 50 px du haut et du bas.
+- **Autour** : un ou deux objets qui racontent le jeu, plus petits. Derrière, le vrai lieu du jeu, reconnaissable mais flou.
+- **Lumière** : chaude, venant du haut à gauche, un liseré clair qui détache le héros, une ombre douce sous lui. Couleurs franches, jamais de grande zone vide, noire ou blanche.
+- Ni texte, ni interface, ni humain (sauf la poupée de Froufrou). La dominante s'accorde à la `couleur` de la carte.
+- La juger en petit (300 px de large), au milieu des autres, sur ordinateur et sur téléphone.
+
 **Avant de montrer un jeu**
 1. Comparer ses captures à celles de `chut/`, `miam/` et `hop/` : s'il paraît plus pauvre à côté, il n'est pas fini.
 2. Le regarder en pleine partie, pas seulement sur la vignette : ordinateur, 844 × 390 et 390 × 844.
@@ -99,7 +109,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 ```
 
 - Les boutons des fiches et du tactile envoient de vraies touches (`data-touche="Space"`) : un jeu n'écoute que le clavier.
-- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Seule `recre:muet` est commune, Froufrou compris.
+- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Seules `recre:muet` et `recre:moi` sont communes, Froufrou compris.
 - Three.js 0.170 vient de jsDelivr par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois.
 - `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
 
@@ -107,11 +117,15 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `data-st` sur `.jeu` (`load`, `intro` ou `choix`, `play`, `pause`, `end`) décide des boutons visibles. Échap en pause ou à la fin doit garder le record puis appeler `done`.
 - Le coin haut droit (122 px) est réservé à la pause et au son.
 
-## Mesure des parties
+## Mesure des parties, ouverte à tous
 
-- `mesure.js` suit `data-st` et signale début, fin ou abandon d'une partie, avec durée, score et choix. Rien n'est envoyé hors du site publié ni avec `?test` ; en local, écouter l'événement `mesure` sur `window`.
-- **Anonyme, et invisible** : ni cookie, ni identifiant, ni adresse IP, ni rien de ce que le joueur écrit. Ne pas en parler sur le site.
-- `outils/mesure/` est le programme Cloudflare gratuit qui reçoit et affiche ces parties : `serveur.js`, `page.html` (statistiques, ouvertes par une clé gardée hors du dépôt), `schema.sql` (base D1). Il se publie à part, depuis ce dossier : `npx wrangler deploy`.
+- `mesure.js` suit `data-st` et signale l'ouverture du jeu, la fin du chargement (l'état quitte `load`), puis début, fin ou abandon de chaque partie, avec durée, score, choix, rang dans la visite et images par seconde. Rien n'est envoyé hors du site publié ni avec `?test` ; en local, écouter l'événement `mesure` sur `window`. L'accueil et `chiffres/` utilisent la même copie, `portail/mesure.js`.
+- **Anonyme et transparent** : ni cookie, ni identifiant, ni adresse IP enregistrée, ni rien de ce que le joueur écrit. Tout ce qui est noté est dit et montré dans `chiffres/` ; une nouvelle mesure s'ajoute à son texte « Comment on compte ».
+- `chiffres/` est la page publique (`#hop` ouvre le détail d'un jeu). `noms.js` décrit l'unité du score et les choix de chaque jeu : un choix absent de cette liste n'est jamais affiché, car n'importe qui peut en envoyer un. **À compléter pour un nouveau jeu ou un nouveau choix.**
+- `portail/donnees.js` lit les chiffres, pour cette page et pour l'accueil (jeu du moment, parties jouées, tris). Le site doit rester parfait sans eux : compteurs vides ou serveur en panne.
+- `outils/mesure/` est le programme Cloudflare gratuit : `serveur.js` reçoit les parties et rend `GET /accueil` et `GET /stats?jours=30`, sans clé ; `schema.sql` décrit la base D1. Les nouvelles lignes de `parties` sont ajoutées toutes les minutes au plus à `resume` (un total par jour), à la demande : il n'y a rien à lancer. Il se publie à part, depuis ce dossier : `npx wrangler deploy`. Une nouvelle colonne s'ajoute dans `schema.sql` et, avant de publier, par un `ALTER TABLE` sur la base en ligne. Repartir de zéro : vider les deux tables.
+- Essai en local : `npx wrangler dev --port 8799`, puis `?serveur=http://localhost:8799` sur l'accueil ou `chiffres/`.
+- `?moi=1` sur un jeu publié, ou le bouton en bas de `chiffres/` : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule.
 
 ## Froufrou
 
@@ -145,9 +159,11 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 
 - `?test` expose `window.jeu.dbg`. Les noms varient un peu ; voir la fin de `jeu.js`. En général `begin()` lance la partie, `sim(secondes)` avance sans attendre et `sc` donne la scène (`S`), la caméra (`cam`) et le rendu (`R`).
 - `?tactile` force les commandes au doigt. Regarder aussi en 844 × 390 et en 390 × 844.
-- Paf : `?decor=mer`, `serre`, `aurore` ou `ocean` force un décor. En ajouter un : créer `decor-nom.js` (exports `reglages` et `monter`) et l'inscrire dans `DECORS` de `terrain.js`.
-- Plouf : la difficulté suit `niveau(i)` (une couronne ou 34 rangs) et se règle en tête de `jeu.js` : `REBOND`, `ECART`, `RAYON`, et `DES` pour le niveau où chaque danger apparaît. Un rang doit toujours rester franchissable ; `jeu.dbg.sim(secondes, robot)` permet de le mesurer.
-- Tralala : `?morceau=ode`, `cancan`, `roi`, `lune` ou `huit` force un morceau ; `jeu.dbg.sim(secondes, part)` joue tout seul (`part` : proportion de notes réussies). Ajouter un morceau : une entrée dans `MORCEAUX` et une ambiance du même nom dans `decors.js`. Ne prendre que des airs originaux ou du domaine public.
+- Couic : `?ambiance=matin`, `couchant` ou `nuit` force un moment du jour ; sinon il avance à 28 s et à 58 s, et chaque partie commence au suivant. `jeu.dbg.sim(secondes, robot)` avance la partie. La difficulté est dans `STAGES` et `speedAt`, en tête de `jeu.js`.
+- Paf : `?decor=mer`, `serre`, `aurore` ou `ocean` force un lieu ; `jeu.dbg.pick(0 à 2)` lance un match à ce niveau, `sim(secondes, robot)` avance, `go()` relance l'affichage. En ajouter un : créer `decor-nom.js` (exports `reglages`, lumière et couleurs du court, et `monter`, qui rend son animation), l'inscrire dans `DECORS` de `terrain.js`, puis dans `DUREES` et `GAMMES` de `musique.js` avec un air du même nom dans `orchestre.js`. Un animal s'ajoute dans `ESPECES` de `perso.js`. Portée et moment des frappes sont dans `jeu.js` : l'animation les suit, elle ne les décide pas.
+- Patatras : `jeu.dbg.animal('renard')` (`roux`, `lapin`, `raton`, `ours`) change l'animal, `jeu.dbg.heure('matin', true)` (`couchant`, `soir`) l'ambiance. Tout ce que la planche touche est dans `plan.js` : le décor le suit, jamais l'inverse. Sauvegardes : `skate:record` et `skate:moment`.
+- Plouf : la difficulté suit `niveau(i)` (une couronne ou 34 rangs) et se règle en tête de `jeu.js` : `REBOND`, `ECART`, `RAYON`, et `DES` pour le niveau où chaque danger apparaît. Un rang doit toujours rester franchissable ; `jeu.dbg.sim(secondes, robot)` permet de le mesurer. L'heure du jour ne change rien aux règles : elle avance à chaque couronne ou au bout de 45 rangs (`jeu.dbg.heure()` passe à la suivante), seule la portée de la vue suit les couronnes. `jeu.dbg.avance(secondes)` anime sans attendre, même à l'accueil. L'orchestre suit le bond : chaque note enregistrée est rejouée à la bonne hauteur et à la bonne durée. Pour refaire un instrument : `(await import('/plouf/orchestre.js')).wav('flute')`, puis convertir en m4a.
+- Tralala : `?morceau=ode`, `cancan`, `roi`, `lune` ou `huit` force un morceau, `?animal=roux`, `lapin`, `loutre`, `koala`, `chat` ou `ours` un musicien ; `jeu.dbg.sim(secondes, part)` joue tout seul (`part` : proportion de notes réussies), `jeu.dbg.vis.sec = 1` lance sans attendre la musique, `jeu.dbg.vis.auto = true` joue en temps réel avec le son. L'accompagnement ne contient jamais les notes de l'enfant. Un « top » à 0,1 s de chaque bande, retiré à la lecture, annule le décalage du décodeur : le morceau commence à 0,5 s (`TOP` et `DEBUT`, les mêmes dans `orchestre.js` et `musique.js`). Ajouter un morceau : une entrée dans `MORCEAUX`, un arrangement dans `orchestre.js` à enregistrer en deux bandes (`nom.m4a`, et `nom-eclat.m4a` qui monte quand on joue bien), une ambiance du même nom dans `decors.js`. Ne prendre que des airs originaux ou du domaine public.
 - Vroum : `jeu.dbg.vis.auto = true` laisse le pilote automatique conduire pendant `sim()`. `?circuit=prairie`, `lagon`, `banquise`, `cosmos` ou `ville` force un circuit. La conduite se règle dans `REG` (`physique.js`). Le record est un temps, gardé par circuit et par vitesse (`vroum:record:lagon:0` à `2` ; la prairie garde `vroum:record:0` à `2`). Ajouter un circuit : une entrée dans `CIRCUITS` (tracé, relief, lieux), un `decor-nom.js` bâti avec les outils de `decor.js`, un air original dans `MORCEAUX` de `musique.js`, une image `img/nom.jpg` (528 × 363).
 - Hop : `?monde=1` à `5` ouvre un monde ; `jeu.dbg.charger(i)`, `va(x, y)` et `sim(s)` pour s'y placer. Après tout changement de `mondes.js` ou de `physique.js`, lancer `node hop/parcours.mjs` : il vérifie que chaque monde se finit et que chaque étoile s'attrape. Sauvegardes : `hop:mondes` et `hop:record`.
 - Pop : `jeu.dbg.sim(secondes, part, rythme)` joue tout seul (`part` : proportion de bons tirs, −1 pour ne pas tirer ; `rythme` : secondes entre deux tirs). `grille.js` s'importe seul dans Node pour vérifier la grille.
@@ -157,6 +173,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 - Chut : `jeu.dbg.begin(nuit, graine)` ouvre une nuit précise, `jeu.dbg.sim(secondes, true)` laisse le joueur automatique la jouer. La difficulté est la liste `NUITS` de `nuits.js` ; chaque plan est refait tant qu'il n'est pas faisable.
 - Miam : `jeu.dbg.aller('garnit')` joue tout seul jusqu'au début d'un geste (`pate`, `roule`, `saute`, `sauce`, `secoue`, `garnit`, `creme`, `four`, `coupe`, `sert`) ; `jeu.dbg.vis.rate = 1` rate exprès. Une garniture s'ajoute dans `G` de `garnitures.js`, un enchaînement de gestes dans `recettes.js`.
 - Ding : `jeu.dbg.sim(secondes, adresse)` joue tout seul (`adresse` de 0 à 1) et rend score, billes coincées et sorties, qui doivent rester à 0. Tout ce que la bille touche est dans `plateau.js` : le dessin le suit pour les parois simples, pas pour les attractions. `jeu.dbg.heure(0 à 1)` va du jour au soir, qui tombe pendant les trois billes.
+- Oups : `jeu.dbg.sim(secondes, adresse)` joue tout seul (`adresse` de 0 à 1) ; `jeu.dbg.lieu(0 à 2)` ouvre la terrasse, le bateau ou la neige. L'équilibre se règle dans `REG` et `PLATS` (`plateau.js`), validés en jouant : ne pas y toucher sans raison. On change de lieu toutes les trois tournées.
 - Badaboum : `jeu.dbg.sim(secondes, écart)` joue tout seul en visant le sommet à cet écart près (0.05 monte jusqu'aux étoiles, 9 fait tout rater). Un objet se décrit deux fois, avec les mêmes mesures : ses « formes » dans `catalogue.js`, son dessin dans `objets.js`. Le record est une hauteur en mètres.
 - Un navigateur piloté tourne au ralenti et met les jeux en pause : faire `jeu.dbg.vis.off = true`, puis `sim()`. Éviter les longues simulations en un seul appel.
 - Regarder une capture avant de dire qu'un décor est réussi, et vérifier la console.
@@ -167,6 +184,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 2. Mettre sa vignette dans `portail/img/`.
 3. L'ajouter à `projets.json` (`texte` : une ou deux phrases courtes adressées aux enfants ; `couleur` : fond clair de la carte, le texte est foncé ; `type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
 4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.
-5. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
+5. Décrire son score et ses choix dans `chiffres/noms.js`.
+6. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
 
 Pour une vignette, ouvrir un jeu avec `?test`, placer l'objet et la caméra depuis la console (`await import('/outils/vignettes.js')` fournit `skate()`, `balle()` et `cache()`, qui masque l'interface), puis capturer en 1280 × 800.

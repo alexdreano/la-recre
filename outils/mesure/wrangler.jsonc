@@ -1,11 +1,11 @@
 {
-  // Mesure des parties : reçoit les événements des jeux et sert la page de statistiques (voir CLAUDE.md).
+  // Mesure des parties : reçoit les événements des jeux et rend les chiffres publics (voir CLAUDE.md).
   "name": "recre-mesure",
   "main": "serveur.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false },
-  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": false }],
+  "ratelimits": [{ "name": "FREIN", "namespace_id": "8140", "simple": { "limit": 60, "period": 60 } }],
   "d1_databases": [{ "binding": "DB", "database_name": "recre-mesure", "database_id": "e2621723-cd4b-45cb-a3ab-03691103ebd5" }]
 }
