@@ -234,7 +234,7 @@ export class Geo {
     if (!closed) for (const [k, sg] of [[0, 1], [m - 1, -1]]) for (let s = 1; s < seg - 1; s++) { const a = o + k * W; sg > 0 ? this.idx.push(a, a + s, a + s + 1) : this.idx.push(a, a + s + 1, a + s); }
     return this;
   }
-  sphere(x, y, z, r, { sx = 1, sy = 1, sz = 1, nu = 16, nv = 10, bump = null, sh = 1 } = {}) {
+  sphere(x, y, z, r, { sx = 1, sy = 1, sz = 1, nu = r > .006 && r < .06 ? 22 : 16, nv = r > .006 && r < .06 ? 14 : 10, bump = null, sh = 1 } = {}) {
     return this.grid((u, v) => { const a = u * TAU, b = v * Math.PI, q = bump ? r * bump(a, b) : r; return [x + Math.sin(b) * Math.sin(a) * q * sx, y + Math.cos(b) * q * sy, z + Math.sin(b) * Math.cos(a) * q * sz]; }, nu, nv, { wrapU: true, flip: true, sh: () => sh });
   }
   // Forme plate extrudée et bombée. pts 2D sens trigo, repère o + x*X + y*Y, épaisseur le long de Z

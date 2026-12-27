@@ -98,7 +98,7 @@ const FIN = `{ vec3 Vv=normalize(vViewPosition); float nv=saturate(dot(normal,Vv
 }\n#include <opaque_fragment>`;
 
 export function fabric({ f = 'coton', c1 = '#ffffff', c2 = '#ffffff', c3 = '#fffaf2', pat = 'uni', uv = false, double = false, couche = 0 }) {
-  const F = FABRICS[f], m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: F.rough, metalness: F.metal || 0, sheen: F.sheen || 0, sheenRoughness: .5, clearcoat: F.coat || 0, clearcoatRoughness: .2, side: double ? THREE.DoubleSide : THREE.FrontSide });
+  const F = FABRICS[f], m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: F.rough, metalness: F.metal || 0, sheen: F.sheen || 0, sheenRoughness: .5, clearcoat: F.coat || 0, clearcoatRoughness: .2, side: double ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.BackSide });
   if (F.sheen) m.sheenColor.set(c1).lerp(new THREE.Color('#fff'), .4).multiplyScalar(.5);
   if (F.glow) { m.emissive.set(c1); m.emissiveIntensity = F.glow; }
   if (F.alpha) { m.transparent = true; m.opacity = F.alpha; m.depthWrite = true; }
@@ -117,7 +117,7 @@ export const pelage = o => FABRICS[o.f].poil ? Array.from({ length: COUCHES }, (
 // ---------- peau
 export function skinMat(color, map) {
   const m = new THREE.MeshPhysicalMaterial({ color: map ? 0xffffff : color, map: map || null, roughness: .52, sheen: .45, sheenRoughness: .45, clearcoat: map ? .12 : .06, clearcoatRoughness: .35 });
-  m.sheenColor.set('#ff9a80').multiplyScalar(.45); m.onBeforeCompile = s => { s.fragmentShader = 'float peauM=1.;\n' + s.fragmentShader.replace('#include <opaque_fragment>', PEAU); }; m.customProgramCacheKey = () => 'peau'; return m;
+  m.sheenColor.set('#ffae98').multiplyScalar(.32); m.onBeforeCompile = s => { s.fragmentShader = 'float peauM=1.;\n' + s.fragmentShader.replace('#include <opaque_fragment>', PEAU); }; m.customProgramCacheKey = () => 'peau'; return m;
 }
 
 // ---------- cheveux

@@ -113,7 +113,7 @@ export function headD(x, y, z, ears = true, face = true) {
 const neckD = (x, y, z) => cap(x, y, z, 0, 1.36, -.012, 0, 1.53, .0, ...G0.cou);
 
 // Corps paramétrable : tor/arm/leg = ajouts d'épaisseur (null = partie absente)
-export function makeBody({ tor = 0, arm = 0, leg = 0, hands = false, feet = false, neck = true, head = false, kArm = .035, kLeg = .035, disp = null, bust = 1, smooth = 0, droit = false } = {}) {
+export function makeBody({ tor = 0, arm = 0, leg = 0, hands = false, feet = false, neck = true, head = false, kArm = .035, kLeg = .035, disp = null, bust = 1, smooth = 0, droit = false, fente = hands ? .0095 : .0068 } = {}) {
   const fn = v => typeof v === 'function' ? v : () => v, T = tor === null ? null : fn(tor), A = arm === null ? null : fn(arm), L = leg === null ? null : fn(leg), H = MOD === 'h';
   return (x0, y, z) => {
     const x = Math.abs(x0); let d = 9;
@@ -125,7 +125,7 @@ export function makeBody({ tor = 0, arm = 0, leg = 0, hands = false, feet = fals
       if (neck && y > 1.3) d = smin(d, neckD(x, y, z) - Math.min(t, .012), .035);
     }
     if (A && x > .06 && y > .7) { const q = armAxis(x, y, z), t = At; d = smin(d, q - aR(t) - A(t) * (H ? lerp(.85, 1, sstep(0, .30, t)) : 1), kArm); if (hands && t > 1.6) d = smin(d, handD(x, y, z), .018); }
-    if (L && y < 1.0) { const q = legAxis(x, y, z), t = Lt; d = smin(d, q - lR(t) - L(t), kLeg); }
+    if (L && y < 1.0) { const q = legAxis(x, y, z), t = Lt; d = smin(d, q - lR(t) - L(t), kLeg); if (y < .84) d = smax(d, fente * (fente > .007 ? sstep(.84, .79, y) : sstep(.785, .70, y)) - x, .008); } // les deux jambes ne se collent jamais
     if (feet && y < .16) d = smin(d, footD(x, y, z, feet !== 'plain'), .028);
     if (head && y > 1.42) d = smin(d, headD(x, y, z), .022);
     return disp ? d + disp(x0, y, z) : d;
@@ -196,7 +196,7 @@ export function buildBody() {
   skin.add(polygonize(makeBody({ hands: true, feet: true, head: true }), [-.44, .06, -.16, .44, 1.5, .16], .0068, [{ g: (x, y) => y - 1.485 }, { g: (x, y) => .085 - y }, { g: (x, y, z) => Math.abs(x) < .15 ? -1 : (armAxis(Math.abs(x), y, z), At - 1.94), pad: 1.1 }]));
   skin.add(hands);
   skin.add(polygonize(makeBody({ tor: null, arm: null, feet: true }), [-.16, -.01, -.1, .16, .11, .17], .0036, [{ g: (x, y) => y - .09 }]));
-  const suit = new Geo().add(polygonize(makeBody({ disp: () => -.0014 }), [-.2, .7, -.16, .2, 1.32, .16], .0072, [{ g: (x, y) => y - (MOD === 'h' ? 1.0 : 1.262) }, { g: (x, y, z) => armSide(x, y, z) + .008 }, { g: (x, y) => .765 - y }]));
+  const suit = new Geo().add(polygonize(makeBody({ fente: .013, disp: () => -.0014 }), [-.2, .7, -.16, .2, 1.32, .16], .0072, [{ g: (x, y) => y - (MOD === 'h' ? 1.0 : 1.262) }, { g: (x, y, z) => armSide(x, y, z) + .008 }, { g: (x, y) => .765 + .05 * Math.exp(-x * x / 5e-4) - y }]));
   const head = new Geo().add(polygonize(makeBody({ arm: null, leg: null, head: true }), [-.13, 1.47, -.14, .13, 1.79, .14], .0036, [{ g: (x, y) => 1.48 - y }]));
   for (let i = 0; i < head.n; i++) { head.uv[i * 2] = head.pos[i * 3] / .26 + .5; head.uv[i * 2 + 1] = (head.pos[i * 3 + 1] - hy) / .30 + .53; }
   return { skin, head, suit };
@@ -215,7 +215,7 @@ export function paintFace(cv, o) {
   const blob = (x, y, rx, ry, col, a) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx * k, ry * ky); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, col); q.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.globalAlpha = a; g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
   const H = o.m === 'h', blush = dark ? 'rgba(190,60,60,1)' : 'rgba(255,105,120,1)';
   for (const s of [-1, 1]) {
-    blob(s * .060, -.044, .036, .027, blush, (dark ? .34 : .44) * (H ? .5 : 1)); blob(s * .058, -.040, .015, .010, blush, (dark ? .10 : .16) * (H ? .5 : 1));
+    blob(s * .060, -.044, .036, .027, blush, (dark ? .16 : .44) * (H ? .5 : 1)); blob(s * .058, -.040, .015, .010, blush, (dark ? .05 : .16) * (H ? .5 : 1));
     blob(s * .042, .012, .036, .026, sh(.74, 1), .16);
     
     blob(s * .0075, -.0375, .004, .0026, sh(.5, 1), .4);

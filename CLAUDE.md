@@ -124,9 +124,10 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 | `homme.js`, `homme2.js` | articles propres à l'homme : hauts, bas et ensembles ; accessoires |
 | `catalog.js` | tous les articles ; qui porte quoi (`va`), noms et couleurs adaptés à l'homme (`nom`, `teintes`) |
 | `accessories.js`, `accessories2.js` | chaussures, bijoux, coiffes, lunettes, ailes et capes, gants et objets |
-| `body.js`, `hair.js`, `doll.js` | corps et visage (deux gabarits, `f` et `h`), coiffures et barbes, assemblage |
-| `scenes*.js`, `decor.js` | décors et éléments communs aux décors |
-| `game.js`, `audio.js` | niveaux, notes, album, interface ; musique et bruitages |
+| `body.js`, `visage.js`, `hair.js`, `doll.js` | corps (deux gabarits, `f` et `h`), visage dessiné par la matière (yeux, bouche, clignements), coiffures et barbes, assemblage, poses et réactions |
+| `materials.js`, `matiere.js`, `image.js` | tissus, peau et cheveux ; matières du décor et herbe ; rendu final : ombres douces, lointains flous, lueurs, couleurs |
+| `scenes*.js`, `decor.js`, `betes.js` | décors, éléments communs aux décors, petits animaux qui les habitent (table `BETES`) |
+| `game.js`, `audio.js`, `orchestre.js` | niveaux, notes, album, interface ; lecture de la musique et bruitages ; partition des six airs de `musique/*.m4a` (`LIEUX` dans `audio.js` dit quel air va avec quel thème) |
 | `thumbs.js`, `thumbs-h.js` | ordre des vignettes dans `img/vignettes.webp` (femme) et `img/vignettes-h.webp` (homme) |
 
 - `th: 'h2 a1'` dans un article : points rapportés par thème ; le code est le `k` de `themes.js` (`h` hiver, `va` Saint-Valentin).
@@ -134,7 +135,9 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 - `gabarit('f' ou 'h')` change le corps actif (`MOD`) ; `new Doll(m)` l'appelle. Un vêtement doit donc lire `torsoA`, `J`… au moment où il est construit, jamais au chargement du module.
 - Un article sans `m` va aux deux, sauf ceux de la liste `FEMME` de `catalog.js` ; `m: 'h'` le réserve à l'homme. Garder au moins un article à 2 points par thème pour les hauts, les bas, les ensembles et les chaussures de l'homme.
 - Tout est disponible dès le départ, rien à débloquer.
-- Un article absent de `thumbs.js` est dessiné par le jeu. Si l'apparence d'un article change, vider la liste (`export default [];`) pour tout redessiner. `?test` puis `jeu.dbg.vignettes()` rend la planche de l'homme : `L` est la liste, `png` l'image.
+- Un article absent de `thumbs.js` est dessiné par le jeu. Si l'apparence d'un article change, vider la liste (`export default [];`) pour tout redessiner. `?test` puis `jeu.dbg.vignettes('f')` ou `('h')` rend une planche : `L` est la liste, `png` l'image (à passer en WebP).
+- Pour regarder de près : `jeu.dbg.vue({ m: 'h', decor: 'noel', tenue: { haut: 'pull', bas: 'jean' }, vue: 'visage', ry: .4 })` ; `vitrine: 1` met la tenue d'accueil du décor.
+- Un décor règle sa lumière dans ce qu'il renvoie (`key`, `hemi`, `rim`, `env`, et `eclat`, `sat`, `flou`, `expo` pour l'image finale). Les couleurs passent à l'écran une seule fois, à la fin, dans `image.js`.
 - Three.js est ici une version réduite, dans `vendor/` : une classe qui n'y est pas encore doit y être ajoutée en la reconstruisant.
 - Les sauvegardes gardent l'ancien nom (`girlz-v1`, base `girlz`) pour ne perdre ni niveau ni photo.
 

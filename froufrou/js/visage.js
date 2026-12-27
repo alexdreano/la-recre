@@ -8,7 +8,8 @@ export const PEAU = `{ vec3 Vv=normalize(vViewPosition); float fr=pow(1.-saturat
   #if NUM_DIR_LIGHTS > 0
   { float nl=dot(normal,directionalLights[0].direction); float ss=smoothstep(-.45,.1,nl)*smoothstep(.55,.0,nl); outgoingLight+=diffuseColor.rgb*directionalLights[0].color*vec3(.24,.085,.055)*ss*.26*peauM; }
   #endif
-}\n#include <opaque_fragment>`;
+}\noutgoingLight=mix(vec3(dot(outgoingLight,vec3(.3,.59,.11))),outgoingLight,1.-.16*peauM)*mix(vec3(1.),vec3(1.07,.965,1.03),peauM);
+#include <opaque_fragment>`;
 
 const GL = `varying vec3 vF; uniform vec4 uOeil; uniform vec2 uReg; uniform vec3 uIris,uLev,uSour,uFard; uniform float uFa,uH; uniform vec4 uBou; float peauM=1.; float lisseM=0.; vec3 emiM=vec3(0.);
 ${BRUIT}
@@ -48,7 +49,7 @@ vec3 visage(vec3 c, vec3 p){
 }`;
 
 export function visageMat(map) {
-  const C = () => ({ value: new THREE.Color() }), m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map, roughness: .50, sheen: .4, sheenRoughness: .45, clearcoat: .10, clearcoatRoughness: .12 }); m.sheenColor.set('#ff9a80').multiplyScalar(.4);
+  const C = () => ({ value: new THREE.Color() }), m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map, roughness: .50, sheen: .4, sheenRoughness: .45, clearcoat: .10, clearcoatRoughness: .12 }); m.sheenColor.set('#ffae98').multiplyScalar(.32);
   const U = { uOeil: { value: new THREE.Vector4(1, 1, 0, 0) }, uReg: { value: new THREE.Vector2() }, uIris: C(), uLev: C(), uSour: C(), uFard: C(), uFa: { value: 0 }, uH: { value: 0 }, uBou: { value: new THREE.Vector4() } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = 'attribute vec3 aP; varying vec3 vF;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvF=aP-vec3(${HC.map(v => v.toFixed(4)).join()});`);

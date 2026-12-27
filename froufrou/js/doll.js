@@ -21,10 +21,12 @@ export function itemParts(it, ctx = {}) {
   geoCache.set(k, r); if (geoCache.size > GMAX) { const o = geoCache.keys().next().value; geoCache.delete(o); }
   return r;
 }
-const reglage = (p, w) => ({ f: p.f, c1: p.c === 1 ? w.c1 : p.c === 2 ? w.c2 : p.c, c2: w.c2, c3: '#fffaf2', pat: p.pat && w.pat ? w.pat : 'uni', uv: p.uv, double: p.double });
+const reglage = (p, w) => ({ f: p.f, c1: p.c === 1 ? w.c1 : p.c === 2 ? w.c2 : p.c, c2: w.c2, c3: '#fffaf2', pat: p.pat && w.pat ? w.pat : 'uni', uv: p.uv, double: true });
 export const partMat = (p, w) => fabric(reglage(p, w));
 export const partPoils = (p, w) => pelage(reglage(p, w));
 const BODY = {};
+// les peaux les plus foncées sont un peu éclaircies à l'image, pour que le visage garde son relief
+const CLAIR = { '#3f2218': '#5b3323', '#57301f': '#68392a' }, teint = c => CLAIR[c] || c;
 export const body = () => BODY[MOD] ||= (() => { const b = buildBody(); return { skin: rig(b.skin), head: rig(b.head, 'body'), suit: rig(b.suit) }; })();
 
 const REST = { spine: [0, 0, 0], chest: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], armL: [.02, 0, -.40], armR: [.02, 0, .40], foreL: [-.16, 0, .05], foreR: [-.16, 0, -.05], handL: [0, 0, .06], handR: [0, 0, -.06], thighL: [0, 0, .035], thighR: [0, 0, -.035], shinL: [0, 0, 0], shinR: [0, 0, 0], hips: [0, 0, 0] };
@@ -55,7 +57,7 @@ export class Doll {
   // look : apparence ; outfit : { cat: {id,c1,c2,pat} }
   setLook(L) {
     const o = this.look; this.look = { ...L }; const ch = (...k) => !o || k.some(n => o[n] !== L[n]);
-    if (ch('skin')) this.mSkin.color.set(L.skin);
+    if (ch('skin')) this.mSkin.color.set(teint(L.skin));
     if (ch('skin', 'eyes', 'lips', 'hairColor', 'freckles', 'shadow', 'barbe')) this.paint();
     if (ch('barbe')) this.buildBarbe(); else if (this.poil && ch('hairColor')) { const U = this.poil.material.userData.U; U.uC1.value.set(L.hairColor); U.uC2.value.set(L.hairColor); }
     if (ch('hair', 'fringe')) this.buildHair(); else if (ch('hairColor', 'hairTip')) { const U = this.hair[0].material.userData.U; U.uC1.value.set(L.hairColor); U.uC2.value.set(L.hairTip); }
@@ -63,7 +65,7 @@ export class Doll {
     const h = lerp(.90, 1.08, L.height) + (this.m === 'h' ? .045 : 0); this.root.scale.setScalar(h); this.B.head.scale.setScalar((this.m === 'h' ? 1.20 : 1.27) * Math.pow(1 / h, .55)); this.B.head.position.y = J.head[1] - J.neck[1] - (this.m === 'h' ? .010 : .020);
   }
   paint() {
-    const L = this.look, V = this.V, H = this.m === 'h'; paintFace(this.face, { skin: L.skin, freckles: L.freckles, m: this.m, ombre: L.barbe === 'naissante' ? mix(L.hairColor, '#2a1712', .3) : null }); this.tex.needsUpdate = true;
+    const L = this.look, V = this.V, H = this.m === 'h'; paintFace(this.face, { skin: teint(L.skin), freckles: L.freckles, m: this.m, ombre: L.barbe === 'naissante' ? mix(L.hairColor, '#2a1712', .3) : null }); this.tex.needsUpdate = true;
     V.uIris.value.set(L.eyes); V.uLev.value.set(H ? mix(L.lips, L.skin, .5) : mix(L.lips, L.skin, .12)); V.uSour.value.set(mix(L.hairColor, '#2a1712', .4)); V.uFa.value = L.shadow ? 1 : 0; if (L.shadow) V.uFard.value.set(L.shadow);
   }
   setMood(m) { this.mood = m; }
