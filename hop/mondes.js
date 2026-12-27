@@ -24,7 +24,7 @@ class Carte {
   va(x, y, w, ax, ay, per, ph = 0) { return this.p('plates', { k: 'va', x: this.X(x + w / 2), y: this.Y(y), w, ax, ay, per, ph }); }
   roue(x, y, r, n, w, per) { for (let i = 0; i < n; i++) this.p('plates', { k: 'roue', x: this.X(x), y: this.Y(y), w, r, per, ph: i / n }); return this.p('fonds', { k: 'roue', x: this.X(x), y: this.Y(y), r, n, per }); }
   chute(x, y, w) { return this.p('plates', { k: 'chute', x: this.X(x + w / 2), y: this.Y(y), w }); }
-  rythme(x, y, w, g) { return this.p('plates', { k: 'rythme', x: this.X(x + w / 2), y: this.Y(y), w, per: 4, ph: g ? .5 : 0, g }); }
+  rythme(x, y, w, g) { x -= .3; w += .6; return this.p('plates', { k: 'rythme', x: this.X(x + w / 2), y: this.Y(y), w, per: 6, ph: g ? .5 : 0, g }); }
   fleur(x, y, n) { return this.p('fleurs', { x: this.X(x), y: this.Y(y), n }); }
   lum(x, y, w, n, rang = 0) { return this.p('plates', { k: 'lum', x: this.X(x + w / 2), y: this.Y(y), w, id2: n, rang }); }
   champi(x, r = 1.05, h = .8) { return this.p('champis', { x: this.X(x), y: this.b, r, h }); }
@@ -113,7 +113,7 @@ function fete() {
   m.marche(6).sol(7).rep(2).e(4, 1, 2).trou(14).roue(7, 0, 4.6, 6, 2.4, 13).e(4.6, 3, 3, 2.4, 0).e(7, 6.4).e(7, 0); m.pl(5.5, 7.4, 3).G(7, 8.4);
   m.sol(12).rep(2).bogue(4, 11, 2.8).e(4, 3.3, 5, 1.4).trou(4).sol(3).champi(1.5).trou(4).arc(-1.8, 3, 7.6, 3, 6).marche(2).sol(3).champi(1.5).trou(4).arc(-1.8, 3, 7.6, 3, 6).marche(1).sol(8).rep(3).secret(0, -7, 7, 3).creuse(-1, -7, 1, 3).e(1.3, -6, 3, 1.2).G(5.6, -6).pl(-3, -7, 3).sauteur(5, 7);
   m.trou(17).va(.6, 0, 2.6, 5, 0, 5).va(7.2, 1, 2.6, 0, 4, 4.4).va(11, 3, 2.6, 3, 0, 5, .5).e(2, 1.2, 4, 1.6).e(8.5, 2.4, 3, 0, 1.4).e(12, 4.2, 4, 1.2);
-  m.marche(3).sol(7).rep(2).sauteur(4, 6).trou(18).rythme(1, 0, 2.8, 0).chute(5, 1, 2.4).rythme(8.4, 2, 2.8, 1).chute(12, 1, 2.4).e(2.4, 1.2).e(6.2, 2.2).e(9.8, 3.2).e(13.2, 2.2).bourdon(15.9, 1.4, 0, .4); m.sol(9).rep(2).pompon(4, 6, 2).pompon(5, 8, 1.6).arc(3, 2.8, 5, 1.2);
+  m.marche(3).sol(7).rep(2).sauteur(4, 6).trou(18).rythme(1, 0, 2.8, 0).pl(4.7, 1, 2.8).rythme(8.4, 2, 2.8, 1).pl(11.8, 1, 3.2).e(2.4, 1.2).e(6.2, 2.2).e(9.8, 3.2).e(13.2, 2.2).bourdon(15.9, 1.4, 0, .4); m.sol(9).rep(2).pompon(4, 6, 2).pompon(5, 8, 1.6).arc(3, 2.8, 5, 1.2);
   m.trou(18).roue(5.5, 2, 4.2, 5, 2.4, 11).roue(13.5, 4, 3.4, 4, 2.4, 10).e(5.5, 7.6).e(5.5, 2).e(13.5, 4).e(12, 9, 3, 1.5).pl(16.4, 9.6, 3).G(18, 10.6); m.marche(5).sol(7).rep(2).e(3, 1, 3);
   m.pente(-4); return m.fin(18, 9).pret();
 }
