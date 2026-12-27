@@ -1,0 +1,34 @@
+:root{--ink:#24305e;--vif:#5fe0e6}
+.charge{background:radial-gradient(circle at 50% 45%,#f4f6fa,#cfd8e8);color:var(--ink)}
+.splatch{--arc:conic-gradient(from 20deg,#ff2e5b,#ff8a14,#ffd21a,#27c95e,#12a8ff,#7b4bff,#ff6fcb,#ff2e5b)}
+.splatch[data-st=play]:not(.gagne){cursor:none}.splatch button{-webkit-tap-highlight-color:transparent}
+.splatch:not([data-st=play]) :is(.sp-haut,.sp-palette,.sp-tour,.sp-mire,.sp-suite){display:none}
+/* avancement : une bande qui se remplit des couleurs posées, et un rond par monde */
+.sp-haut{position:absolute;left:var(--l);top:var(--t);width:min(400px,calc(100vw - var(--l) - var(--r) - 122px));pointer-events:none}
+.sp-jauge{display:flex;height:28px;padding:5px;border-radius:14px;background:#fff;box-shadow:0 3px 0 #24305e38;overflow:hidden}
+.sp-jauge i{flex:1;margin-right:-1px;transform:scaleY(0);transition:transform .5s cubic-bezier(.3,1.9,.5,1);background:var(--c)}.sp-jauge .on{transform:none}
+.sp-jauge i:first-child{border-radius:9px 0 0 9px}.sp-jauge i:last-child{border-radius:0 9px 9px 0;margin:0}
+.sp-mondes{display:flex;gap:7px;margin:10px 0 0 6px}.sp-mondes i{width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 2px 0 #24305e38;transition:.4s}.sp-mondes .ici{outline:3px solid var(--ink);outline-offset:-1px}.sp-mondes .fait{background:var(--arc);scale:1.25}
+/* pots de peinture */
+.sp-palette{position:absolute;left:50%;bottom:calc(var(--b) - 4px);translate:-50% 0;display:flex;padding:7px 14px;border-radius:36px;background:#fff;box-shadow:0 4px 0 #24305e38;transition:.4s;cursor:pointer}
+.sp-pot{width:54px;height:54px;padding:5px;display:block;touch-action:none}
+.sp-pot i{display:block;width:100%;height:100%;background:radial-gradient(ellipse 26% 16% at 34% 26%,#ffffffd9 60%,transparent),radial-gradient(circle at 50% 120%,#0000002e,transparent 60%),var(--c);border-radius:50% 46% 52% 48%/48% 52% 46% 54%;transition:transform .25s cubic-bezier(.3,2,.5,1)}
+.sp-pot:nth-child(2n) i{border-radius:46% 54% 48% 52%/54% 46% 52% 48%}.sp-pot.arc i{background:radial-gradient(ellipse 26% 16% at 34% 26%,#ffffffd9 60%,transparent),var(--arc)}
+.sp-pot.on i{transform:translateY(-13px) scale(1.3);box-shadow:0 0 0 4px #fff,0 6px 0 3px #24305e38}
+@media (hover:hover){.sp-pot:not(.on):hover i{transform:translateY(-4px) scale(1.08)}}
+/* faire tourner le monde */
+.sp-tour{position:absolute;top:50%;translate:0 -50%;width:58px;height:92px;border-radius:29px;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 0 #24305e38;touch-action:none;transition:background .2s,opacity .4s}.sp-tour.g{left:var(--l)}.sp-tour.d{right:var(--r)}.sp-tour.g svg{rotate:180deg}
+.sp-tour svg,.sp-suite svg{width:34px;fill:none;stroke:currentColor;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.sp-tour:active{background:var(--vif)}@media (hover:hover){.sp-tour:hover{background:var(--vif)}}
+.sp-tour.la{background:var(--vif);animation:spla .75s infinite alternate cubic-bezier(.4,0,.6,1)}@keyframes spla{to{scale:1.22}}
+.sp-suite{position:absolute;left:50%;bottom:calc(var(--b) + 6px);margin-left:-52px;width:104px;height:84px;border-radius:42px;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 5px 0 #24305e4d;scale:0;visibility:hidden}.sp-suite svg{width:52px}
+.gagne .sp-suite{visibility:visible;scale:1;transition:scale .5s 2.2s cubic-bezier(.3,1.9,.5,1);animation:spsuite 1s 3s infinite alternate ease-in-out}@keyframes spsuite{to{translate:9px 0}}
+.gagne :is(.sp-palette,.sp-tour){opacity:0;pointer-events:none}.gagne .sp-mire{display:none}
+/* viseur */
+.sp-mire{position:absolute;left:0;top:0;pointer-events:none;--c:#ff2e5b}.sp-mire i{position:absolute;width:46px;height:46px;margin:-23px;border-radius:50%;border:6px solid var(--c);box-shadow:0 0 0 3px #fff,inset 0 0 0 3px #fff}.sp-mire i:after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2.5px #fff}.sp-mire.non,.doigt .sp-mire,.touch:not(.t-kbd) .sp-mire{display:none}
+.sp-blanc{position:absolute;inset:0;background:#f2f5fa;opacity:0;pointer-events:none;transition:opacity .34s}.sp-blanc.on{opacity:1}.sp-blanc i{position:absolute;left:50%;top:46%;width:74px;height:74px;margin:-37px;border-radius:50% 44% 54% 46%/46% 54% 44% 56%;background:var(--arc)}.sp-blanc.on i{animation:sptourne 1.1s infinite linear}@keyframes sptourne{50%{transform:rotate(180deg) scale(1.25)}to{transform:rotate(360deg)}}
+.sp-photos{display:flex;flex-wrap:wrap;gap:10px 14px;margin:18px 0 20px;width:min(430px,84vw)}.sp-photos img{width:calc(50% - 8px);display:block;border:7px solid #fff;border-radius:10px;rotate:var(--r);box-shadow:0 4px 0 #00000030}
+.carte dd kbd{margin:0}
+@media (max-width:560px){.sp-pot{width:43px;height:46px;padding:4px 3px}.sp-palette{padding:6px 7px}.sp-tour{width:46px;height:78px;top:46%}}
+@media (max-height:480px){.sp-pot{width:46px;height:42px;padding:3px 5px}.sp-palette{padding:5px 9px;bottom:calc(var(--b) - 6px)}.sp-jauge{height:22px;padding:4px}.sp-tour{width:48px;height:76px}.sp-suite{width:88px;height:66px;margin-left:-44px}.sp-photos{width:560px;flex-wrap:nowrap;margin:10px 0 12px}.sp-photos img{width:130px;border-width:5px}}
+/* debout : les flèches descendent sous le pouce, le monde reste dégagé */
+@media (orientation:portrait){.sp-tour{top:auto;bottom:calc(var(--b) + 78px);translate:none;width:84px;height:54px}}
