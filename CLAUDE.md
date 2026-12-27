@@ -18,7 +18,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 
 | Chemin | Rôle |
 |---|---|
-| `index.html`, `projets.json`, `portail/` | l'accueil, la liste des jeux, ses images |
+| `index.html`, `projets.json`, `portail/` | l'accueil (une cour de récré vue de haut, titre en marelle, ballon dans `ballon.js`), la liste des jeux, ses images |
 | `patatras/` | « Patatras », skatepark libre : figures, grinds, chutes (`chute.js`), décor (`parc.js`) |
 | `paf/` | « Paf », padel : un match contre un adversaire, 3 niveaux ; court (`terrain.js`) et quatre décors tirés au hasard (`decor-*.js`) |
 | `tofu/` | « Petit Tofu » : esquiver les coups de couteau |
@@ -92,7 +92,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 
 1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les quatre fichiers communs. `plouf/` est un bon modèle.
 2. Mettre sa vignette dans `portail/img/`.
-3. L'ajouter à `projets.json` (`type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
+3. L'ajouter à `projets.json` (`texte` : une ou deux phrases courtes adressées aux enfants ; `couleur` : fond clair de la carte, le texte est foncé ; `type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
 4. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
 
 Pour une vignette, ouvrir un jeu avec `?test`, placer l'objet et la caméra depuis la console (`await import('/outils/vignettes.js')` fournit `skate()`, `balle()` et `cache()`, qui masque l'interface), puis capturer en 1280 × 800.

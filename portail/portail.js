@@ -6,10 +6,12 @@ const el = (tag, classe, texte) => { const e = document.createElement(tag); if (
 function carte(p, i) {
   const c = el(p.bientot ? 'article' : 'a', 'carte' + (p.bientot ? ' bientot' : ''));
   if (!p.bientot) c.href = p.lien;
-  const vue = el('span', 'vue'), img = el('img'), titre = el('h2', '', p.titre);
-  img.src = p.image; img.alt = ''; img.width = 1100; img.height = 688; img.decoding = 'async'; if (i > 3) img.loading = 'lazy';
+  const vue = el('span', 'vue'), img = el('img'), titre = el('h2', '', p.titre), mots = el('span', 'mots');
+  if (p.couleur) c.style.setProperty('--c', p.couleur);
+  img.src = p.image; img.alt = ''; img.width = 1100; img.height = 688; if (i > 7) img.loading = 'lazy';
   if (p.bientot) titre.append(el('small', '', 'Bientôt'));
-  vue.append(img); c.append(vue, titre);
+  mots.append(titre); if (p.texte) mots.append(el('p', '', p.texte.replace(/ ([!?:;])/g, '\u00a0$1')));
+  vue.append(img); c.append(vue, mots);
   return c;
 }
 
