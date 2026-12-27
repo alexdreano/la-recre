@@ -110,6 +110,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les quatre fichiers communs. `plouf/` est un bon modèle.
 2. Mettre sa vignette dans `portail/img/`.
 3. L'ajouter à `projets.json` (`texte` : une ou deux phrases courtes adressées aux enfants ; `couleur` : fond clair de la carte, le texte est foncé ; `type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
-4. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
+4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.
+5. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
 
 Pour une vignette, ouvrir un jeu avec `?test`, placer l'objet et la caméra depuis la console (`await import('/outils/vignettes.js')` fournit `skate()`, `balle()` et `cache()`, qui masque l'interface), puis capturer en 1280 × 800.
