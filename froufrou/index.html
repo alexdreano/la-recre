@@ -87,7 +87,8 @@
 <script type="module" src="js/game.js"></script>
 <!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->
 <script type="module">
-if (location.hostname === 'alexdreano.github.io') {
+let moi; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
+if (location.hostname === 'alexdreano.github.io' && !moi) {
   const s = document.createElement('script');
   s.type = 'module'; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
   s.dataset.cfBeacon = '{"token": "cb599e74e04e4cffa384b8e5fe0692e4"}';

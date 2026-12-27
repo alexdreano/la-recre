@@ -23,6 +23,7 @@ section { background: var(--carte); border: 1px solid var(--trait); border-radiu
 .ligne { display: grid; grid-template-columns: minmax(0, 13em) 1fr 3em; gap: 10px; align-items: center; padding: 4px 0; } .ligne span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ligne i { display: block; height: 12px; background: var(--bleu); border-radius: 0 4px 4px 0; } .ligne b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
 .defile { overflow-x: auto; } table { width: 100%; border-collapse: collapse; } th, td { padding: 9px 10px; text-align: right; border-top: 1px solid var(--trait); white-space: nowrap; font-variant-numeric: tabular-nums; } th { border: 0; color: var(--doux); font-weight: 400; font-size: 13px; } th:first-child, td:first-child { text-align: left; padding-left: 0; }
 #bulle { position: fixed; pointer-events: none; padding: 6px 10px; border-radius: 6px; background: var(--encre); color: var(--fond); font-size: 13px; transform: translate(-50%, -130%); white-space: nowrap; } .vide { color: var(--doux); margin: 0; }
+.note { color: var(--doux); font-size: 13px; margin: 12px 0 0; } td button { padding: 0; min-height: 0; border: 0; background: none; color: var(--bleu); text-decoration: underline; text-underline-offset: 3px; } h1 button { margin-right: 10px; font-size: 15px; font-weight: 400; vertical-align: middle; } footer { grid-column: 1 / -1; color: var(--doux); } a { color: var(--bleu); }
 @media (max-width: 760px) { section { grid-column: 1 / -1; } .chiffre { grid-column: span 6; } }
 </style>
 </head>
@@ -32,37 +33,50 @@ section { background: var(--carte); border: 1px solid var(--trait); border-radiu
 <script>
 // La clé arrive après le # du lien (jamais envoyée dans une adresse), puis reste dans ce navigateur.
 const lu = location.hash.slice(1); if (lu) { localStorage.setItem('cle', lu); history.replaceState(null, '', '/'); }
+const ap = new URLSearchParams(location.search).get('appareil'); if (ap) { localStorage.setItem('exclu', ap); history.replaceState(null, '', '/'); } const exclu = localStorage.getItem('exclu') === '1'; // au retour du lien du bas de page
 const NOMS = { padel: 'Paf', tofu: 'Petit Tofu' }, TEMPS = { tofu: 1, vroum: -1 }; // scores en secondes : 1, le plus long gagne ; -1, le plus court
 const E = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
 const nf = n => Math.round(n).toLocaleString('fr-FR'), nom = j => NOMS[j] || j[0].toUpperCase() + j.slice(1), pc = (a, b) => b ? Math.round(100 * a / b) + ' %' : '–';
 const duree = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}` : s >= 60 ? `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')}` : `${Math.round(s)} s`;
 const jourDe = n => new Date(n * 864e5).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const bloc = (titre, classe, ...dedans) => { const s = E('section', classe); s.append(E('h2', '', titre), ...dedans); return s; }, vide = () => E('p', 'vide', 'Rien pour le moment.');
-const bulle = document.getElementById('bulle'), tout = document.getElementById('tout'); let jours = 30;
+const bulle = document.getElementById('bulle'), tout = document.getElementById('tout'); let jours = 30, jeu = '', appel = 0;
 function colonnes(L) { // [nom, valeur]
   const max = Math.max(1, ...L.map(l => l[1])), g = E('div', 'colonnes');
   for (const [n, v] of L) { const c = E('div', 'col'), i = E('i'), t = `${n} : ${nf(v)} partie${v > 1 ? 's' : ''}`; i.style.height = v ? Math.max(2, 100 * v / max) + '%' : 0; c.append(i); c.tabIndex = 0; c.setAttribute('role', 'img'); c.setAttribute('aria-label', t); const voir = () => { const r = c.getBoundingClientRect(); bulle.textContent = t; bulle.hidden = false; const w = bulle.offsetWidth / 2 + 8; bulle.style.left = Math.min(innerWidth - w, Math.max(w, r.x + r.width / 2)) + 'px'; bulle.style.top = r.bottom - i.offsetHeight + 'px'; }; c.onpointerenter = c.onfocus = voir; c.onpointerleave = c.onblur = () => { bulle.hidden = true; }; g.append(c); }
   const a = E('div', 'axe'); a.append(E('span', '', L[0][0]), E('span', '', `maximum : ${nf(Math.max(...L.map(l => l[1])))}`), E('span', '', L.at(-1)[0])); const d = document.createDocumentFragment(); d.append(g, a); return d;
 }
 function lignes(L) { if (!L.length) return vide(); const max = Math.max(...L.map(l => l[1])), d = E('div'); for (const [n, v] of L) { const l = E('div', 'ligne'), z = E('div'), i = E('i'), s = E('span', '', n); s.title = n; i.style.width = Math.max(1, 100 * v / max) + '%'; z.append(i); l.append(s, z, E('b', '', nf(v))); d.append(l); } return d; }
-function tableau(J) {
-  const t = E('table'), h = E('tr'), score = (j, v) => v == null ? '–' : TEMPS[j] ? duree(v) : nf(v); for (const c of ['Jeu', 'Parties', 'Temps joué', 'Durée moyenne', 'Terminées', 'Score moyen', 'Meilleur', 'Erreurs']) h.append(E('th', '', c)); t.append(h);
-  for (const j of J) { const r = E('tr'); for (const c of [nom(j.jeu), nf(j.parties), duree(j.duree), j.closes ? duree(j.duree / j.closes) : '–', pc(j.fins, j.closes), score(j.jeu, j.moyen), score(j.jeu, TEMPS[j.jeu] < 0 ? j.bas : j.haut), nf(j.erreurs)]) r.append(E('td', '', c)); t.append(r); }
-  const d = E('div', 'defile'); d.append(t); return d;
+const score = (j, v) => v == null ? '–' : TEMPS[j] ? duree(v) : nf(v), un = v => v == null ? '–' : v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }), meilleur = j => score(j.jeu, TEMPS[j.jeu] < 0 ? j.bas : j.haut), reste = (a, b) => b ? pc(Math.max(0, b - a), b) : '–';
+function table(tetes, L) { // une cellule est un texte ou un élément
+  if (!L.length) return vide(); const t = E('table'), h = E('tr'), d = E('div', 'defile'); for (const c of tetes) h.append(E('th', '', c)); t.append(h);
+  for (const l of L) { const r = E('tr'); for (const c of l) { const x = E('td'); x.append(c); r.append(x); } t.append(r); } d.append(t); return d;
 }
+const lien = j => { const b = E('button', '', nom(j)); b.onclick = () => { jeu = j; charger(); scrollTo(0, 0); }; return b; }, attente = v => v == null ? '–' : un(v) + ' s';
 async function charger() {
-  const r = await fetch(`/donnees?jours=${jours}&decalage=${-new Date().getTimezoneOffset()}`, { headers: { authorization: 'Bearer ' + (localStorage.getItem('cle') || '') } }).catch(() => null);
+  const n0 = ++appel, r = await fetch(`/donnees?jours=${jours}&jeu=${jeu}&decalage=${-new Date().getTimezoneOffset()}`, { headers: { authorization: 'Bearer ' + (localStorage.getItem('cle') || '') } }).catch(() => null);
   if (!r?.ok) { tout.replaceChildren(E('p', 'vide large', r?.status === 401 ? 'Ouvre cette page avec ton lien complet, clé comprise.' : 'Les chiffres ne répondent pas. Réessaie dans un instant.')); return; }
-  const D = await r.json(), S = k => D.jeux.reduce((s, j) => s + j[k], 0), h = E('header'), n = E('nav');
-  for (const [j, t] of [[1, "Aujourd'hui"], [7, '7 jours'], [30, '30 jours'], [365, '1 an']]) { const b = E('button', '', t); b.setAttribute('aria-pressed', j === jours); b.onclick = () => { jours = j; charger(); }; n.append(b); } h.append(E('h1', '', 'Les parties de La Récré'), n);
-  const chiffre = (t, v) => { const s = bloc(t, 'chiffre'); s.append(E('b', '', v)); return s; }, pj = new Map(D.parJour.map(x => [x.jour, x.n])), ph = new Map(D.parHeure.map(x => [x.heure, x.n]));
+  const D = await r.json(); if (n0 !== appel) return; const S = k => D.jeux.reduce((s, j) => s + (j[k] || 0), 0), h = E('header'), n = E('nav'), h1 = E('h1');
+  for (const [j, t] of [[1, "Aujourd'hui"], [7, '7 jours'], [30, '30 jours'], [365, '1 an']]) { const b = E('button', '', t); b.setAttribute('aria-pressed', j === jours); b.onclick = () => { jours = j; charger(); }; n.append(b); }
+  if (jeu) { const b = E('button', '', '← Tous les jeux'); b.onclick = () => { jeu = ''; charger(); }; h1.append(b, nom(jeu)); } else h1.textContent = 'Les parties de La Récré'; h.append(h1, n);
+  const chiffre = (t, v) => { const s = bloc(t, 'chiffre'); s.append(E('b', '', v)); return s; }, pj = new Map(D.parJour.map(x => [x.jour, x.n])), ph = new Map(D.parHeure.map(x => [x.heure, x.n])), un1 = D.jeux[0];
   const J = Array.from({ length: D.jours }, (_, i) => [D.premier + i, pj.get(D.premier + i) || 0]); let courbe = J.map(([j, v]) => [jourDe(j), v]);
   if (D.jours > 60) { courbe = []; for (let i = 0; i < J.length; i += 7) courbe.push([jourDe(J[i][0]), J.slice(i, i + 7).reduce((s, x) => s + x[1], 0)]); }
   const region = new Intl.DisplayNames('fr', { type: 'region' }), pays = c => { try { return /^[A-Z]{2}$/.test(c) && c !== 'XX' ? region.of(c) : 'Inconnu'; } catch { return 'Inconnu'; } };
+  const parVisite = j => j.premieres ? un(j.suivies / j.premieres) : '–', total = { premieres: S('premieres'), suivies: S('suivies') };
+  const quitte = D.abandons.some(a => a.type === 'quitte'), tranches = ['moins de 10 s', '10 à 30 s', '30 s à 1 min', '1 à 2 min', '2 à 5 min', 'plus de 5 min'].map((t, i) => [t, D.abandons.filter(a => a.tranche === i && (!quitte || a.type === 'quitte')).reduce((s, a) => s + a.n, 0)]);
+  const abandons = bloc(quitte ? 'Quand les joueurs abandonnent' : 'Durée des parties', '', D.abandons.length ? lignes(tranches) : vide());
+  const ecran = bloc('Ouverture et fluidité', 'large', table(['Jeu', 'Ouvertures', 'Partis sans jouer', 'dont avant la fin du chargement', 'Chargement', 'Images par seconde', 'Parties qui rament', 'Erreurs'], D.jeux.map(j => [jeu ? nom(j.jeu) : lien(j.jeu), nf(j.ouvertures), reste(j.premieres, j.ouvertures), reste(j.pretes, j.ouvertures), attente(j.attente), un(j.ips && Math.round(j.ips)), pc(j.rament, j.mesurees), nf(j.erreurs)])),
+    E('p', 'note', 'Une partie rame en dessous de 28 images par seconde ; 60 est parfait.'));
+  const fluide = bloc('Téléphone ou ordinateur', '', table(['Appareil', 'Chargement', 'Images / s', 'Rament'], D.fluidite.filter(f => f.mesurees || f.attente != null).map(f => [f.tactile ? 'Téléphone, tablette' : 'Ordinateur', attente(f.attente), un(f.ips && Math.round(f.ips)), pc(f.rament, f.mesurees)])));
+  const choix = !jeu ? bloc('Choix et tirages', '', lignes(D.choix.filter(c => c.n).slice(0, 12).map(c => [`${nom(c.jeu)} · ${c.choix}`, c.n]))) : D.choix.length ? bloc('Choix et tirages', 'large', table(['Choix', 'Parties', 'Durée moyenne', 'Terminées', 'Score moyen'], D.choix.slice(0, 30).map(c => [c.choix, nf(c.n), c.closes ? duree(c.duree / c.closes) : '–', pc(c.fins, c.closes), score(c.jeu, c.moyen)]))) : '';
+  const pied = E('footer'), a = E('a', '', exclu ? 'Compter à nouveau mes parties sur cet appareil' : 'Ne plus compter mes parties sur cet appareil'); a.href = 'https://alexdreano.github.io/la-recre/plouf/?moi=' + (exclu ? 0 : 1); pied.append(exclu ? 'Tes parties sur cet appareil ne sont pas comptées. ' : '', a);
   tout.replaceChildren(h, chiffre('Parties', nf(S('parties'))), chiffre('Temps joué', duree(S('duree'))), chiffre('Durée moyenne', S('closes') ? duree(S('duree') / S('closes')) : '–'), chiffre('Terminées', pc(S('fins'), S('closes'))),
-    ...(D.jours > 1 ? [bloc(D.jours > 60 ? 'Parties par semaine, à partir du' : 'Parties par jour', 'large', colonnes(courbe))] : []), bloc('Jeu par jeu', 'large', D.jeux.length ? tableau(D.jeux) : vide()),
-    bloc('Heures de jeu', '', colonnes(Array.from({ length: 24 }, (_, i) => [i + ' h', ph.get(i) || 0]))), bloc('Choix et tirages', '', lignes(D.choix.slice(0, 12).map(c => [`${nom(c.jeu)} · ${c.choix}`, c.n]))),
-    bloc('Appareils', '', lignes(Object.entries(D.appareils.reduce((o, a) => { const k = a.tactile ? a.debout ? 'Tactile, debout' : 'Tactile, couché' : 'Ordinateur'; o[k] = (o[k] || 0) + a.n; return o; }, {})))), bloc('Pays', '', lignes(D.pays.map(p => [pays(p.pays), p.n]))));
+    chiffre('Parties par visite', parVisite(total)), chiffre('Partis sans jouer', reste(S('premieres'), S('ouvertures'))), ...(jeu ? [chiffre('Score moyen', un1 ? score(jeu, un1.moyen) : '–'), chiffre('Meilleur score', un1 ? meilleur(un1) : '–')] : [chiffre('Jeux ouverts', nf(S('ouvertures'))), chiffre('Parties qui rament', pc(S('rament'), S('mesurees')))]),
+    ...(D.jours > 1 ? [bloc(D.jours > 60 ? 'Parties par semaine, à partir du' : 'Parties par jour', 'large', colonnes(courbe))] : []),
+    jeu ? '' : bloc('Jeu par jeu', 'large', table(['Jeu', 'Parties', 'Par visite', 'Temps joué', 'Durée moyenne', 'Terminées', 'Score moyen', 'Meilleur'], D.jeux.map(j => [lien(j.jeu), nf(j.parties), parVisite(j), duree(j.duree), j.closes ? duree(j.duree / j.closes) : '–', pc(j.fins, j.closes), score(j.jeu, j.moyen), meilleur(j)]))),
+    abandons, bloc('Heures de jeu', '', colonnes(Array.from({ length: 24 }, (_, i) => [i + ' h', ph.get(i) || 0]))), ecran, fluide, jeu ? '' : choix,
+    bloc('Appareils', '', lignes(Object.entries(D.appareils.reduce((o, a) => { const k = a.tactile ? a.debout ? 'Tactile, debout' : 'Tactile, couché' : 'Ordinateur'; o[k] = (o[k] || 0) + a.n; return o; }, {})))), bloc('Pays', '', lignes(D.pays.map(p => [pays(p.pays), p.n]))), jeu ? choix : '', pied);
 }
 charger();
 </script>

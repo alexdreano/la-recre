@@ -99,7 +99,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 ```
 
 - Les boutons des fiches et du tactile envoient de vraies touches (`data-touche="Space"`) : un jeu n'écoute que le clavier.
-- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Seule `recre:muet` est commune, Froufrou compris.
+- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Seules `recre:muet` et `recre:moi` sont communes, Froufrou compris.
 - Three.js 0.170 vient de jsDelivr par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois.
 - `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
 
@@ -109,9 +109,10 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 
 ## Mesure des parties
 
-- `mesure.js` suit `data-st` et signale début, fin ou abandon d'une partie, avec durée, score et choix. Rien n'est envoyé hors du site publié ni avec `?test` ; en local, écouter l'événement `mesure` sur `window`.
+- `mesure.js` suit `data-st` et signale l'ouverture du jeu, la fin du chargement (l'état quitte `load`), puis début, fin ou abandon de chaque partie, avec durée, score, choix, rang dans la visite et images par seconde. Rien n'est envoyé hors du site publié ni avec `?test` ; en local, écouter l'événement `mesure` sur `window`.
 - **Anonyme, et invisible** : ni cookie, ni identifiant, ni adresse IP, ni rien de ce que le joueur écrit. Ne pas en parler sur le site.
-- `outils/mesure/` est le programme Cloudflare gratuit qui reçoit et affiche ces parties : `serveur.js`, `page.html` (statistiques, ouvertes par une clé gardée hors du dépôt), `schema.sql` (base D1). Il se publie à part, depuis ce dossier : `npx wrangler deploy`.
+- `outils/mesure/` est le programme Cloudflare gratuit qui reçoit et affiche ces parties : `serveur.js`, `page.html` (statistiques, ouvertes par une clé gardée hors du dépôt), `schema.sql` (base D1). Il se publie à part, depuis ce dossier : `npx wrangler deploy`. Une nouvelle colonne s'ajoute dans `schema.sql` et, avant de publier, par un `ALTER TABLE` sur la base en ligne.
+- `?moi=1` sur un jeu publié : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule. Le lien est en bas de la page de statistiques.
 
 ## Froufrou
 
