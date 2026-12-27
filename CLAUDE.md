@@ -51,7 +51,7 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 - **Peu de texte.** Simple, clair, pas d'âge conseillé.
 - **Beau d'abord** : suivre le standard ci-dessous, pas de jaune partout ni de style générique.
 - **Pas de mur invisible** : une limite se voit, et on ne traverse pas les éléments.
-- **Vignettes** : un bel objet devant un beau décor (la planche, la raquette, le tofu, la grenouille), jamais de personnage humain. Seule exception : la poupée de Froufrou. JPEG de 1100 × 688.
+- **Vignettes** : toutes composées de la même façon, voir « Vignettes » dans le standard. JPEG de 1100 × 688.
 
 ## Le standard
 
@@ -79,6 +79,14 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 
 **Jeu**
 - Compris en cinq secondes. Facile au début, puis la difficulté monte sans plafonner. Rien d'injuste : pas de sol qui disparaît, un danger se voit venir.
+
+**Vignettes** : côte à côte sur l'accueil, elles doivent former une seule collection.
+- **Un seul héros** (l'animal ou l'objet du jeu), entier, en gros plan : 60 à 70 % de la hauteur de l'image. De trois quarts, à hauteur de ses yeux, il regarde vers nous et il est en pleine action, joyeux.
+- **Au centre** : le héros et l'action tiennent dans le carré central (688 × 688), car le téléphone coupe les côtés ; rien d'important à moins de 50 px du haut et du bas.
+- **Autour** : un ou deux objets qui racontent le jeu, plus petits. Derrière, le vrai lieu du jeu, reconnaissable mais flou.
+- **Lumière** : chaude, venant du haut à gauche, un liseré clair qui détache le héros, une ombre douce sous lui. Couleurs franches, jamais de grande zone vide, noire ou blanche.
+- Ni texte, ni interface, ni humain (sauf la poupée de Froufrou). La dominante s'accorde à la `couleur` de la carte.
+- La juger en petit (300 px de large), au milieu des autres, sur ordinateur et sur téléphone.
 
 **Avant de montrer un jeu**
 1. Comparer ses captures à celles de `chut/`, `miam/` et `hop/` : s'il paraît plus pauvre à côté, il n'est pas fini.
