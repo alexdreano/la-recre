@@ -18,7 +18,8 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 
 | Chemin | Rôle |
 |---|---|
-| `index.html`, `projets.json`, `portail/` | l'accueil (une cour de récré vue de haut, titre en marelle, ballon dans `ballon.js`), la liste des jeux, ses images |
+| `index.html`, `projets.json`, `portail/` | l'accueil (une cour de récré vue de haut, titre en marelle, ballon dans `ballon.js`), la liste des jeux, ses images, la lecture des chiffres (`donnees.js`) |
+| `chiffres/` | « Les chiffres », les statistiques du site, publiques ; voir « Mesure des parties » |
 | `patatras/` | « Patatras », skatepark libre : figures, grinds, chutes (`chute.js`), décor (`parc.js`) |
 | `paf/` | « Paf », padel : un match contre un adversaire, 3 niveaux ; court (`terrain.js`) et quatre décors tirés au hasard (`decor-*.js`) |
 | `tofu/` | « Couic », esquiver le couteau d'un panda roux cuisinier : règles et mise en scène (`jeu.js`), les trois moments du jour (`ambiances.js`), cuisine et planche (`cuisine.js`), lac et montagnes (`paysage.js`), panda (`cuisinier.js`), tofu, tranches et ligne du couteau (`tofu.js`), rendu (`scene.js`, `image.js`, `effets.js`), matières et fourrure (`formes.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
@@ -115,12 +116,15 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `data-st` sur `.jeu` (`load`, `intro` ou `choix`, `play`, `pause`, `end`) décide des boutons visibles. Échap en pause ou à la fin doit garder le record puis appeler `done`.
 - Le coin haut droit (122 px) est réservé à la pause et au son.
 
-## Mesure des parties
+## Mesure des parties, ouverte à tous
 
-- `mesure.js` suit `data-st` et signale l'ouverture du jeu, la fin du chargement (l'état quitte `load`), puis début, fin ou abandon de chaque partie, avec durée, score, choix, rang dans la visite et images par seconde. Rien n'est envoyé hors du site publié ni avec `?test` ; en local, écouter l'événement `mesure` sur `window`.
-- **Anonyme, et invisible** : ni cookie, ni identifiant, ni adresse IP, ni rien de ce que le joueur écrit. Ne pas en parler sur le site.
-- `outils/mesure/` est le programme Cloudflare gratuit qui reçoit et affiche ces parties : `serveur.js`, `page.html` (statistiques, ouvertes par une clé gardée hors du dépôt), `schema.sql` (base D1). Il se publie à part, depuis ce dossier : `npx wrangler deploy`. Une nouvelle colonne s'ajoute dans `schema.sql` et, avant de publier, par un `ALTER TABLE` sur la base en ligne.
-- `?moi=1` sur un jeu publié : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule. Le lien est en bas de la page de statistiques.
+- `mesure.js` suit `data-st` et signale l'ouverture du jeu, la fin du chargement (l'état quitte `load`), puis début, fin ou abandon de chaque partie, avec durée, score, choix, rang dans la visite et images par seconde. Rien n'est envoyé hors du site publié ni avec `?test` ; en local, écouter l'événement `mesure` sur `window`. L'accueil et `chiffres/` utilisent la même copie, `portail/mesure.js`.
+- **Anonyme et transparent** : ni cookie, ni identifiant, ni adresse IP enregistrée, ni rien de ce que le joueur écrit. Tout ce qui est noté est dit et montré dans `chiffres/` ; une nouvelle mesure s'ajoute à son texte « Comment on compte ».
+- `chiffres/` est la page publique (`#hop` ouvre le détail d'un jeu). `noms.js` décrit l'unité du score et les choix de chaque jeu : un choix absent de cette liste n'est jamais affiché, car n'importe qui peut en envoyer un. **À compléter pour un nouveau jeu ou un nouveau choix.**
+- `portail/donnees.js` lit les chiffres, pour cette page et pour l'accueil (jeu du moment, parties jouées, tris). Le site doit rester parfait sans eux : compteurs vides ou serveur en panne.
+- `outils/mesure/` est le programme Cloudflare gratuit : `serveur.js` reçoit les parties et rend `GET /accueil` et `GET /stats?jours=30`, sans clé ; `schema.sql` décrit la base D1. Les nouvelles lignes de `parties` sont ajoutées toutes les minutes au plus à `resume` (un total par jour), à la demande : il n'y a rien à lancer. Il se publie à part, depuis ce dossier : `npx wrangler deploy`. Une nouvelle colonne s'ajoute dans `schema.sql` et, avant de publier, par un `ALTER TABLE` sur la base en ligne. Repartir de zéro : vider les deux tables.
+- Essai en local : `npx wrangler dev --port 8799`, puis `?serveur=http://localhost:8799` sur l'accueil ou `chiffres/`.
+- `?moi=1` sur un jeu publié, ou le bouton en bas de `chiffres/` : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule.
 
 ## Froufrou
 
@@ -174,6 +178,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 2. Mettre sa vignette dans `portail/img/`.
 3. L'ajouter à `projets.json` (`texte` : une ou deux phrases courtes adressées aux enfants ; `couleur` : fond clair de la carte, le texte est foncé ; `type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
 4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.
-5. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
+5. Décrire son score et ses choix dans `chiffres/noms.js`.
+6. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
 
 Pour une vignette, ouvrir un jeu avec `?test`, placer l'objet et la caméra depuis la console (`await import('/outils/vignettes.js')` fournit `skate()`, `balle()` et `cache()`, qui masque l'interface), puis capturer en 1280 × 800.
