@@ -11,7 +11,7 @@
   {"titre": "Splatch", "texte": "Un monde tout blanc et plein de peinture ! Vise, lance, et tout s'éveille.", "couleur": "#5fe0e6", "type": "jeu", "image": "portail/img/splatch.jpg", "lien": "splatch/"},
   {"titre": "Plouf", "texte": "Saute de nénuphar en nénuphar. Chaque bond joue une note !", "couleur": "#b9ee5c", "type": "jeu", "image": "portail/img/plouf.jpg", "lien": "plouf/"},
   {"titre": "Froufrou", "texte": "Coiffures, robes, costumes, chapeaux… Invente la plus belle des tenues !", "couleur": "#ffb5e0", "type": "jeu", "image": "portail/img/froufrou.jpg", "lien": "froufrou/"},
-  {"titre": "Petit Tofu", "texte": "Attention, le grand couteau arrive ! Glisse vite pour lui échapper.", "couleur": "#ff9d9d", "type": "jeu", "image": "portail/img/tofu.jpg", "lien": "tofu/"},
+  {"titre": "Couic", "texte": "Attention, le grand couteau arrive ! Glisse vite pour lui échapper.", "couleur": "#ff9d9d", "type": "jeu", "image": "portail/img/tofu.jpg", "lien": "tofu/"},
   {"titre": "Paf", "texte": "Attrape ta raquette et renvoie la balle. Qui va gagner le match ?", "couleur": "#a9b8ff", "type": "jeu", "image": "portail/img/padel.jpg", "lien": "paf/"},
   {"titre": "Patatras", "texte": "À toi les sauts et les figures ! Tu tombes ? Hop, tu remontes.", "couleur": "#ff9a5c", "type": "jeu", "image": "portail/img/skate.jpg", "lien": "patatras/"},
   {"titre": "Tralala", "texte": "Joue du marimba dans les nuages ! Touche la bonne couleur quand la note arrive.", "couleur": "#ffd65c", "type": "jeu", "image": "portail/img/tralala.jpg", "lien": "tralala/"}
