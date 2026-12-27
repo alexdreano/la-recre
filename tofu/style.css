@@ -1,0 +1,36 @@
+.tofu{position:absolute;inset:0;--ink:#1b0d14;--washi:#f7ead2;--red:#d8232c;font-family:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',Georgia,serif;font-weight:500;color:var(--washi);overflow:hidden}
+.tofu::before{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 18vmin #1b0410cc}
+.tf-load{position:absolute;inset:0;display:grid;place-items:center;background:#1a0a12;font-size:26px}
+.tf-time{position:absolute;top:12px;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 0 var(--ink),0 0 14px #1b0d14}
+.tf-time b{font-size:58px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.tf-time span{font-size:26px;margin-left:5px}
+.tf-time i,.tf-weight i{display:block;height:7px;background:#1b0d14aa;margin-top:6px;width:240px;border:1px solid #f7ead299;overflow:hidden}
+.tf-time em,.tf-weight em{display:block;height:100%;background:var(--red);transform-origin:left;transform:scaleX(0)}
+.tofu.goal .tf-time em{background:#f2b63c}.tofu.goal .tf-time b{color:#ffd98a}
+.tf-weight{position:absolute;right:30px;top:30px;text-align:right;text-shadow:0 2px 0 var(--ink),0 0 12px #1b0d14}.tf-weight span{font-size:18px}.tf-weight b{display:block;font-size:38px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.tf-weight i{width:150px;margin-left:auto}.tf-weight em{background:var(--washi);transition:transform .25s}
+.tofu.low .tf-weight b{color:#ff8a78}
+.tf-stage{position:absolute;left:30px;top:26px}
+.tf-stage .in{background:var(--washi);color:var(--ink);padding:16px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;border:2px solid var(--ink);box-shadow:0 6px 0 #1b0d1466;animation:tfin .5s cubic-bezier(.2,.9,.2,1)}
+.tf-stage b{writing-mode:vertical-rl;font:400 52px/1 'Yuji Boku','Hiragino Mincho ProN',serif;letter-spacing:.04em}.tf-stage span{background:var(--red);color:#fff;font-size:17px;font-weight:800;padding:3px 9px}
+@keyframes tfin{from{transform:translateY(-130%) rotate(-5deg)}}
+.tf-pop{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);display:grid;justify-items:center;pointer-events:none;font-weight:800;font-size:32px;text-shadow:0 2px 0 var(--ink),0 0 12px var(--ink)}
+.tf-pop>*{grid-area:1/1;white-space:nowrap;animation:tfpop 1s ease-out forwards}.tf-pop .bad{color:#ff9a8a;font-size:44px}.tf-pop .near{color:#ffe08a}.tf-pop .good{font-size:46px;color:#ffd35c}
+@keyframes tfpop{from{transform:translateY(24px) scale(.7);opacity:0}18%{transform:none;opacity:1}70%{opacity:1}to{transform:translateY(-46px);opacity:0}}
+.tf-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.tf-flash.on{animation:tffl .3s}
+@keyframes tffl{0%{opacity:.75;background:#fff}35%{opacity:.35;background:var(--red)}to{opacity:0;background:var(--red)}}
+.tf-cut{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center}.tf-cut i{position:absolute;left:-10%;right:-10%;top:50%;height:9px;background:#fff;box-shadow:0 0 30px #ff5a3a;transform:rotate(-24deg) scaleX(0);animation:tfcut 1.5s cubic-bezier(.1,.9,.2,1) forwards}.tf-cut b{font:400 clamp(70px,14vw,190px)/1 'Yuji Boku','Hiragino Mincho ProN',serif;color:#fff;text-shadow:0 0 0 var(--ink),6px 6px 0 var(--red);animation:tfkan 1.8s .2s both}
+@keyframes tfcut{12%{transform:rotate(-24deg) scaleX(1);height:9px;opacity:1}to{transform:rotate(-24deg) scaleX(1);height:0;opacity:0}}
+@keyframes tfkan{from{opacity:0;transform:scale(1.7)}16%{opacity:1;transform:none}85%{opacity:1}to{opacity:0}}
+.tofu[data-st=intro] :is(.tf-time,.tf-weight,.tf-stage),.tofu[data-st=end] :is(.tf-time,.tf-weight,.tf-stage),.tofu[data-st=load] :is(.tf-time,.tf-weight){visibility:hidden}
+.tf-panel{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.tf-card{display:flex;background:var(--washi);color:var(--ink);border:3px solid var(--ink);box-shadow:0 14px 50px #0009;max-width:min(690px,94vw);animation:tfcard .45s cubic-bezier(.2,.9,.2,1)}
+@keyframes tfcard{from{transform:translateY(40px);opacity:0}}
+.tf-card .kanji{writing-mode:vertical-rl;background:var(--red);color:var(--washi);font:400 104px/1.25 'Yuji Boku','Hiragino Mincho ProN',serif;padding:20px 12px;display:grid;place-items:center}
+.tf-card .body{padding:26px 34px 24px;font-size:19px;line-height:1.5}.tf-card h2{font-size:44px;font-weight:800;line-height:1.1;margin-bottom:10px}
+.tf-card ul{list-style:none;padding:0;margin:14px 0;display:grid;gap:7px}.tf-card em{color:var(--red);font-style:normal;font-weight:800}.tf-card .goal{font-weight:800;margin-top:8px}
+.tf-card kbd{font:800 17px/1 'Shippori Mincho',serif;background:var(--ink);color:var(--washi);border-radius:0;box-shadow:none;padding:5px 9px;margin-right:5px;display:inline-block}
+.tf-card .score{font-size:22px;margin:12px 0}.tf-card .score b{font-size:62px;line-height:1;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums}.tf-card .score span{background:var(--red);color:#fff;padding:3px 10px;margin-left:14px;font-size:17px;font-weight:800}
+.tf-card.small{align-self:center}
+.touch .tf-time{top:var(--t)}.touch .tf-time b{font-size:38px}.touch .tf-time span{font-size:18px}.touch .tf-time i{width:170px;margin-top:2px}
+.touch .tf-weight{right:calc(var(--r) + 114px);top:var(--t)}.touch .tf-weight span{font-size:14px}.touch .tf-weight b{font-size:26px}.touch .tf-weight i{width:90px;margin-top:2px}
+.touch .tf-stage{left:var(--l);top:var(--t)}.touch .tf-stage .in{padding:8px 7px;gap:6px}.touch .tf-stage b{font-size:30px}.touch .tf-stage span{font-size:13px;padding:2px 6px}
+.touch .tf-pop{font-size:24px}.touch .tf-pop :is(.good,.bad){font-size:32px}

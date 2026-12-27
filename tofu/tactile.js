@@ -1,0 +1,54 @@
+// Commandes tactiles. Chargé seulement sur téléphone ou tablette : envoie les touches que le jeu écoute déjà.
+import { audio } from './son.js';
+import { E, touche } from './cadre.js';
+const racine = document.documentElement, down = c => touche(c), up = c => touche(c, 'keyup');
+
+// suit un doigt, même s'il sort du bouton
+export function press(el, on, off, move) {
+  const ids = new Set();
+  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { } ids.add(e.pointerId); el.classList.add('in'); on?.(e); });
+  const end = e => { if (!ids.delete(e.pointerId)) return; if (!ids.size) el.classList.remove('in'); off?.(e); };
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, end);
+  if (move) el.addEventListener('pointermove', e => ids.has(e.pointerId) && move(e));
+  return el;
+}
+export function button(pad, cls, label, code) { const b = E('t-btn ' + cls, `<span>${label}</span>`); press(b, () => down(code), () => up(code)); pad.append(b); return b; }
+// Joystick : la base se place sous le pouce. x et y vont de -1 à 1.
+export function stick(pad) {
+  const z = E('t-zone', '<div class="t-base"><i></i></div>'), base = z.firstChild, nub = base.firstChild, s = { x: 0, y: 0, on: false }, R = 46; let ox = 0, oy = 0, id = null;
+  const place = () => { const r = z.getBoundingClientRect(); base.style.left = ox - r.left + 'px'; base.style.top = oy - r.top + 'px'; };
+  const set = (x, y) => { const l = Math.hypot(x, y), k = l > R ? R / l : 1; if (l > R * 1.5) { ox += x * (1 - R * 1.5 / l); oy += y * (1 - R * 1.5 / l); place(); } s.x = x * k / R; s.y = y * k / R; nub.style.transform = `translate(${x * k}px,${y * k}px)`; };
+  press(z, e => { if (id !== null) return; id = e.pointerId; s.on = true; ox = e.clientX; oy = e.clientY; base.style.bottom = 'auto'; place(); set(0, 0); }, e => { if (e.pointerId !== id) return; id = null; s.on = false; s.x = s.y = 0; nub.style.transform = ''; base.removeAttribute('style'); }, e => e.pointerId === id && set(e.clientX - ox, e.clientY - oy));
+  pad.append(z); return s;
+}
+export function dirs(s, dead = .32) { const l = Math.hypot(s.x, s.y); if (l < dead) return ''; const c = s.x / l, d = s.y / l; return (c < -.383 ? 'L' : c > .383 ? 'R' : '') + (d < -.383 ? 'U' : d > .383 ? 'D' : ''); }
+const FL = { L: 'ArrowLeft', R: 'ArrowRight', U: 'ArrowUp', D: 'ArrowDown' };
+export function follow(etat, veut) { for (const k of 'LRUD') { const w = veut.includes(k); if (w !== !!etat[k]) { etat[k] = w; (w ? down : up)(FL[k]); } } }
+
+export function preparer(scene) {
+  racine.classList.add('touch');
+  addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  for (const n of ['gesturestart', 'dblclick', 'contextmenu']) addEventListener(n, e => e.preventDefault());
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } // iPhone : du son même avec le bouton silencieux
+  for (const n of ['touchend', 'click']) addEventListener(n, () => audio.unlock(), true);
+  // Android : plein écran et sens paysage au premier appui (l'iPhone ne le permet pas aux sites)
+  scene.addEventListener('click', () => { if (!document.fullscreenElement && racine.requestFullscreen) racine.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { }); });
+  const pad = E('t-pad off'); pad.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  document.body.append(pad, E('t-turn', '<div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="6" width="26" height="46" rx="5"/><path d="M8 40v14h14M8 54c8 6 34 8 46-8"/></svg><b>Tourne ton téléphone</b><p>Le jeu se joue à l\'horizontale. Si l\'écran ne tourne pas, désactive le verrouillage de la rotation.</p></div>'));
+
+  // les fiches sont réduites juste ce qu'il faut pour tenir dans l'écran
+  const fit = c => { let z = 1; const cs = getComputedStyle(pad), W = innerWidth - 2 * Math.max(parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)) - 12, H = innerHeight - 16; for (let i = 0; i < 8; i++) { c.style.setProperty('--z', z); c.style.scale = z; c.style.width = 'max-content'; c.style.maxWidth = Math.min(W / z, 880) + 'px'; const k = Math.min(H / c.offsetHeight, W / c.offsetWidth) / z; if (k >= .999) break; z *= Math.max(.7, i > 5 ? k : Math.sqrt(k) * .995); } };
+  const fitAll = () => scene.querySelectorAll('.carte').forEach(fit);
+  const suivi = new ResizeObserver(l => requestAnimationFrame(() => { for (const { target: c } of l) if (c.isConnected && c.offsetHeight * (parseFloat(c.style.scale) || 1) > innerHeight - 14) fit(c); }));
+  new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('carte')) { fit(n); suivi.observe(n); } }).observe(scene, { childList: true, subtree: true });
+
+  return (jeu, monter) => {
+    const ui = scene.querySelector('.jeu'), maj = monter({ pad, jeu, press, button, stick, dirs, follow });
+    const p = E('t-btn t-pause', '<svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></svg>'); p.setAttribute('aria-label', 'Pause'); press(p, () => { down('Escape'); up('Escape'); }); pad.append(p);
+    let avant = false; (function boucle() { requestAnimationFrame(boucle); const on = ui.dataset.st === 'play'; pad.classList.toggle('off', !on); if (on || avant) maj?.(on); avant = on; })();
+    const flip = matchMedia('(orientation: portrait)'), tourne = () => { if (flip.matches && ui.dataset.st === 'play') { down('Escape'); up('Escape'); } setTimeout(fitAll, 60); setTimeout(fitAll, 400); };
+    flip.addEventListener('change', tourne); addEventListener('resize', () => setTimeout(fitAll, 30)); document.fonts?.addEventListener?.('loadingdone', fitAll); fitAll();
+    // un vrai clavier est branché : les boutons se rangent jusqu'au prochain contact
+    addEventListener('keydown', e => e.isTrusted && racine.classList.add('t-kbd')); addEventListener('touchstart', () => racine.classList.remove('t-kbd'), true);
+  };
+}
