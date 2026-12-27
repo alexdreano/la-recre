@@ -60,12 +60,3 @@ export class Skater {
     const hd = this.head; hd.position.copy(at(-.015, .63, .01)); const look = P.look ?? 0; hd.rotation.set(P.nod ?? .06, look, 0, 'YXZ'); this.wind += ((P.wind || 0) - this.wind) * (1 - Math.exp(-dt * 5)); const t = performance.now() / 1000; this.locks.forEach((l, i) => { const c = Math.cos(l.rotation.y); l.rotation.x = (c > 0 ? 1 : -1) * 0 + Math.min(1.1, this.wind * .09) * (c < .2 ? -.75 : .25) + Math.sin(t * 9 + i * 1.7) * .035 * (1 + this.wind * .35) - (P.fly || 0) * .55; });
   }
 }
-
-// Photo d'un personnage, dessinée avec le moteur du jeu et renvoyée dans un canvas.
-export function portrait(R, figure, w, h, { cadre = [0, .92, 0, 2.62], regard = .08, pose, extra } = {}) {
-  const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, w / h, .1, 20), s = new Skater(figure), taille = R.getSize(new THREE.Vector2()), pr = R.getPixelRatio(), ombre = R.shadowMap.enabled, k = new THREE.DirectionalLight(0xfff0dc, 3.4), r = new THREE.DirectionalLight(0xbcd2ff, 1.6);
-  k.position.set(-2, 3, 2.4); r.position.set(-.5, 2, -3); S.add(k, r, new THREE.HemisphereLight(0xe8ecff, 0xb99a86, 2), s.g); extra?.(s);
-  s.pose(9, { hip: .925, aF: V(-.12, .86, .27), aB: V(-.12, .86, -.27), look: regard - Math.PI / 2, nod: 0, ...pose }, { F: V(-.02, 0, .1), B: V(.02, 0, -.1) }); s.g.rotation.y = Math.PI / 2 + .35;
-  const [x, y, z, d] = cadre; cam.position.set(x, y + .12, z + d); cam.lookAt(x, y, z); R.shadowMap.enabled = false; R.setPixelRatio(1); R.setSize(w, h, false); R.setClearColor(0, 0); R.render(S, cam);
-  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(R.domElement, 0, 0); R.shadowMap.enabled = ombre; R.setPixelRatio(pr); R.setSize(taille.x, taille.y); S.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); return c;
-}

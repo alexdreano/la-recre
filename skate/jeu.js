@@ -1,7 +1,7 @@
 // « Skate » : ride libre. Physique, figures, caméra, interface et son.
 import { audio, midi, Sequencer, lire, ecrire } from './son.js';
 import { THREE, buildPark, H, normal, bowlIn, D, LIM, QUARTERS, BOWL, RAILS, HT } from './parc.js';
-import { buildBoard, Skater, portrait } from './perso.js';
+import { buildBoard, Skater } from './perso.js';
 import { E, bouton } from './cadre.js';
 
 /* ── Réglages faciles à retoucher ── */
@@ -12,8 +12,8 @@ const FLIPS = { L: { n: 'Kickflip', z: 1, y: 0, pts: 300 }, R: { n: 'Heelflip', 
 const GRINDS = { '': '50-50', U: 'Nosegrind', D: '5-0', L: 'Boardslide', R: 'Boardslide' };
 // Personnages : couleurs et tenue, tout se règle ici
 const PERSOS = [
-  { nom: 'Skateuse', fig: { femme: true, skin: 0xd9a077, hair: 0x3a2119, coupe: 'longs', bonnet: 0xf2b21e, shirt: 0x2aa79b, bande: 0xfff3dc, pants: 0x34405e, shorts: false, shoe: 0xc8402f, eye: 0x3d2a1c } },
-  { nom: 'Skateur', fig: { skin: 0xe8b590, hair: 0x6b4226, coupe: 'court', casquette: 0x23314f, visiereArriere: true, shirt: 0xd8452f, capuche: true, manches: true, pants: 0x5a5a48, shoe: 0x1f1c26, eye: 0x2f6fae } },
+  { femme: true, skin: 0xd9a077, hair: 0x3a2119, coupe: 'longs', bonnet: 0xf2b21e, shirt: 0x2aa79b, bande: 0xfff3dc, pants: 0x34405e, shorts: false, shoe: 0xc8402f, eye: 0x3d2a1c },
+  { skin: 0xe8b590, hair: 0x6b4226, coupe: 'court', casquette: 0x23314f, visiereArriere: true, shirt: 0xd8452f, capuche: true, manches: true, pants: 0x5a5a48, shoe: 0x1f1c26, eye: 0x2f6fae },
 ];
 const PUBLIC = [{ shirt: 0x3a3f55, hair: 0x2a2020, pants: 0x2c3448, shorts: false, casquette: 0xe0a13a }, { femme: true, coupe: 'queue', shirt: 0xc94f3d, hair: 0x1a1416, skin: 0x8a5a3c, pants: 0x3a3a44, shorts: false }, { shirt: 0x4f8a5b, hair: 0x7a4a2a, coupe: 'boucles', skin: 0xf0c19c, pants: 0x24283a, shorts: false }];
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), PI = Math.PI;
@@ -29,15 +29,16 @@ const basis = (() => { const m = new THREE.Matrix4(), X = V3(), Z = V3(); return
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu skate', `<div class="sk-score"><b>0</b><span>points</span><em></em></div><div class="sk-combo"></div><div class="sk-pop"></div><div class="sk-tip"></div><div class="sk-panel"></div><div class="sk-load">On serre les trucks…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), scEl = $('.sk-score b'), recEl = $('.sk-score em'), comboEl = $('.sk-combo'), panel = $('.sk-panel'), popEl = $('.sk-pop'), tipEl = $('.sk-tip');
-  let sc, st = 'load', raf = 0, last = 0, dead = false, T = 0, seq, snd, record = best, avg = .016, slowN = 0, choix = lire('skate:perso') === '1' ? 1 : 0, lecon = lire('skate:lecon') ? 9 : 0, persos = [], photos = [];
+  let sc, st = 'load', raf = 0, last = 0, dead = false, T = 0, seq, snd, record = best, avg = .016, slowN = 0, lecon = lire('skate:lecon') ? 9 : 0;
   const keys = new Set(); let K, B, piv, perso, P, cam, crew = [], parts;
 
   buildPark(root).then(s => { if (dead) return s.destroy(); sc = s; build(); reset(); intro(); $('.sk-load').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
     .catch(e => { console.error(e); if (dead) return; $('.sk-load').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); });
 
-  function choisir(i) { choix = i; ecrire('skate:perso', String(i)); persos.forEach((p, k) => { p.g.visible = k === i; }); perso = persos[i]; for (const [k, b] of [...panel.querySelectorAll('.persos button')].entries()) { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); } }
+  // la skateuse ou le skateur, tiré au hasard à chaque partie
+  function tirer() { const s = new Skater(PERSOS[Math.random() * PERSOS.length | 0]); K.add(s.g); return s; }
   function build() {
-    K = new THREE.Group(); sc.S.add(K); B = buildBoard(); piv = new THREE.Group(); piv.position.y = .07; B.g.remove(B.inner); B.inner.position.y = -.07; piv.add(B.inner); B.g.add(piv); K.add(B.g); persos = PERSOS.map(p => { const s = new Skater(p.fig); K.add(s.g); return s; }); photos = PERSOS.map(p => portrait(sc.R, p.fig, 360, 440, { cadre: [-.05, .9, 0, 2.6], pose: { aB: V3(-.02, .74, -.33) }, extra(s) { const b = buildBoard().g; b.position.set(.03, .42, -.42); b.rotation.set(Math.PI / 2, 0, Math.PI / 2 + .5, 'YXZ'); b.rotation.set(Math.PI / 2 - .06, Math.PI / 2, 0, 'YXZ'); s.g.add(b); } })); choisir(choix);
+    K = new THREE.Group(); sc.S.add(K); B = buildBoard(); piv = new THREE.Group(); piv.position.y = .07; B.g.remove(B.inner); B.inner.position.y = -.07; piv.add(B.inner); B.g.add(piv); K.add(B.g); perso = tirer();
     // du monde qui regarde
     [[-27.2, 5, PI / 2], [-27.1, 6.1, PI / 2], [27.2, -4, -PI / 2]].forEach(([x, z, r], i) => { const s = new Skater(PUBLIC[i]); s.g.position.set(x, HT, z); s.g.rotation.y = r + PI / 2; sc.S.add(s.g); crew.push(s); });
     // étincelles et poussière
@@ -183,11 +184,11 @@ export function start(root, { best = 0, garder, tactile, done }) {
     seq?.stop(); snd?.set(0, 0); keys.clear(); setSt('intro'); const D = tactile
       ? [['Joystick', 'avancer, tourner, tournoyer en l\'air'], [`<kbd>Sauter</kbd>`, 'maintiens, puis lâche'], ['<kbd>Flip</kbd>', 'en l\'air : la direction change la figure'], ['<kbd>Grab</kbd>', 'en l\'air, maintiens']]
       : [['<kbd>↑</kbd><kbd>↓</kbd>', 'pousser, freiner'], ['<kbd>←</kbd><kbd>→</kbd>', 'tourner, et tournoyer en l\'air'], ['<kbd>Espace</kbd>', 'maintiens, puis lâche pour sauter'], ['<kbd>F</kbd>', 'flip en l\'air : la flèche tenue change la figure'], ['<kbd>G</kbd>', 'attraper la planche en l\'air'], ['<kbd>R</kbd>', 'revenir au départ']];
-    const c = E('carte sk-card', `<div class="cols"><div><h2>Skate</h2><p>Choisis qui roule, puis fais ce que tu veux : pas de chrono, pas de mission.</p><dl>${D.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div><div class="persos">${PERSOS.map(p => `<button type="button"><span>${p.nom}</span></button>`).join('')}</div></div><p class="go">${bouton('Space', 'Rouler', 'Espace', 1)}${bouton('Escape', 'Quitter', 'Échap')}</p>`);
-    c.querySelectorAll('.persos button').forEach((b, i) => { b.prepend(photos[i]); b.onclick = () => { b.blur(); audio.unlock(); audio.select(); choisir(i); }; }); panel.replaceChildren(c); choisir(choix);
+    const c = E('carte sk-card', `<div class="cols"><div><h2>Skate</h2><p>Roule et enchaîne les figures.</p><dl>${D.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div></div><p class="go">${bouton('Space', 'Rouler', 'Espace', 1)}${bouton('Escape', 'Quitter', 'Échap')}</p>`);
+    panel.replaceChildren(c);
   }
   function begin() { audio.unlock(); reset(); keys.clear(); setSt('play'); panel.replaceChildren(); seq?.stop(); seq = music(); seq.start(); snd ||= rolling(); }
-  function pause() { if (st !== 'play') return; setSt('pause'); seq?.stop(); keys.clear(); snd?.set(0, 0); panel.replaceChildren(E('carte sk-card small', `<h2>Pause</h2><p>${nf(G0.score)} points${record ? `. Meilleur enchaînement : ${nf(record)}.` : '.'}</p><p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('KeyR', 'Revenir au départ', 'R')}${bouton('KeyC', 'Changer de personnage', 'C')}${bouton('Escape', 'Quitter', 'Échap')}</p>`)); }
+  function pause() { if (st !== 'play') return; setSt('pause'); seq?.stop(); keys.clear(); snd?.set(0, 0); panel.replaceChildren(E('carte sk-card small', `<h2>Pause</h2><p>${nf(G0.score)} points${record ? `. Meilleur enchaînement : ${nf(record)}.` : '.'}</p><p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('KeyR', 'Revenir au départ', 'R')}${bouton('Escape', 'Quitter', 'Échap')}</p>`)); }
   function resume() { setSt('play'); panel.replaceChildren(); last = performance.now(); seq?.start(); }
   function depart() { G0.combo = null; comboEl.replaceChildren(); P.a = P.g = P.flip = null; P.safe.set(START.x, 0, START.z); P.safeF.set(1, 0, 0); respawn(); cam.yaw = START.yaw; }
 
@@ -209,8 +210,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return;
     if (st === 'play') { if (e.code === 'KeyF' || e.code === 'KeyX') { if (P.m === 'air') P.flip ? P.a.queue = dirKey() || 'L' : startFlip(dirKey()); } else if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (e.code === 'KeyR') depart(); else if (MAP[e.code]) keys.add(MAP[e.code]); return; }
     if (e.code === 'Space' || e.code === 'Enter') { if (st === 'intro') { audio.ok(); begin(); } else if (st === 'pause') resume(); }
-    else if (st === 'intro' && (MAP[e.code] === 'L' || MAP[e.code] === 'R')) { audio.unlock(); audio.select(); choisir(1 - choix); }
-    else if (st === 'pause' && e.code === 'KeyP') resume(); else if (st === 'pause' && e.code === 'KeyR') { depart(); resume(); } else if (st === 'pause' && e.code === 'KeyC') { reset(); intro(); }
+    else if (st === 'pause' && e.code === 'KeyP') resume(); else if (st === 'pause' && e.code === 'KeyR') { depart(); resume(); }
     else if (e.code === 'Escape' && (st === 'intro' || st === 'pause')) quit({});
   };
   const ku = e => { const k = MAP[e.code]; if (!k) return; if (k === 'J' && keys.has('J') && st === 'play') P.jump = T; keys.delete(k); };

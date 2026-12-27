@@ -17,8 +17,6 @@
 .sk-card dl{display:grid;grid-template-columns:auto 1fr;gap:9px 12px;margin:0;align-content:start}.sk-card dd{margin:0}.sk-card dt{text-align:right;white-space:nowrap}.sk-card kbd{background:var(--ink);color:#fff4e2}
 .skate:not([data-st=play]):not([data-st=pause]) :is(.sk-score,.sk-tip,.sk-combo){visibility:hidden}
 .sk-card dl{margin-top:14px}.sk-card dt{font-weight:800}
-.persos{display:flex;gap:12px}.persos button{position:relative;width:176px;background:#f1cf9d;border:5px solid transparent;padding:0;display:block;overflow:hidden}.persos canvas{display:block;width:100%;height:auto}.persos span{display:block;background:#1b102014;padding:7px 0 9px;font-size:23px;font-weight:800;line-height:1}
-.persos .on{border-color:#e8441c;background:#ffd36b}.persos .on span{background:#e8441c;color:#fff}
 @media(max-width:760px){.sk-card .cols{grid-template-columns:1fr;gap:14px}.sk-card{font-size:18px;padding:18px 22px}}
 .touch .sk-score{right:calc(var(--r) + 112px);top:var(--t)}.touch .sk-score b{font-size:34px}.touch .sk-score :is(span,em){font-size:15px}
 .touch .sk-combo{bottom:44px;width:44vw}.touch .sk-combo div{font-size:18px}.touch .sk-combo b{font-size:32px}.touch .sk-tip{font-size:18px;bottom:8px}.touch .sk-tip:not(:empty){padding:5px 12px}
