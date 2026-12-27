@@ -1,5 +1,6 @@
 [
   {"titre": "Plouf", "type": "jeu", "image": "portail/img/plouf.jpg", "lien": "plouf/"},
+  {"titre": "Tralala", "texte": "Joue de la guitare dans les nuages ! Touche la bonne couleur quand la note arrive.", "couleur": "#ffd65c", "type": "jeu", "image": "portail/img/tralala.jpg", "lien": "tralala/"},
   {"titre": "Patatras", "type": "jeu", "image": "portail/img/skate.jpg", "lien": "patatras/"},
   {"titre": "Paf", "type": "jeu", "image": "portail/img/padel.jpg", "lien": "paf/"},
   {"titre": "Petit Tofu", "type": "jeu", "image": "portail/img/tofu.jpg", "lien": "tofu/"},
