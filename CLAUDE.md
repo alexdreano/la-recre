@@ -25,6 +25,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `plouf/` | une grenouille bondit en musique de nénuphar en nénuphar ; décor (`scene.js`, `rives.js`), flore (`flore.js`), grenouille (`perso.js`), outils communs (`formes.js`) |
 | `tralala/` | « Tralala », jeu de rythme à quatre pistes : cinq morceaux tirés au hasard (`morceaux.js`), orchestre synthétisé (`groupe.js`), une ambiance par morceau (`decors.js`), scène (`scene.js`), musicien et guitare (`perso.js`) |
 | `vroum/` | « Vroum », course de karts : trois tours, sept adversaires, trois vitesses ; tracé et relief (`piste.js`), conduite et pilotes automatiques (`physique.js`), décor (`decor.js`), karts et animaux (`kart.js`), surprises (`objets.js`), fumée et traces (`effets.js`), musique et moteurs (`musique.js`) |
+| `ding/` | « Ding », flipper-fête foraine : trois billes, quatre attractions à allumer puis trois billes à la fois ; tracé (`plateau.js`), bille et batteurs (`physique.js`, sans dessin), plateau et parc (`decor.js`), manège, roue, rails (`attractions.js`), étincelles (`effets.js`), valse et bruits (`musique.js`), outils communs (`formes.js`) |
 | `froufrou/` | « Froufrou », la poupée à habiller, femme ou homme : 26 thèmes, plus de 200 articles pour chacun ; voir plus bas |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
 | `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
@@ -97,6 +98,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 - Paf : `?decor=mer`, `serre`, `aurore` ou `ocean` force un décor. En ajouter un : créer `decor-nom.js` (exports `reglages` et `monter`) et l'inscrire dans `DECORS` de `terrain.js`.
 - Tralala : `?morceau=ode`, `cancan`, `roi`, `lune` ou `huit` force un morceau ; `jeu.dbg.sim(secondes, part)` joue tout seul (`part` : proportion de notes réussies). Ajouter un morceau : une entrée dans `MORCEAUX` et une ambiance du même nom dans `decors.js`. Ne prendre que des airs originaux ou du domaine public.
 - Vroum : `jeu.dbg.vis.auto = true` laisse le pilote automatique conduire pendant `sim()`. Le tracé est la liste `TRACE` de `piste.js`, le relief la liste `H`, la conduite se règle dans `REG` (`physique.js`). Le record est un temps, gardé par vitesse (`vroum:record:0` à `2`).
+- Ding : `jeu.dbg.sim(secondes, adresse)` joue tout seul (`adresse` de 0 à 1) et rend score, billes coincées et sorties, qui doivent rester à 0. Tout ce que la bille touche est dans `plateau.js` : le dessin le suit pour les parois simples, pas pour les attractions.
 - Un navigateur piloté tourne au ralenti et met les jeux en pause : faire `jeu.dbg.vis.off = true`, puis `sim()`. Éviter les longues simulations en un seul appel.
 - Regarder une capture avant de dire qu'un décor est réussi, et vérifier la console.
 

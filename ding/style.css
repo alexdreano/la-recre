@@ -1,0 +1,22 @@
+:root{--ink:#24155a;--vif:#d3a6ff}
+.charge{background:linear-gradient(#2b2a86,#8a36c9 55%,#ff6a7c);color:#fff}
+.dg-tete{position:absolute;left:var(--l);top:var(--t);display:flex;flex-direction:column;align-items:flex-start;gap:12px;text-shadow:0 2px 0 #24155a73,0 2px 18px #24155a99}
+.dg-score b{display:block;font-size:64px;line-height:.9;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.dg-score span{display:block;margin-top:4px;font-size:17px;font-weight:800;color:var(--vif)}
+.dg-score b.saute{animation:dgsaute .22s}@keyframes dgsaute{40%{scale:1.07}}
+.dg-billes{display:flex;gap:7px}.dg-billes i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 12%,#c9cdf5 40%,#6b63b8 85%);box-shadow:0 2px 6px #24155a80;transition:.3s}.dg-billes .non{background:#ffffff2e;box-shadow:none;scale:.8}
+.dg-but{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+.dg-but i{--k:0;position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--k)*360deg),#ffffff3d 0);transition:scale .3s cubic-bezier(.3,1.9,.5,1)}
+.dg-but i::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#2f1d74;transition:background .25s}.dg-but svg{position:relative;width:32px;height:32px;fill:#ffffff8c;transition:fill .25s}
+.dg-but i.ok::before{background:var(--c)}.dg-but i.ok svg{fill:var(--ink)}.dg-but i.tape{scale:1.18}
+.dg-but .but{width:66px;height:66px;margin-top:4px}.dg-but .but svg{width:42px;height:42px}
+.dg-but .but.pret{animation:dgpret .5s infinite alternate}@keyframes dgpret{from{scale:1}to{scale:1.16;box-shadow:0 0 28px var(--c)}}
+.dg-pop{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none}.dg-pop .p{display:inline-block;font-size:clamp(44px,5.6vw,92px);line-height:1;font-weight:900;letter-spacing:-.03em;text-shadow:0 5px 0 #24155a,0 6px 34px #24155ab3;animation:dgpop 1.5s forwards}
+@keyframes dgpop{from{transform:scale(.3) rotate(-7deg);opacity:0}16%{transform:scale(1.12) rotate(2deg);opacity:1}26%,74%{transform:none;opacity:1}to{transform:translateY(-30px);opacity:0}}
+.dg-pts{position:absolute;inset:0;pointer-events:none;overflow:hidden}.dg-pts b{position:absolute;left:0;top:0;font-size:22px;line-height:1;font-weight:900;text-shadow:0 2px 0 #24155a,0 0 10px #24155a;animation:dgpts .8s forwards;will-change:transform,opacity}.dg-pts .gros{font-size:36px;animation-duration:1.3s}
+@keyframes dgpts{from{translate:-50% -40%;opacity:0;scale:.6}20%{opacity:1;scale:1.1}60%{opacity:1;scale:1}to{translate:-50% -230%;opacity:0}}
+.dg-aide{position:absolute;left:50%;bottom:calc(var(--b) + 12px);translate:-50% 0;padding:13px 22px 10px;border-radius:99px;background:#fff;color:var(--ink);font-size:20px;font-weight:800;line-height:1;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}.dg-aide.on{opacity:1;animation:dgaide .8s infinite alternate ease-in-out}.dg-aide kbd{background:var(--vif);margin:0 6px 0 0}@keyframes dgaide{to{translate:-50% -7px}}
+.ding:not([data-st=play]) :is(.dg-tete,.dg-aide,.dg-pts){visibility:hidden}
+.dg-moitie{position:absolute;top:0;bottom:0;width:50%}.dg-moitie.g{left:0}.dg-moitie.d{right:0}.dg-moitie i{position:absolute;bottom:0;width:100%;height:34%;opacity:0;transition:opacity .2s;background:radial-gradient(60% 100% at 50% 100%,#ffffff3d,transparent)}.dg-moitie.in i{opacity:1;transition:none}
+.touch .dg-score b{font-size:44px}.touch .dg-score span{font-size:14px}.touch .dg-tete{gap:8px}.touch .dg-but{gap:6px;margin-top:0}.touch .dg-but i{width:38px;height:38px}.touch .dg-but i::before{inset:4px}.touch .dg-but svg{width:23px;height:23px}.touch .dg-but .but{width:46px;height:46px;margin-top:0}.touch .dg-but .but svg{width:30px;height:30px}.touch .dg-billes i{width:16px;height:16px}.touch .dg-pts b{font-size:18px}.touch .dg-pts .gros{font-size:28px}
+@media (orientation:portrait){.dg-pop{top:25%}.dg-tete,.touch .dg-tete{gap:8px}.dg-but,.touch .dg-but{flex-direction:row;align-items:center;gap:7px}.dg-score b{font-size:48px}.dg-billes{position:absolute;left:0;top:calc(100% + 9px)}}
+@media (max-height:620px) and (orientation:landscape){.dg-score b{font-size:44px}.dg-but i{width:38px;height:38px}.dg-but i::before{inset:4px}.dg-but svg{width:23px;height:23px}.dg-but .but{width:46px;height:46px}.dg-but .but svg{width:30px;height:30px}.dg-tete{gap:8px}.dg-but{gap:6px}}
