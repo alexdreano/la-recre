@@ -4,7 +4,7 @@ import { E, bouton } from './cadre.js';
 import { THREE, PI, rnd, borne } from './formes.js';
 import { creerScene } from './decor.js';
 import { creerGrue, estrade, plancher, guirlande } from './grue.js';
-import { fabriquer } from './objets.js';
+import { fabriquer, preparer } from './objets.js';
 import { OBJETS, NOMS, SOCLE, PALIER, SEUILS, boite } from './catalogue.js';
 import { Corps, Monde, REG } from './physique.js';
 import * as bruit from './bruits.js';
@@ -20,7 +20,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.ba-pop'), scoreEl = $('.ba-score b'), recEl = $('.ba-score span'), vieEl = $('.ba-vie');
   let sc, grue, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = 0, M, G = {}, guir = null; const vis = {}, vue = {};
   const setSt = s => { st = s; ui.dataset.st = s; };
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; grue = creerGrue(sc.S); sc.S.add(estrade()); reset(true); intro(); step(.001); for (const n of [1, 2, 3]) sc.env(n); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; grue = creerGrue(sc.S); sc.S.add(estrade()); reset(true); intro(); step(.001); for (const n of [1, 2, 3]) sc.env(n); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); const L = NOMS.slice(), suite = () => { if (dead || !L.length) return; preparer(L.pop()); setTimeout(suite, 60); }; setTimeout(suite, 300); })
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   /* ── La partie ── */
@@ -34,7 +34,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   }
   function objet(nom, miroir) { const o = fabriquer(nom, miroir), d = OBJETS[nom]; sc.S.add(o.g); return { nom, o, d, miroir, x: 0, y: 0, a: 0, sq: 0, vsq: 0, z: 0, vz: 0, l: Math.max(...d.formes.flat().filter(p => p[1] > d.h - .16).map(p => Math.abs(p[0]))) * .8 }; }
   function suivant() {
-    const premier = !G.tour.some(t => !t.perdu && !t.c.fixe), L = premier ? LARGES : NOMS.filter(k => OBJETS[k].des <= G.n), P = L.filter(k => !G.recents.includes(k)), nom = P[Math.random() * P.length | 0]; G.recents = [...G.recents, nom].slice(premier ? -4 : -Math.min(9, L.length - 2));
+    const premier = !G.tour.some(t => !t.perdu && !t.c.fixe), L = premier ? LARGES : NOMS.filter(k => OBJETS[k].des <= G.n), R = L.filter(k => !G.recents.includes(k)), P = R.length ? R : L, nom = P[Math.random() * P.length | 0]; G.recents = [...G.recents, nom].slice(premier ? -4 : -Math.min(9, L.length - 2));
     G.tenu = objet(nom, Math.random() < .5); G.phi = Math.random() < .5 ? -PI / 2 : PI / 2; G.entree = 1; G.phase = 'balance'; G.tp = 0;
   }
   function lacher() {
@@ -116,8 +116,8 @@ export function start(root, { best = 0, garder, tactile, done }) {
   }
   const R0 = () => sc.R.domElement;
   function step(dt) { if (st === 'pause') return; if (st === 'play' || st === 'dying') update(dt); animate(dt); }
-  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; step(raw); sc.R.render(sc.S, sc.cam);
-    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(Math.max(.75, sc.R.getPixelRatio() * .75)); lent = 0; } } }
+  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; step(raw); sc.rendu();
+    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.resolution(Math.max(.75, sc.R.getPixelRatio() * .75)); lent = 0; } } }
 
   const quitter = () => { if (over) return; over = true; bruit.musique(false); done({ score: Math.max(metres(record), metres(G.m)) }); };
   const kd = e => {
@@ -129,6 +129,6 @@ export function start(root, { best = 0, garder, tactile, done }) {
     destroy() { dead = true; cancelAnimationFrame(raf); removeEventListener('keydown', kd); bruit.musique(false); sc?.destroy(); },
     dbg: { vis, begin, lacher, fabriquer, objet, OBJETS, get G() { return G; }, get M() { return M; }, get st() { return st; }, get sc() { return sc; }, get vue() { return vue; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       // sim(secondes, écart) : avance sans attendre ; avec « écart », un joueur automatique vise le sommet à cet écart près
-      sim(s, ecart) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; vis.vite = true; for (let i = 0; i < s * 60 && (st === 'play' || st === 'dying'); i++) { if (ecart !== undefined && G.phase === 'balance' && !G.entree) { const v = vivants(), h = v.reduce((a, b) => !a || b.c.y1 > a.c.y1 ? b : a, null), q = h?.c.monde.reduce((a, b) => b.y1 > a.y1 ? b : a), but = q ? (q.x0 + q.x1) / 2 : 0; G.err ??= rnd(-1, 1) * ecart; const dx = G.tenu.x - but - G.err; if (G.dx0 * dx < 0 || Math.abs(dx) < .03) { lacher(); G.err = null; G.dx0 = 0; } else G.dx0 = dx; } step(1 / 60); } audio.ctx = cx; vis.vite = false; sc.tick(1 / 60, vue.y); sc.R.render(sc.S, sc.cam); return { st, t: +G.t.toFixed(1), m: +G.m.toFixed(1), n: G.n, vie: G.vie, palier: G.palier, phase: G.phase }; } },
+      sim(s, ecart) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; vis.vite = true; for (let i = 0; i < s * 60 && (st === 'play' || st === 'dying'); i++) { if (ecart !== undefined && G.phase === 'balance' && !G.entree) { const v = vivants(), h = v.reduce((a, b) => !a || b.c.y1 > a.c.y1 ? b : a, null), q = h?.c.monde.reduce((a, b) => b.y1 > a.y1 ? b : a), but = q ? (q.x0 + q.x1) / 2 : 0; G.err ??= rnd(-1, 1) * ecart; const dx = G.tenu.x - but - G.err; G.attend = (G.attend || 0) + 1; if (G.dx0 * dx < 0 || Math.abs(dx) < .03 || G.attend > 300) { lacher(); G.err = null; G.dx0 = G.attend = 0; } else G.dx0 = dx; } step(1 / 60); } audio.ctx = cx; vis.vite = false; sc.tick(1 / 60, vue.y); sc.rendu(); return { st, t: +G.t.toFixed(1), m: +G.m.toFixed(1), n: G.n, vie: G.vie, palier: G.palier, phase: G.phase }; } },
   };
 }
