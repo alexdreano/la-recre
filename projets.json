@@ -1,5 +1,5 @@
 [
-  {"titre": "Plouf", "type": "jeu", "image": "portail/img/plouf.jpg", "lien": "grenouille/"},
+  {"titre": "Plouf", "type": "jeu", "image": "portail/img/plouf.jpg", "lien": "plouf/"},
   {"titre": "Skate", "type": "jeu", "image": "portail/img/skate.jpg", "lien": "skate/"},
   {"titre": "Padel", "type": "jeu", "image": "portail/img/padel.jpg", "lien": "padel/"},
   {"titre": "Petit Tofu", "type": "jeu", "image": "portail/img/tofu.jpg", "lien": "tofu/"},

@@ -22,7 +22,8 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `skate/` | skatepark libre : figures, grinds, chutes (`chute.js`), décor (`parc.js`) |
 | `padel/` | un match contre un adversaire, 3 niveaux ; court (`terrain.js`) et quatre décors tirés au hasard (`decor-*.js`) |
 | `tofu/` | « Petit Tofu » : esquiver les coups de couteau |
-| `grenouille/` | « Plouf » : une grenouille bondit en musique de nénuphar en nénuphar |
+| `plouf/` | une grenouille bondit en musique de nénuphar en nénuphar ; décor (`scene.js`, `rives.js`), flore (`flore.js`), grenouille (`perso.js`), outils communs (`formes.js`) |
+| `grenouille/` | ancienne adresse de Plouf, simple redirection |
 | `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
 
 Girlz (la poupée) est dans un autre dépôt, `alexdreano/girlz` : le portail y mène par un lien.
@@ -68,7 +69,7 @@ Dans chaque jeu : `index.html` → `main.js` (commandes tactiles) → `cadre.js`
 
 ## Ajouter un jeu
 
-1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les quatre fichiers communs. `grenouille/` est un bon modèle.
+1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les quatre fichiers communs. `plouf/` est un bon modèle.
 2. Mettre sa vignette dans `portail/img/`.
 3. L'ajouter à `projets.json` (`type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
 4. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
