@@ -1,4 +1,4 @@
-// « Petit Tofu » : le héros, tout moelleux, les tranches qui se sauvent sur leurs petits pieds, et la ligne qui annonce le couteau.
+// « Couic » : le héros, tout moelleux, les tranches qui se sauvent sur leurs petits pieds, et la ligne qui annonce le couteau.
 import { THREE, PI, C, V, U, BRUIT, greffe, peint, pose, fusion, boule, tore, nappe, maille, borne, doux, mou, RoundedBoxGeometry, MAT, LISERE } from './formes.js';
 
 const NOIR = () => new THREE.MeshPhysicalMaterial({ color: '#2a1626', roughness: .1, clearcoat: 1, clearcoatRoughness: .04 });
@@ -8,7 +8,7 @@ const chair = () => greffe(new THREE.MeshPhysicalMaterial({ color: '#fff3dc', ro
   sortie: LISERE + 'vec3 nS=inverseTransformDirection(normal,viewMatrix); outgoingLight+=vec3(1.,.70,.46)*uSol*diffuseColor.rgb*(.04+.09*pow(1.-abs(nS.y),2.))+vec3(1.,.80,.62)*.03; outgoingLight+=diffuseColor.rgb*vec3(1.,.70,.42)*.24*uLampe*uLampe;' });
 const mollir = (m, u) => { const b = m.onBeforeCompile, k = m.customProgramCacheKey?.call(m) || ''; m.onBeforeCompile = (s, r) => { b?.call(m, s, r); s.uniforms.uSk = u; s.vertexShader = 'uniform vec3 uSk; varying vec3 vO;\n' + s.vertexShader.replace('#include <project_vertex>', 'vO=position; { float wy=(modelMatrix*vec4(transformed,1.)).y; transformed.x+=uSk.x*wy*wy; transformed.x*=1.+uSk.y*sin(wy*3.4+uSk.z); transformed.z*=1.+uSk.y*sin(wy*3.4+uSk.z); }\n#include <project_vertex>'); }; m.customProgramCacheKey = () => 'mou' + k; return m; };
 
-/* ── Un visage : deux grands yeux, des joues, une bouche. Le même pour Petit Tofu et pour ses tranches. ── */
+/* ── Un visage : deux grands yeux, des joues, une bouche. Le même pour le petit tofu et pour ses tranches. ── */
 function visage() {
   const m = communs(), g = new THREE.Group(), M = (geo, mat, x, y, z, s) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (s) o.scale.set(...s); return o; }, b = boule(1, 22), arc = (a, l) => new THREE.TorusGeometry(a, .021, 8, 18, l);
   const yeux = [-1, 1].map(s => { const o = new THREE.Group(); o.position.x = s * .27; const n = M(b, m.noir, 0, 0, 0, [.108, .13, .06]), w = M(b, m.blanc, 0, 0, -.01, [.165, .175, .05]), a = M(b, m.eclat, .034, .05, .048, [.038, .042, .02]), c = M(b, m.eclat, -.034, -.045, .052, [.018, .02, .01]); o.add(w, n, a, c); g.add(o); return { o, n, w, a, c, s }; });

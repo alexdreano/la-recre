@@ -34,7 +34,7 @@ section { background: var(--carte); border: 1px solid var(--trait); border-radiu
 // La clé arrive après le # du lien (jamais envoyée dans une adresse), puis reste dans ce navigateur.
 const lu = location.hash.slice(1); if (lu) { localStorage.setItem('cle', lu); history.replaceState(null, '', '/'); }
 const ap = new URLSearchParams(location.search).get('appareil'); if (ap) { localStorage.setItem('exclu', ap); history.replaceState(null, '', '/'); } const exclu = localStorage.getItem('exclu') === '1'; // au retour du lien du bas de page
-const NOMS = { padel: 'Paf', tofu: 'Petit Tofu' }, TEMPS = { tofu: 1, vroum: -1 }; // scores en secondes : 1, le plus long gagne ; -1, le plus court
+const NOMS = { padel: 'Paf', tofu: 'Couic' }, TEMPS = { tofu: 1, vroum: -1 }; // scores en secondes : 1, le plus long gagne ; -1, le plus court
 const E = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
 const nf = n => Math.round(n).toLocaleString('fr-FR'), nom = j => NOMS[j] || j[0].toUpperCase() + j.slice(1), pc = (a, b) => b ? Math.round(100 * a / b) + ' %' : '–';
 const duree = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}` : s >= 60 ? `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')}` : `${Math.round(s)} s`;

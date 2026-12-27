@@ -1,4 +1,4 @@
-// « Petit Tofu » : ce qu'on voit par la fenêtre. Ciel, nuages sculptés, montagnes, lac, jardin en fleurs, maisons et lampions sur l'eau.
+// « Couic » : ce qu'on voit par la fenêtre. Ciel, nuages sculptés, montagnes, lac, jardin en fleurs, maisons et lampions sur l'eau.
 import { THREE, PI, C, V, U, BRUIT, greffe, peint, pose, fusion, boule, fut, bloc, nappe, rnd, borne, doux, alea, Feuilles, matFeuilles, LUEUR, maille } from './formes.js';
 import { P } from './ambiances.js';
 

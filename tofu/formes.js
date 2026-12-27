@@ -1,4 +1,4 @@
-// Outils communs au dessin de « Petit Tofu » : lumière du moment, matières, volumes regroupés, feuillages, fourrure.
+// Outils communs au dessin de « Couic » : lumière du moment, matières, volumes regroupés, feuillages, fourrure.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';

@@ -1,4 +1,4 @@
-// « Petit Tofu » : rendu, caméra, ambiance ; réunit la cuisine, le paysage, le cuisinier et le tofu.
+// « Couic » : rendu, caméra, ambiance ; réunit la cuisine, le paysage, le cuisinier et le tofu.
 import { THREE, PI, C, U, POIL, rnd, bloc, maille, LISERE, greffe } from './formes.js';
 import { eclairer, ORDRE } from './ambiances.js';
 import { monterPaysage } from './paysage.js';

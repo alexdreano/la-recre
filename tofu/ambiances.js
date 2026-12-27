@@ -1,4 +1,4 @@
-// « Petit Tofu » : les trois moments du jour. Une partie qui dure passe de l'un à l'autre, tout en fondu.
+// « Couic » : les trois moments du jour. Une partie qui dure passe de l'un à l'autre, tout en fondu.
 import { THREE, C, V, U, PI, mel, maille, rnd } from './formes.js';
 
 export const ORDRE = ['matin', 'couchant', 'nuit'];

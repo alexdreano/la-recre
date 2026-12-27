@@ -1,4 +1,4 @@
-// « Petit Tofu » : l'image finale. Lointains adoucis, lumières qui rayonnent, couleurs étalonnées.
+// « Couic » : l'image finale. Lointains adoucis, lumières qui rayonnent, couleurs étalonnées.
 import { THREE } from './formes.js';
 
 export function creerImage(R, leger) {

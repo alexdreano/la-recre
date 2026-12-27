@@ -1,4 +1,4 @@
-// « Petit Tofu » : la partition et l'orchestre des trois morceaux originaux. Le jeu ne charge pas ce fichier : il a servi à enregistrer musique/*.m4a.
+// « Couic » : la partition et l'orchestre des trois morceaux originaux. Le jeu ne charge pas ce fichier : il a servi à enregistrer musique/*.m4a.
 // Pour refaire un morceau : dans la console du navigateur, (await import('/tofu/orchestre.js')).wav('matin') rend un fichier WAV
 // (une demi-seconde de marge de chaque côté de la boucle), puis : afconvert -f m4af -d aac -b 128000 matin.wav tofu/musique/matin.m4a
 const midi = n => 440 * Math.pow(2, (n - 69) / 12), TAUX = 44100, PI = Math.PI;

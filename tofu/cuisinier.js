@@ -1,11 +1,11 @@
-// « Petit Tofu » : le cuisinier, un gros panda roux à la toque trop haute. Il s'applique, il tire la langue, il rate, il boude.
+// « Couic » : le cuisinier, un gros panda roux à la toque trop haute. Il s'applique, il tire la langue, il rate, il boude.
 import { THREE, PI, C, V, U, peint, pose, fusion, boule, tour, fut, bloc, tore, fil, nappe, maille, greffe, borne, doux, mou, LISERE, PELAGE, TISSU, BOIS, METAL, EMAIL, Tube, fourrure } from './formes.js';
 
 const ROUX = '#d2541f', CLAIR = '#f0843c', CREME = '#fff0dd', BRUN = '#4a211b', NUIT = '#2a1420';
 const brillant = c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 });
 
 export function creerCuisinier() {
-  const g = new THREE.Group(), body = new THREE.Group(); g.position.set(0, 0, -8.2); g.scale.setScalar(1.18); g.add(body); body.position.y = -1.2;
+  const g = new THREE.Group(), body = new THREE.Group(); g.position.set(0, 0, -9.5); g.scale.setScalar(1.18); g.add(body); body.position.y = -1.2;
   const poil = (geo, o) => { const m = maille(geo, PELAGE); m.receiveShadow = true; fourrure(m, o); return m; };
 
   /* ── Corps en poire, tablier, foulard ── */
@@ -78,5 +78,12 @@ export function creerCuisinier() {
     // la queue s'enroule derrière lui
     const P = []; const w = 1.6 + e.arme * 2.4; for (let i = 0; i < 8; i++) { const u = i / 7, s = Math.sin(T * w - i * .55) * (.1 + u * .42); P.push([-1.1 - 2.55 * Math.sin(u * 1.75) + s, -.7 + u * 4.5 + .5 * Math.sin(u * PI) * -1, -1.25 - .35 * Math.sin(u * PI) + s * .3, i === 0 ? .1 : i === 7 ? .0 : [.4, .54, .62, .66, .64, .52][i - 1]]); } queue.forme(P);
   }
-  return { g, body, head, arms, vivre };
+  // les pattes et la lame se posent sur la planche, elles ne la traversent jamais : le bras se relève juste assez, le poignet compense
+  const ep = V(), E1 = 1.18, BRAS = 2.75 * E1, PAUME = .66;
+  function poser() {
+    body.updateWorldMatrix(true, false); const pen = body.rotation.x;
+    for (const m of arms) { ep.copy(m.a.position).applyMatrix4(body.matrixWorld); const voulu = m.phi + pen, th = Math.min(voulu, -Math.acos(borne((ep.y - PAUME) / BRAS, -1, 1))), y = ep.y - BRAS * Math.cos(th); // hauteur du poignet
+      const lame = Math.min(voulu + m.wr, Math.asin(borne((y - .04) / E1 / 3.25, -1, 1)) - .136); m.a.rotation.x = th - pen; m.k.rotation.x = lame - th; }
+  }
+  return { g, body, head, arms, vivre, poser };
 }

@@ -1,4 +1,4 @@
-// « Petit Tofu » : bouffées, étoiles et éclats. Une seule réserve de points.
+// « Couic » : bouffées, étoiles et éclats. Une seule réserve de points.
 import { THREE } from './formes.js';
 export function creerEffets(S, leger) {
   const N = leger ? 320 : 640, p = new Float32Array(N * 3), c = new Float32Array(N * 4), s = new Float32Array(N * 3), L = Array.from({ length: N }, () => ({ v: 0 })), g = new THREE.BufferGeometry(), q = new THREE.Color(); let n = 0; const u = { uH: { value: 800 } };

@@ -1,4 +1,4 @@
-// « Petit Tofu » : un air par moment du jour (musique/*.m4a, écrits et joués par orchestre.js), en boucle et en fondu ; bruitages de bois et de marimba.
+// « Couic » : un air par moment du jour (musique/*.m4a, écrits et joués par orchestre.js), en boucle et en fondu ; bruitages de bois et de marimba.
 import { audio, midi } from './son.js';
 const DUREES = { matin: 32 * 4 * 60 / 112, couchant: 32 * 4 * 60 / 100, nuit: 48 * 3 * 60 / 126 }, MARGE = .25; // la boucle commence un quart de seconde après le début du fichier
 const NIVEAU = { play: .92, intro: .72, end: .66, pause: .2, dying: .4 }, FORCE = { matin: 1.12, couchant: 1, nuit: .94 }, TON = { matin: 0, couchant: 2, nuit: -3 }; // les bruitages suivent le ton du morceau

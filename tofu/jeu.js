@@ -1,4 +1,4 @@
-// « Petit Tofu » : règles, difficulté, interface et mise en scène.
+// « Couic » : règles, difficulté, interface et mise en scène.
 import { audio, lire, ecrire } from './son.js';
 import { E, bouton } from './cadre.js';
 import { creerScene, Slash, ORDRE } from './scene.js';
@@ -46,7 +46,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     G = { t: 0, x: 0, v: 0, y: 0, stage: -1, cx: 0, wait: 1.1, act: null, near: 0, inv: 0, arm: 0, pose: [0, 0], lean: 0, cuts: 0, vx: 0, content: 0, depit: 0, surpris: 0, danger: false, serie: 0, saut: 0 }; slow = 1; hit = 0; for (const a of sc.chef.arms) a.k.visible = a.s > 0;
   }
   function intro() {
-    st = 'intro'; ui.dataset.st = st; panel.replaceChildren(E('carte', `<h2>Petit Tofu</h2><p>La <em>ligne rouge</em> montre où le couteau va tomber. Quand elle est pleine, il tombe&nbsp;!</p>
+    st = 'intro'; ui.dataset.st = st; panel.replaceChildren(E('carte', `<h2>Couic</h2><p>La <em>ligne rouge</em> montre où le couteau va tomber. Quand elle est pleine, il tombe&nbsp;!</p>
       <dl>${tactile ? '<dt>Glisse le doigt</dt><dd>se déplacer</dd>' : '<dt><kbd>←</kbd><kbd>→</kbd></dt><dd>glisser sur la planche</dd>'}</dl>
       ${record ? `<p class="record">Ton record : ${f1(record)} s</p>` : ''}<p class="go">${bouton('Space', 'Jouer', 'Espace', 1)}</p>`));
   }
@@ -127,7 +127,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
       else { phi = m.k.visible ? -1.15 : -.62; wr = .62; if (st === 'intro') phi += Math.sin(T * 5 + i) * .12; }
       const s = act || G.pose[i] > .5 ? 1 : 1 - Math.exp(-dt * 12), s2 = 1 - Math.exp(-dt * 30); m.phi += (phi - m.phi) * s; m.wr += (wr - m.wr) * s; m.a.rotation.set(m.phi, 0, m.k.visible ? 0 : m.s * .16); m.k.rotation.x = m.wr; m.bl.rotation.z += ((act && k < .87 ? m.s * .8 * Math.min(1, k * 3) : 0) - m.bl.rotation.z) * s2;
     });
-    const wind = a ? Math.min(1, a.t / a.w) : 0, ln = Math.max(G.pose[0], G.pose[1]); G.lean += ((ln > .4 ? .2 : -wind * .12) - G.lean) * (1 - Math.exp(-dt * 22)); c.body.rotation.set(G.lean, 0, -vx * .03); c.body.position.y = -1.2 + Math.sin(T * 2.4) * .04 - ln * .12;
+    const wind = a ? Math.min(1, a.t / a.w) : 0, ln = Math.max(G.pose[0], G.pose[1]); G.lean += ((ln > .4 ? .14 : -wind * .12) - G.lean) * (1 - Math.exp(-dt * 22)); c.body.rotation.set(G.lean, 0, -vx * .03); c.body.position.y = -1.2 + Math.sin(T * 2.4) * .04 - ln * .12; c.poser();
     const fin = st === 'dying' || st === 'end', but = fin && chunks.length ? chunks.at(-1).x : st === 'intro' ? 0 : G.x; for (const k of ['content', 'depit', 'surpris']) G[k] = Math.max(0, G[k] - dt);
     c.head.rotation.set(-G.lean * .4 + .1 + (G.depit > 0 ? .1 : 0), Math.atan2(but - G.cx, 12) * 1.3, Math.sin(T * 1.3) * .03 + (G.depit > 0 ? Math.sin(T * 24) * .05 * G.depit : 0) + (G.surpris > 0 ? .16 : 0)); c.head.scale.setScalar(1 + Math.sin(T * 2.4 + .6) * .008);
     c.vivre(dt, T, { regard: (but - G.cx) / 6, arme: wind, coup: ln, rage: Math.min(1, G.t / 60), content: G.content || (st === 'intro' ? 0 : 0), depit: G.depit, surpris: G.surpris, vx: G.vx });
