@@ -56,7 +56,7 @@ let rotV = 0, dragging = false, screen = 'load', T = 0, spinTo = null;
 function initGL() {
   R = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, alpha: true, powerPreference: 'high-performance' });
   R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.0; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.setClearColor(0, 0);
-  if (!shadowsOK()) R.shadowMap.type = THREE.BasicShadowMap; cam = new THREE.PerspectiveCamera(28, 1, .1, 420); stage = new Stage(R); image = creerImage(R); ratio = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt((LOW ? 1.5e6 : 3.4e6) / (innerWidth * innerHeight)))); resize(); addEventListener('resize', onResize);
+  if (!shadowsOK()) R.shadowMap.type = THREE.BasicShadowMap; cam = new THREE.PerspectiveCamera(28, 1, .1, 420); stage = new Stage(R); image = creerImage(R); ratio = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt((LOW ? 1.5e6 : 2.8e6) / (innerWidth * innerHeight)))); resize(); addEventListener('resize', onResize);
   R.domElement.addEventListener('webglcontextrestored', () => { stage.id = null; if (S.cur) setTheme(S.cur.theme); else location.reload(); });
 }
 const PORT = matchMedia('(orientation: portrait)'), FLAT = matchMedia('(orientation: landscape) and (max-height: 520px)'); let compact = false;

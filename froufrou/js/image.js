@@ -4,7 +4,7 @@ import { LOW } from './sdf.js';
 
 export function creerImage(R) {
   const cible = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o });
-  const A = cible({ depthBuffer: true, samples: 4 }), loin = cible(), flou = cible(), q1 = cible(), q2 = cible(), h1 = cible(), h2 = cible(), o1 = cible({ type: undefined }), o2 = cible({ type: undefined }); A.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+  const A = cible({ depthBuffer: true, samples: devicePixelRatio > 1.4 ? 2 : 4 }), loin = cible(), flou = cible(), q1 = cible(), q2 = cible(), h1 = cible(), h2 = cible(), o1 = cible({ type: undefined }), o2 = cible({ type: undefined }); A.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
   const S = new THREE.Scene(), ecran = new THREE.Mesh(g); ecran.frustumCulled = false; S.add(ecran);
   const passe = (uni, f) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: Object.fromEntries(Object.entries(uni).map(([k, v]) => [k, { value: v }])), vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 v; ' + f });
