@@ -14,11 +14,17 @@ export async function lancer(start, id, commandes) {
   // les boutons des fiches envoient la touche correspondante : souris, doigt et clavier font la même chose
   scene.addEventListener('click', e => { const b = e.target.closest('[data-touche]'); if (!b) return; b.blur(); audio.unlock(); touche(b.dataset.touche); touche(b.dataset.touche, 'keyup'); });
   addEventListener('keydown', e => { if (e.target.closest?.('button') && CLES.includes(e.code)) e.target.blur(); if (e.code === 'KeyM' && !e.repeat) muet(); }, true);
-  const son = E('son', '', 'button'); son.type = 'button';
+  // navigation commune : l'accueil à gauche ; la pause et le son à droite
+  const maison = E('maison', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 11.500 12 4l8.500 7.500M6 10v9.500h12V10"/></svg><span>La Récré</span>', 'a'); maison.href = PORTAIL; maison.setAttribute('aria-label', 'Retour à La Récré');
+  const halte = E('rond pause', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13M16 5.500v13" stroke-width="3.500"/></svg>', 'button'); halte.type = 'button'; halte.setAttribute('aria-label', 'Pause'); halte.onclick = () => { halte.blur(); jeu.pause(); }; document.body.append(maison, halte);
+  const son = E('rond son', '', 'button'); son.type = 'button';
   const dessin = () => { son.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${audio.muted ? '<path d="M16 9l5 6M21 9l-5 6"/>' : '<path d="M16 9c2 2 2 4 0 6M18 6c4 4 4 8 0 12"/>'}</svg>`; son.setAttribute('aria-label', audio.muted ? 'Remettre le son' : 'Couper le son'); };
   const muet = () => { audio.unlock(); audio.toggleMute(); dessin(); }; son.onclick = () => { son.blur(); muet(); }; dessin(); document.body.append(son);
   const pose = tactile ? (await import('./tactile.js')).preparer(scene) : null;
   const jeu = start(scene, { best, garder, tactile, done: r => { if (r.score) garder(r.score); location.href = PORTAIL; } });
+  // l'état du jeu décide des boutons visibles ; quitter passe par le jeu, qui garde le record
+  const ui = scene.querySelector('.jeu'), suivre = () => { document.body.dataset.st = ui.dataset.st || 'load'; }; new MutationObserver(suivre).observe(ui, { attributes: true, attributeFilter: ['data-st'] }); suivre();
+  maison.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey || !['intro', 'choix', 'pause', 'end'].includes(ui.dataset.st)) return; e.preventDefault(); touche('Escape'); touche('Escape', 'keyup'); };
   pose?.(jeu, commandes); if (new URLSearchParams(location.search).has('test')) window.jeu = jeu;
   // on quitte l'onglet ou la fenêtre : pause ; on revient : petit décompte, puis la partie reprend toute seule
   let seul = false, minut = 0; const chiffre = E('retour'); document.body.append(chiffre);

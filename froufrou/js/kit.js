@@ -1,7 +1,7 @@
 // Outils de couture partagés par les vêtements et accessoires.
 import { clamp, lerp, sstep, hyp, polygonize, Geo, grad, TAU, capT, cap } from './sdf.js';
 import { makeBody, armSide, At, torsoA, torsoB, torsoZ, headD, HC, J, footLocal, Fx, Fz, footD } from './body.js';
-export const TOP = [-.42, .80, -.22, .42, 1.50, .24], abs = Math.abs;
+export const TOP = [-.45, .80, -.22, .45, 1.50, .24], abs = Math.abs;
 const g5 = [0, 0, 0, 0, 0];
 export const project = (f, p, off = 0, onlyOut = false) => { p = p.slice(0, 3); for (let i = 0; i < 6; i++) { grad(f, ...p, g5); const s = (g5[4] - off) / Math.max(g5[3], .4); if (onlyOut && s >= 0) break; for (let k = 0; k < 3; k++) p[k] -= g5[k] * s; } grad(f, ...p, g5); return [...p, g5[0], g5[1], g5[2]]; };
 export const zAt = (f, x, y, s = 1) => { let z = .34; for (let i = 0; i < 26; i++) { const d = f(x, y, z * s); if (d < .0002) break; z -= d * .9; if (z < -.1) break; } return z * s; };
@@ -17,7 +17,7 @@ export const sleeve = te => te === 0 ? (x, y, z) => armSide(x, y, z) - .006 : (x
 export const strap = c => (x, y, z) => armSide(x, y, z) + c;
 export const hem = (yh, w = null) => (x, y, z) => { const s = armSide(x, y, z); return Math.min(yh + (w ? w(x, z) : 0) - y, -s); };
 export const open = w => (x, y, z) => Math.min(w(y) - abs(x), z * 4 + .02);
-export const cloth = (o, clips, h = .0082, b = TOP) => { const f = makeBody(o), m = polygonize(f, b, h, clips.map(c => typeof c === 'function' ? { g: c } : c)); m.f = f; return m; };
+export const cloth = (o, clips, h = .0082, b = TOP) => { const f = makeBody({ droit: o.arm != null, ...o }), m = polygonize(f, b, h, clips.map(c => typeof c === 'function' ? { g: c } : c)); m.f = f; return m; };
 export const trim = (G, lines, r, o = {}) => { for (const l of lines || []) if (l.len > .03) G.tube(l.p, r, { closed: l.closed, normals: l.p.map(p => p.slice(3)), seg: 8, ...o }); return G; };
 // morceau de tissu plaqué sur le devant
 export const patch = (G, f, xy, off, nu = 8, nv = 8, s = 1) => { const z = (x, y) => zAt(f, x, y, s); return G.grid((u, v) => { const [x, y] = xy(u, v), e = Math.min(u, 1 - u, v, 1 - v) < .001 ? off * .2 : off; return [x, y, z(x, y) + s * e]; }, nu, nv, { flip: s > 0 }); };

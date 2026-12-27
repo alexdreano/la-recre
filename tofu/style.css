@@ -1,6 +1,6 @@
-.tofu{position:absolute;inset:0;--ink:#1b0d14;--washi:#f7ead2;--red:#d8232c;font-family:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',Georgia,serif;font-weight:500;color:var(--washi);overflow:hidden}
+:root{--ink:#3a0d18;--vif:#ff9d9d}
+.tofu{position:absolute;inset:0;--washi:#f7ead2;--red:#d8232c;overflow:hidden}
 .tofu::before{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 18vmin #1b0410cc}
-.tf-load{position:absolute;inset:0;display:grid;place-items:center;background:#1a0a12;font-size:26px}
 .tf-time{position:absolute;top:12px;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 0 var(--ink),0 0 14px #1b0d14}
 .tf-time b{font-size:58px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.tf-time span{font-size:26px;margin-left:5px}
 .tf-time i,.tf-weight i{display:block;height:7px;background:#1b0d14aa;margin-top:6px;width:240px;border:1px solid #f7ead299;overflow:hidden}
@@ -21,16 +21,11 @@
 @keyframes tfcut{12%{transform:rotate(-24deg) scaleX(1);height:9px;opacity:1}to{transform:rotate(-24deg) scaleX(1);height:0;opacity:0}}
 @keyframes tfkan{from{opacity:0;transform:scale(1.7)}16%{opacity:1;transform:none}85%{opacity:1}to{opacity:0}}
 .tofu[data-st=intro] :is(.tf-time,.tf-weight,.tf-stage),.tofu[data-st=end] :is(.tf-time,.tf-weight,.tf-stage),.tofu[data-st=load] :is(.tf-time,.tf-weight){visibility:hidden}
-.tf-panel{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-.tf-card{display:flex;background:var(--washi);color:var(--ink);border:3px solid var(--ink);box-shadow:0 14px 50px #0009;max-width:min(690px,94vw);animation:tfcard .45s cubic-bezier(.2,.9,.2,1)}
-@keyframes tfcard{from{transform:translateY(40px);opacity:0}}
-.tf-card .kanji{writing-mode:vertical-rl;background:var(--red);color:var(--washi);font:400 104px/1.25 'Yuji Boku','Hiragino Mincho ProN',serif;padding:20px 12px;display:grid;place-items:center}
-.tf-card .body{padding:26px 34px 24px;font-size:19px;line-height:1.5}.tf-card h2{font-size:44px;font-weight:800;line-height:1.1;margin-bottom:10px}
-.tf-card ul{list-style:none;padding:0;margin:14px 0;display:grid;gap:7px}.tf-card em{color:var(--red);font-style:normal;font-weight:800}.tf-card .goal{font-weight:800;margin-top:8px}
-.tf-card kbd{font:800 17px/1 'Shippori Mincho',serif;background:var(--ink);color:var(--washi);border-radius:0;box-shadow:none;padding:5px 9px;margin-right:5px;display:inline-block}
-.tf-card .score{font-size:22px;margin:12px 0}.tf-card .score b{font-size:62px;line-height:1;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums}.tf-card .score span{background:var(--red);color:#fff;padding:3px 10px;margin-left:14px;font-size:17px;font-weight:800}
-.tf-card.small{align-self:center}
 .touch .tf-time{top:var(--t)}.touch .tf-time b{font-size:38px}.touch .tf-time span{font-size:18px}.touch .tf-time i{width:170px;margin-top:2px}
 .touch .tf-weight{right:calc(var(--r) + 114px);top:var(--t)}.touch .tf-weight span{font-size:14px}.touch .tf-weight b{font-size:26px}.touch .tf-weight i{width:90px;margin-top:2px}
 .touch .tf-stage{left:var(--l);top:var(--t)}.touch .tf-stage .in{padding:8px 7px;gap:6px}.touch .tf-stage b{font-size:30px}.touch .tf-stage span{font-size:13px;padding:2px 6px}
 .touch .tf-pop{font-size:24px}.touch .tf-pop :is(.good,.bad){font-size:32px}
+
+.charge{background:#3a0d18}.tofu .carte em{font-style:normal;font-weight:800;color:var(--vif)}
+.tf-weight{right:calc(var(--r) + 122px);top:var(--t)}.touch .tf-weight{right:calc(var(--r) + 116px)}
+@media (orientation:portrait){.tf-weight,.touch .tf-weight{right:var(--r);top:calc(var(--t) + 58px)}.tf-time,.touch .tf-time{left:var(--l);transform:none;text-align:left}.tf-stage,.touch .tf-stage{left:var(--l);top:calc(var(--t) + 62px)}.tf-time i,.touch .tf-time i{width:120px}}

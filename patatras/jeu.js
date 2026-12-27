@@ -17,13 +17,13 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), nf = v => Math.round(v).
 const basis = (() => { const m = new THREE.Matrix4(), X = V3(), Z = V3(); return (u, f, o) => { X.crossVectors(u, f).normalize(); Z.crossVectors(X, u); return o.setFromRotationMatrix(m.makeBasis(X, u, Z)); }; })();
 
 export function start(root, { best = 0, garder, tactile, done }) {
-  const ui = E('jeu skate', `<div class="sk-score"><b>0</b><span>points</span><em></em></div><div class="sk-combo"></div><div class="sk-pop"></div><div class="sk-tip"></div><div class="sk-panel"></div><div class="sk-load">On serre les trucks…</div>`);
-  root.append(ui); const $ = s => ui.querySelector(s), scEl = $('.sk-score b'), recEl = $('.sk-score em'), comboEl = $('.sk-combo'), panel = $('.sk-panel'), popEl = $('.sk-pop'), tipEl = $('.sk-tip');
+  const ui = E('jeu skate', `<div class="sk-score"><b>0</b><span>points</span><em></em></div><div class="sk-combo"></div><div class="sk-pop"></div><div class="sk-tip"></div><div class="panneau"></div><div class="charge">On serre les trucks…</div>`);
+  root.append(ui); const $ = s => ui.querySelector(s), scEl = $('.sk-score b'), recEl = $('.sk-score em'), comboEl = $('.sk-combo'), panel = $('.panneau'), popEl = $('.sk-pop'), tipEl = $('.sk-tip');
   let sc, st = 'load', raf = 0, last = 0, dead = false, T = 0, seq, snd, record = best, avg = .016, slowN = 0, lecon = lire('skate:lecon') ? 9 : 0;
   const keys = new Set(); let K, B, piv, perso, P, cam, parts;
 
-  buildPark(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; build(); reset(); intro(); $('.sk-load').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
-    .catch(e => { console.error(e); if (dead) return; $('.sk-load').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); });
+  buildPark(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; build(); reset(); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+    .catch(e => { console.error(e); if (dead) return; $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); });
 
   // un personnage tiré au hasard à chaque partie
   function tirer() { const s = new Skater(tirage()); K.add(s.g); return s; }
@@ -169,10 +169,10 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const angLerp = (a, b, k) => a + wrap(b - a) * k;
   function camera(dt) {
     const c = sc.cam, p = P.p; let tx, ty, tz, lx, ly, lz, k = 7, fov = 58;
-    if (st === 'intro' || st === 'load') { const a = Math.sin(T * .22) * .35, l = c.aspect > 1 ? 1.25 : 0; tx = p.x - l + Math.sin(a) * 3.6 + .5; tz = p.z + Math.cos(a) * 3.9; ty = 1.25; lx = p.x - l; ly = 1.12; lz = p.z; k = 3; fov = 46; if (T < .3) k = 99; }
+    if (st === 'intro' || st === 'load') { const a = Math.sin(T * .22) * .35, l = c.aspect > 1 ? 1.25 : 0; tx = p.x - l + Math.sin(a) * 3.6 + .5; tz = p.z + Math.cos(a) * 3.9; ty = 1.25; lx = p.x - l; ly = 1.12; lz = p.z; k = 3; fov = 46; if (c.aspect < 1) { ly = .35; tx += (p.x - tx) * .12; fov = 58; } if (T < .3) k = 99; }
     else {
       const s = P.V.length(), a = P.a, hx = P.m === 'bail' ? 0 : P.F.x, hz = P.m === 'bail' ? 0 : P.F.z, hl = Math.hypot(hx, hz); if (P.m !== 'air' && hl > .22) cam.yaw = angLerp(cam.yaw, Math.atan2(hx, hz), damp(dt, P.m === 'grind' ? 2 : 3.4)); const hi = a?.vert ? clamp((p.y - Math.max(0, a.y0)) / 3, 0, 1) : 0, dist = 3.7 + s * .09 + hi * 1.6, sx = Math.sin(cam.yaw), sz = Math.cos(cam.yaw);
-      tx = p.x - sx * dist; tz = p.z - sz * dist; ty = p.y + 1.6 - hi * 1.2; if (P.m === 'grind') { tx += sz * 1.6; tz -= sx * 1.6; ty -= .35; } lx = p.x + sx * 1.4 * (1 - hi); lz = p.z + sz * 1.4 * (1 - hi); ly = p.y + .95; fov = 60 + s * 1.5;
+      tx = p.x - sx * dist; tz = p.z - sz * dist; ty = p.y + 1.6 - hi * 1.2; if (P.m === 'grind') { tx += sz * 1.6; tz -= sx * 1.6; ty -= .35; } lx = p.x + sx * 1.4 * (1 - hi); lz = p.z + sz * 1.4 * (1 - hi); ly = p.y + .95; fov = (c.aspect < 1 ? 70 : 60) + s * 1.5;
       tx = clamp(tx, -LIM.x, LIM.x); tz = clamp(tz, -LIM.z, LIM.z); ty = Math.max(ty, H(tx, tz) + .7);
     }
     const e = damp(dt, k); cam.p.x += (tx - cam.p.x) * e; cam.p.z += (tz - cam.p.z) * e; cam.p.y += (ty - cam.p.y) * damp(dt, k * .75); cam.l.x += (lx - cam.l.x) * damp(dt, 14); cam.l.y += (ly - cam.l.y) * damp(dt, 10); cam.l.z += (lz - cam.l.z) * damp(dt, 14); cam.p.y = Math.max(cam.p.y, H(cam.p.x, cam.p.z) + .35); c.position.copy(cam.p); c.lookAt(cam.l); cam.fov += (fov - cam.fov) * damp(dt, 4); c.fov = cam.fov; c.updateProjectionMatrix();
@@ -190,11 +190,11 @@ export function start(root, { best = 0, garder, tactile, done }) {
     seq?.stop(); snd?.set(0, 0); keys.clear(); setSt('intro'); const D = tactile
       ? [['Joystick', 'avancer, tourner, tournoyer en l\'air'], [`<kbd>Sauter</kbd>`, 'maintiens, puis lâche'], ['<kbd>Flip</kbd>', 'en l\'air, avec une direction'], ['<kbd>Grab</kbd>', 'en l\'air, maintiens']]
       : [['<kbd>↑</kbd><kbd>↓</kbd>', 'pousser, freiner'], ['<kbd>←</kbd><kbd>→</kbd>', 'tourner, et tournoyer en l\'air'], ['<kbd>Espace</kbd>', 'maintiens, puis lâche'], ['<kbd>F</kbd>', 'flip en l\'air, avec une flèche'], ['<kbd>G</kbd>', 'attraper la planche en l\'air'], ['<kbd>R</kbd>', 'revenir au départ']];
-    const c = E('carte sk-card', `<h2>Patatras</h2><dl>${D.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p class="go">${bouton('Space', 'Rouler', 'Espace', 1)}${bouton('Escape', 'Quitter', 'Échap')}</p>`);
+    const c = E('carte', `<h2>Patatras</h2><dl>${D.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${record ? `<p class="record">Meilleur enchaînement : ${nf(record)}</p>` : ''}<p class="go">${bouton('Space', 'Jouer', 'Espace', 1)}</p>`);
     panel.replaceChildren(c);
   }
   function begin() { audio.unlock(); reset(); keys.clear(); setSt('play'); panel.replaceChildren(); seq?.stop(); seq = music(); seq.start(); snd ||= rolling(); }
-  function pause() { if (st !== 'play') return; setSt('pause'); seq?.stop(); keys.clear(); snd?.set(0, 0); panel.replaceChildren(E('carte sk-card small', `<h2>Pause</h2><p>${nf(G0.score)} points${record ? `. Meilleur enchaînement : ${nf(record)}.` : '.'}</p><p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('KeyR', 'Revenir au départ', 'R')}${bouton('Escape', 'Quitter', 'Échap')}</p>`)); }
+  function pause() { if (st !== 'play') return; setSt('pause'); seq?.stop(); keys.clear(); snd?.set(0, 0); panel.replaceChildren(E('carte', `<h2>Pause</h2><p>${nf(G0.score)} points</p>${record ? `<p class="record">Meilleur enchaînement : ${nf(record)}</p>` : ''}<p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('KeyR', 'Revenir au départ', 'R')}${bouton('Escape', 'La Récré', 'Échap')}</p>`)); }
   function resume() { setSt('play'); panel.replaceChildren(); last = performance.now(); seq?.start(); }
   function depart() { G0.combo = null; comboEl.replaceChildren(); P.a = P.g = P.flip = null; P.safe.set(START.x, 0, START.z); P.safeF.set(1, 0, 0); respawn(); cam.yaw = START.yaw; }
 

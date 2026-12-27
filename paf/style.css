@@ -1,5 +1,5 @@
-.padel{position:absolute;inset:0;overflow:hidden;color:#fff;font-family:Gabarito,system-ui,sans-serif;font-weight:600;--ink:#25235f;--balle:#e8ff4a}
-.pd-load{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#6d80dd,#b9a0e4 45%,#ffb79c);font-size:22px}
+:root{--ink:#25235f;--vif:#a9b8ff}
+.padel{position:absolute;inset:0;overflow:hidden;color:#fff;--balle:#e8ff4a}
 /* score */
 .pd-board{position:absolute;left:22px;top:20px;background:#25235fd9;border-radius:16px;overflow:hidden;font-size:21px;line-height:1;padding:6px}
 .pd-board>div{display:grid;grid-template-columns:104px 38px 48px;align-items:center;height:36px}.pd-board span{padding-left:28px;position:relative}
@@ -9,22 +9,13 @@
 .pd-call{position:absolute;left:0;right:0;top:24%;text-align:center;pointer-events:none}.pd-call .c{display:inline-block;font-size:clamp(40px,6vw,80px);line-height:1;font-weight:800;letter-spacing:-.03em;text-shadow:0 3px 22px #25235f99,0 1px 3px #25235f80;animation:pdcall .35s cubic-bezier(.2,.9,.3,1)}
 .pd-call .good,.pd-call .gold{color:var(--balle)}@keyframes pdcall{from{transform:translateY(18px) scale(.94);opacity:0}}
 .pd-tip{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font-size:19px;white-space:nowrap}.pd-tip:not(:empty){background:#25235fd9;padding:11px 20px;border-radius:99px}
-.padel kbd{font:700 15px/1 Gabarito,sans-serif;background:#fff;color:var(--ink);border:0;border-radius:7px;box-shadow:none;padding:5px 8px;margin-right:4px;display:inline-block}
 .padel:is([data-st=choix],[data-st=end]) :is(.pd-board,.pd-tip){visibility:hidden}
 /* menu, posé sur la scène */
-.pd-panel{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none}
-.padel:is([data-st=choix],[data-st=end],[data-st=pause]) .pd-panel{background:linear-gradient(90deg,#25235fd9,#25235f8c 34%,#25235f00 62%)}
-.pd-card{width:320px;margin-left:clamp(32px,8vw,120px);font-size:18px;line-height:1.7;font-weight:500;animation:pdcard .4s cubic-bezier(.2,.8,.3,1)}@keyframes pdcard{from{transform:translateX(-24px);opacity:0}}
-.pd-card h2{font-size:84px;line-height:.95;font-weight:800;letter-spacing:-.045em;margin:0 0 26px}
-.niv{display:grid;gap:10px}.niv button{height:60px;padding:0 24px;border-radius:18px;background:#ffffff2b;font-size:22px;font-weight:700;text-align:left;transition:background .15s,color .15s}.niv button.on{background:#fff;color:var(--ink)}
-.pd-card .aide{margin:22px 0 0}.pd-card .f{margin-left:14px}
-.pd-card .res{font-size:60px;font-weight:800;line-height:1;margin-bottom:10px;font-variant-numeric:tabular-nums}
-.pd-card .go{gap:10px}.pd-card .go button{border:0;border-radius:18px;background:#ffffff2b;color:#fff;font-weight:700;font-size:calc(19px/var(--z,1));padding:0 calc(20px/var(--z,1))}.pd-card .go .main{background:#fff;color:var(--ink)}
-.pd-card .go kbd,.pd-card .go .main kbd{font-size:12px;background:none;color:inherit;padding:0;opacity:.6}
 /* doigt */
 .touch .pd-board{left:var(--l);top:var(--t);font-size:15px;border-radius:12px;padding:4px}.touch .pd-board>div{grid-template-columns:70px 24px 34px;height:25px}.touch .pd-board span{padding-left:20px}.touch .pd-board .srv span::before{left:7px;width:7px;height:7px;margin-top:-3.5px}.touch .pd-board b{height:22px;border-radius:7px}
 .touch .pd-call .c{font-size:40px}.touch .pd-tip{font-size:15px;bottom:10px}.touch .pd-tip:not(:empty){padding:7px 14px}
-.touch .pd-card{left:max(32px,env(safe-area-inset-left));translate:0 -50%;transform-origin:left center;margin:0}.touch .pd-card h2{font-size:60px;margin-bottom:14px}.touch .pd-card .aide{margin-top:12px}.touch .niv button{height:54px;touch-action:manipulation}
-.t-btn,.touch .son{background:#25235f73;border-color:#ffffffb3;color:#fff;font-family:Gabarito,sans-serif;font-size:17px;font-weight:700}.t-btn.b1{font-size:19px}.t-base{background:#25235f40;border-color:#ffffff80}.t-base i{background:#ffffffe6;border:0}.t-turn{background:#25235f;font-family:Gabarito,sans-serif}.t-turn svg{color:#fff}
-.son{background:#25235fb3}
-.touch .pd-card .go{justify-content:flex-start}
+
+.charge{background:linear-gradient(#6d80dd,#b9a0e4 45%,#ffb79c);color:var(--ink)}
+.padel:not([data-st=play]) :is(.pd-board,.pd-tip,.pd-call){visibility:hidden}.pd-board{left:var(--l);top:var(--t)}
+.carte .res{font-size:60px;font-weight:900;line-height:1;margin-bottom:10px;font-variant-numeric:tabular-nums}.touch .carte .res{font-size:42px}
+@media (orientation:portrait){.touch .pd-tip{bottom:auto;top:calc(var(--t) + 74px)}}

@@ -30,13 +30,13 @@ function step(b, dt) { // renvoie l'évènement : 'sol', 'mur', 'filet', 'sortie
 function launch(p, x, z, T, clear = .32) { const v = V3(); for (let i = 0; i < 40; i++) { v.set((x - p.x) / T, (R - p.y + .5 * G * T * T) / T, (z - p.z) / T); const t = -p.z / v.z; if (t < 0 || p.y + v.y * t - .5 * G * t * t > NET + clear) break; T += .05; } return v; }
 
 export function start(root, { best = 0, garder, tactile, done }) {
-  const ui = E('jeu padel', `<div class="pd-board"><div class="me"><span>Toi</span><i></i><b>0</b></div><div class="foe"><span>Rival</span><i></i><b>0</b></div></div><div class="pd-call"></div><div class="pd-tip"></div><div class="pd-panel"></div><div class="pd-load">On gonfle les balles…</div>`); root.append(ui);
-  const $ = s => ui.querySelector(s), panel = $('.pd-panel'), callEl = $('.pd-call'), tipEl = $('.pd-tip'), keys = new Set();
+  const ui = E('jeu padel', `<div class="pd-board"><div class="me"><span>Toi</span><i></i><b>0</b></div><div class="foe"><span>Rival</span><i></i><b>0</b></div></div><div class="pd-call"></div><div class="pd-tip"></div><div class="panneau"></div><div class="charge">On gonfle les balles…</div>`); root.append(ui);
+  const $ = s => ui.querySelector(s), panel = $('.panneau'), callEl = $('.pd-call'), tipEl = $('.pd-tip'), keys = new Set();
   let sc, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, foe = 0, F = NIVEAUX[0], me, him, ball, shadow, mark, trail, M = {}, B = null, seq, record = best, avg = .016, slowN = 0, tip = '';
   { const n = Number((lire('padel:choix') || '0').split(',').pop()); if (NIVEAUX[n]) foe = n; F = NIVEAUX[foe]; }
   const setSt = s => { st = s; ui.dataset.st = s; }, call = (t, c = '') => { callEl.replaceChildren(E('c ' + c, t)); }, setTip = t => { if (t !== tip) { tip = t; tipEl.innerHTML = t; } };
 
-  Promise.race([document.fonts.load("800 100px Gabarito"), new Promise(r => setTimeout(r, 1500))]).catch(() => { }).then(async () => { if (dead) return; try { sc = await buildCourt(root, tactile); if (dead) return sc.destroy(); build(); } catch (e) { console.error(e); $('.pd-load').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); return; } $('.pd-load').remove(); choose(); last = performance.now(); raf = requestAnimationFrame(loop); });
+  Promise.race([document.fonts.load("800 100px Grandstander"), new Promise(r => setTimeout(r, 1500))]).catch(() => { }).then(async () => { if (dead) return; try { sc = await buildCourt(root, tactile); if (dead) return sc.destroy(); build(); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); return; } $('.charge').remove(); choose(); last = performance.now(); raf = requestAnimationFrame(loop); });
   // les deux joueurs sont tirés au hasard
   function joueur(side) { const s = new Joueur(tirage(side > 0 ? 0 : 1)), g = new THREE.Group(); g.add(s.g); s.g.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; sc.S.add(g); s.m.haB.add(side > 0 ? raquette(0xffffff, 0x18b8b0) : raquette(0x2a2350, 0xff7a5c)); return { s, g, side, p: V3(0, 0, side * 7), v: V3(), run: 0, sw: 0, hit: 0, kind: '', face: 0 }; }
   function tirer() { for (const o of [me, him]) if (o) { o.s.libere(); o.g.traverse(m => { m.geometry?.dispose(); m.material?.dispose?.(); }); o.g.removeFromParent(); } me = joueur(1); him = joueur(-1); }
@@ -49,11 +49,11 @@ export function start(root, { best = 0, garder, tactile, done }) {
   /* ───────── Écrans ───────── */
   function choose() {
     tirer(); setSt('choix'); setTip(''); callEl.replaceChildren(); mark.visible = false; B = null; M = {}; ball.visible = shadow.visible = false; for (const t of trail) t.visible = false; cam0.p = null;
-    const c = E('carte pd-card', `<h2>Paf</h2><div class="niv">${NIVEAUX.map(n => `<button type="button">${n.nom}</button>`).join('')}</div>
-      <p class="aide">${tactile ? 'Joystick pour courir et viser' : '<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> courir et viser<br><kbd>Espace</kbd> frapper <kbd class="f">F</kbd> lob'}</p><p class="go">${bouton('Escape', 'Quitter', 'Échap')}</p>`);
-    c.querySelectorAll('.niv button').forEach((b, i) => { b.onclick = () => { b.blur(); regler(i); audio.unlock(); audio.ok(); begin(); }; b.onpointerenter = () => regler(i); }); panel.replaceChildren(c); regler(foe);
+    const c = E('carte', `<h2>Paf</h2><div class="choix">${NIVEAUX.map(n => `<button type="button">${n.nom}</button>`).join('')}</div>
+      <dl>${tactile ? '<dt>Joystick</dt><dd>courir et viser</dd><dt><kbd>Frapper</kbd></dt><dd>quand la balle arrive</dd>' : '<dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>courir et viser</dd><dt><kbd>Espace</kbd></dt><dd>frapper</dd><dt><kbd>F</kbd></dt><dd>lober</dd>'}</dl>${record ? `<p class="record">Ton record : ${record.toLocaleString('fr-FR')}</p>` : ''}<p class="go">${bouton('Space', 'Jouer', 'Espace', 1)}</p>`);
+    c.querySelectorAll('.choix button').forEach((b, i) => { b.onclick = () => { b.blur(); audio.unlock(); audio.select(); regler(i); }; }); panel.replaceChildren(c); regler(foe);
   }
-  function regler(i) { foe = i; F = NIVEAUX[i]; ecrire('padel:choix', String(i)); panel.querySelectorAll('.niv button').forEach((b, k) => { b.classList.toggle('on', k === i); }); }
+  function regler(i) { foe = i; F = NIVEAUX[i]; ecrire('padel:choix', String(i)); panel.querySelectorAll('.choix button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); }); }
   function begin() { audio.unlock(); if (st === 'end') tirer(); keys.clear(); M = { g: [0, 0], p: [0, 0], srv: 0, n: 0, lost: 0, rally: 0, longest: 0 }; panel.replaceChildren(); board(); setSt('play'); seq?.stop(); seq = music(); seq.start(); serve(); }
   function board() { ['.me', '.foe'].forEach((c, i) => { const e = $(c); e.querySelector('i').textContent = M.g[i]; e.querySelector('b').textContent = PTS[M.p[i]]; e.classList.toggle('srv', M.srv === i); }); }
   function serve() { const s = M.srv, o = s ? him : me, r = s ? me : him, right = M.n % 2 === 0 ? 1 : -1; M.rally = 0; M.wait = s ? 1.1 : 0; M.phase = 'service'; o.p.set(o.side * right * 1.6, 0, o.side * 8.2); r.p.set(-o.side * right * 1.7, 0, r.side * 7.6); r.v.set(0, 0, 0); o.v.set(0, 0, 0); him.go = null; B = { p: V3(), v: V3(), hold: o, last: s, n: 0, trail: [] }; me.buf = 0; if (M.p[0] === 3 && M.p[1] === 3) call('Point en or !', 'gold'); else callEl.replaceChildren(); setTip(s ? '' : tactile ? '<kbd>Frapper</kbd> pour servir' : '<kbd>Espace</kbd> pour servir'); board(); }
@@ -65,7 +65,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   function finish() {
     const won = M.g[0] > M.g[1]; setSt('end'); seq?.stop(); const s = won ? Math.max(100, (foe + 1) * 1000 - M.lost * 50 + M.longest * 10) : M.g[0] * 200 + M.longest * 10, rec = s > record; record = Math.max(record, s); garder(record); callEl.replaceChildren(); won ? audio.badge() : audio.no();
     B = null; ball.visible = shadow.visible = false; for (const t of trail) t.visible = false; cam0.p = null; me.hit = him.hit = 0;
-    panel.replaceChildren(E('carte pd-card end', `<h2>${won ? 'Victoire' : 'Perdu'}</h2><div class="res">${M.g[0]} – ${M.g[1]}</div><p>${s.toLocaleString('fr-FR')} points${rec ? ', nouveau record' : ''}</p><p class="go">${bouton('Space', 'Rejouer', 'Espace', 1)}${bouton('KeyC', 'Changer de niveau', 'C')}${bouton('Escape', 'Quitter', 'Échap')}</p>`));
+    panel.replaceChildren(E('carte', `<h2>${won ? 'Victoire' : 'Perdu'}</h2><div class="res">${M.g[0]} – ${M.g[1]}</div><p>${s.toLocaleString('fr-FR')} points</p><p class="record">${rec ? 'Nouveau record !' : `Ton record : ${record.toLocaleString('fr-FR')}`}</p><p class="go">${bouton('Space', 'Rejouer', 'Espace', 1)}${bouton('KeyC', 'Niveau', 'C')}${bouton('Escape', 'La Récré', 'Échap')}</p>`));
   }
 
   /* ───────── Coups ───────── */
@@ -127,13 +127,13 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (st === 'pause') return; const dt = Math.min(.04, raw); T += dt; if (st === 'play') update(dt); const vitrine = st === 'choix' || st === 'end', large = sc.cam.aspect > 1;
     if (vitrine) { me.p.set(1.15, 0, 3.6); him.p.set(2.35, 0, 3.1); me.v.set(0, 0, 0); him.v.set(0, 0, 0); if (st === 'end') { const w = M.g[0] > M.g[1]; me.joy = w ? 1 : -1; him.joy = -me.joy; } else me.joy = him.joy = 0; } dress(me, dt); dress(him, dt);
     if (B) { ball.visible = shadow.visible = true; ball.position.copy(B.p); shadow.position.set(B.p.x, .015, B.p.z); shadow.scale.setScalar(1 + B.p.y * .22); shadow.visible = Math.abs(B.p.x) < 5 && Math.abs(B.p.z) < 10; B.trail.unshift(B.p.clone()); B.trail.length = Math.min(15, B.trail.length); trail.forEach((m, i) => { const q = B.trail[i + 1]; m.visible = !!q && !B.hold; if (q) m.position.copy(q); }); }
-    M.shake = (M.shake || 0) * Math.exp(-dt * 8); const c = sc.cam; let P, L, f; if (vitrine) { P = V3((large ? .75 : 1.7) + Math.sin(T * .25) * .25, 1.35, 8.1); L = V3(large ? .75 : 1.7, 1.12, 0); f = 34; } else { P = V3(me.p.x * .3, 5.7 + (B.p.y > 3 ? .3 : 0), 16.6 + Math.min(0, me.p.z - 7) * .2); L = V3(me.p.x * .18 + B.p.x * .08, .55, .4); f = 42; if (c.aspect > 1.8) { f = 46; L.set(L.x, .2, 1.9); } }
-    f = clamp(f * Math.max(1, 1.45 / c.aspect), f, 74); if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); }
+    M.shake = (M.shake || 0) * Math.exp(-dt * 8); const c = sc.cam; let P, L, f; if (vitrine) { P = V3((large ? .75 : 1.7) + Math.sin(T * .25) * .25, 1.35, 8.1); L = V3(large ? .75 : 1.7, 1.12, 0); f = 34; if (!large) { P.set(1.75 + Math.sin(T * .25) * .2, 1.5, 8.6); L.set(1.75, .35, 0); } } else { P = V3(me.p.x * .3, 5.7 + (B.p.y > 3 ? .3 : 0), 16.6 + Math.min(0, me.p.z - 7) * .2); L = V3(me.p.x * .18 + B.p.x * .08, .55, .4); f = 42; if (c.aspect > 1.8) { f = 46; L.set(L.x, .2, 1.9); } }
+    f = vitrine && !large ? 52 : clamp(f * Math.max(1, 1.45 / c.aspect), f, 74); if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); }
     cam0.p ? (cam0.p.lerp(P, damp(dt, 4)), cam0.l.lerp(L, damp(dt, 5))) : (cam0.p = P, cam0.l = L); c.position.copy(cam0.p).add(V3(rnd(-1, 1) * M.shake, rnd(-1, 1) * M.shake, 0)); c.lookAt(cam0.l); sc.anime(T, dt);
   }
   const cam0 = {};
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.max(0, (t - last) / 1000); last = t; frame(raw); sc.R.render(sc.S, sc.cam); if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .023 && ++slowN > 80 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(Math.max(.75, sc.R.getPixelRatio() * .78)); slowN = 0; } } }
-  function pause() { if (st !== 'play') return; setSt('pause'); seq?.stop(); keys.clear(); panel.replaceChildren(E('carte pd-card', `<h2>Pause</h2><p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('KeyC', 'Changer de niveau', 'C')}${bouton('Escape', 'Quitter', 'Échap')}</p>`)); }
+  function pause() { if (st !== 'play') return; setSt('pause'); seq?.stop(); keys.clear(); panel.replaceChildren(E('carte', `<h2>Pause</h2><p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('KeyR', 'Recommencer', 'R')}${bouton('KeyC', 'Niveau', 'C')}${bouton('Escape', 'La Récré', 'Échap')}</p>`)); }
   function resume() { setSt('play'); panel.replaceChildren(); last = performance.now(); seq?.start(); }
   function music() { if (!audio.ctx) return { start() { }, stop() { } }; const bus = audio.bus(.6, audio.music), CH = [[48, 52, 55, 60], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65]]; return new Sequencer(112, 4, (n, t) => { const s = n % 16, c = CH[(n >> 4) % 4]; if (s === 0 || s === 6 || s === 10) audio.tone({ f: midi(c[0] - 12), type: 'triangle', dur: .24, vol: .3, t, bus }); if ([2, 6, 10, 14].includes(s)) c.forEach((k, i) => audio.pluck(midi(k + 12), { vol: s % 8 ? .1 : .16, t: t + i * .004, bus, bright: .8, dur: .6, verb: false })); if (s === 4 || s === 12) { audio.noise({ dur: .05, vol: .16, type: 'bandpass', f: 1800, t, bus }); audio.noise({ dur: .07, vol: .12, type: 'bandpass', f: 1500, t: t + .018, bus }); } if (s % 2 === 0) audio.noise({ dur: .02, vol: .04, f: 8000, t, bus }); if ((n >> 6) % 2 && s % 2 === 0 && Math.random() < .55) audio.pluck(midi(pick([72, 74, 76, 79, 81, 84])), { vol: .22, t, bus, bright: .9, dur: .9 }); }); }
 
@@ -146,7 +146,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
       const m = MAP[c]; if (m) { audio.unlock(); audio.select(); regler((foe + (m === 'D' || m === 'R' ? 1 : 2)) % 3); }
       else if (c === 'Space' || c === 'Enter') { audio.unlock(); audio.ok(); begin(); } else if (c === 'Escape') quit({}); return;
     }
-    if (c === 'Space' || c === 'Enter') { if (st === 'pause') resume(); else if (st === 'end') { audio.ok(); begin(); } } else if (c === 'KeyC' && (st === 'pause' || st === 'end')) choose(); else if (c === 'Escape' && (st === 'pause' || st === 'end')) quit({});
+    if (c === 'Space' || c === 'Enter') { if (st === 'pause') resume(); else if (st === 'end') { audio.ok(); begin(); } } else if (c === 'KeyR' && st === 'pause') { audio.ok(); begin(); } else if (c === 'KeyC' && (st === 'pause' || st === 'end')) choose(); else if (c === 'Escape' && (st === 'pause' || st === 'end')) quit({});
   };
   const ku = e => keys.delete(MAP[e.code]), vis = {}; addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {

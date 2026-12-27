@@ -25,7 +25,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `plouf/` | une grenouille bondit en musique de nénuphar en nénuphar ; décor (`scene.js`, `rives.js`), flore (`flore.js`), grenouille (`perso.js`), outils communs (`formes.js`) |
 | `tralala/` | « Tralala », jeu de rythme à quatre pistes : cinq morceaux tirés au hasard (`morceaux.js`), orchestre synthétisé (`groupe.js`), une ambiance par morceau (`decors.js`), scène (`scene.js`), musicien et guitare (`perso.js`) |
 | `vroum/` | « Vroum », course de karts : trois tours, sept adversaires, trois vitesses ; tracé et relief (`piste.js`), conduite et pilotes automatiques (`physique.js`), décor (`decor.js`), karts et animaux (`kart.js`), surprises (`objets.js`), fumée et traces (`effets.js`), musique et moteurs (`musique.js`) |
-| `froufrou/` | « Froufrou », la poupée à habiller : 26 thèmes, 210 articles ; voir plus bas |
+| `froufrou/` | « Froufrou », la poupée à habiller, femme ou homme : 26 thèmes, plus de 200 articles pour chacun ; voir plus bas |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
 | `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
 
@@ -35,9 +35,10 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 
 - **Un dossier = un jeu autonome.** Jamais d'import d'un jeu vers un autre, chemins relatifs uniquement.
 - **Quatre fichiers sont communs et copiés** : `cadre.js`, `son.js`, `tactile.js`, `cadre.css`. Une correction dans l'un se recopie dans tous les jeux ; le vérificateur le contrôle. Froufrou ne les utilise pas.
-- **Clavier et doigt**, ordinateur et téléphone, pour chaque jeu et chaque nouvelle action.
+- **Clavier et doigt**, ordinateur et téléphone, pour chaque jeu et chaque nouvelle action. Sur téléphone, un jeu se joue debout comme couché : la caméra s'adapte quand `cam.aspect < 1`.
+- **Même expérience partout** : « La Récré » en haut à gauche hors partie, pause et son en haut à droite. Boutons « Jouer », « Reprendre » (Espace), « Recommencer » (R), « Rejouer », « La Récré » (Échap). Le record est rappelé au départ et à la fin.
 - **Neutre** : aucun prénom, aucune allusion à des proches, à une marque ou à un autre projet, aucun cliché sur un pays.
-- **Personnages tirés au hasard**, jamais de choix homme / femme. Pas de spectateurs ni de figurants.
+- **Personnages tirés au hasard**, jamais de choix homme / femme (seule exception : Froufrou, où on choisit au départ). Pas de spectateurs ni de figurants.
 - **Peu de texte.** Simple, clair, pas d'âge conseillé.
 - **Beau d'abord** : couleurs franches, belle lumière, pas de jaune partout ni de style générique.
 - **Pas de mur invisible** : une limite se voit, et on ne traverse pas les éléments.
@@ -60,6 +61,10 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 - Three.js 0.170 vient de jsDelivr par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois.
 - `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
 
+- Les fiches sont des `.carte` dans un `.panneau`, le chargement un `.charge` : leur style vient de `cadre.css`. Le `style.css` d'un jeu règle `--ink` (couleur foncée) et `--vif` (la `couleur` de sa carte dans `projets.json`), puis son propre tableau de bord, caché hors partie.
+- `data-st` sur `.jeu` (`load`, `intro` ou `choix`, `play`, `pause`, `end`) décide des boutons visibles. Échap en pause ou à la fin doit garder le record puis appeler `done`.
+- Le coin haut droit (122 px) est réservé à la pause et au son.
+
 ## Froufrou
 
 Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a sa propre interface et ne suit pas le contrat ci-dessus.
@@ -68,15 +73,20 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 |---|---|
 | `themes.js` | les 26 thèmes : noms, indices, couleurs |
 | `clothes.js`, `clothes2.js` | hauts, bas, robes et ensembles |
+| `homme.js`, `homme2.js` | articles propres à l'homme : hauts, bas et ensembles ; accessoires |
+| `catalog.js` | tous les articles ; qui porte quoi (`va`), noms et couleurs adaptés à l'homme (`nom`, `teintes`) |
 | `accessories.js`, `accessories2.js` | chaussures, bijoux, coiffes, lunettes, ailes et capes, gants et objets |
-| `body.js`, `hair.js`, `doll.js` | corps et visage, coiffures, assemblage |
+| `body.js`, `hair.js`, `doll.js` | corps et visage (deux gabarits, `f` et `h`), coiffures et barbes, assemblage |
 | `scenes*.js`, `decor.js` | décors et éléments communs aux décors |
 | `game.js`, `audio.js` | niveaux, notes, album, interface ; musique et bruitages |
-| `thumbs.js` | ordre des vignettes dans `img/vignettes.webp` |
+| `thumbs.js`, `thumbs-h.js` | ordre des vignettes dans `img/vignettes.webp` (femme) et `img/vignettes-h.webp` (homme) |
 
 - `th: 'h2 a1'` dans un article : points rapportés par thème ; le code est le `k` de `themes.js` (`h` hiver, `va` Saint-Valentin).
+- Le choix Femme / Homme est à l'accueil ; Échap (ou la flèche retour) y ramène à tout moment. Chacun a son niveau et sa tenue : `S.m` dit qui joue, `S.alt` garde la partie de l'autre.
+- `gabarit('f' ou 'h')` change le corps actif (`MOD`) ; `new Doll(m)` l'appelle. Un vêtement doit donc lire `torsoA`, `J`… au moment où il est construit, jamais au chargement du module.
+- Un article sans `m` va aux deux, sauf ceux de la liste `FEMME` de `catalog.js` ; `m: 'h'` le réserve à l'homme. Garder au moins un article à 2 points par thème pour les hauts, les bas, les ensembles et les chaussures de l'homme.
 - Tout est disponible dès le départ, rien à débloquer.
-- Un article absent de `thumbs.js` est dessiné par le jeu. Si l'apparence d'un article change, vider la liste (`export default [];`) pour tout redessiner.
+- Un article absent de `thumbs.js` est dessiné par le jeu. Si l'apparence d'un article change, vider la liste (`export default [];`) pour tout redessiner. `?test` puis `jeu.dbg.vignettes()` rend la planche de l'homme : `L` est la liste, `png` l'image.
 - Three.js est ici une version réduite, dans `vendor/` : une classe qui n'y est pas encore doit y être ajoutée en la reconstruisant.
 - Les sauvegardes gardent l'ancien nom (`girlz-v1`, base `girlz`) pour ne perdre ni niveau ni photo.
 

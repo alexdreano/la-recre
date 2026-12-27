@@ -1,6 +1,6 @@
 // Coiffures : des mèches qui tombent en suivant la tête, les épaules et le dos.
 import { clamp, lerp, sstep, hyp, curve, polygonize, Geo, grad, rng, TAU, ell } from './sdf.js';
-import { bodyHair, headD, HC } from './body.js';
+import { bodyHair, headD, HC, MOD, duvetG } from './body.js';
 const [X0, Y0, Z0] = HC, P2 = Math.PI / 2;
 export const headN = (x, y, z) => headD(x, y, z, false, false);
 let OV = 0; const coll = (x, y, z) => Math.min(headN(x, y, z), bodyHair(x, y, z) - OV * sstep(1.44, 1.37, y));
@@ -126,11 +126,55 @@ export const HAIRS = {
     const C = [0, Y0 + .052, Z0 - .034]; capGeo(G, [S(0, .14, -.02)], .014, .7); const f = (x, y, z) => ell(x - C[0], y - C[1], z - C[2], .158, .145, .142); G.add(polygonize((x, y, z) => f(x, y, z), [-.2, 1.45, -.22, .2, 1.86, .15], .012, [{ g: (x, y, z) => (z - Z0) - zl(y - Y0) - .01 }]), .55);
     for (let i = 0; i < 560; i++) { const y = 1 - 2 * (i + .5) / 560, a = i * 2.39996, r = Math.sqrt(1 - y * y), n = [Math.cos(a) * r, y, Math.sin(a) * r], p = [C[0] + n[0] * .150, C[1] + n[1] * .137, C[2] + n[2] * .134]; if (p[2] - Z0 > zl(p[1] - Y0) + .018 || p[1] < Y0 - .098) continue; const u = norm([n[1] + .1, -n[0], .2]), v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]], L = [], ph = R() * TAU, q = .8 + R() * .5; for (let k = 0; k <= 15; k++) { const t = k / 15, b = ph + t * 2.1 * TAU, e = .0135 * q * lerp(1, .55, t); L.push(p.map((w, j) => w + n[j] * t * .026 * q + (u[j] * Math.cos(b) + v[j] * Math.sin(b)) * e)); } G.tube(L, t => .0058 * (1 - t * .45), { seg: 5, sh: .8 + R() * .35, tip: t => sstep(.25, -.7, n[1]) * (.55 + t * .45) }); }
   }],
+  // ---- coiffures du personnage homme
+  ras: ['Très court', (G, B, R) => { capGeo(G, [S(0, .14, -.02)], .0042, .8, .0003); }, 'h'],
+  brosse: ['En brosse', (G, B, R) => { capGeo(G, [S(0, .14, -.02)], .0060, .72, .0004); semer(420, R, (d, p, i) => { if (d[1] < .28) return; const h = lerp(.016, .036, sstep(.3, .75, d[1])) * (.85 + R() * .3) * (d[2] > .2 ? 1.15 : 1), v = norm([d[0] * .5 + (R() - .5) * .2, 1, d[2] * .5 + .1 + (R() - .5) * .2]); G.tube([0, .5, 1].map(t => p.map((q, k) => q + v[k] * h * t)), t => .0052 * (1 - t * .8), { seg: 5, sh: .85 + R() * .3, tip: t => t }); }); }, 'h'],
+  cote: ['Raie de côté', (G, B, R) => { capGeo(G, [S(.05, .12, -.02)], .0075, .75, .0006);
+    for (const L of [0, 1]) { for (let i = 0; i < 17; i++) { const f = i / 16, p = onHead([.047, .100, lerp(.074, -.085, f)], .010 + L * .005); lock(G, march({ p, d: [-1, .55, .30 * (1 - f)], len: lerp(.215, .23, f) - L * .03 + R() * .014, off: .010 + L * .005 + .006 * (1 - f), g: .20, behind: .010, step: .008, comb: q => [0, 0, q[0] < -.02 ? -.22 * (1 - f) : 0] }), .0160, { sh: (L ? 1 : .8) * (.9 + R() * .2), u: R(), tipA: .75 }); }
+      for (let i = 0; i < 12; i++) { const f = i / 11, p = onHead([.052, .098, lerp(.066, -.085, f)], .008); lock(G, march({ p, d: [1, 0, -.35], len: .115 - L * .02, off: .008 + L * .003, g: .22, behind: -.004, step: .008, comb: () => [0, 0, -.18] }), .0140, { sh: (L ? .98 : .8) * (.92 + R() * .16), u: R() }); }
+      } nuque(G, R, .085);
+    { } }, 'h'],
+  banane: ['Banane', (G, B, R) => { const T = S(0, -.035, -.11); capGeo(G, [T], .0075, .75, .0008); pull(G, R, [S(.012, .035, -.11), S(-.012, .035, -.11)], { n: 40, off: .0075 });
+    nuque(G, R, .10);
+    for (const L of [0, 1, 2]) for (let i = 0; i < 13; i++) { const a = lerp(-1, 1, (i + L * .3) / 12.6), p = onHead([a * .062, .088 - .020 * a * a, .074 - L * .024], .006), h = (.050 - L * .008) * (1 - .32 * a * a) * (.94 + R() * .12), Q = [], N = []; for (let k = 0; k <= 18; k++) { const t = k / 18, b = t * 2.7; Q.push([p[0] * (1 - t * .25), p[1] + h * Math.sin(Math.min(b, 1.75)) * (1 - .30 * sstep(.6, 1, t)) + .012 * t, p[2] + .014 * Math.sin(t * 5) * (1 - t) - .118 * Math.pow(t, 1.35)]); N.push(norm([a * .4, Math.sin(b * .7) + .1, Math.cos(b)])); } lock(G, { P: Q, N }, .0150, { flat: .55, sh: (1 - L * .06) * (.92 + R() * .16), u: R(), start: .8, tipA: .7 }); } }, 'h'],
+  petard: ['En pétard', (G, B, R) => { capGeo(G, [S(0, .14, -.02)], .010, .62); semer(92, R, (d, p, i) => { const f = d[2] > .25, h = sstep(-.35, .55, d[1]), l = lerp(.055, .098, h) * (.8 + R() * .4), v = norm([d[0] * 1.15 + (f ? .30 : 0), lerp(-.85, .62, h), d[2] * .8 + (f ? .05 : -.12)]), Q = [], N = [], w = .0285 + R() * .007; for (let k = 0; k <= 10; k++) { const t = k / 10; Q.push(p.map((q, j) => q + v[j] * l * t + d[j] * .012 * Math.sin(t * 2.4) + (j === 1 ? .012 * t * t * (h > .5 ? 1 : 1.6) : 0))); N.push(d); } G.tube(Q, t => w * Math.pow(1 - t, .75) + .0004, { seg: 6, flat: .5, normals: N, sh: .82 + R() * .32, tip: t => sstep(.55, 1, t) }); }); }, 'h'],
+  bouclettes: ['Boucles courtes', (G, B, R) => { capGeo(G, [S(0, .14, -.02)], .012, .6); friser(G, R, 330, .0125, .030, .0052, 1.7); }, 'h'],
+  afroc: ['Crépus courts', (G, B, R) => { capGeo(G, [S(0, .14, -.02)], .011, .62); friser(G, R, 760, .0060, .017, .0034, 1.6); }, 'h'],
+  milong: ['Mi-longs', (G, B, R) => { capGeo(G, [S(0, .14, -.02)]); down(G, R, { len: .27, cutY: 1.465, w: .019, part: .012, wave: .0065, behind: -.004, off: .012, back: .8, tipJ: .03, front: 4 }); }, 'h'],
+  locks: ['Locks', (G, B, R) => { capGeo(G, [S(0, .14, -.02)], .010, .6); down(G, R, { len: .30, cutY: 1.43, w: .0066, part: 0, curl: .0040, behind: -.006, off: .013, back: .8, tipJ: .045, n: 19, flat: .95, wide: 1, point: .5, front: 3 }); }, 'h'],
+  catogan: ['Catogan', (G, B, R) => { const T = S(0, .020, -.11), d = [0, -.15, -1], t = T.map((v, i) => v + norm(d)[i] * .010); capGeo(G, [T]); pull(G, R, [T], { n: 64 }); band(B, t, d, .014); tail(G, R, t, d, { len: .20, n: 18, w: .013, wave: .004, spread: .010 }); }, 'h'],
+  chignonh: ['Petit chignon', (G, B, R) => { const T = S(0, .112, -.085), d = [0, .8, -1]; capGeo(G, [T]); pull(G, R, [T], { n: 64 }); band(B, T.map((v, i) => v + norm(d)[i] * .003), d, .019); bun(G, R, T.map((v, i) => v + norm(d)[i] * .026), .030, d); }, 'h'],
 };
+// coiffures proposées à chaque personnage ; les autres (longs lisses, afro...) vont aux deux
+const COMMUNES = ['court', 'lisse', 'ondule', 'demi', 'afro'];
+export const coiffures = m => Object.keys(HAIRS).filter(k => m === 'h' ? HAIRS[k][2] === 'h' || COMMUNES.includes(k) : HAIRS[k][2] !== 'h').sort((a, b) => m === 'h' ? (HAIRS[b][2] === 'h') - (HAIRS[a][2] === 'h') : 0);
+// arrière de la tête, court et plaqué, du sommet à la nuque
+function nuque(G, R, y0) { for (const L of [0, 1, 2]) for (let i = 0; i < 17; i++) { const a = lerp(-1.42, 1.42, (i + L * .33) / 16.7), y = y0 - L * .040, p = onHead([Math.sin(a) * .1, y - .02, -Math.cos(a) * .1 + .01 * (2 - L)], .006); lock(G, march({ p, d: [Math.sin(a) * .2, -1, -Math.cos(a) * .2], len: .096 - L * .016 + R() * .012, off: .0085 - L * .001, g: .1, behind: null, step: .008 }), .0150, { sh: .86 + R() * .24, u: R(), start: .8 }); } }
+// points répartis sur le cuir chevelu
+function semer(n, R, f) { for (let i = 0; i < n; i++) { const y = 1 - 1.62 * (i + .5) / n, a = i * 2.39996, r = Math.sqrt(1 - y * y), d = [Math.cos(a) * r, y, Math.sin(a) * r], p = onHead(d, .003); if (p[2] - Z0 > zl(p[1] - Y0) - .004 || p[1] < Y0 - .104) continue; f(d, p, i); } }
+function friser(G, R, n, r, h, w, tours) { semer(n, R, (d, p) => { const u = norm([d[1] + .1, -d[0], .2]), v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], ph = R() * TAU, q = .8 + R() * .5, k0 = lerp(.45, 1, sstep(-.5, .35, d[1])), L = []; for (let k = 0; k <= 12; k++) { const t = k / 12, b = ph + t * tours * TAU, e = r * q * k0 * lerp(1, .5, t); L.push(p.map((c, j) => c + d[j] * (.004 + t * h * q * k0) + (u[j] * Math.cos(b) + v[j] * Math.sin(b)) * e)); } G.tube(L, t => w * k0 ** .4 * (1 - t * .45), { seg: 5, sh: .78 + R() * .36, tip: t => t * .5 }); }); }
+
+// ---------------------------------------------------------------- barbes et moustaches
+export const BARBES = { sans: 'Sans barbe', naissante: 'Barbe naissante', moustache: 'Moustache', guidon: 'Moustache recourbée', bouc: 'Bouc', courte: 'Barbe courte', longue: 'Grande barbe' };
+const visage = (x, y, z) => headD(x, y, z, false, true), bCache = new Map();
+export function buildBarbe(id) {
+  if (id === 'sans' || id === 'naissante' || !BARBES[id]) return null; if (bCache.has(id)) return bCache.get(id);
+  const G = new Geo(), R = rng(31), long = id === 'longue', plein = long || id === 'courte', mous = (x, y) => Math.max(duvetG(x, y), -.0660 - y, x - .036 - (y + .066) * -.3), menton = (x, y) => Math.max(duvetG(x, y), y + .060, x - .033 + Math.max(0, -.085 - y) * .25);
+  const zone = plein ? duvetG : id === 'bouc' ? (x, y) => Math.min(mous(x, y), menton(x, y)) : mous, off = plein ? .0075 : .0060;
+  const pose = (x, y) => { let z = .16; for (let i = 0; i < 30; i++) { const d = visage(x, Y0 + y, Z0 + z); if (d < .0003) break; z -= d * .9; if (z < -.05) return null; } grad(visage, x, Y0 + y, Z0 + z, g5); return [[x, Y0 + y, Z0 + z], g5.slice(0, 3)]; };
+  if (id !== 'guidon') { const e = (x, y) => off * sstep(.001, -.012, zone(Math.abs(x), y - Y0)) + .0005, m = polygonize((x, y, z) => visage(x, y, z) - e(x, y), [-.115, Y0 - .16, Z0 - .02, .115, Y0 + .02, Z0 + .15], .0042, [{ g: (x, y) => zone(Math.abs(x), y - Y0) }, { g: (x, y, z) => .012 - (z - Z0) }]); m.uv = []; for (let i = 0; i < m.pos.length; i += 3) m.uv.push(m.pos[i] * 30, (Y0 - m.pos[i + 1]) * 1.5); G.add(m, .72); }
+  const poil = (x, y, l, w, v, courbe = 0) => { const q = pose(x, y); if (!q) return; const [p, n] = q; if (p[2] - Z0 < .022) return; const k = v[0] * n[0] + v[1] * n[1] + v[2] * n[2], d = norm(v.map((a, i) => a - n[i] * k * .8)), Q = [], N = []; for (let i = 0; i <= 7; i++) { const t = i / 7; Q.push(p.map((a, j) => a + n[j] * (off * .5 + .0030 * Math.sin(t * 2.6)) + d[j] * l * t + (j === 2 ? -courbe * t * t : 0))); N.push(n); } G.tube(Q, t => w * Math.sqrt(Math.max(.02, 1 - t ** 3)) * lerp(.7, 1, Math.min(1, t * 4)), { seg: 5, flat: .6, normals: N, sh: .84 + R() * .32, tip: t => t * .8 }); };
+  if (id === 'guidon') for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const c = (i - 4) / 4, q = pose(s * .002, -.0535 + c * .005), Q = [], N = []; for (let k = 0; k <= 22; k++) { const t = k / 22, x = .001 + t * .050, y = -.0535 + c * .0055 * (1 - t * .8) - .014 * Math.sin(Math.min(1, t * 1.35) * Math.PI) * .75 + .024 * Math.pow(Math.max(0, t - .55) / .45, 1.6), g = pose(s * Math.min(x, .046), y); Q.push([s * x, Y0 + y, (g ? g[0][2] : q[0][2]) + .006 + .003 * (1 - Math.abs(c)) + .004 * t]); N.push([0, 0, 1]); } G.tube(Q, t => .0042 * (1 - t * .72), { seg: 6, normals: N, sh: .84 + R() * .3 }); }
+  else for (let i = 0; i < (plein ? 1700 : 1100); i++) {
+    const x = (R() * 2 - 1) * (plein ? .096 : .042), y = -.012 - R() * .118, a = Math.abs(x); if (zone(a, y) > -.0012) continue; const s = Math.sign(x), haut = y > -.0665 && a < .036, bas = sstep(-.070, -.115, y) * sstep(.085, .02, a);
+    if (haut) poil(x, y, .013, .0021, [s * 1.1, -.8, .1]); else if (long) poil(x, y, lerp(.016, .092, bas) * (.8 + R() * .35), lerp(.0024, .0046, bas), [x * -2.2 * bas, -1, .22 * bas], -.004 * bas); else poil(x, y, plein ? lerp(.010, .017, bas) : .017, .0022, [s * .1 - x * 3 * bas, -1, .1]);
+  }
+  const r = { g: G, geo: null }; bCache.set(id, r); return r;
+}
 export const FRINGES = { sans: 'Sans frange', droite: 'Frange droite', cote: 'Mèche de côté' };
 const cache = new Map();
 export function buildHair(id, fr, over = 0) {
-  OV = over > .04 ? .046 : over > .015 ? .024 : over > .005 ? .009 : 0; const k = id + fr + OV; if (cache.has(k)) return cache.get(k);
+  OV = over > .04 ? .046 : over > .015 ? .024 : over > .005 ? .009 : 0; const k = MOD + id + fr + OV; if (cache.has(k)) return cache.get(k);
   const G = new Geo(), B = new Geo(), R = rng(77); HAIRS[id][1](G, B, R); fringe(G, R, id === 'court' && fr === 'sans' ? 'cote' : fr);
   const r = { hair: G, bands: B }; if (cache.size > 12) cache.delete(cache.keys().next().value); cache.set(k, r); return r;
 }

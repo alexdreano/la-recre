@@ -10,27 +10,33 @@
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <meta name="robots" content="noindex, nofollow">
 <title>Froufrou · La Récré</title>
-<meta name="description" content="Un jeu d'habillage en 3D : crée ta poupée, choisis sa coiffure et sa tenue, et relève le thème du jour.">
+<meta name="description" content="Un jeu d'habillage en 3D : crée ton personnage, choisis sa coiffure et sa tenue, et relève le thème du jour.">
 <meta property="og:title" content="Froufrou · La Récré">
-<meta property="og:description" content="Un jeu d'habillage en 3D : crée ta poupée, choisis sa coiffure et sa tenue, et relève le thème du jour.">
+<meta property="og:description" content="Un jeu d'habillage en 3D : crée ton personnage, choisis sa coiffure et sa tenue, et relève le thème du jour.">
 <meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/froufrou.jpg">
 <meta name="theme-color" content="#3b1d4a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff4f93'/%3E%3Cpath d='M13 5v5l1.500 5L8 27h16l-6.500-12L19 10V5' fill='none' stroke='white' stroke-width='2.600' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800;900&display=swap">
 <link rel="modulepreload" href="vendor/three.min.js">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-screen="load">
-<canvas id="gl" aria-label="Ta poupée en 3D. Fais glisser pour la tourner."></canvas>
+<canvas id="gl" aria-label="Ton personnage en 3D. Fais glisser pour la tourner."></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
 <div id="load" class="full"><div class="logo">Froufrou</div><div class="bobine"><i></i></div><p id="loadmsg">On prépare l'atelier…</p></div>
 
+<a id="recre" class="soft" href="../" aria-label="Retour à La Récré"></a>
+
+<button id="retour" class="round" aria-label="Changer de personnage" title="Changer de personnage (Échap)"></button>
+
 <main id="home" class="screen">
-  <a id="recre" class="soft" href="../" aria-label="Retour à La Récré"></a>
   <div id="htop"><h1 class="logo">Froufrou</h1>
-  <p class="tag">Crée ta poupée, habille&#8209;la, relève le thème&nbsp;!</p></div>
-  <div id="hbtn"><button id="play" class="big">Jouer</button>
+  <p class="tag">Crée ton personnage, habille&#8209;le, relève le thème&nbsp;!</p></div>
+  <div id="hbtn"><div id="choix" role="radiogroup" aria-label="Ton personnage"><button data-m="f" role="radio"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 25C8 12 15 5 24 5s16 7 14 20c0 7 3 11 5 15-6 3-12 2-15-1h-8c-3 3-9 4-15 1 2-4 5-8 5-15z" fill="#7e4a28"/><path d="M19 32h10v9a5 5 0 0 1-10 0z" fill="#e3a783"/><circle cx="24" cy="24" r="11" fill="#f0bf9c"/><path d="M13 23c5 0 10-3 12-8 2 4 6 7 10 8 0-9-4-14-11-14S13 14 13 23z" fill="#7e4a28"/><circle cx="20" cy="26" r="1.700" fill="#3b1d4a"/><circle cx="28" cy="26" r="1.700" fill="#3b1d4a"/><path d="M21 30.500c2 1.600 4 1.600 6 0" fill="none" stroke="#d9486a" stroke-width="1.800" stroke-linecap="round"/></svg><span>Femme</span></button><button data-m="h" role="radio"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 31h10v10a5 5 0 0 1-10 0z" fill="#b97b54"/><path d="M12.500 22c0-9 5-14 11.500-14s11.500 5 11.500 14c0 9-5 14-11.500 14S12.500 31 12.500 22z" fill="#cf9068"/><path d="M11.500 24C9 12 15 4 25 4.500 34 4 39 12 36.500 24c-1.500-2-2-4-2-7-6 1-13 0-17-3-2 2-3 4-3.500 6-.5 1.500-1.500 3-2.500 4z" fill="#3b2318"/><path d="M17.500 22h5M25.500 22h5" stroke="#3b2318" stroke-width="1.700" stroke-linecap="round"/><circle cx="20" cy="25.500" r="1.700" fill="#3b1d4a"/><circle cx="28" cy="25.500" r="1.700" fill="#3b1d4a"/><path d="M21 31c2 1.400 4 1.400 6 0" fill="none" stroke="#8a3f38" stroke-width="1.800" stroke-linecap="round"/></svg><span>Homme</span></button></div>
+  <button id="play" class="big">Jouer</button>
   <button id="homeAlbum" class="soft"></button></div>
 </main>
 
@@ -44,9 +50,9 @@
 
 <section id="studio" class="screen">
   <header id="bar">
-    <button id="toHome" class="round" aria-label="Accueil"></button>
+    <button id="toHome" class="round" aria-label="Changer de personnage" title="Changer de personnage (Échap)"></button>
     <div id="chip"></div>
-    <label id="nameBox"><input id="dname" maxlength="14" aria-label="Prénom de la poupée" autocomplete="off" spellcheck="false"><span id="pen"></span></label>
+    <label id="nameBox"><input id="dname" maxlength="14" aria-label="Prénom du personnage" autocomplete="off" spellcheck="false"><span id="pen"></span></label>
   </header>
   <nav id="rail" aria-label="Catégories"></nav>
   <aside id="panel"><h2 id="ptitle"></h2><div id="pbody"></div><div id="pcolor"></div></aside>

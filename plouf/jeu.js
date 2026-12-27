@@ -10,13 +10,13 @@ const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max
 const COEUR = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.3C21.5 12 19 15.5 12 21z"/></svg>';
 
 export function start(root, { best = 0, garder, tactile, done }) {
-  const ui = E('jeu plouf', `<div class="gr-score"><b>0</b><span></span></div><div class="gr-vie"></div><div class="gr-fleurs">${FLEURS.map(f => `<i style="--c:#${f.toString(16).padStart(6, '0')}"></i>`).join('')}</div><div class="gr-pop"></div><div class="gr-panel"></div><div class="gr-load">Un instant…</div>`);
-  root.append(ui); const $ = s => ui.querySelector(s), panel = $('.gr-panel'), popEl = $('.gr-pop'), scoreEl = $('.gr-score b'), recEl = $('.gr-score span'), vieEl = $('.gr-vie'), flEl = [...$('.gr-fleurs').children];
+  const ui = E('jeu plouf', `<div class="gr-score"><b>0</b><span></span></div><div class="gr-vie"></div><div class="gr-fleurs">${FLEURS.map(f => `<i style="--c:#${f.toString(16).padStart(6, '0')}"></i>`).join('')}</div><div class="gr-pop"></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
+  root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.gr-pop'), scoreEl = $('.gr-score b'), recEl = $('.gr-score span'), vieEl = $('.gr-vie'), flEl = [...$('.gr-fleurs').children];
   let sc, gren, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = 0, rangs = [], G = {}; const held = new Set(), vis = {};
   const setSt = s => { st = s; ui.dataset.st = s; };
 
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; gren = creerGrenouille(); sc.S.add(gren.g); reset(); intro(); $('.gr-load').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
-    .catch(e => { console.error(e); $('.gr-load').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
+  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; gren = creerGrenouille(); sc.S.add(gren.g); reset(); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+    .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   /* ── Rivière : chaque rang a toujours une plateforme atteignable ── */
   function rang(i) {
@@ -46,13 +46,13 @@ export function start(root, { best = 0, garder, tactile, done }) {
     while (rangs.length < 15) rang(rangs.length); sc.ambiance(0, true); gren.couronne.forEach(c => c.scale.setScalar(0)); gren.g.rotation.set(0, 0, 0); gren.g.visible = true; gren.face('ok'); dessine();
   }
   function dessine() { scoreEl.textContent = nf(G.score); vieEl.innerHTML = Array.from({ length: COEURS }, (_, i) => `<i${i < G.vie ? '' : ' class="non"'}>${COEUR}</i>`).join(''); flEl.forEach((f, i) => f.classList.toggle('on', i < G.fleurs)); recEl.textContent = record ? 'Record ' + nf(record) : ''; }
-  const boutons = (a, b) => `<p class="go">${bouton('Space', a, 'Espace', 1)}${bouton('Escape', b, 'Échap')}</p>`;
-  function intro() { setSt('intro'); panel.replaceChildren(E('carte gr-card', `<h2>Plouf</h2><p>Chaque bond joue une note.<br>Cinq fleurs, et la mare change de musique.</p><dl class="cmd">${tactile ? '<dt>Glisse le doigt</dt><dd>se déplacer</dd><dt><kbd>Langue</kbd></dt><dd>attraper une luciole ou une libellule</dd>' : '<dt><kbd>←</kbd><kbd>→</kbd></dt><dd>se déplacer</dd><dt><kbd>Espace</kbd></dt><dd>tirer la langue : lucioles, libellules</dd>'}</dl>${boutons('Jouer', 'Quitter')}`)); }
+  const boutons = (a, ...autres) => `<p class="go">${bouton('Space', a, 'Espace', 1)}${autres.join('')}</p>`, QUITTER = bouton('Escape', 'La Récré', 'Échap'), ENCORE = bouton('KeyR', 'Recommencer', 'R');
+  function intro() { setSt('intro'); panel.replaceChildren(E('carte', `<h2>Plouf</h2><p>Chaque bond joue une note.<br>Cinq fleurs, et la mare change de musique.</p><dl class="cmd">${tactile ? '<dt>Glisse le doigt</dt><dd>se déplacer</dd><dt><kbd>Langue</kbd></dt><dd>attraper une luciole ou une libellule</dd>' : '<dt><kbd>←</kbd><kbd>→</kbd></dt><dd>se déplacer</dd><dt><kbd>Espace</kbd></dt><dd>tirer la langue : lucioles, libellules</dd>'}</dl>${record ? `<p class="record">Ton record : ${nf(record)}</p>` : ''}${boutons('Jouer')}`)); }
   function begin() { audio.unlock(); const z0 = G?.z || 0, q = sc.cam.u; reset(); if (q) { q.z -= z0; q.c -= z0; } held.clear(); // la caméra revient au départ d'un coup, sans retraverser la vallée
     G.cx = 0; setSt('play'); panel.replaceChildren(); }
-  function pause() { if (st !== 'play') return; setSt('pause'); held.clear(); G.cible = null; panel.replaceChildren(E('carte gr-card', `<h2>Pause</h2>${boutons('Reprendre', 'Quitter')}`)); }
+  function pause() { if (st !== 'play') return; setSt('pause'); held.clear(); G.cible = null; panel.replaceChildren(E('carte', `<h2>Pause</h2>${boutons('Reprendre', ENCORE, QUITTER)}`)); }
   function reprendre() { if (st !== 'pause') return; setSt('play'); panel.replaceChildren(); last = performance.now(); }
-  function fin() { const rec = G.score > record; record = Math.max(record, G.score); garder(Math.round(record)); setSt('end'); panel.replaceChildren(E('carte gr-card', `<h2>${nf(G.score)}</h2><p>${rec ? 'Nouveau record !' : `Record ${nf(record)}`}<br>${G.sauts} saut${G.sauts > 1 ? 's' : ''}, ${G.couronnes} couronne${G.couronnes > 1 ? 's' : ''}</p>${boutons('Rejouer', 'Quitter')}`)); audio.badge(); }
+  function fin() { const rec = G.score > record; record = Math.max(record, G.score); garder(Math.round(record)); setSt('end'); panel.replaceChildren(E('carte', `<h2>${nf(G.score)}</h2><p class="record">${rec ? 'Nouveau record !' : `Ton record : ${nf(record)}`}</p><p>${G.sauts} saut${G.sauts > 1 ? 's' : ''}, ${G.couronnes} couronne${G.couronnes > 1 ? 's' : ''}</p>${boutons('Rejouer', QUITTER)}`)); audio.badge(); }
   const pop = (t, c = '') => { const e = E('p ' + c, t); popEl.replaceChildren(e); setTimeout(() => e.remove(), 1300); };
 
   /* ── Musique : chaque bond joue la mélodie et peint l'eau ; chaque couronne ajoute un instrument ── */
@@ -126,7 +126,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     const l = G.vol ? .8 + Math.sin(T * 5) * .1 : clamp((G.y - .12) / 1.5, 0, 1); gren.bras.forEach((b, i) => { const s = i ? 1 : -1; b.rotation.z = s * (.25 + l * 1.7); b.rotation.x = -.25 - l * .5; }); gren.pattes.forEach(p => { p.rotation.x = l * 1.25; }); gren.gorge(T);
     G.fete = Math.max(0, (G.fete || 0) - dt); if (G.fleurs === 5 && !G.fete) { G.fleurs = 0; dessine(); } gren.couronne.forEach((c, i) => { const b = i < G.fleurs ? .5 : 0; c.scale.setScalar(c.scale.x + (b - c.scale.x) * k(9)); });
     sc.ombre.position.set(G.x, (G.ha > .13 || G.hb > .2 ? Math.max(G.ha * (1 - G.u), G.hb * G.u) : .12) + .05, G.z); sc.ombre.scale.setScalar(.75 + l * .4); sc.ombre.material.opacity = gren.g.visible && G.y > -.2 ? .34 - l * .14 : 0;
-    const c = sc.cam, but = jeu || st === 'end' ? { x: G.x * .42, y: 4.5, z: G.z + 8.3, a: G.x * .34, b: G.vol ? 1.7 : .7, c: G.z - 5.5, f: G.vol ? 60 : 50 } : { x: -1.9 + Math.sin(T * .3) * .25, y: 1.75, z: 5.4, a: -1.35, b: .98, c: 0, f: 40 }; const q = c.u ||= { ...but }; for (const n in but) q[n] += (but[n] - q[n]) * k(n === 'z' || n === 'c' ? (jeu && T - (G.debut ||= T) > 1 ? 60 : 5) : 4.5); if (jeu && T - G.debut < 1) { q.z += (but.z - q.z) * (T - G.debut) ** 3; q.c += (but.c - q.c) * (T - G.debut) ** 3; } c.position.set(q.x, q.y, q.z); c.lookAt(q.a, q.b, q.c); if (Math.abs(c.fov - q.f) > .01) { c.fov = q.f; c.updateProjectionMatrix(); }
+    const c = sc.cam, debout = c.aspect < 1, but = jeu || st === 'end' ? debout ? { x: G.x * .7, y: 5.6, z: G.z + 9.2, a: G.x * .66, b: G.vol ? 1.2 : st === 'end' ? -3 : 0, c: G.z - 5.5, f: 72 } : { x: G.x * .42, y: 4.5, z: G.z + 8.3, a: G.x * .34, b: G.vol ? 1.7 : .7, c: G.z - 5.5, f: G.vol ? 60 : 50 } : debout ? { x: Math.sin(T * .3) * .25, y: 1.9, z: 6.2, a: 0, b: -.35, c: 0, f: 52 } : { x: -1.9 + Math.sin(T * .3) * .25, y: 1.75, z: 5.4, a: -1.35, b: .98, c: 0, f: 40 }; const q = c.u ||= { ...but }; for (const n in but) q[n] += (but[n] - q[n]) * k(n === 'z' || n === 'c' ? (jeu && T - (G.debut ||= T) > 1 ? 60 : 5) : 4.5); if (jeu && T - G.debut < 1) { q.z += (but.z - q.z) * (T - G.debut) ** 3; q.c += (but.c - q.c) * (T - G.debut) ** 3; } c.position.set(q.x, q.y, q.z); c.lookAt(q.a, q.b, q.c); if (Math.abs(c.fov - q.f) > .01) { c.fov = q.f; c.updateProjectionMatrix(); }
     sc.tick(dt, G.x, G.z);
   }
   function step(dt) { if (st === 'pause') return; if (st === 'play') update(dt); animate(dt); }
@@ -138,7 +138,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (MAP[e.code]) { e.preventDefault(); held.add(MAP[e.code]); return; } if (e.repeat) return;
     if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (st === 'intro' || st === 'end') begin(); else if (st === 'pause') { audio.unlock(); reprendre(); } else if (st === 'play') tirer(); }
     else if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); if (st === 'play') tirer(); }
-    else if (e.code === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (e.code === 'Escape') { if (st === 'play') pause(); else if (st !== 'load') quitter(); }
+    else if (e.code === 'KeyR' && st === 'pause') begin(); else if (e.code === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (e.code === 'Escape') { if (st === 'play') pause(); else if (st !== 'load') quitter(); }
   }, ku = e => MAP[e.code] && held.delete(MAP[e.code]); addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
     etat: () => st, pause, reprendre, sonNeuf() { },

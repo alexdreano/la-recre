@@ -1,4 +1,4 @@
-// Fiches des thèmes : code, nom, conseil, palette pour les notes, couleurs de la carte.
+// Fiches des thèmes : code, nom, conseil, palette pour les notes, couleurs de la carte ; h : nom et conseil adaptés au personnage homme.
 export const THEMES = {
   hiver: { k: 'h', name: 'Hiver enneigé', hint: 'Il neige ! Pense à des habits bien chauds.', pal: ['#ffffff', '#a9c8ff', '#dfeaff', '#c8323f', '#5cc3e0', '#ffb3cf'], bg: ['#6fa8ea', '#dcebff'] },
   printemps: { k: 'p', name: 'Printemps en fleurs', hint: 'Les cerisiers sont en fleurs : couleurs douces et tenues légères.', pal: ['#ffb7cf', '#fff3b0', '#b8e6a0', '#ffffff', '#b98cff', '#ff8fae'], bg: ['#ff9ec4', '#ffe3ee'] },
@@ -10,20 +10,20 @@ export const THEMES = {
   noel: { k: 'no', name: 'Noël magique', hint: 'Le sapin brille : une tenue de fête pour ouvrir les cadeaux !', pal: ['#c8323f', '#ffffff', '#2f7d4c', '#e8b84a', '#8a5436', '#8f2f3b'], bg: ['#b5303d', '#ffe3bd'] },
   carnaval: { k: 'ca', name: 'Carnaval', hint: 'Masques et confettis : ce soir, tout est permis !', pal: ['#8f3fa8', '#ffd23f', '#2f8fc8', '#e23a5e', '#4fae6a', '#ffffff'], bg: ['#5a3fa8', '#ffb8c8'] },
   anniv: { k: 'an', name: 'Fête d\'anniversaire', hint: 'On souffle les bougies ! Des couleurs plein la tenue.', pal: ['#ff6f9f', '#ffd23f', '#5fc8f5', '#a98bf5', '#7fd67a', '#ffffff'], bg: ['#3fb0f0', '#ffe08a'] },
-  manga: { k: 'ma', name: 'Rue manga', hint: 'Uniforme, cheveux colorés et grandes chaussettes : deviens une héroïne !', pal: ['#27407a', '#ff6fb5', '#ffffff', '#3fd8ff', '#b79cf0', '#e23a5e'], bg: ['#7a4fd0', '#ffb0dc'] },
+  manga: { k: 'ma', h: { hint: 'Uniforme, cheveux en pétard et baskets : deviens un héros !' }, name: 'Rue manga', hint: 'Uniforme, cheveux colorés et grandes chaussettes : deviens une héroïne !', pal: ['#27407a', '#ff6fb5', '#ffffff', '#3fd8ff', '#b79cf0', '#e23a5e'], bg: ['#7a4fd0', '#ffb0dc'] },
   popstar: { k: 'po', name: 'Pop star', hint: 'Le concert commence : il faut que ça brille !', pal: ['#d8d4e8', '#ff5fb0', '#5fd0ff', '#ffd76a', '#22202b', '#b07fff'], bg: ['#4a2fa8', '#ff8fd0'] },
-  sirenes: { k: 'si', name: 'Royaume des sirènes', hint: 'Plonge sous la mer : écailles, perles et coquillages.', pal: ['#2fc0b8', '#7f8ff0', '#ffc2d2', '#fff6f0', '#ff8fa8', '#5fd8e8'], bg: ['#1f8fc0', '#bff4ee'] },
+  sirenes: { k: 'si', h: { name: 'Royaume des tritons', hint: 'Plonge sous la mer : écailles, trident et coquillages.' }, name: 'Royaume des sirènes', hint: 'Plonge sous la mer : écailles, perles et coquillages.', pal: ['#2fc0b8', '#7f8ff0', '#ffc2d2', '#fff6f0', '#ff8fa8', '#5fd8e8'], bg: ['#1f8fc0', '#bff4ee'] },
   conte: { k: 'ct', name: 'Conte de fées', hint: 'Il était une fois une forêt enchantée...', pal: ['#c8a8f0', '#ffc0dc', '#fff6e0', '#a8e0c0', '#e8c36a', '#a9c8ff'], bg: ['#7a6ad0', '#ffd6e8'] },
   france: { k: 'fr', name: 'Balade à Paris', hint: 'Bonjour Paris ! Une tenue chic et simple.', pal: ['#27407a', '#ffffff', '#d8323f', '#22202b', '#d9b48a', '#f4ead8'], bg: ['#3f5fb8', '#ffd6d0'] },
   japon: { k: 'jp', name: 'Automne au Japon', hint: 'Les érables sont rouges : c\'est le moment de porter un beau kimono.', pal: ['#d8432f', '#fff0dc', '#27407a', '#ff9fb8', '#e8b84a', '#5b3494'], bg: ['#d8432f', '#ffe6bc'] },
   mexique: { k: 'mx', name: 'Fiesta au Mexique', hint: 'Musique, fleurs et guirlandes : ose toutes les couleurs !', pal: ['#ff4f8f', '#ffc82f', '#2fc0c8', '#ffffff', '#ff7a2f', '#5fb85f'], bg: ['#f0407f', '#ffd86a'] },
-  ballet: { k: 'ba', name: 'Ballet à l\'opéra', hint: 'Le rideau se lève : tutu, rubans et chignon de danseuse.', pal: ['#ffffff', '#ffd0dc', '#e8c36a', '#f4ead8', '#a9c8ff', '#ffb3d1'], bg: ['#b01a3c', '#ffd9a8'] },
-  patissiere: { k: 'pa', name: 'Petite cheffe pâtissière', hint: 'Ça sent bon le gâteau ! Enfile ton tablier.', pal: ['#ff9fbe', '#ffffff', '#a8e0c8', '#ffe08a', '#8a5436', '#c8b0f0'], bg: ['#ff7fa8', '#fff0d0'] },
-  espace: { k: 'es', name: 'Voyage dans l\'espace', hint: 'Décollage immédiat ! Prépare ta tenue d\'exploratrice.', pal: ['#e6e4f2', '#4a3aa8', '#7ff0ff', '#ff9ff0', '#1c1350', '#ffd86a'], bg: ['#2a1c6e', '#a88af0'] },
+  ballet: { k: 'ba', h: { hint: 'Le rideau se lève : collant, tunique et chaussons de danseur.' }, name: 'Ballet à l\'opéra', hint: 'Le rideau se lève : tutu, rubans et chignon de danseuse.', pal: ['#ffffff', '#ffd0dc', '#e8c36a', '#f4ead8', '#a9c8ff', '#ffb3d1'], bg: ['#b01a3c', '#ffd9a8'] },
+  patissiere: { k: 'pa', h: { name: 'Petit chef pâtissier' }, name: 'Petite cheffe pâtissière', hint: 'Ça sent bon le gâteau ! Enfile ton tablier.', pal: ['#ff9fbe', '#ffffff', '#a8e0c8', '#ffe08a', '#8a5436', '#c8b0f0'], bg: ['#ff7fa8', '#fff0d0'] },
+  espace: { k: 'es', h: { hint: 'Décollage immédiat ! Prépare ta tenue d\'explorateur.' }, name: 'Voyage dans l\'espace', hint: 'Décollage immédiat ! Prépare ta tenue d\'exploratrice.', pal: ['#e6e4f2', '#4a3aa8', '#7ff0ff', '#ff9ff0', '#1c1350', '#ffd86a'], bg: ['#2a1c6e', '#a88af0'] },
   pirates: { k: 'pi', name: 'Pirates', hint: 'À l\'abordage ! Un trésor t\'attend.', pal: ['#8a5436', '#ffffff', '#c8323f', '#22202b', '#e8b84a', '#27407a'], bg: ['#2f8fd0', '#ffe0a0'] },
-  heroine: { k: 'he', name: 'Super-héroïne', hint: 'La ville a besoin de toi : cape, masque et bottes !', pal: ['#e84f8f', '#ffd54f', '#3f5fd8', '#5b3494', '#ffffff', '#37c8c3'], bg: ['#7a3fb8', '#ffb070'] },
+  heroine: { k: 'he', h: { name: 'Super-héros' }, name: 'Super-héroïne', hint: 'La ville a besoin de toi : cape, masque et bottes !', pal: ['#e84f8f', '#ffd54f', '#3f5fd8', '#5b3494', '#ffffff', '#37c8c3'], bg: ['#7a3fb8', '#ffb070'] },
   disco: { k: 'di', name: 'Années 80 disco', hint: 'La boule tourne : paillettes, fluo et bonne humeur !', pal: ['#ff4fa0', '#ffd23f', '#3fd8ff', '#9a5cff', '#5cf0a0', '#ff8a3c'], bg: ['#8a2fc0', '#ff8fc8'] },
   egypte: { k: 'eg', name: 'Égypte antique', hint: 'Au pays des pyramides : du blanc, de l\'or et du turquoise.', pal: ['#fffaf0', '#e8b84a', '#2fb8b0', '#27407a', '#c8683f', '#f4ead8'], bg: ['#e0983f', '#ffe6b0'] },
-  balroyal: { k: 'br', name: 'Bal royal', hint: 'Le roi et la reine t\'invitent : sors ta plus grande robe !', pal: ['#a9c8ff', '#e8c36a', '#ffffff', '#ffb8cc', '#c8507a', '#b79cf0'], bg: ['#5f6fc0', '#ffe6b8'] },
+  balroyal: { k: 'br', h: { hint: 'Le roi et la reine t\'invitent : sors ton plus bel habit !' }, name: 'Bal royal', hint: 'Le roi et la reine t\'invitent : sors ta plus grande robe !', pal: ['#a9c8ff', '#e8c36a', '#ffffff', '#ffb8cc', '#c8507a', '#b79cf0'], bg: ['#5f6fc0', '#ffe6b8'] },
   bonbons: { k: 'bo', name: 'Monde des bonbons', hint: 'Tout est en sucre : des couleurs à croquer !', pal: ['#ff7fb0', '#7fd8f8', '#ffffff', '#ffd84f', '#b890f8', '#8fe6a8'], bg: ['#ff6fa8', '#c8e8ff'] },
 };

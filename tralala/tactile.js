@@ -33,22 +33,22 @@ export function preparer(scene) {
   for (const n of ['gesturestart', 'dblclick', 'contextmenu']) addEventListener(n, e => e.preventDefault());
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } // iPhone : du son même avec le bouton silencieux
   for (const n of ['touchend', 'click']) addEventListener(n, () => audio.unlock(), true);
-  // Android : plein écran et sens paysage au premier appui (l'iPhone ne le permet pas aux sites)
-  scene.addEventListener('click', () => { if (!document.fullscreenElement && racine.requestFullscreen) racine.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { }); });
+  // Android : plein écran au premier appui (l'iPhone ne le permet pas aux sites)
+  scene.addEventListener('click', () => { if (!document.fullscreenElement && racine.requestFullscreen) racine.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); });
   const pad = E('t-pad off'); pad.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-  document.body.append(pad, E('t-turn', '<div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="6" width="26" height="46" rx="5"/><path d="M8 40v14h14M8 54c8 6 34 8 46-8"/></svg><b>Tourne ton téléphone</b><p>Le jeu se joue à l\'horizontale. Si l\'écran ne tourne pas, désactive le verrouillage de la rotation.</p></div>'));
+  document.body.append(pad);
 
   // les fiches sont réduites juste ce qu'il faut pour tenir dans l'écran
-  const fit = c => { let z = 1; const cs = getComputedStyle(pad), W = innerWidth - 2 * Math.max(parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)) - 12, H = innerHeight - 16; for (let i = 0; i < 8; i++) { c.style.setProperty('--z', z); c.style.scale = z; c.style.width = 'max-content'; c.style.maxWidth = Math.min(W / z, 880) + 'px'; const k = Math.min(H / c.offsetHeight, W / c.offsetWidth) / z; if (k >= .999) break; z *= Math.max(.7, i > 5 ? k : Math.sqrt(k) * .995); } };
+  const fit = c => { let z = 1; const cs = getComputedStyle(pad), W = innerWidth - 2 * Math.max(parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)) - 12, H = innerHeight - 84; // la place des boutons du haut
+     for (let i = 0; i < 8; i++) { c.style.setProperty('--z', z); c.style.scale = z; c.style.width = 'max-content'; c.style.maxWidth = Math.min(W / z, 880) + 'px'; const k = Math.min(H / c.offsetHeight, W / c.offsetWidth) / z; if (k >= .999) break; z *= Math.max(.7, i > 5 ? k : Math.sqrt(k) * .995); } };
   const fitAll = () => scene.querySelectorAll('.carte').forEach(fit);
-  const suivi = new ResizeObserver(l => requestAnimationFrame(() => { for (const { target: c } of l) if (c.isConnected && c.offsetHeight * (parseFloat(c.style.scale) || 1) > innerHeight - 14) fit(c); }));
+  const suivi = new ResizeObserver(l => requestAnimationFrame(() => { for (const { target: c } of l) if (c.isConnected && c.offsetHeight * (parseFloat(c.style.scale) || 1) > innerHeight - 82) fit(c); }));
   new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('carte')) { fit(n); suivi.observe(n); } }).observe(scene, { childList: true, subtree: true });
 
   return (jeu, monter) => {
     const ui = scene.querySelector('.jeu'), maj = monter({ pad, jeu, press, button, stick, dirs, follow });
-    const p = E('t-btn t-pause', '<svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></svg>'); p.setAttribute('aria-label', 'Pause'); press(p, () => { down('Escape'); up('Escape'); }); pad.append(p);
     let avant = false; (function boucle() { requestAnimationFrame(boucle); const on = ui.dataset.st === 'play'; pad.classList.toggle('off', !on); if (on || avant) maj?.(on); avant = on; })();
-    const flip = matchMedia('(orientation: portrait)'), tourne = () => { if (flip.matches && ui.dataset.st === 'play') { down('Escape'); up('Escape'); } setTimeout(fitAll, 60); setTimeout(fitAll, 400); };
+    const flip = matchMedia('(orientation: portrait)'), tourne = () => { if (ui.dataset.st === 'play') jeu.pause(); setTimeout(fitAll, 60); setTimeout(fitAll, 400); };
     flip.addEventListener('change', tourne); addEventListener('resize', () => setTimeout(fitAll, 30)); document.fonts?.addEventListener?.('loadingdone', fitAll); fitAll();
     // un vrai clavier est branché : les boutons se rangent jusqu'au prochain contact
     addEventListener('keydown', e => e.isTrusted && racine.classList.add('t-kbd')); addEventListener('touchstart', () => racine.classList.remove('t-kbd'), true);

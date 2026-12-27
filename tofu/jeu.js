@@ -25,14 +25,14 @@ export function start(root, { best = 0, garder, tactile, done }) {
     <div class="tf-time"><b>0,0</b><span>s</span></div>
     <div class="tf-weight"><span>Tofu restant</span><b>400 g</b><i><em></em></i></div>
     <div class="tf-stage"></div><div class="tf-pop"></div><div class="tf-flash"></div><div class="tf-cut"></div>
-    <div class="tf-panel"></div><div class="tf-load">Un instant…</div>`);
-  root.append(ui); const $ = s => ui.querySelector(s), tEl = $('.tf-time b'), wEl = $('.tf-weight b'), wBar = $('.tf-weight em'), stageEl = $('.tf-stage'), panel = $('.tf-panel'), popEl = $('.tf-pop');
+    <div class="panneau"></div><div class="charge">Un instant…</div>`);
+  root.append(ui); const $ = s => ui.querySelector(s), tEl = $('.tf-time b'), wEl = $('.tf-weight b'), wBar = $('.tf-weight em'), stageEl = $('.tf-stage'), panel = $('.panneau'), popEl = $('.tf-pop');
   let sc, tofu, st = 'load', raf = 0, last = 0, dead = false, T = 0;
   const held = new Set(); let G = {}, result = { score: 0 }, record = best;
   let avg = .016, slowN = 0, shake = 0, hit = 0, slow = 1, chunks = [], slashes = [], seq;
 
-  buildScene(root).then(s => { if (dead) return s.destroy(); sc = s; tofu = buildTofu(); sc.S.add(tofu.g); tofu.g.position.z = ZT; reset(); intro(); $('.tf-load').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
-    .catch(e => { console.error(e); $('.tf-load').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); });
+  buildScene(root).then(s => { if (dead) return s.destroy(); sc = s; tofu = buildTofu(); sc.S.add(tofu.g); tofu.g.position.z = ZT; reset(); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+    .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); });
 
   function reset() {
     for (const s of slashes) s.kill(); for (const c of chunks) sc.S.remove(c.m); slashes = []; chunks = [];
@@ -40,16 +40,16 @@ export function start(root, { best = 0, garder, tactile, done }) {
     G = { t: 0, x: 0, v: 0, y: 0, stage: -1, cx: 0, wait: 1.1, act: null, near: 0, inv: 0, arm: 0, pose: [0, 0], lean: 0, cuts: 0 }; slow = 1; hit = 0; ui.classList.remove('dead'); for (const a of sc.chef.arms) a.k.visible = a.s > 0;
   }
   function intro() {
-    st = 'intro'; ui.dataset.st = st; panel.replaceChildren(E('carte tf-card', `<div class="kanji">豆腐</div><div class="body"><h2>Petit Tofu</h2><p>Glisse sur la planche et évite les coups de couteau.</p>
-      <ul><li>${tactile ? 'Fais glisser ton doigt pour déplacer le tofu.' : '<kbd>←</kbd><kbd>→</kbd> glisser sur la planche'}</li><li>La <em>ligne rouge</em> montre où le couteau va tomber.</li><li>Chaque touche te tranche un morceau. Plus petit, tu esquives mieux… jusqu'à la dernière bouchée.</li></ul>
-      ${record ? `<p class="goal">Ton record : ${f1(record)} s</p>` : ''}<p class="go">${bouton('Space', 'Commencer', 'Espace', 1)}${bouton('Escape', 'Quitter', 'Échap')}</p></div>`));
+    st = 'intro'; ui.dataset.st = st; panel.replaceChildren(E('carte', `<h2>Petit Tofu</h2><p>La <em>ligne rouge</em> montre où le couteau va tomber.</p>
+      <dl>${tactile ? '<dt>Glisse le doigt</dt><dd>se déplacer</dd>' : '<dt><kbd>←</kbd><kbd>→</kbd></dt><dd>glisser sur la planche</dd>'}</dl>
+      ${record ? `<p class="record">Ton record : ${f1(record)} s</p>` : ''}<p class="go">${bouton('Space', 'Jouer', 'Espace', 1)}</p>`));
   }
   function begin() { reset(); st = 'play'; ui.dataset.st = st; panel.replaceChildren(); seq?.stop(); seq = music(); seq.start(); audio.taiko({ vol: .9 }); }
-  function pause() { if (st !== 'play') return; st = 'pause'; ui.dataset.st = st; seq?.stop(); held.clear(); panel.replaceChildren(E('carte tf-card small', `<div class="body"><h2>Pause</h2><p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('Escape', 'Quitter', 'Échap')}</p></div>`)); }
+  function pause() { if (st !== 'play') return; st = 'pause'; ui.dataset.st = st; seq?.stop(); held.clear(); panel.replaceChildren(E('carte', `<h2>Pause</h2><p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('KeyR', 'Recommencer', 'R')}${bouton('Escape', 'La Récré', 'Échap')}</p>`)); }
   function resume() { st = 'play'; ui.dataset.st = st; panel.replaceChildren(); last = performance.now(); seq?.start(); }
   function end() {
     st = 'end'; ui.dataset.st = st; const t = G.t, r = [...RANKS].reverse().find(r => t >= r[0]), rec = t > record; record = Math.max(record, t); garder(record); result = { score: Math.max(result.score, t) };
-    panel.replaceChildren(E('carte tf-card', `<div class="kanji">${rec ? '見事' : '豆腐'}</div><div class="body"><h2>${r[1]}</h2><p>${r[2]}</p><div class="score"><b>${f1(t)}</b> secondes${rec && t > 3 ? '<span>Nouveau record</span>' : ''}</div><p>Esquives au millimètre : ${G.near}. Record : ${f1(record)} s.</p><p class="go">${bouton('Space', 'Rejouer', 'Espace', 1)}${bouton('Escape', 'Quitter', 'Échap')}</p></div>`));
+    panel.replaceChildren(E('carte', `<h2>${f1(t)} s</h2><p class="record">${rec && t > 3 ? 'Nouveau record !' : `Ton record : ${f1(record)} s`}</p><p><b>${r[1]}.</b> ${r[2]}</p><p class="go">${bouton('Space', 'Rejouer', 'Espace', 1)}${bouton('Escape', 'La Récré', 'Échap')}</p>`));
   }
   const pop = (t, c = '') => { const e = E('p ' + c, t); popEl.append(e); setTimeout(() => e.remove(), 1000); };
 
@@ -126,6 +126,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     // caméra
     shake *= Math.exp(-raw * 7); const cam = sc.cam, h = () => (Math.random() - .5) * shake * .5;
     let px, py, pz, lx, ly, lz; if (st === 'intro') { px = Math.sin(T * .22) * 5; py = 3.6; pz = 10.2; lx = 0; ly = 2; lz = -4; } else if (st === 'dying' || st === 'end') { px = G.x * .75 + 1.4; py = 2.6; pz = 9.4; lx = G.x * .9; ly = .7; lz = 2; } else { px = G.x * .34; py = 5.3; pz = 12.3; lx = G.x * .16; ly = 1.75; lz = -2.2; }
+    if (cam.aspect < 1) { if (st === 'intro') { px *= .3; pz = 12; ly = -1; } else if (st === 'dying' || st === 'end') { px = G.x * .9; pz = 11; ly = -1.6; } else { px = G.x * .62; lx = G.x * .5; py = 6.6; pz = 14; ly = .9; } } // écran debout : on suit le tofu de plus près
     cam.u ||= { px, py, pz, lx, ly, lz }; const kk = 1 - Math.exp(-raw * (st === 'play' ? 6 : 2.6)); for (const [n, v] of Object.entries({ px, py, pz, lx, ly, lz })) cam.u[n] += (v - cam.u[n]) * kk; const u = cam.u; cam.position.set(u.px + h(), u.py + h(), u.pz); cam.lookAt(u.lx + h() * .4, u.ly, u.lz); cam.rotation.z += h() * .02 - G.v * .0012;
     sc.tick(dt);
   }
@@ -150,6 +151,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const kd = e => {
     if (map[e.code]) { e.preventDefault(); held.add(map[e.code]); return; } if (e.repeat) return;
     if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (st === 'intro' || st === 'end') { audio.ok(); begin(); } else if (st === 'pause') resume(); }
+    else if (e.code === 'KeyR' && st === 'pause') { garder(G.t); audio.ok(); begin(); }
     else if (e.code === 'KeyP') st === 'pause' ? resume() : pause();
     else if (e.code === 'Escape') { if (st === 'play') pause(); else if (st === 'intro') quit({ quit: true }); else if (st === 'pause') { garder(G.t); quit({ score: Math.max(result.score, G.t) }); } else if (st === 'end') quit(result); }
   };

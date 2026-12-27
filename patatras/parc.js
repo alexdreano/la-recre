@@ -91,7 +91,7 @@ function fresque() {
   return cv(4096, 330, (g, W, h) => {
     g.fillStyle = '#ff8b73'; g.fillRect(0, 0, W, h); const C = ['#ffc861', '#48bfb6', '#b3a4f5', '#fff3e2', '#ff6f61', '#3d4bb0'];
     for (let i = 0; i < 12; i++) { const x = i * 370 - 40; g.fillStyle = C[i % 6]; if (i % 3 === 0) { for (let r = 3; r > 0; r--) { g.fillStyle = C[(i + r) % 6]; g.beginPath(); g.arc(x + 150, h, r * 88, PI, 0); g.fill(); } } else if (i % 3 === 1) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 190, 0); g.lineTo(x + 380, 0); g.lineTo(x + 190, h); g.fill(); g.fillStyle = C[(i + 2) % 6]; g.beginPath(); g.arc(x + 330, 210, 74, 0, 7); g.fill(); } else { for (let q = 0; q < 5; q++) { g.fillStyle = C[(i + q) % 6]; g.beginPath(); g.moveTo(x, 40 + q * 62); for (let u = 0; u <= 370; u += 10) g.lineTo(x + u, 40 + q * 62 + Math.sin(u / 45) * 24); g.lineTo(x + 370, h); g.lineTo(x, h); g.fill(); } } }
-    g.font = "800 290px Gabarito, system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#2b2a72'; g.lineWidth = 52; g.strokeText('LA RÉCRÉ', W / 2, h / 2 + 26); g.fillStyle = '#ffffff'; g.fillText('LA RÉCRÉ', W / 2, h / 2 + 26);
+    g.font = "800 290px Grandstander, system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#2b2a72'; g.lineWidth = 52; g.strokeText('LA RÉCRÉ', W / 2, h / 2 + 26); g.fillStyle = '#ffffff'; g.fillText('LA RÉCRÉ', W / 2, h / 2 + 26);
   });
 }
 
@@ -105,7 +105,7 @@ function feuillage(boules, n, taille, couleurs) {
 /* ───────── Construction ───────── */
 const FIN = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 export async function buildPark(root, leger = false) {
-  await Promise.race([document.fonts.load('800 100px Gabarito'), new Promise(r => setTimeout(r, 1500))]).catch(() => { });
+  await Promise.race([document.fonts.load('800 100px Grandstander'), new Promise(r => setTimeout(r, 1500))]).catch(() => { });
   const Rn = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); Rn.setPixelRatio(Math.min(devicePixelRatio, leger ? 1.5 : 1.75)); Rn.shadowMap.enabled = true; Rn.shadowMap.type = THREE.PCFSoftShadowMap; Rn.toneMapping = THREE.NeutralToneMapping; Rn.toneMappingExposure = 1.05; root.prepend(Rn.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .1, 900), SUN = new THREE.Vector3(.42, .5, .76).normalize(), std = (color, roughness = .8, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...o }); S.fog = new THREE.Fog(0xffe2c8, 80, 420);
   const mk = (geo, m, x = 0, y = 0, z = 0, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; S.add(o); return o; }, box = (w, h, d, m, x, y, z, c = true) => mk(new THREE.BoxGeometry(w, h, d), m, x, y, z, c), plat = (g, m, y = 0) => { const o = mk(g, m, 0, y, 0, false); o.rotation.x = -PI / 2; return o; };

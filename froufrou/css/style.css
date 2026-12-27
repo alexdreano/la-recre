@@ -34,7 +34,13 @@ body:not([data-screen=load]) .full { opacity: 0; visibility: hidden; }
 #home { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 20px; padding: 0 0 4vh clamp(28px, 7vw, 120px); }
 #home .tag { font-size: clamp(19px, 1.7vw, 25px); font-weight: 600; max-width: 21ch; background: var(--paper); padding: 10px 20px; border-radius: 18px; }
 #home .big { font-size: 28px; padding: 16px 52px 18px; }
-#recre { position: fixed; top: 16px; left: 18px; z-index: 6; }
+#recre { position: fixed; top: 16px; left: 18px; z-index: 6; height: 46px; padding: 0 18px 0 14px; }
+[data-screen=load] #recre, [data-screen=studio] #recre { display: none; } /* dans l'atelier, le bouton retour mène à l'accueil du jeu */
+#retour { position: fixed; top: 16px; left: 182px; z-index: 6; display: none; } [data-screen=intro] #retour, [data-screen=final] #retour { display: grid; }
+#choix { display: flex; gap: 12px; } #choix button { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 128px; padding: 12px 8px 11px; border-radius: 26px; background: #fff; border: 4px solid #fff; font: 800 20px/1 Grandstander, Fredoka, sans-serif; box-shadow: 0 5px 0 var(--line), 0 10px 20px #5a1b4a26; transition: transform .15s, border-color .15s; }
+#choix svg { width: 68px; height: 68px; border-radius: 50%; background: #ffe3ee; } #choix button[data-m=h] svg { background: #d6e8ff; } #choix .on { border-color: var(--pink); transform: translateY(-4px); }
+.logo, #intro h2, #score h2, #album h2, #recre, .big { font-family: Grandstander, Fredoka, system-ui, sans-serif; font-weight: 900; }
+#recre, .big { font-weight: 800; } #recre span { padding-top: .18em; } .big { padding-top: 16px; padding-bottom: 11px; }
 #mute { position: fixed; top: 16px; right: 18px; z-index: 6; }
 [data-screen=studio] #mute { right: calc(var(--pw) + 34px); }
 [data-screen=load] #mute { display: none; }
@@ -119,10 +125,11 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-text
 /* ---------- téléphone et tablette debout : poupée en haut, tiroir en bas */
 @media (orientation: portrait) {
   :root { --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --tw: 92px; }
-  #home { align-items: center; justify-content: space-between; text-align: center; padding: calc(18px + var(--st)) 16px calc(26px + var(--sb)); pointer-events: none; }
+  #home { align-items: center; justify-content: space-between; text-align: center; padding: calc(76px + var(--st)) 16px calc(26px + var(--sb)); pointer-events: none; }
   #htop, #hbtn { align-items: center; gap: 12px; } #home .logo { font-size: clamp(76px, 25vw, 170px); -webkit-text-stroke-width: 11px; } #home .tag { font-size: 16px; max-width: none; text-wrap: balance; padding: 7px 16px; } #home .big { font-size: 25px; padding: 15px 56px 17px; } #hbtn { pointer-events: auto; } #htop { pointer-events: none; }
-  #recre { top: auto; bottom: calc(26px + var(--sb)); left: 14px; width: 46px; height: 46px; padding: 0; justify-content: center; pointer-events: auto; } #recre span { display: none; }
-  #mute { top: calc(12px + var(--st)); right: 12px; } [data-screen=home] #mute { top: auto; bottom: calc(26px + var(--sb)); right: 14px; } [data-screen=studio] #mute { right: 12px; top: calc(178px + var(--st)); }
+  #recre { top: calc(12px + var(--st)); left: 12px; } #retour { top: calc(12px + var(--st)); left: 174px; }
+  #choix button { width: 112px; padding: 8px 6px 8px; border-radius: 22px; font-size: 18px; } #choix svg { width: 54px; height: 54px; }
+  #mute { top: calc(12px + var(--st)); right: 12px; } [data-screen=studio] #mute { right: 12px; top: calc(178px + var(--st)); }
 
   #intro { gap: 10px; padding: 16px; } #intro h2 { font-size: 30px; } #wheel { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); gap: 12px; margin: 14px 0 10px; width: 100%; } .card { width: auto; font-size: 14px; padding: 9px; gap: 9px; border-radius: 18px; } .card svg { width: 38px; height: 38px; padding: 9px; } .card span { padding: 4px 7px; } .card.win { transform: scale(1.08); } #introHint { font-size: 18px; min-height: 52px; }
 
@@ -152,8 +159,9 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-text
 /* ---------- téléphone couché */
 @media (orientation: landscape) and (max-height: 520px) {
   :root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --pw: 292px; --rw: 54px; }
-  #home { padding-left: calc(26px + var(--sl)); gap: 12px; } #htop, #hbtn { gap: 12px; } #hbtn { flex-direction: row; align-items: center; } #home .logo { font-size: 84px; -webkit-text-stroke-width: 10px; } #home .tag { font-size: 15px; padding: 6px 14px; max-width: none; } #home .big { font-size: 21px; padding: 11px 34px 13px; }
-  #recre { top: 10px; left: calc(12px + var(--sl)); font-size: 15px; padding: 9px 15px; }
+  #home { padding: 56px 0 8px calc(26px + var(--sl)); gap: 10px; } #htop, #hbtn { gap: 10px; } #hbtn { flex-direction: row; align-items: center; } #home .logo { font-size: 72px; -webkit-text-stroke-width: 9px; } #home .tag { display: none; } #home .big { font-size: 21px; padding: 11px 34px 13px; }
+  #recre { top: 10px; left: calc(12px + var(--sl)); font-size: 15px; padding: 9px 15px; } #retour { top: 10px; left: calc(160px + var(--sl)); }
+  #choix { gap: 8px; } #choix button { flex-direction: row; width: auto; padding: 5px 14px 5px 6px; gap: 7px; border-radius: 99px; border-width: 3px; font-size: 16px; } #choix svg { width: 36px; height: 36px; } #choix .on { transform: none; } #hbtn { flex-wrap: wrap; max-width: 420px; }
   #mute { top: 10px; right: calc(12px + var(--sr)); } [data-screen=studio] #mute { right: calc(var(--pw) + 20px + var(--sr)); }
   #intro { gap: 5px; } #intro h2 { font-size: 25px; } #intro .kick { font-size: 16px; } #wheel { gap: 9px; margin: 10px 0 6px; flex-wrap: nowrap; } .card { width: 92px; font-size: 12px; padding: 6px; gap: 6px; border-radius: 15px; } .card::after { inset: 4px; border-radius: 12px; } .card svg { width: 28px; height: 28px; padding: 7px; } .card span { padding: 3px 5px; } #introHint { font-size: 16px; min-height: 26px; max-width: none; } #go { font-size: 18px; padding: 9px 26px 11px; }
   #bar { left: calc(10px + var(--sl)); top: 8px; gap: 8px; } #bar .round, #tools .round, #mute { width: 42px; height: 42px; } #chip { height: 42px; padding-right: 14px; } #chip b { font-size: 14px; } #chip small { font-size: 11.5px; } #chip svg { width: 19px; height: 19px; padding: 6px; } #nameBox { display: none; }
@@ -166,3 +174,4 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-text
 }
 @media (orientation: portrait) and (max-width: 374px) { #chip { padding-right: 5px; } #chip > :not(svg) { display: none; } }
 @media (orientation: landscape) and (max-height: 520px) { #toast { left: calc(24px + var(--sl)); top: auto; bottom: 14px; transform: translateY(20px); } #toast.on { transform: none; } #introHint { margin-top: 10px; } }
+@media (orientation: portrait) and (max-height: 700px) { #home .tag { display: none; } #home .big { font-size: 22px; padding: 12px 36px 14px; } #home { padding-bottom: calc(14px + var(--sb)); } #hbtn { gap: 8px; } }
