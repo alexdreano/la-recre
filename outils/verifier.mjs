@@ -12,7 +12,7 @@ const APART = ['froufrou']; // jeu sans les fichiers communs : il a sa propre in
 
 // 1. chaque script se lit sans erreur (copié en .mjs pour être lu comme un module)
 const tmp = mkdtempSync(join(tmpdir(), 'recre-'));
-for (const dossier of [...jeux, ...APART.map(j => j + '/js'), 'portail', 'outils']) for (const f of readdirSync(dossier).filter(f => /\.m?js$/.test(f))) {
+for (const dossier of [...jeux, ...APART.map(j => j + '/js'), 'portail', 'chiffres', 'outils']) for (const f of readdirSync(dossier).filter(f => /\.m?js$/.test(f))) {
   const src = readFileSync(join(dossier, f), 'utf8'), copie = join(tmp, 'x.mjs'); writeFileSync(copie, src);
   try { execFileSync(process.execPath, ['--check', copie], { stdio: 'pipe' }); } catch (e) { dire(`${dossier}/${f} : ${String(e.stderr).split('\n').slice(0, 5).join('\n  ')}`); }
   for (const [, chemin] of src.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) if (!existsSync(join(dossier, chemin))) dire(`${dossier}/${f} importe ${chemin}, qui n'existe pas`);
@@ -22,7 +22,7 @@ rmSync(tmp, { recursive: true });
 // 2. les fichiers communs sont identiques dans tous les jeux
 for (const f of COMMUNS) { const ref = readFileSync(join(jeux[0], f), 'utf8'); for (const j of jeux) if (!existsSync(join(j, f)) || readFileSync(join(j, f), 'utf8') !== ref) dire(`${j}/${f} diffère de ${jeux[0]}/${f}`); }
 
-for (const j of APART) if (readFileSync(join(j, 'js/mesure.js'), 'utf8') !== readFileSync(join(jeux[0], 'mesure.js'), 'utf8')) dire(`${j}/js/mesure.js diffère de ${jeux[0]}/mesure.js`);
+for (const f of [...APART.map(j => j + '/js/mesure.js'), 'portail/mesure.js']) if (readFileSync(f, 'utf8') !== readFileSync(join(jeux[0], 'mesure.js'), 'utf8')) dire(`${f} diffère de ${jeux[0]}/mesure.js`);
 
 // 3. la liste du portail pointe vers des dossiers et des images qui existent
 const projets = JSON.parse(readFileSync('projets.json', 'utf8'));
