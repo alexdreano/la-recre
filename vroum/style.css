@@ -1,0 +1,27 @@
+:root{--ink:#1c2a78;--vif:#7fd0ff}
+.vroum{--ombre:0 3px 0 #1c2a78,0 0 6px #1c2a78b3}
+.charge{background:linear-gradient(#4aa5f7,#cfeeff 60%,#8ed95c);color:var(--ink)}
+/* place, tour, surprise, carte */
+.vr-rang{position:absolute;left:calc(var(--l) + 4px);bottom:var(--b);font-size:112px;line-height:.8;font-weight:900;letter-spacing:-.04em;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;transform-origin:left bottom}.vr-rang sup{font-size:.42em;letter-spacing:-.01em;vertical-align:baseline;position:relative;top:-.85em;margin-left:.06em}
+.vr-rang.bouge{animation:vr-saut .4s cubic-bezier(.3,1.7,.5,1)}@keyframes vr-saut{from{scale:1.45}}
+.vr-tour{position:absolute;left:var(--l);top:var(--t);height:46px;padding:.2em 18px 0;border-radius:23px;background:#1c2a78d9;display:flex;align-items:center;gap:.28em;font-size:21px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.vr-tour b{font-size:27px;color:var(--vif)}
+.vr-objet{display:grid;place-items:center}.vr-objet svg{width:100%;display:block;filter:drop-shadow(0 3px 2px #1c2a7866)}
+.vroum>.vr-objet{position:absolute;left:50%;top:var(--t);width:96px;height:96px;margin-left:-48px;border-radius:28px;background:#1c2a7899;border:4px solid #fff;transition:opacity .2s,scale .2s}.vroum>.vr-objet i{width:66px}.vroum>.vr-objet.vide{opacity:0;scale:.7}.vroum>.vr-objet kbd{position:absolute;bottom:-14px;margin:0;opacity:0;box-shadow:0 2px 0 #1c2a7866}
+.vr-objet.plein i{animation:vr-pret .7s infinite alternate ease-in-out}.vroum>.vr-objet.plein{background:#4a7dffd9}.vroum>.vr-objet.plein kbd{opacity:1}@keyframes vr-pret{to{scale:1.13;rotate:6deg}}
+.vr-carte{position:absolute;right:var(--r);bottom:var(--b);width:190px;height:190px}
+.vr-pop{position:absolute;left:0;right:0;top:24%;display:grid;place-items:center;pointer-events:none;text-align:center}.vr-pop .p{font-size:40px;line-height:1;font-weight:900;letter-spacing:-.02em;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;animation:vr-pop 1.3s both}.vr-pop .gros{font-size:clamp(60px,9vw,124px);-webkit-text-stroke-width:16px}
+@keyframes vr-pop{from{transform:scale(.4);opacity:0}16%{transform:scale(1.08);opacity:1}26%,78%{transform:none;opacity:1}to{opacity:0}}
+/* filets de vitesse pendant un élan */
+.vr-vite{position:absolute;inset:-30%;pointer-events:none;opacity:0;transition:opacity .2s;background:repeating-conic-gradient(#fff0 0deg 5.2deg,#ffffffb0 5.6deg 5.9deg,#fff0 6.3deg 11deg,#ffffff80 11.2deg 11.5deg,#fff0 11.9deg 17deg);-webkit-mask:radial-gradient(closest-side,#0000 52%,#000 96%);mask:radial-gradient(closest-side,#0000 52%,#000 96%)}
+.vroum:not([data-st=play]) :is(.vr-rang,.vr-tour,.vr-objet,.vr-carte,.vr-pop){visibility:hidden}
+/* arrivée */
+.carte .vr-fin{font-size:128px;line-height:.85}.carte .vr-fin sup{font-size:.42em;vertical-align:baseline;position:relative;top:-.85em}.carte .vr-temps{font-size:40px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.vr-ordre{list-style:none;display:flex;gap:8px;padding:0;margin:20px 0 0;align-items:center}.vr-ordre li{width:46px;height:46px;border-radius:50%;overflow:hidden;border:3px solid var(--k);background:var(--k)}.vr-ordre img{width:100%;display:block}.vr-ordre .moi{width:66px;height:66px;border:4px solid #fff}
+/* doigt */
+.touch .vr-tour{height:40px;font-size:17px;padding-inline:14px}.touch .vr-tour b{font-size:22px}
+.touch .vr-rang{bottom:auto;top:calc(var(--t) + 54px);font-size:62px;-webkit-text-stroke-width:8px;transform-origin:left top}
+.touch .vr-carte{bottom:auto;top:calc(var(--t) + 56px);width:112px;height:112px}
+.touch .vr-pop{top:20%}.touch .vr-pop .p{font-size:27px;-webkit-text-stroke-width:7px}.touch .vr-pop .gros{font-size:58px;-webkit-text-stroke-width:12px}
+.touch .vr-poche{width:88px;height:88px}.touch .vr-poche .vr-objet{padding:0}.touch .vr-poche i{width:56px;display:block}.touch .vr-poche:has(.vide){opacity:.35}.touch .vr-poche:has(.plein){background:#4a7dffd9;border-color:#fff}
+.touch .carte .vr-fin{font-size:82px}.touch .carte .vr-temps{font-size:30px}.touch .vr-ordre{margin-top:12px;gap:5px}.touch .vr-ordre li{width:32px;height:32px}.touch .vr-ordre .moi{width:46px;height:46px}
+@media (orientation:portrait){.touch .vr-carte{width:124px;height:124px}.touch .vr-pop{top:27%}}

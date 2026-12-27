@@ -24,6 +24,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `tofu/` | « Petit Tofu » : esquiver les coups de couteau |
 | `plouf/` | une grenouille bondit en musique de nénuphar en nénuphar ; décor (`scene.js`, `rives.js`), flore (`flore.js`), grenouille (`perso.js`), outils communs (`formes.js`) |
 | `tralala/` | « Tralala », jeu de rythme à quatre pistes : cinq morceaux tirés au hasard (`morceaux.js`), orchestre synthétisé (`groupe.js`), une ambiance par morceau (`decors.js`), scène (`scene.js`), musicien et guitare (`perso.js`) |
+| `vroum/` | « Vroum », course de karts : trois tours, sept adversaires, trois vitesses ; tracé et relief (`piste.js`), conduite et pilotes automatiques (`physique.js`), décor (`decor.js`), karts et animaux (`kart.js`), surprises (`objets.js`), fumée et traces (`effets.js`), musique et moteurs (`musique.js`) |
 | `froufrou/` | « Froufrou », la poupée à habiller : 26 thèmes, 210 articles ; voir plus bas |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
 | `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
@@ -85,6 +86,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 - `?tactile` force les commandes au doigt. Regarder aussi en 844 × 390 et en 390 × 844.
 - Paf : `?decor=mer`, `serre`, `aurore` ou `ocean` force un décor. En ajouter un : créer `decor-nom.js` (exports `reglages` et `monter`) et l'inscrire dans `DECORS` de `terrain.js`.
 - Tralala : `?morceau=ode`, `cancan`, `roi`, `lune` ou `huit` force un morceau ; `jeu.dbg.sim(secondes, part)` joue tout seul (`part` : proportion de notes réussies). Ajouter un morceau : une entrée dans `MORCEAUX` et une ambiance du même nom dans `decors.js`. Ne prendre que des airs originaux ou du domaine public.
+- Vroum : `jeu.dbg.vis.auto = true` laisse le pilote automatique conduire pendant `sim()`. Le tracé est la liste `TRACE` de `piste.js`, le relief la liste `H`, la conduite se règle dans `REG` (`physique.js`). Le record est un temps, gardé par vitesse (`vroum:record:0` à `2`).
 - Un navigateur piloté tourne au ralenti et met les jeux en pause : faire `jeu.dbg.vis.off = true`, puis `sim()`. Éviter les longues simulations en un seul appel.
 - Regarder une capture avant de dire qu'un décor est réussi, et vérifier la console.
 
