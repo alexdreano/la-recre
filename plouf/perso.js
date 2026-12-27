@@ -2,7 +2,7 @@
 import { THREE, PI, FLEURS, C, V, borne, doux, peint, nappe, toile, greffe, LISERE, lathe, mergeGeometries } from './formes.js';
 import { lotus } from './flore.js';
 
-const VERT = '#52cc3a', CLAIR = '#c3f24a', FONCE = '#0f9a52', VENTRE = '#fff3cf', BOUT = '#ffb347';
+const VERT = '#4fb63c', CLAIR = '#b9e052', FONCE = '#0c8450', VENTRE = '#fff3cf', BOUT = '#ffb347';
 // le corps est la surface commune de plusieurs œufs fondus ensemble : bassin, torse, tête large, deux bosses pour les yeux
 const OEUFS = [[0, .31, -.15, .39, .28, .37], [0, .5, .02, .315, .34, .31], [0, .83, .15, .5, .285, .41], [.285, 1.03, .13, .185, .185, .185], [-.285, 1.03, .13, .185, .185, .185]], CENTRE = V(0, .62, .04);
 function champ(x, y, z) { let d = 9; for (const [a, b, c, p, q, r] of OEUFS) { const X = x - a, Y = y - b, Z = z - c, k0 = Math.hypot(X / p, Y / q, Z / r), k1 = Math.hypot(X / p / p, Y / q / q, Z / r / r), e = k1 ? k0 * (k0 - 1) / k1 : -.2, k = .13, h = borne(.5 + .5 * (d - e) / k); d = d + (e - d) * h - k * h * (1 - h); } return d; }
@@ -12,17 +12,17 @@ const relief = (g, k = 1) => { const p = g.attributes.position, n = g.attributes
 export function creerGrenouille() {
   const g = new THREE.Group(), corps = new THREE.Group(), pivot = new THREE.Group(), buste = new THREE.Group(); g.add(corps); corps.add(pivot); pivot.add(buste); pivot.position.y = .45; buste.position.y = -.45;
   // peau humide : un vernis net, et la lumière qui passe à travers sur les bords
-  const peau = (c, o = {}) => greffe(new THREE.MeshPhysicalMaterial({ color: c, roughness: .36, clearcoat: 1, clearcoatRoughness: .1, envMapIntensity: .95, ...o }), { sortie: LISERE + 'outgoingLight+=diffuseColor.rgb*mix(vec3(.95,1.,.5),uSol,.4)*(.07+.3*pow(fz,1.6))*(1.-uNuit*.3)+diffuseColor.rgb*uClair*uNuit*.22;' }), peinte = peau('#ffffff', { vertexColors: true });
+  const peau = (c, o = {}) => greffe(new THREE.MeshPhysicalMaterial({ color: c, roughness: .36, clearcoat: 1, clearcoatRoughness: .1, envMapIntensity: .95, ...o }), { sortie: LISERE + 'outgoingLight+=diffuseColor.rgb*mix(vec3(.95,1.,.5),uSol,.4)*(.02+.2*pow(fz,1.8))*(1.-uNuit*.3)+diffuseColor.rgb*uClair*uNuit*.22;' }), peinte = peau('#ffffff', { vertexColors: true });
   const aj = (ge, m, x = 0, y = 0, z = 0, p = buste) => { const o = new THREE.Mesh(ge, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
   const a = C(VERT), clairV = C(CLAIR), f = C(FONCE), b = C(VENTRE), or = C('#ffe257'), nuitV = C('#0a7a4c');
 
   /* ── Corps peint : dos à taches cerclées, deux lignes d'or, ventre crème ── */
   const pois = [[0, .9, -.2, .1], [-.13, .72, -.25, .075], [.12, .6, -.3, .085], [-.09, .45, -.42, .1], [.13, .33, -.5, .08], [-.17, .23, -.48, .07], [.0, .16, -.5, .06], [.1, .78, -.22, .05], [.38, .86, -.02, .07], [-.4, .82, .0, .065], [.36, .3, -.2, .075], [-.35, .36, -.2, .07], [.02, 1.02, -.08, .06]];
-  const cg = relief(new THREE.SphereGeometry(1, 144, 108)), p = cg.attributes.position, co = new Float32Array(p.count * 3), q = C(0);
+  const cg = relief(new THREE.SphereGeometry(1, 200, 150)), p = cg.attributes.position, co = new Float32Array(p.count * 3), q = C(0);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i); q.copy(a).lerp(clairV, doux(.55, 1.1, y) * .5).lerp(f, doux(.42, .06, y) * .6);
-    let t = 0, c = 0; for (const [u, w, e, r] of pois) { const d = Math.hypot(x - u, y - w, z - e); t = Math.max(t, 1 - doux(r * .72, r, d)); c = Math.max(c, doux(r * 1.5, r * 1.05, d) * (1 - doux(r, r * .7, d))); } q.lerp(clairV, c * .5).lerp(nuitV, t * .82);
-    const lx = .215 + .1 * Math.sin(borne((y - .1) / .9) * PI * 1.1 + 2.4), dl = Math.abs(Math.abs(x) - lx); q.lerp(or, (1 - doux(.012, .034, dl)) * doux(.02, -.12, z) * doux(.12, .3, y) * doux(1.08, .95, y) * .85);
+    let t = 0, c = 0; for (const [u, w, e, r] of pois) { const d = Math.hypot(x - u, y - w, z - e); t = Math.max(t, 1 - doux(r * .72, r, d)); c = Math.max(c, doux(r * 1.5, r * 1.05, d) * (1 - doux(r, r * .7, d))); } q.lerp(clairV, c * .5).lerp(nuitV, t * .8).multiplyScalar(1 + .07 * Math.sin(x * 23 + y * 9) * Math.sin(y * 27 - z * 11) - .16 * doux(.12, 0, Math.abs(x)) * doux(.02, -.15, z));
+    const lx = .215 + .1 * Math.sin(borne((y - .1) / .9) * PI * 1.1 + 2.4), dl = Math.abs(Math.abs(x) - lx); q.lerp(or, (1 - doux(.006, .05, dl)) * doux(.02, -.12, z) * doux(.14, .4, y) * doux(1.05, .84, y) * .6);
     q.lerp(b, doux(-.02, .09, z * 1.25 - y * .62 - .02 - x * x * .9 + (y < .5 ? .1 : 0)) * (y > .94 ? 0 : 1)); q.toArray(co, i * 3);
   }
   cg.setAttribute('color', new THREE.BufferAttribute(co, 3)); const tronc = aj(cg, peinte);
@@ -49,7 +49,7 @@ export function creerGrenouille() {
   const jambes = [-1, 1].map(s => membre(s, .4, .4, oc, om, palme(.31, .185, .056))), bras = [-1, 1].map(s => membre(s, .25, .25, oh, oa, palme(.14, .11, .04))), mix = (a, b, t) => a + (b - a) * t, X = V(), Z = V(), W = V();
   // e : 0 assise, 1 détendue comme un ressort ; m : bras en avant pour amortir ; n : bras levés (en vol)
   const poser = ({ e = 0, m = 0, n = 0, bat = 0 } = {}) => { [-1, 1].forEach((s, i) => {
-    const k = e * e * (3 - 2 * e); X.set(s * mix(.27, .2, k), mix(.3, .27, k), mix(-.14, -.24, k)); Z.set(s * (mix(.4, .27, k) + bat * .05 * Math.sin(i * PI)), mix(.055, -.3, k) + Math.sin(k * PI) * .06, mix(-.2, -.84, k) + bat * .08 * (i ? 1 : -1)); W.set(s * mix(.75, .55, k), mix(.35, .3, k), mix(1, .5, k)); jambes[i](X, Z, W, mix(0, 2.15, k), s * mix(.62, .22, k));
+    const k = e * e * (3 - 2 * e); X.set(s * mix(.27, .23, k), mix(.3, .27, k), mix(-.14, -.22, k)); Z.set(s * (mix(.4, .5, k) + bat * .05 * Math.sin(i * PI)), mix(.055, -.16, k) + Math.sin(k * PI) * .06, mix(-.2, -.8, k) + bat * .08 * (i ? 1 : -1)); W.set(s * mix(.75, 1, k), mix(.35, .1, k), mix(1, .25, k)); jambes[i](X, Z, W, mix(0, 2.15, k), s * mix(.62, .5, k));
     const t = Math.max(m, n); X.set(s * .27, mix(.5, .56, t), .16); Z.set(s * mix(mix(.27, .36, m), .5, n), mix(mix(.045, .3, m), 1.0, n), mix(mix(.36, .6, m), .3, n)); W.set(s * 1, -.1, mix(-.6, -.2, t)); bras[i](X, Z, W, mix(mix(0, .25, m), -1.2, n), s * mix(.35, .1, t)); }); };
   poser();
 
