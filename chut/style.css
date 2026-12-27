@@ -1,0 +1,24 @@
+:root{--ink:#1b1a52;--vif:#9fc0e8}
+.charge{background:linear-gradient(#1b2a8f,#5a5be0 60%,#ff9ecb);color:#fff}
+.chut{--ombre:0 2px 0 #1b1a52,0 0 10px #1b1a52b3}
+.chut[data-st=play]::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 46%,#130f4a99 112%)}
+/* vies et biscuits */
+.ch-vies{position:absolute;left:var(--l);top:var(--t);display:flex;gap:5px}.ch-vies i{width:42px;transition:scale .3s,opacity .3s}.ch-vies svg,.ch-bis svg{display:block;width:100%}.ch-vies .non{opacity:.3;scale:.8;filter:grayscale(1)}
+.ch-bis{position:absolute;left:var(--l);top:calc(var(--t) + 52px);display:flex;gap:4px;padding:6px 9px;margin-left:-3px;border-radius:99px;background:#1b1a5299}.ch-bis i{width:27px;opacity:.32;filter:grayscale(1) brightness(.75);transition:scale .4s cubic-bezier(.3,2.2,.5,1)}.ch-bis .on{opacity:1;filter:none;scale:1.12}
+.ch-nuit{position:absolute;right:calc(var(--r) + 122px);top:var(--t);height:46px;display:flex;align-items:center;gap:7px;font-size:30px;font-weight:900;text-shadow:var(--ombre);font-variant-numeric:tabular-nums;line-height:1}.ch-nuit svg{width:30px;display:block;margin-top:-5px}
+/* la jauge de bruit : la lune dort, les ondes grandissent */
+.ch-bruit{position:absolute;left:50%;top:var(--t);translate:-50% 0;display:flex;align-items:center;gap:9px;height:66px;padding:0 20px 0 7px;border-radius:33px;background:#1b1a52b3;border:3px solid #ffffff40;transition:border-color .2s,background .2s}.ch-bruit .lune{width:54px;flex:none}.ch-bruit .lune svg{display:block;width:100%;overflow:visible}
+.ch-bruit .barres{display:flex;align-items:center;gap:4px;height:46px}.ch-bruit .barres i{width:8px;height:100%;border-radius:4px;background:#ffffff38;transform:scaleY(.17);transition:background .12s}.ch-bruit .barres .on{background:var(--c)}
+.ch-bruit .o,.ch-bruit .e{display:none}.ch-bruit[data-e="1"] .d,.ch-bruit[data-e="2"] .d{display:none}.ch-bruit[data-e="1"] .o,.ch-bruit[data-e="2"] .e{display:inline}.ch-bruit[data-e="1"]{border-color:#ffd257}.ch-bruit[data-e="2"]{border-color:#fff;background:#ff3f6ecc;animation:ch-tremble .12s infinite alternate}
+@keyframes ch-tremble{from{transform:translate(-2px,1px) rotate(-.6deg)}to{transform:translate(2px,-1px) rotate(.6deg)}}
+.ch-vu{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,#ff2f62b3 118%)}
+.ch-iris{position:absolute;inset:0;pointer-events:none;display:none}
+.ch-pop{position:absolute;left:0;right:0;top:23%;display:grid;place-items:center;pointer-events:none;text-align:center}.ch-pop .p{font-size:clamp(46px,7vw,96px);line-height:1;font-weight:900;letter-spacing:-.02em;-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;animation:ch-pop 1.5s both}
+@keyframes ch-pop{from{transform:scale(.4) rotate(-5deg);opacity:0}16%{transform:scale(1.1) rotate(2deg);opacity:1}26%,78%{transform:none;opacity:1}to{opacity:0;transform:translateY(-16px)}}
+.chut:not([data-st=play]) :is(.ch-vies,.ch-bis,.ch-bruit,.ch-nuit,.ch-vu,.ch-pop){visibility:hidden}
+.carte .ch-fin{display:flex;align-items:center;gap:.16em;font-size:112px}.carte .ch-fin svg{width:.86em;margin-top:-.14em}
+/* doigt et petits écrans */
+.touch .ch-vies i{width:34px}.touch .ch-bis{top:calc(var(--t) + 42px);padding:5px 8px}.touch .ch-bis i{width:22px}
+.touch .ch-bruit{height:50px;padding:0 14px 0 5px;gap:7px}.touch .ch-bruit .lune{width:41px}.touch .ch-bruit .barres{height:34px;gap:3px}.touch .ch-bruit .barres i{width:6px}.touch .ch-nuit{font-size:24px}.touch .ch-nuit svg{width:25px}.touch .ch-pop .p{font-size:50px;-webkit-text-stroke-width:11px}.touch .carte .ch-fin{font-size:76px}
+@media (orientation:portrait){.ch-bruit,.touch .ch-bruit{top:calc(var(--t) + 92px)}.touch .ch-bruit{height:56px}.touch .ch-bruit .lune{width:46px}.touch .ch-bruit .barres i{width:8px}.ch-pop{top:26%}.ch-nuit{right:var(--r);top:calc(var(--t) + 48px)}}
+@media (prefers-reduced-motion:reduce){.ch-bruit[data-e="2"]{animation:none}}
