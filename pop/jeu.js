@@ -1,9 +1,9 @@
-// « Pop » : on lance des bulles de savon vers la grappe qui sort de la mousse ; trois pareilles éclatent, le reste tombe dans le bain.
+// « Pop » : on lance des bulles vers la grappe qui descend de la glycine ; trois pareilles éclatent, le reste tombe dans le lac.
 import { audio } from './son.js';
 import { E, bouton } from './cadre.js';
 import { Grille, H, BORD, COULEURS, BOMBE, ETOILE, borner } from './grille.js';
 import { creerBulles, creerEclats, TEINTES } from './bulles.js';
-import { THREE, creerDecor } from './decor.js';
+import { THREE, EAU, creerDecor } from './decor.js';
 import { creerMusique } from './musique.js';
 
 /* ── Réglages faciles à retoucher ── */
@@ -17,7 +17,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   let D, B, F, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = 0, G = null, haut = 10.71, rangs = 11; const held = new Set(), vis = {}, son = creerMusique();
   const setSt = s => { st = s; ui.dataset.st = s; }, V = new THREE.Vector3(), debout = () => D.cam.aspect < 1;
 
-  setTimeout(() => { if (dead) return; try { D = creerDecor(root, tactile); B = creerBulles(); F = creerEclats(); D.S.add(B.m, F.m); reset(); garnir(); intro(); animate(0); D.R.render(D.S, D.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; } }, 30);
+  setTimeout(() => { if (dead) return; try { D = creerDecor(root, tactile); B = creerBulles(); F = creerEclats(); D.S.add(B.m); D.dessus.add(F.m); reset(); garnir(); intro(); animate(0); D.rendre(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; } }, 30);
 
   /* ── Partie ── */
   function reset() {
@@ -68,13 +68,13 @@ export function start(root, { best = 0, garder, tactile, done }) {
     accorder();
   }
 
-  /* ── La grappe descend ; un rang neuf sort de la mousse quand il y a la place ── */
+  /* ── La grappe descend ; un rang neuf sort des fleurs quand il y a la place ── */
   function descendre(dt, v) { const g = G.g; g.bas -= v * dt; let neuf = 0; while (g.y(g.haut) < haut) { g.rang(NB(G.niveau)).forEach(naitre); neuf = 1; } if (neuf) accorder(); }
   function update(dt) {
     G.t += dt; const g = G.g, d = (held.has('R') ? 1 : 0) - (held.has('L') ? 1 : 0); G.tient = d ? G.tient + dt : 0; if (d) G.a = borner(G.a + d * dt * (.24 + Math.min(1, G.tient * 1.5) ** 2 * 1.7));
     G.saut = Math.min(1, G.saut + dt / .2); G.saut2 = Math.min(1, G.saut2 + dt / .32); G.echange = Math.min(1, G.echange + dt / .24); G.recul = Math.max(0, G.recul - dt * 5); if (G.file > 0) { G.file -= dt; if (pret()) tirer(); }
     if (G.vol) { const v = G.vol; v.s += VITESSE * dt; let s = v.s, i = 1, l = 0; for (; i < v.pts.length; i++) { l = Math.hypot(v.pts[i][0] - v.pts[i - 1][0], v.pts[i][1] - v.pts[i - 1][1]); if (s <= l || i === v.pts.length - 1) break; s -= l; }
-      const u = l ? Math.min(1, s / l) : 1, [x0, y0] = v.pts[i - 1], [x1, y1] = v.pts[i]; v.x = x0 + (x1 - x0) * u; v.y = y0 + (y1 - y0) * u; if (i > v.seg) { v.seg = i; const c = Math.sign(x0); D.tuyaux[c > 0 ? 1 : 0].choc = 1; v.choc = 1; son.rebond(); F.jet({ x: x0 + c * .45, y: y0, k: 1, c: '#fff1df', d: .35, t0: .15, t1: .8, s: .15 }); for (let j = 0; j < 5; j++) F.jet({ x: x0 + c * .45, y: y0, vx: -c * rnd(1, 4), vy: rnd(-2, 3), g: 6, d: .4, t0: .08, c: TEINTES[v.k] }); }
+      const u = l ? Math.min(1, s / l) : 1, [x0, y0] = v.pts[i - 1], [x1, y1] = v.pts[i]; v.x = x0 + (x1 - x0) * u; v.y = y0 + (y1 - y0) * u; if (i > v.seg) { v.seg = i; const c = Math.sign(x0); D.poteaux[c > 0 ? 1 : 0].choc = 1; v.choc = 1; son.rebond(); F.jet({ x: x0 + c * .45, y: y0, k: 1, c: '#fff1df', d: .35, t0: .15, t1: .8, s: .15 }); for (let j = 0; j < 5; j++) F.jet({ x: x0 + c * .45, y: y0, vx: -c * rnd(1, 4), vy: rnd(-2, 3), g: 6, d: .4, t0: .08, c: TEINTES[v.k] }); }
       if (Math.random() < dt * 50) F.jet({ x: v.x + rnd(-.2, .2), y: v.y + rnd(-.2, .2), k: 2, d: .45, t0: rnd(.05, .11), c: TEINTES[v.k], z: -.1, al: .8 }); if (v.s >= v.L) poser(); }
     const bas = g.plusBas(), marge = bas - .5 - LIGNE; G.danger += (clamp(1 - marge / (2.6 * H), 0, 1) - G.danger) * (1 - Math.exp(-dt * 6));
     if (marge < -.02) { if (!G.alerte) { son.coin(); G.bip = 0; } if (!G.vol) G.alerte += dt; const r = Math.ceil(SURSIS - G.alerte); if (r !== G.bip && r > 0) { G.bip = r; plus(3.15, .8, `Vite ! ${r}`, 0, 'alerte'); son.alerte(); } if (G.alerte >= SURSIS) return perdre(); }
@@ -96,14 +96,14 @@ export function start(root, { best = 0, garder, tactile, done }) {
     // celles qui éclatent, puis celles qui tombent
     for (let i = G.pops.length; i--;) { const p = G.pops[i], w = clamp(1 - (p.at - G.t) / .12, 0, 1); if (G.t < p.at) { B.bulle(p.x + (p.b.ox || 0), p.y + (p.b.oy || 0), .02, 1 + w * .1, p.b.k, p.b.s, 1, 1, 0, w * .4); continue; } G.pops.splice(i, 1); G.dech.push({ ...p, t: 0 }); F.eclat(p.x, p.y, TEINTES[p.b.k], 1); if (!p.muet) son.pop(Math.max(0, p.i)); for (const q of g.autour(p.b.r, p.b.c)) { const v = g.get(...q); if (v) { const dx = g.x(...q) - p.x, dy = g.y(q[0]) - p.y; v.vx += dx * 1.5; v.vy += dy * 1.5; } } }
     for (let i = G.dech.length; i--;) { const p = G.dech[i]; p.t += dt / .26; if (p.t >= 1) G.dech.splice(i, 1); else B.bulle(p.x, p.y, .03, 1.08, p.b.k, p.b.s, 1, 1, Math.max(.01, p.t)); }
-    for (let i = G.chutes.length; i--;) { const c = G.chutes[i]; if (G.t >= c.at) { c.vy -= 25 * dt; c.x += c.vx * dt; c.y += c.vy * dt; if (Math.abs(c.x) > BORD) { c.x = Math.sign(c.x) * BORD; c.vx *= -.7; } } const e = clamp(-c.vy * .012, 0, .16); B.bulle(c.x, c.y, clamp((8 - c.y) * .12, 0, .9), 1, c.b.k, c.b.s, 1 - e, 1 + e); if (c.y < -.75) { G.chutes.splice(i, 1); son.plouf(G.notes++); G.tnote = G.t + .4; F.plouf(c.x, -.7, TEINTES[c.b.k]); if (G.fete < .4) G.fete = .4; } }
+    for (let i = G.chutes.length; i--;) { const c = G.chutes[i]; if (G.t >= c.at) { c.vy -= 25 * dt; c.x += c.vx * dt; c.y += c.vy * dt; if (Math.abs(c.x) > BORD) { c.x = Math.sign(c.x) * BORD; c.vx *= -.7; } } const e = clamp(-c.vy * .012, 0, .16); B.bulle(c.x, c.y, clamp((8 - c.y) * .1, 0, .8), 1, c.b.k, c.b.s, 1 - e, 1 + e); if (c.y < EAU + .1) { G.chutes.splice(i, 1); son.plouf(G.notes++); G.tnote = G.t + .4; F.plouf(c.x, EAU + .1, TEINTES[c.b.k]); D.rond(c.x, .8, TEINTES[c.b.k], 1); if (G.fete < .4) G.fete = .4; } }
     // la visée : perles jusqu'à la case d'arrivée, puis un anneau de la couleur de la bulle
     const teinte = TEINTES[G.k]; if ((st === 'play' || st === 'pause') && !G.vol) { const t = g.trajet(G.a); let r = .95 - (T * 1.3 % 1) * .52 + .52; for (let i = 1; i < t.pts.length; i++) { const [x0, y0] = t.pts[i - 1], [x1, y1] = t.pts[i], l = Math.hypot(x1 - x0, y1 - y0), der = i === t.pts.length - 1; for (; r < l - (der ? .45 : 0); r += .52) { const u = r / l; F.poser(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, .25, .125, 0, teinte, 1); } r -= l; if (r < 0) break; }
       if (t.case) { const X = g.x(t.case.r, t.case.c), Y = g.y(t.case.r), o = Math.sin(T * 7) * .03; F.poser(X, Y, .24, .5 + o, 1, '#ffffff', .95, 0, .2); F.poser(X, Y, .25, .47 + o, 1, teinte, 1, 0, .13); F.poser(X, Y, .2, .7, 4, teinte, .4); } }
     if (G.vol) { const v = G.vol; v.choc = Math.max(0, (v.choc || 0) - dt * 6); const e = .07; B.bulle(v.x, v.y, .1, 1, v.k, v.g, 1 + e * (v.choc ? -1.6 : -.4), 1 + e * (v.choc ? 1.4 : .6)); }
-    // la baguette et le canard
-    const c = D.canard, mal = st === 'dying' || G.alerte > 0 || da > .72, jo = G.fete > 0; G.fete = Math.max(0, G.fete - dt); D.baguette.rotation.z = -G.a; D.baguette.position.set(-Math.sin(G.a) * G.recul * .16, -Math.cos(G.a) * G.recul * .16, 0);
-    const y0 = -.85 + Math.sin(T * 1.7) * .06 + (jo ? Math.abs(Math.sin(G.fete * 9)) * .4 : 0); c.position.y += (y0 - c.position.y) * Math.min(1, k(26) + (dt ? 0 : 1)); c.position.x = -3.25 + (mal ? Math.sin(T * 34) * .03 : 0); c.rotation.set(0, -.62, Math.sin(T * 1.3) * .05 + (jo ? Math.sin(G.fete * 18) * .1 : 0)); const cl = T % 4.1 < .12 || T % 7.3 < .1 ? .1 : mal ? 1.25 : jo ? .5 : 1; D.tete.yeux.forEach(e => { e.scale.y += (cl - e.scale.y) * k(30); }); D.tete.rotation.y += (-G.a * .28 - .05 - D.tete.rotation.y) * k(7); D.tete.rotation.z = -G.recul * .12; const be = mal ? .24 : jo ? .3 : 0; D.tete.bas.rotation.z += (-.1 - be - D.tete.bas.rotation.z) * k(16); D.tete.bas.position.y = -.17 - be * .22; D.bateau.position.y = -.72 + Math.sin(T * 1.5 + 2) * .07; D.bateau.rotation.set(0, Math.sin(T * .35) * .3 - .2, Math.sin(T * 1.2 + 1) * .08);
+    // le lotus et le canard
+    const c = D.canard, mal = st === 'dying' || G.alerte > 0 || da > .72, jo = G.fete > 0; G.fete = Math.max(0, G.fete - dt); D.coeur.rotation.z = -G.a * .16; D.coeur.position.set(0, Math.sin(T * 1.3) * .02 - G.recul * .12, 0); D.coeur.scale.set(1 + G.recul * .07, 1 - G.recul * .1, 1 + G.recul * .07); if ((T * .45 | 0) !== ((T - dt) * .45 | 0)) D.rond(-3.1, 1, '#ffffff', .35);
+    const y0 = -.66 + Math.sin(T * 1.7) * .06 + (jo ? Math.abs(Math.sin(G.fete * 9)) * .4 : 0); c.position.y += (y0 - c.position.y) * Math.min(1, k(26) + (dt ? 0 : 1)); c.position.x = -3.25 + (mal ? Math.sin(T * 34) * .03 : 0); c.rotation.set(0, -.62, Math.sin(T * 1.3) * .05 + (jo ? Math.sin(G.fete * 18) * .1 : 0)); const cl = T % 4.1 < .12 || T % 7.3 < .1 ? .1 : mal ? 1.25 : jo ? .5 : 1; D.tete.yeux.forEach(e => { e.scale.y += (cl - e.scale.y) * k(30); }); D.tete.rotation.y += (-G.a * .28 - .05 - D.tete.rotation.y) * k(7); D.tete.rotation.z = -G.recul * .12; const be = mal ? .24 : jo ? .3 : 0; D.tete.bas.rotation.z += (-.1 - be - D.tete.bas.rotation.z) * k(16); D.tete.bas.position.y = -.17 - be * .22;
     c.updateMatrixWorld(); const n = D.tete.localToWorld(V.set(-.05, 1.02, 0)), nx = n.x, ny = n.y, nz = n.z, TS = .84; if (G.cadeau) { G.cadeau = 0; for (let i = 0; i < 9; i++) F.jet({ x: nx, y: ny, z: nz + .4, vx: Math.cos(i * .7) * 2.2, vy: Math.sin(i * .7) * 2.2, k: 3, d: .8, t: -.25, t0: .7, t1: .1, vr: 4 }); }
     if (st !== 'dying' && st !== 'end') { const u = G.saut, e = G.echange, uu = u * u * (3 - 2 * u), ee = e * e * (3 - 2 * e); if (e < 1) { B.bulle(bez(nx, 0, 0, ee), bez(ny, 0, 1, ee), nz * (1 - ee) + .1, TS + (1 - TS) * ee, G.k, .37); B.bulle(bez(0, nx, 0, ee), bez(0, ny, -.7, ee), nz * ee + .1, 1 - (1 - TS) * ee, G.suiv, .71); }
       else { if (u < 1) B.bulle(bez(nx, 0, 0, uu), bez(ny, 0, .9, uu), nz * (1 - uu) + .1, TS + (1 - TS) * uu, G.k, .37); else { const o = Math.sin(T * 2.6) * .012; B.bulle(0, 0, .05, 1, G.k, .37, 1 + o, 1 - o); } if (G.saut2 > 0) { const s = ress(G.saut2) * TS; B.bulle(nx, ny - (1 - Math.min(1, G.saut2 * 1.5)) * .4, nz, s, G.suiv, .71); } }
@@ -117,8 +117,8 @@ export function start(root, { best = 0, garder, tactile, done }) {
     const q = c.q ||= { ...b }; for (const n in b) q[n] += (b[n] - q[n]) * (vis.cam ? 0 : k(st === 'intro' ? 3 : 5)); if (vis.cam) return; c.position.set(q.x, q.y, q.z); c.lookAt(q.u, q.v, 0);
   }
   function step(dt) { if (st === 'pause') return; if (st === 'play') update(dt); animate(dt); }
-  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t; step(raw); D.R.render(D.S, D.cam);
-    if (raw > .005 && raw < .04) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && D.R.getPixelRatio() > .9) { D.R.setPixelRatio(Math.max(.85, D.R.getPixelRatio() * .8)); lent = 0; } } }
+  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t; step(raw); D.rendre();
+    if (raw > .005 && raw < .04) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && D.R.getPixelRatio() > .9) { D.R.setPixelRatio(Math.max(.85, D.R.getPixelRatio() * .8)); D.taille(); lent = 0; } } }
 
   /* ── Souris et doigt ── */
   const monde = (x, y) => { const r = ui.getBoundingClientRect(); V.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2, .5).unproject(D.cam).sub(D.cam.position); const t = -D.cam.position.z / V.z; return [D.cam.position.x + V.x * t, D.cam.position.y + V.y * t]; };
@@ -143,8 +143,8 @@ export function start(root, { best = 0, garder, tactile, done }) {
   return {
     etat: () => st, pause, reprendre, sonNeuf() { son.taire(); if (st === 'play') son.jouer(); },
     destroy() { dead = true; cancelAnimationFrame(raf); son.taire(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('pointerup', pu); B?.detruire(); F?.detruire(); D?.detruire(); ui.remove(); },
-    dbg: { vis, held, begin, doigt, tirer, echanger, perdre, accorder, naitre, get G() { return G; }, get st() { return st; }, get sc() { return D; }, get B() { return B; }, get F() { return F; }, step, rendre() { D.R.render(D.S, D.cam); }, stop() { cancelAnimationFrame(raf); }, go() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); },
+    dbg: { vis, held, begin, doigt, tirer, echanger, perdre, accorder, naitre, get G() { return G; }, get st() { return st; }, get sc() { return D; }, get B() { return B; }, get F() { return F; }, step, rendre() { D.rendre(); }, stop() { cancelAnimationFrame(raf); }, go() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); },
       // joue tout seul : part = proportion de bons tirs, rythme = secondes entre deux tirs
-      sim(s, part = .8, rythme = 1.6) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; let att = 0; for (let i = 0; i < s * 60 && (st === 'play' || st === 'dying'); i++) { att += 1 / 60; if (part >= 0 && att > rythme && pret()) { att = 0; G.a = Math.random() < part ? G.g.conseil(G.k).a : rnd(-1, 1); tirer(); } step(1 / 60); } audio.ctx = cx; D.R.render(D.S, D.cam); return { st, t: +G.t.toFixed(1), score: G.score, bulles: G.n, tirs: G.tirs, niveau: G.niveau, meilleur: G.meilleur, grille: G.g.m.size, danger: +G.danger.toFixed(2) }; } },
+      sim(s, part = .8, rythme = 1.6) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; let att = 0; for (let i = 0; i < s * 60 && (st === 'play' || st === 'dying'); i++) { att += 1 / 60; if (part >= 0 && att > rythme && pret()) { att = 0; G.a = Math.random() < part ? G.g.conseil(G.k).a : rnd(-1, 1); tirer(); } step(1 / 60); } audio.ctx = cx; D.rendre(); return { st, t: +G.t.toFixed(1), score: G.score, bulles: G.n, tirs: G.tirs, niveau: G.niveau, meilleur: G.meilleur, grille: G.g.m.size, danger: +G.danger.toFixed(2) }; } },
   };
 }

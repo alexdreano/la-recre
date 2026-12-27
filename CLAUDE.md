@@ -25,7 +25,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `plouf/` | une grenouille bondit en musique de nénuphar en nénuphar ; décor (`scene.js`, `rives.js`), flore (`flore.js`), grenouille (`perso.js`), outils communs (`formes.js`) |
 | `tralala/` | « Tralala », jeu de rythme à quatre pistes : cinq morceaux tirés au hasard (`morceaux.js`), orchestre synthétisé (`groupe.js`), une ambiance par morceau (`decors.js`), scène (`scene.js`), musicien et guitare (`perso.js`) |
 | `vroum/` | « Vroum », course de karts : trois tours, sept adversaires, trois vitesses ; tracé et relief (`piste.js`), conduite et pilotes automatiques (`physique.js`), décor (`decor.js`), karts et animaux (`kart.js`), surprises (`objets.js`), fumée et traces (`effets.js`), musique et moteurs (`musique.js`) |
-| `pop/` | « Pop », lance-bulles : trois bulles pareilles éclatent, le reste tombe dans le bain ; grille et trajectoires sans image (`grille.js`), bulles et éclats en shader (`bulles.js`), salle de bains, canard et ciels (`decor.js`), sons (`musique.js`) |
+| `pop/` | « Pop », lance-bulles : trois bulles pareilles éclatent, le reste tombe dans le lac ; grille et trajectoires sans image (`grille.js`), bulles et éclats en shader (`bulles.js`), ciels, eau et canard (`decor.js`), rives, glycine et lampions (`flore.js`), flou et lueurs (`image.js`), sons (`musique.js`) |
 | `froufrou/` | « Froufrou », la poupée à habiller, femme ou homme : 26 thèmes, plus de 200 articles pour chacun ; voir plus bas |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
 | `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |

@@ -1,7 +1,7 @@
-:root{--ink:#5a1240;--vif:#f7a6c4}
-.charge{background:linear-gradient(#9ddcf0,#ffd9e6 60%,#f7a6c4);color:var(--ink)}
+:root{--ink:#47275f;--vif:#f7a6c4}
+.charge{background:linear-gradient(#6fb0f2,#c3dcfa 45%,#ffe0d6 70%,#f7a6c4);color:var(--ink)}
 .jeu.pop{cursor:default}.jeu[data-st=play]{cursor:crosshair}
-.pp-score{position:absolute;right:calc(var(--r) + 122px);top:calc(var(--t) - 2px);text-align:right;text-shadow:0 2px 0 #5a124099,0 2px 14px #5a1240cc}.pp-score b{display:block;font-size:54px;line-height:.95;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pp-score span{font-size:16px;font-weight:800}
+.pp-score{position:absolute;right:calc(var(--r) + 122px);top:calc(var(--t) - 2px);text-align:right;text-shadow:0 2px 0 #47275f99,0 2px 14px #47275fcc}.pp-score b{display:block;font-size:54px;line-height:.95;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pp-score span{font-size:16px;font-weight:800}
 .touch .pp-score b{font-size:34px}.touch .pp-score span{font-size:13px}
 .pop:not([data-st=play],[data-st=dying]) .pp-score{visibility:hidden}
 .pp-danger{position:absolute;inset:0;opacity:0;pointer-events:none;box-shadow:inset 0 0 70px 4px #ff1f4c;background:linear-gradient(0deg,#ff1f4c55,transparent 22%)}
