@@ -33,6 +33,9 @@ export function preparer(scene) {
   for (const n of ['gesturestart', 'dblclick', 'contextmenu']) addEventListener(n, e => e.preventDefault());
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } // iPhone : du son même avec le bouton silencieux
   for (const n of ['touchend', 'click']) addEventListener(n, () => audio.unlock(), true);
+  // un téléphone n'envoie pas de « click » pour un deuxième doigt : sans ceci, la pause ne répond pas quand le pouce est sur le joystick
+  addEventListener('touchend', e => { for (const t of e.changedTouches) { const b = t.target.closest?.('button, a'); if (!b) continue; e.preventDefault(); // pas de second « click »
+    const r = b.getBoundingClientRect(), m = 16; if (t.clientX > r.left - m && t.clientX < r.right + m && t.clientY > r.top - m && t.clientY < r.bottom + m) b.click(); } }, { passive: false });
   // Android : plein écran au premier appui (l'iPhone ne le permet pas aux sites)
   scene.addEventListener('click', () => { if (!document.fullscreenElement && racine.requestFullscreen) racine.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); });
   const pad = E('t-pad off'); pad.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
