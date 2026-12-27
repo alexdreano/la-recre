@@ -1,18 +1,19 @@
 // Les six premiers décors, et la scène qui les affiche tous.
 import * as THREE from '../vendor/three.min.js';
 import { rng, lerp, sstep, clamp, TAU, LOW } from './sdf.js';
-import { V, C, nz, G, Batch, lit, sky, ground, ridge, glowT, glows, flurry, inst, grass, tree, leaves, podium, cloud, lampPost, VENT } from './decor.js';
+import { V, C, nz, G, Batch, lit, sky, ground, ridge, glowT, glows, flurry, inst, grass, tree, leaves, couvrir, fumee, oiseaux, podium, cloud, lampPost, VENT } from './decor.js';
 import { FETES } from './scenes-fetes.js';
 import { UNIVERS } from './scenes-univers.js';
 import { MONDE } from './scenes-monde.js';
 export { THEMES } from './themes.js';
+import { peupler } from './betes.js';
 
 const BASE = {
   hiver() {
-    const g = [], B = new Batch(), W = new Batch(), L = [], R = rng(7), hf = (x, z) => .10 * nz(x * .35, 0, z * .35) + .25 * sstep(6, 14, Math.hypot(x, z)) * (1 + nz(x * .2, 1, z * .2)), P = '#eaf2ff';
+    const g = [], B = new Batch(), W = new Batch(), L = [], AI = [], R = rng(7), hf = (x, z) => .16 * nz(x * .35, 0, z * .35) + .25 * sstep(6, 14, Math.hypot(x, z)) * (1 + nz(x * .2, 1, z * .2)), P = '#eaf2ff';
     g.push(sky('#5f8fd6', '#b9d4f7', '#ffe3e6', { sun: [-.45, .16, -1], sunC: '#e8b090', sunS: 120 })); g.push(ground(60, '#c3d6f0', hf, { near: '#d5e3f6', rough: .8 }));
     ridge(B, -58, -1, 22, '#8fb0dc', '#f7fbff', 3, 150, 130, 2); ridge(B, -42, -1, 11, '#a9c4e8', '#ffffff', 9, 120, 120, 2); ridge(B, -28, -.5, 4.2, '#c9dcf4', '#f3f8ff', 5, 90, 60);
-    const pine = (x, z, s, d = 0) => { const y = hf(x, z) - .1; B.add(G.cyl(.07, .1, .5, 8), '#6b4a3a', { p: [x, y + .2 * s, z], s }); for (let i = 0; i < 5; i++) { const r = .72 - i * .125, h = .62, gg = new THREE.ConeGeometry(r, h, 18, 5, false), p = gg.attributes.position; for (let k = 0; k < p.count; k++) { const a = Math.atan2(p.getX(k), p.getZ(k)), q = 1 + .10 * Math.sin(a * 7 + i * 2 + x), t = (p.getY(k) + h / 2) / h; p.setXYZ(k, p.getX(k) * q, p.getY(k) - (1 - t) * .07 * Math.sin(a * 7 + i), p.getZ(k) * q); } gg.computeVertexNormals(); B.add(gg, d ? '#5f8f97' : '#3f7a6c', { p: [x, y + (.55 + i * .37) * s, z], s, f: (c, v) => { c.lerp(C('#ffffff'), sstep(-.16, .12, v.y + .10 * Math.sin(Math.atan2(v.x, v.z) * 5 + i))); } }); } };
+    const pine = (x, z, s, d = 0) => { const y = hf(x, z) - .1; B.add(G.cyl(.07, .1, .5, 8), '#6b4a3a', { p: [x, y + .2 * s, z], s }); for (let i = 0; i < 5; i++) { const r = .72 - i * .125, h = .62, gg = new THREE.ConeGeometry(r, h, 18, 5, false), p = gg.attributes.position; for (let k = 0; k < p.count; k++) { const a = Math.atan2(p.getX(k), p.getZ(k)), q = 1 + .10 * Math.sin(a * 7 + i * 2 + x), t = (p.getY(k) + h / 2) / h; p.setXYZ(k, p.getX(k) * q, p.getY(k) - (1 - t) * .07 * Math.sin(a * 7 + i), p.getZ(k) * q); } gg.computeVertexNormals(); if (!d) couvrir(AI, gg, { p: [x, y + (.55 + i * .37) * s, z], s, n: 520 - i * 70, t: .062, off: .01, tombe: .5, seed: i * 9 + (x * 7 | 0) + 50, col: (o, q) => o[1] + .10 * Math.sin(Math.atan2(o[0], o[2]) * 5 + i) + (q() - .5) * .16 > .02 ? '#ffffff' : ['#2f6d5c', '#3f8069', '#4d917a', '#28594f'][q() * 4 | 0] }); B.add(gg, d ? '#5f8f97' : '#3f7a6c', { p: [x, y + (.55 + i * .37) * s, z], s, f: (c, v) => { c.lerp(C('#ffffff'), sstep(-.16, .12, v.y + .10 * Math.sin(Math.atan2(v.x, v.z) * 5 + i))); } }); } };
     for (const [x, z, s] of [[-3.1, -4.2, 1.35], [-4.4, -5.6, 1.7], [3.9, -5.4, 1.65], [5.3, -7, 2], [-6.2, -8, 2.1], [2.7, -8.2, 1.4], [-2.2, -9, 1.5]]) pine(x, z, s); for (let i = 0; i < 46; i++) { const x = (R() - .5) * 44, z = -12 - R() * 14; if (Math.abs(x + 1.6) < 3.4 && z > -17) continue; pine(x, z, 1.3 + R() * 1.3, 1); }
     // chalet
     const cx = -.9, cz = -12.5, cy = .15; for (let i = 0; i < 9; i++) for (const [a, b, r] of [[3.4, 0, 0]]) B.add(G.cyl(.13, .13, a, 10), i % 2 ? '#8a5a3c' : '#9a6846', { p: [cx, cy + .13 + i * .22, cz + 1.3], r: [0, 0, Math.PI / 2] }); B.add(G.box(3.2, 2, 2.4), '#7c5036', { p: [cx, cy + 1, cz] });
@@ -24,7 +25,7 @@ const BASE = {
     B.add(G.tor(.20, .055, 10, 26), '#e4574f', { p: [sx, sy + 1.09, sz], r: [Math.PI / 2, 0, 0] }); B.add(G.rbox(.10, .38, .05, .02), '#e4574f', { p: [sx + .13, sy + .90, sz + .25], r: [-.2, .2, .12] }); B.add(G.cyl(.15, .16, .22, 20), '#3a3144', { p: [sx, sy + 1.56, sz], r: [0, 0, -.1] }); B.add(G.cyl(.25, .25, .03, 24), '#3a3144', { p: [sx - .01, sy + 1.46, sz], r: [0, 0, -.1] }); B.add(G.cyl(.163, .166, .05, 20), '#e4574f', { p: [sx, sy + 1.50, sz], r: [0, 0, -.1] }); for (const s of [-1, 1]) B.add(G.tube([[0, 0, 0], [s * .25, .13, .03], [s * .45, .30, 0]], .016, 8, 6), '#6b4a3a', { p: [sx + s * .25, sy + .95, sz] });
     for (let i = 0; i < 9; i++) { const x = -5 + i * .62, z = -3.4 - .12 * i; if (i > 6) break; const y = hf(x, z); B.add(G.rbox(.09, .72, .07, .02), '#a57455', { p: [x, y + .3, z] }); B.add(G.rbox(.13, .07, .12, .03), '#fff', { p: [x, y + .68, z] }); if (i < 6) for (const h of [.25, .48]) B.add(G.rbox(.64, .07, .04, .015), '#b58463', { p: [x + .31, y + h, z - .06], r: [0, .19, 0] }); }
     lampPost(B, L, -1.9, -4.2, '#38405a'); B.add(G.rbox(.24, .08, .24, .04), '#fff', { p: [-1.9, 2.33, -4.2] }); for (let i = 0; i < 14; i++) { const a = R() * TAU, r = 1.5 + R() * 5, x = Math.cos(a) * r, z = -Math.abs(Math.sin(a) * r) - .5; B.add(G.blob(.2 + R() * .3, 2, .1, 2, i), '#f8fbff', { p: [x, hf(x, z) - .1, z], s: [1.6, .55, 1.1] }); }
-    const h = podium(B, '#a9cdf2', '#e4f3ff', { rim: '#ffffff' }); g.push(B.mesh(), W.mesh(lit()), glows(L), flurry({ n: 620, colors: ['#ffffff'], size: .042, speed: .42, sway: .28, box: [11, 6, 12] }));
+    const h = podium(B, '#a9cdf2', '#e4f3ff', { rim: '#ffffff' }); fumee(g, cx + 1, cy + 3.9, cz, { h: 3.4, r: .9, a: .5 }); L.push([cx, cy + .5, cz + 2.6, 3.4, '#ffb45a']); g.push(leaves(AI), B.mesh(), W.mesh(lit()), glows(L), flurry({ n: 620, colors: ['#ffffff'], size: .042, speed: .42, sway: .28, box: [11, 6, 12] }));
     return { g, h, fog: ['#cfe0f8', 16, 78], key: ['#fff1e2', 2.15, [1.6, 3.2, 3]], hemi: ['#eaf0ff', '#e3dbe8', 1.1], rim: ['#bcd8ff', 2.2, [-2.5, 2.6, -2.5]], env: ['#8fb4ea', '#ffffff', '#dfe9fa'] };
   },
 
@@ -144,7 +145,7 @@ export class Stage {
   }
   load(id) {
     if (this.id === id) return; this.id = id; if (this.group) { this.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { for (const k of ['map']) if (o.material[k] && o.material[k] !== glowT) o.material[k].dispose(); if (o.material.uniforms?.map && o.material.uniforms.map.value !== glowT) o.material.uniforms.map.value.dispose(); o.material.dispose(); } }); }
-    const s = this.cur = SCENES[id](); this.group = new THREE.Group(); this.group.add(...s.g); this.scene.add(this.group); this.ticks = s.g.filter(o => o.userData.tick); this.sky = s.g.find(o => o.material?.uniforms?.st); this.height = s.h;
+    const s = this.cur = SCENES[id](); peupler(id, s.g); this.group = new THREE.Group(); this.group.add(...s.g); this.scene.add(this.group); this.ticks = s.g.filter(o => o.userData.tick); this.sky = s.g.find(o => o.material?.uniforms?.st); this.height = s.h;
     const dehors = s.dehors ?? this.sky.material.uniforms.s.value.y > -.99;
     this.group.traverse(o => { if (o.isMesh && (o.isInstancedMesh || o.userData.ombre) && o.material.isMeshStandardMaterial && !o.material.transparent && o.scale.y > 0) { o.castShadow = true; o.receiveShadow = true; o.layers.enable(2); } });
     this.scene.fog = new THREE.Fog(s.fog[0], s.fog[1], s.fog[2]); const K = V(...s.key[2]), Rm = V(...s.rim[2]); this.key.color.set(s.key[0]); this.key.intensity = s.key[1] * (s.kk ?? .92); this.key.position.copy(K); this.fixe.position.copy(K).normalize().multiplyScalar(26).add(this.fixe.target.position); this.fixe.color.set('#000');

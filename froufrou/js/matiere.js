@@ -68,11 +68,12 @@ export function vegetal(o = {}, { vent = .05, haut = false, dir = false } = {}) 
         mvPosition.x+=k*(sin(tv*1.3+ph)*.7+sin(tv*2.9+ph*2.7+b0.y*3.)*.3); mvPosition.z+=k*.6*cos(tv*1.1+ph*1.3); ${haut ? '' : 'mvPosition.y+=k*.4*sin(tv*3.7+ph*9.);'}
         #endif
         mvPosition=modelViewMatrix*mvPosition; gl_Position=projectionMatrix*mvPosition;`);
-    s.fragmentShader = 'varying float vH;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb*=mix(${haut ? '.42,1.18' : dir ? '.74,1.12' : '1.,1.'},smoothstep(0.,1.,vH));`)
+    s.fragmentShader = 'varying float vH;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb*=mix(${haut ? '.42,1.18' : dir ? '.90,1.14' : '1.,1.'},smoothstep(0.,1.,vH));`)
       .replace('#include <normal_fragment_begin>', dir || haut ? 'float faceDirection=1.; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;' : '#include <normal_fragment_begin>')
       .replace('#include <opaque_fragment>', `#if NUM_DIR_LIGHTS > 2
         { vec3 L=directionalLights[2].direction; outgoingLight+=diffuseColor.rgb*directionalLights[2].color*pow(saturate(dot(-normalize(vViewPosition),L)*.5+.5),3.)*.22*vH; }
         #endif
+        outgoingLight+=diffuseColor.rgb*${dir ? '.13' : '.03'};
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'veg' + vent + haut + dir; return m;
