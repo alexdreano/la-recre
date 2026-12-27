@@ -28,5 +28,14 @@
 <body>
 <main id="scene"></main>
 <script type="module" src="main.js"></script>
+<!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->
+<script type="module">
+if (location.hostname === 'alexdreano.github.io') {
+  const s = document.createElement('script');
+  s.type = 'module'; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.dataset.cfBeacon = '{"token": "cb599e74e04e4cffa384b8e5fe0692e4"}';
+  document.body.append(s);
+}
+</script>
 </body>
 </html>

@@ -1,0 +1,15 @@
+:root{--ink:#123a63;--vif:#9af0cf}
+.charge{background:linear-gradient(#3f9fea,#cdeef6 58%,#9af0cf);color:var(--ink)}
+.zou{--ombre:0 1px 3px #0c2c5080,0 2px 16px #0c2c5080}
+.z-score{position:absolute;right:calc(var(--r) + 122px);top:calc(var(--t) - 2px);text-align:right;text-shadow:var(--ombre)}.z-score b{display:block;font-size:56px;line-height:.95;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.z-score span{font-size:16px}
+.z-vie{position:absolute;left:var(--l);top:calc(var(--t) + 6px);display:flex;gap:9px}.z-vie i{width:36px;transition:.35s;filter:drop-shadow(0 2px 5px #0c2c5066)}.z-vie svg{display:block;fill:#fff;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;overflow:visible}.z-vie .non{opacity:.32;scale:.82}
+.z-serie{position:absolute;left:50%;top:var(--t);translate:-50% 0;font-size:40px;line-height:1.1;font-weight:900;color:var(--vif);text-shadow:var(--ombre)}.z-serie.hop{animation:zhop .35s cubic-bezier(.3,1.8,.5,1)}
+@keyframes zhop{from{transform:scale(1.7)}}
+.z-pop{position:absolute;left:0;right:0;top:19%;display:grid;place-items:center;pointer-events:none}.z-pop .p{font-size:clamp(46px,7vw,92px);line-height:1;font-weight:900;letter-spacing:-.02em;text-shadow:var(--ombre);animation:zpop 2.2s forwards}
+@keyframes zpop{from{transform:translateY(18px) scale(.92);opacity:0}16%,68%{transform:none;opacity:1}to{transform:translateY(-22px);opacity:0}}
+.zou:not([data-st=play]) :is(.z-score,.z-vie,.z-serie){visibility:hidden}
+.touch .z-score{right:calc(var(--r) + 116px);top:var(--t)}.touch .z-score b{font-size:34px}.touch .z-score span{font-size:13px}.touch .z-vie i{width:28px}.touch .z-serie{font-size:30px}.touch .z-pop .p{font-size:44px}
+@media (orientation:portrait){.z-score,.touch .z-score{right:var(--r);top:calc(var(--t) + 56px)}}
+/* le manche se pose sous le doigt, partout sur l'écran */
+.t-zone{width:100%}.t-base{opacity:.42}
+@media (prefers-reduced-motion:reduce){.z-pop .p,.z-serie.hop{animation-duration:.01s;animation-fill-mode:none}}

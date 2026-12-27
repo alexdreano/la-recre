@@ -3,7 +3,8 @@ import { audio, lire, ecrire } from './son.js';
 import { E, bouton } from './cadre.js';
 import { THREE, U, V, C, rnd, borne, PI } from './formes.js';
 import * as P from './piste.js';
-import { monter, grille } from './decor.js';
+import { CIRCUITS } from './circuits.js';
+import { monter } from './decor.js';
 import { creerKart, portraits, PILOTES } from './kart.js';
 import { REG, nouveau, poser, avancer, heurts, piloter, elan, angle } from './physique.js';
 import { creerObjets, OBJETS } from './objets.js';
@@ -13,48 +14,61 @@ import { musique, bruit } from './musique.js';
 /* ── Réglages faciles à retoucher ── */
 const TOURS = 3, NB = 8, PLACE = 5; // place du joueur sur la grille (0 : devant)
 const NIVEAUX = [{ nom: 'Doux', M: .8, talent: .87, aide: 1, malin: .3 }, { nom: 'Rapide', M: 1, talent: .945, aide: 0, malin: .65 }, { nom: 'Turbo', M: 1.17, talent: .985, aide: 0, malin: 1 }]; // vitesse, force des adversaires, aide au volant
-const TONS = ['#ffffff', '#4ac3ff', '#ffa02e', '#ff5fd0'], mou = (dt, k) => 1 - Math.exp(-dt * k), rang = n => n === 1 ? '1<sup>er</sup>' : `${n}<sup>e</sup>`;
+const DE = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="9" fill="#fff" transform="rotate(-12 24 24)"/><g fill="#1c2a78" transform="rotate(-12 24 24)"><circle cx="16.500" cy="16.500" r="3.200"/><circle cx="31.500" cy="16.500" r="3.200"/><circle cx="24" cy="24" r="3.200"/><circle cx="16.500" cy="31.500" r="3.200"/><circle cx="31.500" cy="31.500" r="3.200"/></g></svg>';
+const IDS = Object.keys(CIRCUITS), TONS = ['#ffffff', '#4ac3ff', '#ffa02e', '#ff5fd0'], mou = (dt, k) => 1 - Math.exp(-dt * k), rang = n => n === 1 ? '1<sup>er</sup>' : `${n}<sup>e</sup>`;
 const chrono = t => { const c = Math.round(t * 10); return `${Math.floor(c / 600)}:${String(Math.floor(c / 10) % 60).padStart(2, '0')},${c % 10}`; };
 
 export function start(root, { tactile, done }) {
-  const ui = E('jeu vroum', `<div class="vr-vite"></div><div class="vr-rang"></div><div class="vr-tour"></div><div class="vr-objet"></div><canvas class="vr-carte"></canvas><div class="vr-pop"></div><div class="panneau"></div><div class="charge">Un instant…</div>`); root.append(ui);
+  const ui = E('jeu vroum', `<div class="vr-voile"></div><div class="vr-vite"></div><div class="vr-rang"></div><div class="vr-tour"></div><div class="vr-objet"></div><canvas class="vr-carte"></canvas><div class="vr-pop"></div><div class="panneau"></div><div class="charge">Un instant…</div>`); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.vr-pop'), rangEl = $('.vr-rang'), tourEl = $('.vr-tour'), viteEl = $('.vr-vite'), carteEl = $('.vr-carte'); let objEl = $('.vr-objet');
-  let st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, avg = .016, lent = 0, R, S, cam, D, fx, obj, L = [], K = [], moi, faces, niv = 1, fond = null, G = {}; const held = new Set(), vis = {}, tact = { x: 0, frein: false }, mus = musique();
-  { const n = +(lire('vroum:choix') || 1); if (NIVEAUX[n]) niv = n; }
-  const cle = () => `vroum:record:${niv}`, record = () => +lire(cle()) || 0, setSt = s => { st = s; ui.dataset.st = s; };
+  let st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, avg = .016, lent = 0, R, S, cam, D, fx, obj, L = [], K = [], moi, faces, niv = 1, lieu = 'prairie', choisi = 'prairie', pret = false, travaux = false, fond = null, G = {}; const held = new Set(), vis = {}, tact = { x: 0, frein: false }, mus = musique();
+  { const n = +(lire('vroum:choix') || 1); if (NIVEAUX[n]) niv = n; const c = new URLSearchParams(location.search).get('circuit') || lire('vroum:circuit'); if (CIRCUITS[c]) lieu = choisi = c; else if (c === 'hasard') { choisi = c; lieu = tirer(); } }
+  const cle = () => `vroum:record:${lieu === 'prairie' ? '' : lieu + ':'}${niv}`, record = () => +lire(cle()) || 0, setSt = s => { st = s; ui.dataset.st = s; };
 
   // le chargement se fait en plusieurs images, pour que la page reste vivante
   const souffle = () => new Promise(r => { let ok = 0; const f = () => ok++ || r(); requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 80); });
   (async () => {
     await Promise.race([document.fonts?.load('900 100px Grandstander', 'VROUM') ?? 0, new Promise(r => setTimeout(r, 1500))]).catch(() => { });
     R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.6 : 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
-    S = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, .15, 1700); taille(); addEventListener('resize', taille); await souffle(); D = monter(S, R, tactile); await souffle(); fx = effets(S, tactile); obj = creerObjets(S, fx, (e, o) => proche(o) && bruit(e)); faces = portraits(R, S.environment); await souffle(); if (dead) return;
+    cam = new THREE.PerspectiveCamera(60, 1, .15, 1700); taille(); addEventListener('resize', taille); await souffle(); await batir(); if (dead) return; faces = portraits(R, S.environment); await souffle(); if (dead) return;
     const o = PILOTES.map((_, i) => i).sort(() => Math.random() - .5); for (const i of o) { K.push(null); L.push(nouveau(i)); } // les pilotes sont tirés au sort ; le premier est le joueur
     for (let n = 0; n < NB; n++) { K[n] = creerKart(PILOTES[o[n]], (n ? .55 : 1) * (tactile ? .72 : 1)); S.add(K[n].g); const k = L[n]; k.ev = (e, v) => evenement(k, e, v); k.vue = { ry: 0, rx: 0, rz: 0, rou: 0, vr: 0, tan: 0, vt: 0, h: 0, vh: 0, dy: 0, v0: 0 }; if (n) k.ia = { t: 0, malin: rnd(.4, 1), repos: 0, attend: 3 }; if (n % 3 === 0) await souffle(); }
-    moi = L[0]; carte(); ranger(); intro(); R.compile(S, cam); image(.016); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop);
+    moi = L[0]; pret = true; carte(); ranger(); intro(); R.compile(S, cam); image(.016); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop);
   })().catch(e => { console.error(e); const c = $('.charge'); if (c) c.textContent = "Impossible d'afficher la 3D sur cet appareil."; });
+  // construit le monde du circuit choisi ; les karts passent de l'un à l'autre
+  async function batir() {
+    if (S) { K.forEach(o => S.remove(o.g)); S.traverse(o => { o.geometry?.dispose(); o.shadow?.map?.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose(); m.dispose(); } o.dispose?.(); }); S.environment?.dispose(); }
+    P.charger(CIRCUITS[lieu]); S = new THREE.Scene(); D = await monter(S, R, tactile); await souffle(); fx = effets(S, tactile); obj = creerObjets(S, fx, (e, o) => proche(o) && bruit(e)); K.forEach(o => o && S.add(o.g)); mus.morceau(lieu);
+  }
+  function tirer() { const L = IDS.filter(c => c !== lieu || st === 'load'); return L[Math.random() * L.length | 0]; } // un autre circuit que celui qu'on vient de voir
+  async function voyager(id) { // change de circuit ; un choix fait pendant le voyage est suivi aussitôt après
+    choisi = id; ecrire('vroum:circuit', id); if (id === 'hasard') id = tirer(); lieu = id; regler(niv); if (travaux || !pret || P.CIRCUIT.id === id) return; travaux = true; pret = false; ui.classList.add('voyage'); ui.style.setProperty('--ciel', CIRCUITS[id].ciel); popEl.replaceChildren(); await new Promise(r => setTimeout(r, 220));
+    while (!dead && P.CIRCUIT.id !== lieu) { await batir(); await souffle(); } if (dead) return;
+    carte(); ranger(); cam.net = 0; cam.q = null; pret = true; image(.016); R.compile(S, cam); R.render(S, cam); travaux = false; last = performance.now(); ui.classList.remove('voyage');
+  }
   function taille() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   const proche = o => moi && Math.hypot(o.x - moi.x, o.z - moi.z) < 26;
 
   /* ── Déroulement ── */
   function ranger() { // tout le monde sur la grille
     G = { t: -3.6, phase: 'feu', arrives: [], tour: 0, feu: -1, rang: PLACE + 1, fin: 0, cr: PI, cy: 0, elanDepart: 0, secoue: 0 }; obj.vider(); const F = NIVEAUX[niv], ordre = L.slice(1).sort(() => Math.random() - .5); ordre.splice(PLACE, 0, moi);
-    ordre.forEach((k, n) => { const { i, d } = grille(n); poser(k, i, d); Object.assign(k, { prog: -P.en(5 + n * 3.1), fini: 0, objet: null, roulette: 0, bulle: 0, abri: 0, choc: 0, braq: 0, figure: 0, talent0: k === moi ? 1 : F.talent + (NB - 1 - n) * .007 }); k.talent = k.talent0; if (k.ia) Object.assign(k.ia, { d: undefined, ecart: d * .5, t: rnd(.5, 2), attend: rnd(2, 5), reflexe: rnd(.02, .3) }); if (k.ia && k.ia.malin0 === undefined) k.ia.malin0 = k.ia.malin; if (k.ia) k.ia.malin = k.ia.malin0 * F.malin; });
+    ordre.forEach((k, n) => { const { i, d } = P.grille(n); poser(k, i, d); Object.assign(k, { prog: -P.en(5 + n * 3.1), fini: 0, objet: null, roulette: 0, bulle: 0, abri: 0, choc: 0, braq: 0, figure: 0, talent0: k === moi ? 1 : F.talent + (NB - 1 - n) * .007 }); k.talent = k.talent0; if (k.ia) Object.assign(k.ia, { d: undefined, ecart: d * .5, t: rnd(.5, 2), attend: rnd(2, 5), reflexe: rnd(.02, .3) }); if (k.ia && k.ia.malin0 === undefined) k.ia.malin0 = k.ia.malin; if (k.ia) k.ia.malin = k.ia.malin0 * F.malin; });
     moi.pilote = false; K.forEach((o, n) => { Object.assign(L[n].vue, { ry: L[n].cap, rx: 0, rz: 0 }); }); const d = V(-Math.sin(moi.cap), 0, -Math.cos(moi.cap)); G.dir = Math.atan2(-d.x, -d.z); D.feux.forEach(m => { m.emissive.set('#000'); m.color.set('#31304a'); }); rangEl.innerHTML = rang(PLACE + 1); tableau();
   }
-  const boutons = (a, ...autres) => `<p class="go">${bouton('Space', a, 'Espace', 1)}${autres.join('')}</p>`, QUITTER = bouton('Escape', 'La Récré', 'Échap'), ENCORE = bouton('KeyR', 'Recommencer', 'R');
+  const boutons = (a, ...autres) => `<p class="go">${bouton('Space', a, 'Espace', 1)}${autres.join('')}</p>`, QUITTER = bouton('Escape', 'La Récré', 'Échap'), ENCORE = bouton('KeyR', 'Recommencer', 'R'), AILLEURS = bouton('KeyC', 'Circuits', 'C');
   function intro() {
-    setSt('choix'); const c = E('carte', `<h2>Vroum</h2><div class="choix">${NIVEAUX.map(n => `<button type="button">${n.nom}</button>`).join('')}</div>
+    setSt('choix'); const c = E('carte', `<h2>Vroum</h2><div class="vr-circuits"><button type="button" data-c="hasard"><i>${DE}</i><span>Au hasard</span></button>${IDS.map(c => `<button type="button" data-c="${c}" style="--c:${CIRCUITS[c].ciel}"><img alt="" src="img/${c}.jpg"><span>${CIRCUITS[c].nom}</span></button>`).join('')}</div><div class="choix">${NIVEAUX.map(n => `<button type="button">${n.nom}</button>`).join('')}</div>
       <dl class="cmd">${tactile ? '<dt>Pouce gauche</dt><dd>tourner</dd><dt><kbd>Déraper</kbd></dt><dd>garde appuyé, puis lâche\u00a0: élan\u00a0!</dd><dt>Surprise</dt><dd>touche son image</dd>' : '<dt><kbd>↑</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>rouler et tourner</dd><dt><kbd>Espace</kbd></dt><dd>déraper : garde appuyé, puis lâche\u00a0: élan\u00a0!</dd><dt><kbd>E</kbd></dt><dd>utiliser ta surprise</dd>'}</dl><p class="record"></p>${boutons('Jouer')}`);
-    c.querySelectorAll('.choix button').forEach((b, i) => { b.onclick = () => { b.blur(); audio.unlock(); audio.select(); regler(i); }; }); panel.replaceChildren(c); regler(niv);
+    c.querySelectorAll('.choix button').forEach((b, i) => { b.onclick = () => { b.blur(); audio.unlock(); audio.select(); regler(i); }; }); c.querySelectorAll('.vr-circuits button').forEach(b => { b.onclick = () => { b.blur(); audio.unlock(); audio.select(); voyager(b.dataset.c); }; }); panel.replaceChildren(c); regler(niv);
   }
-  function regler(i) { niv = i; ecrire('vroum:choix', String(i)); panel.querySelectorAll('.choix button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); }); const r = panel.querySelector('.record'); r.textContent = record() ? `Ton record : ${chrono(record())}` : ''; r.hidden = !record(); }
-  function begin() { audio.unlock(); ranger(); held.clear(); popEl.replaceChildren(); setSt('play'); panel.replaceChildren(); mus.arreter(); }
-  function pause() { if (st !== 'play') return; setSt('pause'); held.clear(); mus.silence(); mus.arreter(); panel.replaceChildren(E('carte', `<h2>Pause</h2>${boutons('Reprendre', ENCORE, QUITTER)}`)); }
+  function regler(i) { niv = i; ecrire('vroum:choix', String(i)); panel.querySelectorAll('.choix button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); }); panel.querySelectorAll('.vr-circuits button').forEach(b => { b.classList.toggle('on', b.dataset.c === choisi); b.setAttribute('aria-pressed', b.dataset.c === choisi); }); const r = panel.querySelector('.record'); if (!r) return; r.textContent = record() ? `Ton record : ${chrono(record())}` : ''; r.hidden = !record(); }
+  function begin() { if (!pret) return; audio.unlock(); ranger(); held.clear(); popEl.replaceChildren(); setSt('play'); panel.replaceChildren(); mus.arreter(); }
+  async function rejouer() { if (choisi === 'hasard') { panel.replaceChildren(); await voyager('hasard'); if (dead) return; } begin(); } // au hasard : un nouveau circuit à chaque course
+  function pause() { if (st !== 'play') return; setSt('pause'); held.clear(); mus.silence(); mus.arreter(); panel.replaceChildren(E('carte', `<h2>Pause</h2>${boutons('Reprendre', ENCORE, AILLEURS, QUITTER)}`)); }
   function reprendre() { if (st !== 'pause') return; setSt('play'); panel.replaceChildren(); last = performance.now(); if (G.phase !== 'feu') mus.lancer(G.tour >= TOURS - 1 && G.phase === 'course'); }
   function fin() {
     const t = moi.fini, vieux = record(), neuf = !vieux || t < vieux; if (neuf) ecrire(cle(), String(t)); const o = classement(), n = o.indexOf(moi) + 1; setSt('end'); mus.silence();
-    panel.replaceChildren(E('carte', `<h2 class="vr-fin">${rang(n)}${n === 1 ? ' !' : ''}</h2><p class="vr-temps">${chrono(t)}</p><p class="record">${neuf ? 'Nouveau record !' : `Ton record : ${chrono(vieux)}`}</p><ol class="vr-ordre">${o.map(k => `<li${k === moi ? ' class="moi"' : ''} style="--k:${PILOTES[k.k].kart}"><img alt="" src="${faces[k.k].src}"></li>`).join('')}</ol>${boutons('Rejouer', QUITTER)}`));
+    panel.replaceChildren(E('carte', `<h2 class="vr-fin">${rang(n)}${n === 1 ? ' !' : ''}</h2><p class="vr-temps">${chrono(t)}</p><p class="record">${neuf ? 'Nouveau record !' : `Ton record : ${chrono(vieux)}`}</p><ol class="vr-ordre">${o.map(k => `<li${k === moi ? ' class="moi"' : ''} style="--k:${PILOTES[k.k].kart}"><img alt="" src="${faces[k.k].src}"></li>`).join('')}</ol>${boutons('Rejouer', AILLEURS, QUITTER)}`));
   }
   const pop = (t, c = '', d = 1300) => { const e = E('p ' + c, t); popEl.replaceChildren(e); setTimeout(() => e.remove(), d); };
   const classement = () => [...L].sort((a, b) => (a.fini && b.fini) ? a.fini - b.fini : a.fini ? -1 : b.fini ? 1 : b.prog - a.prog);
@@ -65,7 +79,7 @@ export function start(root, { tactile, done }) {
   function evenement(k, e, v) {
     const m = k === moi, ici = m || proche(k), sourd = ['derive', 'envol', 'glisse', 'touche'].includes(e); if (ici && !sourd && (m || !['etage', 'bond', 'elan', 'accel', 'bulleprise', 'objet', 'sol', 'protege'].includes(e))) bruit(e, v);
     if (!ici) return; const f = (n, o) => { for (let j = 0; j < n; j++) fx.lancer(k.x + rnd(-.8, .8), k.y + .15, k.z + rnd(-.8, .8), typeof o === 'function' ? o(j) : o); };
-    if (e === 'sol' && v > 3) { k.vue.vh -= v * .34; f(v > 7 ? 14 : 5, () => ({ c: k.herbe ? '#bfe27a' : '#e9e6f5', s: .5, s2: 1.5, vx: rnd(-3, 3), vz: rnd(-3, 3), vy: rnd(.3, 1.4), a: .6, d: rnd(.35, .7), fr: 2 })); if (m && v > 7) G.secoue = .22; }
+    if (e === 'sol' && v > 3) { k.vue.vh -= v * .34; f(v > 7 ? 14 : 5, () => ({ c: k.herbe ? P.CIRCUIT.poussiere : '#e9e6f5', s: .5, s2: 1.5, vx: rnd(-3, 3), vz: rnd(-3, 3), vy: rnd(.3, 1.4), a: .6, d: rnd(.35, .7), fr: 2 })); if (m && v > 7) G.secoue = .22; }
     if (e === 'mur' || e === 'choc') { f(6, () => ({ c: '#fff1b8', f: 1, s: .4, s2: .1, vx: rnd(-6, 6), vy: rnd(1, 6), vz: rnd(-6, 6), g: 14, d: .35 })); k.vue.vr += rnd(-1, 1) * 2.4; if (m) G.secoue = Math.min(.3, v * .022); }
     if (e === 'bulleprise') for (let j = 0; j < 16; j++) fx.lancer(v.x, v.y, v.z, { c: ['#ff8fd0', '#8fe3ff', '#fff2a0', '#b9ffd9'][j % 4], f: 1, s: .55, s2: .1, vx: rnd(-5, 5) + k.vx * .5, vy: rnd(-1, 6), vz: rnd(-5, 5) + k.vz * .5, g: 6, d: .55 });
     if (e === 'figure') f(14, j => ({ c: ['#fff2a0', '#ff8fd0', '#8fe3ff'][j % 3], f: 1, s: .5, s2: .1, vx: k.vx * .8 + rnd(-3, 3), vy: rnd(0, 4), vz: k.vz * .8 + rnd(-3, 3), d: .6 }));
@@ -123,7 +137,7 @@ export function start(root, { tactile, done }) {
       const p = (t, c) => Math.random() < t * dt && fx.lancer(VA.x, VA.y + .1, VA.z, c);
       if (glisse && !k.herbe) p(38, { c: '#f1eefb', s: .3, s2: 1.05, vx: k.vx * .25 + rnd(-1, 1), vy: rnd(.4, 1.3), vz: k.vz * .25 + rnd(-1, 1), a: .34, d: rnd(.35, .65), fr: 2 });
       if (k.derive && k.etage) for (let j = 0; j < 2; j++) p(70, { c: TONS[k.etage], f: 1, s: rnd(.25, .5), s2: .06, vx: k.vx * .55 + rnd(-3, 3), vy: rnd(1.5, 5), vz: k.vz * .55 + rnd(-3, 3), g: 13, d: rnd(.25, .5) });
-      if (k.herbe && Math.abs(k.v) > 3) p(34, { c: Math.random() < .5 ? '#7fce3f' : '#b98a52', s: .2, s2: .28, vx: k.vx * .3 + rnd(-2, 2), vy: rnd(2, 5), vz: k.vz * .3 + rnd(-2, 2), g: 13, d: .5 });
+      if (k.herbe && Math.abs(k.v) > 3) p(34, { c: P.CIRCUIT.terre[Math.random() * 2 | 0], s: .2, s2: .28, vx: k.vx * .3 + rnd(-2, 2), vy: rnd(2, 5), vz: k.vz * .3 + rnd(-2, 2), g: 13, d: .5 });
       if (fl) p(26, { c: k.force > 1 ? '#ff7a2f' : '#ffd27a', f: 1, s: .7, s2: .15, vx: k.vx * .4, vy: rnd(.5, 1.5), vz: k.vz * .4, d: .35 }); }
     if (Math.abs(k.v) < 8 && Math.random() < dt * 7) { VA.set(.34, .75, -1.7).applyMatrix4(g.matrixWorld); fx.lancer(VA.x, VA.y, VA.z, { c: '#ffffff', s: .1, s2: .4, vx: -Math.sin(k.cap) * 1.2, vy: .7, vz: -Math.cos(k.cap) * 1.2, a: .3, d: .8, fr: 1 }); }
   }
@@ -151,21 +165,22 @@ export function start(root, { tactile, done }) {
     if (st === 'play') { poche(); if (nImg++ % 2 === 0) dessinCarte(); viteEl.style.opacity = moi.turbo && !moi.toupie ? .75 : 0; if (moi.turbo) viteEl.style.rotate = (nImg % 3) * 7 + 'deg'; if (!vis.muet) mus.moteur(G.phase === 'feu' ? (held.has('U') ? 14 : 2) : moi.v, cmd.gaz, moi.derive && moi.sol, moi.herbe, moi.turbo > 0); } else viteEl.style.opacity = 0;
   }
   function step(dt) { if (st === 'pause') { return; } if (st === 'play' || st === 'end') update(dt); image(dt); }
-  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; step(raw); if (st !== 'pause') R.render(S, cam);
+  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; if (!pret) return; step(raw); if (st !== 'pause') R.render(S, cam);
     if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .022 && ++lent > 80 && R.getPixelRatio() > .75) { R.setPixelRatio(Math.max(.7, R.getPixelRatio() * .8)); taille(); lent = 0; } } }
 
   /* ── Clavier ── */
   const MAP = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D' }, quitter = () => { if (over) return; over = true; mus.arreter(); done({}); };
   const kd = e => {
+    if (st === 'choix' && MAP[e.code]) { e.preventDefault(); if (e.repeat) return; const m = MAP[e.code]; audio.select(); if (m === 'L' || m === 'R') { const C = ['hasard', ...IDS]; voyager(C[(C.indexOf(choisi) + (m === 'R' ? 1 : C.length - 1)) % C.length]); } else regler(borne(niv + (m === 'U' ? -1 : 1), 0, 2)); return; }
     if (MAP[e.code]) { e.preventDefault(); if (MAP[e.code] === 'U' && !held.has('U') && G.phase === 'feu') G.elanDepart = G.t; held.add(MAP[e.code]); return; } if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; }
-    if (e.code === 'Space') { e.preventDefault(); if (st === 'choix' || st === 'end') begin(); else if (st === 'pause') { audio.unlock(); reprendre(); } else if (st === 'play') { held.add('S'); if (tactile && G.phase === 'feu') G.elanDepart = G.t; } }
-    else if (e.code === 'Enter' && (st === 'choix' || st === 'end')) begin(); else if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (st === 'play' && G.phase === 'course' && !moi.roulette) obj.utiliser(moi, L); }
-    else if (e.code === 'KeyR' && st === 'pause') begin(); else if (e.code === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (e.code === 'Escape') { if (st === 'play') pause(); else if (st !== 'load') quitter(); }
+    if (e.code === 'Space') { e.preventDefault(); if (st === 'choix') begin(); else if (st === 'end') { if (pret) rejouer(); } else if (st === 'pause') { audio.unlock(); reprendre(); } else if (st === 'play') { held.add('S'); if (tactile && G.phase === 'feu') G.elanDepart = G.t; } }
+    else if (e.code === 'Enter' && st === 'choix') begin(); else if (e.code === 'Enter' && st === 'end') { if (pret) rejouer(); } else if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (st === 'play' && G.phase === 'course' && !moi.roulette) obj.utiliser(moi, L); }
+    else if (e.code === 'KeyR' && st === 'pause') begin(); else if (e.code === 'KeyC' && (st === 'pause' || st === 'end')) { mus.arreter(); mus.silence(); held.clear(); popEl.replaceChildren(); ranger(); cam.net = 0; intro(); } else if (e.code === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (e.code === 'Escape') { if (st === 'play') pause(); else if (st !== 'load') quitter(); }
   }, ku = e => { if (MAP[e.code]) held.delete(MAP[e.code]); if (e.code === 'Space') held.delete('S'); }; addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
     etat: () => st, pause, reprendre, sonNeuf() { mus.neuf(); if (st === 'play' && G.phase !== 'feu') mus.lancer(mus.vite); },
     destroy() { dead = true; cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('resize', taille); mus.arreter(); mus.couper(); R?.dispose(); R?.domElement.remove(); },
-    dbg: { vis, held, tact, begin, regler, P, REG, THREE, get G() { return G; }, get st() { return st; }, get L() { return L; }, get K() { return K; }, get moi() { return moi; }, get obj() { return obj; }, get fx() { return fx; }, get sc() { return { S, cam, R, D }; }, image, poche(b) { objEl.remove(); objEl = b.firstChild; objEl.classList.add('vr-objet'); vuObj = '-'; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
+    dbg: { vis, held, tact, begin, regler, voyager, get pret() { return pret; }, P, REG, THREE, get G() { return G; }, get st() { return st; }, get L() { return L; }, get K() { return K; }, get moi() { return moi; }, get obj() { return obj; }, get fx() { return fx; }, get sc() { return { S, cam, R, D }; }, image, poche(b) { objEl.remove(); objEl = b.firstChild; objEl.classList.add('vr-objet'); vuObj = '-'; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       // avance de s secondes ; bot(moi, held, G) peut appuyer sur les touches, vis.auto = true laisse le pilote automatique conduire
       sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; vis.muet = true; for (let i = 0; i < s * 60 && (st === 'play' || st === 'end'); i++) { bot?.(moi, held, G); step(1 / 60); } audio.ctx = cx; vis.muet = false; R.render(S, cam); return { st, t: +G.t.toFixed(1), rang: G.rang, tour: G.tour, prog: +(moi.prog / P.N).toFixed(2), v: +moi.v.toFixed(1), d: +moi.d.toFixed(1), objet: moi.objet, fini: moi.fini }; } },
   };

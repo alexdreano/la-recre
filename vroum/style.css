@@ -25,3 +25,10 @@
 .touch .vr-poche{width:88px;height:88px}.touch .vr-poche .vr-objet{padding:0}.touch .vr-poche i{width:56px;display:block}.touch .vr-poche:has(.vide){opacity:.35}.touch .vr-poche:has(.plein){background:#4a7dffd9;border-color:#fff}
 .touch .carte .vr-fin{font-size:82px}.touch .carte .vr-temps{font-size:30px}.touch .vr-ordre{margin-top:12px;gap:5px}.touch .vr-ordre li{width:32px;height:32px}.touch .vr-ordre .moi{width:46px;height:46px}
 @media (orientation:portrait){.touch .vr-carte{width:124px;height:124px}.touch .vr-pop{top:27%}}
+/* choix du circuit */
+.vr-voile{position:absolute;inset:0;background:var(--ciel,#7fd0ff);opacity:0;pointer-events:none;transition:opacity .2s,background .2s}.voyage .vr-voile{opacity:1}
+.vr-circuits{display:flex;gap:10px;margin:0 0 14px}.vr-circuits button{all:unset;white-space:nowrap;box-sizing:border-box;cursor:pointer;width:96px;text-align:center;font-size:17px;font-weight:800;line-height:1;color:#fff;transition:translate .15s}.vr-circuits :is(img,i){display:block;width:100%;aspect-ratio:16/11;object-fit:cover;border-radius:18px;background:var(--c);border:4px solid #fff6;box-sizing:border-box;margin-bottom:7px;transition:border-color .15s}
+.vr-circuits .on{translate:0 -4px}.vr-circuits .on :is(img,i){border-color:#fff;box-shadow:0 5px 0 #1c2a7866}.vr-circuits button:focus-visible :is(img,i){outline:4px solid var(--vif);outline-offset:2px}
+.vr-circuits i{display:grid;place-items:center;background:conic-gradient(from 20deg,#ff5d7d,#ffb03a,#7fd957,#2fc9d6,#7a5cff,#ff5d7d)}.vr-circuits i svg{width:52%}
+.voyage .main{opacity:.5}
+.touch .vr-circuits{gap:7px;margin-bottom:10px}.touch .vr-circuits button{width:68px;font-size:12.5px}.touch .vr-circuits :is(img,i){border-width:3px;border-radius:13px;margin-bottom:5px}
