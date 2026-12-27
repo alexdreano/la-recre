@@ -104,7 +104,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     sc.tick(T, dt, J, q.x, q.y);
   }
   function step(dt) { if (st === 'pause') return; if (st === 'play') { avancer(dt); if (st === 'play' && !G.fete && !J.fin) mus.suivre(J.t); } animer(dt); }
-  function loop(t) { raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; step(raw); sc.R.render(sc.S, sc.cam);
+  function loop(t) { raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; step(raw); sc.rendre();
     if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(max(.75, sc.R.getPixelRatio() * .78)); dispatchEvent(new Event('resize')); lent = 0; } } }
 
   /* ── Commandes ── */
@@ -121,9 +121,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
     dbg: {
       vis, held, begin, charger, choisir, evenement, get st() { return st; }, get sc() { return sc; }, get J() { return J; }, get M() { return M; }, get G() { return G; }, get W() { return W; }, get P() { return P; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       va(x, y) { J.x = x0 = x; J.y = y0 = y; J.vx = J.vy = 0; J.sol = false; J.pf = -1; G.cam = null; G.cy = y; G.av = 0; },
-      sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; for (let i = 0; i < s * 60 && st === 'play'; i++) { bot?.(J, held); step(1 / 60); } audio.ctx = cx; sc.R.render(sc.S, sc.cam); return { st, t: +J.t.toFixed(1), x: +J.x.toFixed(1), y: +J.y.toFixed(1), coeurs: J.coeurs, etoiles: nPris(), chutes: G.chutes }; },
+      sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; for (let i = 0; i < s * 60 && st === 'play'; i++) { bot?.(J, held); step(1 / 60); } audio.ctx = cx; sc.rendre(); return { st, t: +J.t.toFixed(1), x: +J.x.toFixed(1), y: +J.y.toFixed(1), coeurs: J.coeurs, etoiles: nPris(), chutes: G.chutes }; },
       // rejoue un trajet trouvé par parcours.mjs, à travers les vraies commandes du jeu
-      trajet(plan, N = 10) { cancelAnimationFrame(raf); const cx = audio.ctx, ACT = [[1, 1], [1, 0], [0, 1], [0, 0], [-1, 1], [-1, 0]], ta = (n, on, c) => { if (on !== held.has(n)) dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c })); }; audio.ctx = null; begin(); J.sol = false; J.avantSaut = false; for (const a of plan) { ta('R', ACT[a][0] > 0, 'ArrowRight'); ta('L', ACT[a][0] < 0, 'ArrowLeft'); ta('S', !!ACT[a][1], 'Space'); for (let i = 0; i < N && st === 'play' && !G.fete; i++) { G.arret = 0; reste = 0; avancer(PAS + 1e-9); } if (G.fete) break; } const r = { x: +J.x.toFixed(1), t: +J.t.toFixed(1), fini: G.fete > 0, chutes: G.chutes, coeurs: J.coeurs }; for (let i = 0; i < 240 && st === 'play'; i++) step(1 / 60); audio.ctx = cx; held.clear(); sc.R.render(sc.S, sc.cam); return { ...r, st }; },
+      trajet(plan, N = 10) { cancelAnimationFrame(raf); const cx = audio.ctx, ACT = [[1, 1], [1, 0], [0, 1], [0, 0], [-1, 1], [-1, 0]], ta = (n, on, c) => { if (on !== held.has(n)) dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c })); }; audio.ctx = null; begin(); J.sol = false; J.avantSaut = false; for (const a of plan) { ta('R', ACT[a][0] > 0, 'ArrowRight'); ta('L', ACT[a][0] < 0, 'ArrowLeft'); ta('S', !!ACT[a][1], 'Space'); for (let i = 0; i < N && st === 'play' && !G.fete; i++) { G.arret = 0; reste = 0; avancer(PAS + 1e-9); } if (G.fete) break; } const r = { x: +J.x.toFixed(1), t: +J.t.toFixed(1), fini: G.fete > 0, chutes: G.chutes, coeurs: J.coeurs }; for (let i = 0; i < 240 && st === 'play'; i++) step(1 / 60); audio.ctx = cx; held.clear(); sc.rendre(); return { ...r, st }; },
     },
   };
 }
