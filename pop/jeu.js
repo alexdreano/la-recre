@@ -37,7 +37,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   function perdre() { // toute la grappe éclate, de bas en haut
     setSt('dying'); plusEl.replaceChildren(); son.taire(); son.fin(); garder(Math.round(G.score)); G.dg = null; G.fin = 2.1; const y0 = G.g.plusBas(); for (const b of G.g.bulles) { G.pops.push({ b, x: G.g.x(b.r, b.c), y: G.g.y(b.r), at: G.t + .25 + (G.g.y(b.r) - y0) * .13 + Math.random() * .12, muet: Math.random() > .35, i: 9 - (G.g.y(b.r) - y0 | 0) }); G.g.oter(b); }
   }
-  function fin() { const rec = G.score > record; record = Math.max(record, G.score); garder(Math.round(record)); setSt('end'); panel.replaceChildren(E('carte', `<h2>${nf(G.score)}</h2><p class="record">${rec ? 'Nouveau record !' : `Ton record : ${nf(record)}`}</p><p>${nf(G.n)} bulle${G.n > 1 ? 's' : ''}, niveau ${G.niveau}</p>${boutons('Rejouer', QUITTER)}`)); audio.badge(); }
+  function fin() { const rec = G.score > record; record = Math.max(record, G.score); garder(Math.round(record)); setSt('end'); panel.replaceChildren(E('carte', `<h2>${nf(G.score)}</h2><p class="record">${rec ? 'Nouveau record !' : `Ton record : ${nf(record)}`}</p><p>${nf(G.n)} bulle${G.n > 1 ? 's' : ''}, niveau ${G.niveau}</p>${boutons('Rejouer', QUITTER)}`)); son.bravo(); }
   const mot = (t, c = '') => { const e = E('p ' + c, t); motEl.replaceChildren(e); setTimeout(() => e.remove(), 1300); };
   function plus(x, y, t, gros, c = '') { V.set(x, y, 0).project(D.cam); const e = E('p' + (gros ? ' gros ' : ' ') + c, t); e.style.left = clamp(V.x * 50 + 50, 8, 92) + '%'; e.style.top = clamp(50 - V.y * 50, 12, 88) + '%'; plusEl.append(e); setTimeout(() => e.remove(), 1000); }
 
