@@ -118,7 +118,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     else if (st === 'intro' && /^(Digit|Numpad)[1-5]$/.test(c)) choisir(+c.at(-1) - 1); else if (st === 'intro' && c === 'ArrowRight') choisir(choix + 1); else if (st === 'intro' && c === 'ArrowLeft') choisir(choix - 1);
   }, ku = e => MAP[e.code] && held.delete(MAP[e.code]); addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { },
+    bilan: () => ({ score: nPris(), choix: MONDES[choix].nom }), etat: () => st, pause, reprendre, sonNeuf() { },
     destroy() { dead = true; mus.arreter(); cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
     dbg: {
       vis, held, begin, charger, choisir, evenement, get st() { return st; }, get sc() { return sc; }, get J() { return J; }, get M() { return M; }, get G() { return G; }, get W() { return W; }, get P() { return P; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },

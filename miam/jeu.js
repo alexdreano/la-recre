@@ -139,7 +139,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   }, ku = e => { const c = MAP[e.code]; if (c) held.delete(c); else if (e.code === 'Space' || e.code === 'Enter') relache(null); }; addEventListener('keydown', kd); addEventListener('keyup', ku);
 
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { musique.arrete(); if (st === 'play') musique.marche(); },
+    bilan: () => ({ score: G.score }), etat: () => st, pause, reprendre, sonNeuf() { musique.arrete(); if (st === 'play') musique.marche(); },
     destroy() { dead = true; cancelAnimationFrame(raf); musique.arrete(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', perdu); sc?.destroy(); ui.remove(); },
     // sim(secondes) joue tout seul ; vis.rate : proportion de gestes ratés exprès ; aller('garnit') s'arrête au début d'un geste
     dbg: { vis, held, begin, x, get G() { return G; }, get st() { return st; }, get sc() { return sc; }, get gestes() { return gestes; }, Plat, garnis, creerBete, matCru, pas: step, get matPlat() { return matPlat; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },

@@ -129,7 +129,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     else if (e.code === 'KeyR' && (st === 'pause' || st === 'end')) begin(); else if (e.code === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (e.code === 'Escape') { if (st === 'play') pause(); else if (['intro', 'pause', 'end'].includes(st)) quitter(); }
   }; addEventListener('keydown', kd);
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { musique.arreter(); if (st === 'play') musique.jouer(); },
+    bilan: () => ({ score: G.score }), etat: () => st, pause, reprendre, sonNeuf() { musique.arreter(); if (st === 'play') musique.jouer(); },
     destroy() { dead = true; cancelAnimationFrame(raf); musique.arreter(); removeEventListener('keydown', kd); sc?.destroy(); },
     dbg: { vis, begin, evenement, get G() { return G; }, get P() { return P; }, get V() { return V; }, get st() { return st; }, get sc() { return sc; }, get chen() { return chen; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       sim(s, jusque) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; for (let i = 0; i < s * 60 && ['play', 'dying'].includes(st) && !jusque?.(G); i++) step(1 / 60); audio.ctx = cx; sc.R.render(sc.S, sc.cam); return { st, t: +G.t.toFixed(1), mode: G.mode, score: G.score, long: G.corps.length, tour: G.tour, obst: G.obst.length, mort: G.mort?.c }; } },

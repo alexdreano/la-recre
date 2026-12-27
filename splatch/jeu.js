@@ -169,7 +169,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     else if (e.code === 'KeyR' && st === 'pause') { G.n = 1; begin(); } else if (e.code === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (e.code === 'Escape') { if (st === 'play') pause(); else if (st !== 'load') quitter(); }
   }, ku = e => { if (MAP[e.code]) held.delete(MAP[e.code]); if (e.code === 'Space' || e.code === 'Enter') held.delete('F'); }; addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { if (st === 'play') { mus.stop(); mus.start(); } },
+    bilan: () => ({ score: G.faits }), etat: () => st, pause, reprendre, sonNeuf() { if (st === 'play') { mus.stop(); mus.start(); } },
     destroy() { dead = true; cancelAnimationFrame(raf); mus.stop(); for (const [n, f] of [['keydown', kd], ['keyup', ku], ['pointermove', pm], ['pointerup', pu], ['pointercancel', pu], ['blur', perdu]]) removeEventListener(n, f); root.removeEventListener('pointerdown', pd); root.removeEventListener('wheel', roul); m?.detruire(); sc?.destroy(); },
     dbg: { vis, begin, charger, choisir, robot, lancerBoule, suivant, eveiller, vue, vise, held, doigts, get G() { return G; }, get m() { return m; }, get st() { return st; }, get sc() { return sc; }, get coulures() { return coulures; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       // sim(secondes, cadence) : avance sans attendre ; cadence = boules lancées par le robot chaque seconde

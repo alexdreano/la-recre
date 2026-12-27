@@ -141,7 +141,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     else if (e.code === 'KeyR' && st === 'pause') begin(); else if (e.code === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (e.code === 'Escape') { if (st === 'play') pause(); else if (st !== 'load' && st !== 'dying') quitter(); }
   }, ku = e => MAP[e.code] && held.delete(MAP[e.code]); addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { son.taire(); if (st === 'play') son.jouer(); },
+    bilan: () => ({ score: Math.round(G.score) }), etat: () => st, pause, reprendre, sonNeuf() { son.taire(); if (st === 'play') son.jouer(); },
     destroy() { dead = true; cancelAnimationFrame(raf); son.taire(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('pointerup', pu); B?.detruire(); F?.detruire(); D?.detruire(); ui.remove(); },
     dbg: { vis, held, begin, doigt, tirer, echanger, perdre, accorder, naitre, get G() { return G; }, get st() { return st; }, get sc() { return D; }, get B() { return B; }, get F() { return F; }, step, rendre() { D.rendre(); }, stop() { cancelAnimationFrame(raf); }, go() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); },
       // joue tout seul : part = proportion de bons tirs, rythme = secondes entre deux tirs

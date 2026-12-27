@@ -125,7 +125,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (e.code === 'KeyR' && st === 'pause') begin(); else if (e.code === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (e.code === 'Escape') { if (st === 'play') pause(); else if (st !== 'load' && st !== 'dying') quitter(); }
   }, clic = e => { if (e.pointerType === 'mouse' && e.button === 0 && st === 'play') { audio.unlock(); lacher(); } }; addEventListener('keydown', kd); ui.addEventListener('pointerdown', clic);
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { bruit.musique(false); if (st === 'play') bruit.musique(true); },
+    bilan: () => ({ score: metres(G.m) }), etat: () => st, pause, reprendre, sonNeuf() { bruit.musique(false); if (st === 'play') bruit.musique(true); },
     destroy() { dead = true; cancelAnimationFrame(raf); removeEventListener('keydown', kd); bruit.musique(false); sc?.destroy(); },
     dbg: { vis, begin, lacher, fabriquer, objet, OBJETS, get G() { return G; }, get M() { return M; }, get st() { return st; }, get sc() { return sc; }, get vue() { return vue; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       // sim(secondes, écart) : avance sans attendre ; avec « écart », un joueur automatique vise le sommet à cet écart près

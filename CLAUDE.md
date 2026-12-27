@@ -43,7 +43,7 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 ## Règles du projet
 
 - **Un dossier = un jeu autonome.** Jamais d'import d'un jeu vers un autre, chemins relatifs uniquement.
-- **Quatre fichiers sont communs et copiés** : `cadre.js`, `son.js`, `tactile.js`, `cadre.css`. Une correction dans l'un se recopie dans tous les jeux ; le vérificateur le contrôle. Froufrou ne les utilise pas.
+- **Cinq fichiers sont communs et copiés** : `cadre.js`, `son.js`, `tactile.js`, `mesure.js`, `cadre.css`. Une correction dans l'un se recopie dans tous les jeux ; le vérificateur le contrôle. Froufrou n'utilise que `mesure.js`, dans `froufrou/js/`.
 - **Clavier et doigt**, ordinateur et téléphone, pour chaque jeu et chaque nouvelle action. Sur téléphone, un jeu se joue debout comme couché : la caméra s'adapte quand `cam.aspect < 1`.
 - **Même expérience partout** : « La Récré » en haut à gauche hors partie, pause et son en haut à droite. Boutons « Jouer », « Reprendre » (Espace), « Recommencer » (R), « Rejouer », « La Récré » (Échap). Le record est rappelé au départ et à la fin.
 - **Neutre** : aucun prénom, aucune allusion à des proches, à une marque ou à un autre projet, aucun cliché sur un pays.
@@ -59,6 +59,7 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 
 ```js
 { etat: () => st,        // 'play' pendant la partie, 'pause' en pause ; le reste est libre
+  bilan: () => ({ score, choix, gagne }), // pour la mesure, tout est facultatif ; `libre: true` si le jeu n'a pas de fin
   pause, reprendre,      // appelés quand on quitte l'onglet, puis après un décompte au retour
   sonNeuf(),             // le moteur audio a été recréé : relancer la musique
   destroy(),
@@ -73,6 +74,12 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 - Les fiches sont des `.carte` dans un `.panneau`, le chargement un `.charge` : leur style vient de `cadre.css`. Le `style.css` d'un jeu règle `--ink` (couleur foncée) et `--vif` (la `couleur` de sa carte dans `projets.json`), puis son propre tableau de bord, caché hors partie.
 - `data-st` sur `.jeu` (`load`, `intro` ou `choix`, `play`, `pause`, `end`) décide des boutons visibles. Échap en pause ou à la fin doit garder le record puis appeler `done`.
 - Le coin haut droit (122 px) est réservé à la pause et au son.
+
+## Mesure des parties
+
+- `mesure.js` suit `data-st` et signale début, fin ou abandon d'une partie, avec durée, score et choix. Rien n'est envoyé hors du site publié ni avec `?test` ; en local, écouter l'événement `mesure` sur `window`.
+- **Anonyme, et invisible** : ni cookie, ni identifiant, ni adresse IP, ni rien de ce que le joueur écrit. Ne pas en parler sur le site.
+- `outils/mesure/` est le programme Cloudflare gratuit qui reçoit et affiche ces parties : `serveur.js`, `page.html` (statistiques, ouvertes par une clé gardée hors du dépôt), `schema.sql` (base D1). Il se publie à part, depuis ce dossier : `npx wrangler deploy`.
 
 ## Froufrou
 
@@ -121,7 +128,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 
 ## Ajouter un jeu
 
-1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les quatre fichiers communs. `plouf/` est un bon modèle.
+1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les cinq fichiers communs. `plouf/` est un bon modèle.
 2. Mettre sa vignette dans `portail/img/`.
 3. L'ajouter à `projets.json` (`texte` : une ou deux phrases courtes adressées aux enfants ; `couleur` : fond clair de la carte, le texte est foncé ; `type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
 4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.

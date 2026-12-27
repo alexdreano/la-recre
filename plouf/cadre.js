@@ -1,5 +1,6 @@
 // Cadre commun : lance le jeu en plein écran, garde le record, branche le son et le tactile.
 import { audio, lire, ecrire } from './son.js';
+import { envoyer, suivre } from './mesure.js';
 
 const PORTAIL = '../', CLES = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
 export const E = (c, h = '', t = 'div') => { const e = document.createElement(t); e.className = c; e.innerHTML = h; return e; };
@@ -21,9 +22,9 @@ export async function lancer(start, id, commandes) {
   const dessin = () => { son.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${audio.muted ? '<path d="M16 9l5 6M21 9l-5 6"/>' : '<path d="M16 9c2 2 2 4 0 6M18 6c4 4 4 8 0 12"/>'}</svg>`; son.setAttribute('aria-label', audio.muted ? 'Remettre le son' : 'Couper le son'); };
   const muet = () => { audio.unlock(); audio.toggleMute(); dessin(); }; son.onclick = () => { son.blur(); muet(); }; dessin(); document.body.append(son);
   const pose = tactile ? (await import('./tactile.js')).preparer(scene) : null;
-  const jeu = start(scene, { best, garder, tactile, done: r => { if (r.score) garder(r.score); location.href = PORTAIL; } });
+  const jeu = start(scene, { best, garder, tactile, done: r => { if (r.score) garder(r.score); if (r.error) envoyer('erreur'); location.href = PORTAIL; } });
   // l'état du jeu décide des boutons visibles ; quitter passe par le jeu, qui garde le record
-  const ui = scene.querySelector('.jeu'), suivre = () => { document.body.dataset.st = ui.dataset.st || 'load'; }; new MutationObserver(suivre).observe(ui, { attributes: true, attributeFilter: ['data-st'] }); suivre();
+  const ui = scene.querySelector('.jeu'), refleter = () => { document.body.dataset.st = ui.dataset.st || 'load'; }; new MutationObserver(refleter).observe(ui, { attributes: true, attributeFilter: ['data-st'] }); refleter(); suivre(ui, () => ui.dataset.st, () => jeu.bilan?.());
   maison.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey || !['intro', 'choix', 'pause', 'end'].includes(ui.dataset.st)) return; e.preventDefault(); touche('Escape'); touche('Escape', 'keyup'); };
   pose?.(jeu, commandes); if (new URLSearchParams(location.search).has('test')) window.jeu = jeu;
   // on quitte l'onglet ou la fenêtre : pause ; on revient : petit décompte, puis la partie reprend toute seule

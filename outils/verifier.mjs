@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'));
-const erreurs = [], dire = m => erreurs.push(m), COMMUNS = ['cadre.js', 'son.js', 'tactile.js', 'cadre.css'];
+const erreurs = [], dire = m => erreurs.push(m), COMMUNS = ['cadre.js', 'son.js', 'tactile.js', 'mesure.js', 'cadre.css'];
 const jeux = readdirSync('.', { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(join(d.name, 'cadre.js'))).map(d => d.name);
 const APART = ['froufrou']; // jeu sans les fichiers communs : il a sa propre interface, ses scripts sont dans js/
 
@@ -21,6 +21,8 @@ rmSync(tmp, { recursive: true });
 
 // 2. les fichiers communs sont identiques dans tous les jeux
 for (const f of COMMUNS) { const ref = readFileSync(join(jeux[0], f), 'utf8'); for (const j of jeux) if (!existsSync(join(j, f)) || readFileSync(join(j, f), 'utf8') !== ref) dire(`${j}/${f} diffère de ${jeux[0]}/${f}`); }
+
+for (const j of APART) if (readFileSync(join(j, 'js/mesure.js'), 'utf8') !== readFileSync(join(jeux[0], 'mesure.js'), 'utf8')) dire(`${j}/js/mesure.js diffère de ${jeux[0]}/mesure.js`);
 
 // 3. la liste du portail pointe vers des dossiers et des images qui existent
 const projets = JSON.parse(readFileSync('projets.json', 'utf8'));

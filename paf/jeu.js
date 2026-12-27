@@ -150,7 +150,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   };
   const ku = e => keys.delete(MAP[e.code]), vis = {}; addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
-    etat: () => st, pause, reprendre: resume, sonNeuf() { seq?.stop(); seq = music(); if (st === 'play') seq.start(); },
+    bilan: () => ({ score: M.g?.[0], gagne: M.g?.[0] > M.g?.[1], choix: F.nom }), etat: () => st, pause, reprendre: resume, sonNeuf() { seq?.stop(); seq = music(); if (st === 'play') seq.start(); },
     destroy() { dead = true; cancelAnimationFrame(raf); seq?.stop(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
     dbg: { vis, keys, swing, get sc() { return sc; }, pick(i) { regler(i); choose(); begin(); seq?.stop(); }, get M() { return M; }, get B() { return B; }, get me() { return me; }, get him() { return him; }, get mark() { return mark; }, get st() { return st; }, sim(s, bot) { cancelAnimationFrame(raf); seq?.stop(); const cx = audio.ctx; audio.ctx = null; try { for (let i = 0; i < s * 60 && st === 'play'; i++) { if (bot?.() === true) break; frame(1 / 60); } } finally { audio.ctx = cx; } sc.R.render(sc.S, sc.cam); return { st, g: M.g.join('-'), p: M.p.join('-'), rally: M.rally, longest: M.longest, ph: M.phase }; } },
   };

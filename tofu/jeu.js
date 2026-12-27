@@ -158,7 +158,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const ku = e => map[e.code] && held.delete(map[e.code]); let over = false; const quit = r => { if (over) return; over = true; seq?.stop(); st = 'over'; done(r); };
   const vis = {}; addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
-    etat: () => st, pause, reprendre: resume, sonNeuf() { seq?.stop(); seq = music(); if (st === 'play') seq.start(); },
+    bilan: () => ({ score: G.t }), etat: () => st, pause, reprendre: resume, sonNeuf() { seq?.stop(); seq = music(); if (st === 'play') seq.start(); },
     destroy() { dead = true; cancelAnimationFrame(raf); seq?.stop(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
     dbg: { vis, get G() { return G; }, get st() { return st; }, held, begin, sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; for (let i = 0; i < s * 60 && st === 'play'; i++) { bot?.(G, slashes, tofu); step(1 / 60); } audio.ctx = cx; sc.R.render(sc.S, sc.cam); return { st, t: G.t, w: tofu.w, near: G.near, cuts: G.cuts }; }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }, get slashes() { return slashes; }, get tofu() { return tofu; }, get sc() { return sc; } },
   };

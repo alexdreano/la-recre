@@ -149,7 +149,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   }, ku = e => { if (MAP[e.code] !== undefined) { tenues.delete(e.code); if (joue()) bat(MAP[e.code]); } else if (['Space', 'Enter', 'ArrowDown'].includes(e.code) && joue()) tirer(); }, flou = () => { tenues.clear(); if (P && joue()) lache(); };
   addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', flou);
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { if (joue()) mus.start(); },
+    bilan: () => ({ score: Math.round(G.score) }), etat: () => st, pause, reprendre, sonNeuf() { if (joue()) mus.start(); },
     destroy() { dead = true; cancelAnimationFrame(raf); mus.fin(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', flou); removeEventListener('resize', taille); S?.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); img?.destroy(); R?.dispose(); R?.domElement.remove(); ui.remove(); },
     dbg: { vis, begin, attend: () => joue() && P.attend(), get G() { return G; }, get P() { return P; }, get A() { return A; }, get fx() { return fx; }, get sc() { return { S, cam, R, D }; }, heure, vJeu, vPose, rendre() { tracer(); }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       // la partie avance sans attendre ; adresse : de 0 (personne ne joue) à 1

@@ -222,7 +222,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const ku = e => { const k = MAP[e.code]; if (!k) return; if (k === 'J' && keys.has('J') && st === 'play') P.jump = T; keys.delete(k); };
   const vis = {}; addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
-    etat: () => st, pause, reprendre: resume, sonNeuf() { seq?.stop(); snd = null; seq = music(); if (st === 'play') { seq.start(); snd = rolling(); } },
+    bilan: () => ({ score: G0.score, libre: true }), etat: () => st, pause, reprendre: resume, sonNeuf() { seq?.stop(); snd = null; seq = music(); if (st === 'play') { seq.start(); snd = rolling(); } },
     destroy() { dead = true; cancelAnimationFrame(raf); seq?.stop(); snd?.stop(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
     dbg: { vis, keys, begin, startFlip: k => P.m === 'air' && !P.flip && startFlip(k), jump() { P.jump = T; keys.delete('J'); }, get P() { return P; }, get G() { return G0; }, get st() { return st; }, get sc() { return sc; }, perso: () => perso, stop() { cancelAnimationFrame(raf); }, sim(sec, bot) { cancelAnimationFrame(raf); for (let i = 0; i < sec * 60 && st === 'play'; i++) { if (bot?.(P, keys) === true) break; frame(1 / 60); } sc.R.render(sc.S, sc.cam); return { st, m: P.m, p: P.p.toArray().map(v => +v.toFixed(2)), v: +P.V.length().toFixed(2), score: Math.round(G0.score), combo: G0.combo?.it }; }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); } },
   };

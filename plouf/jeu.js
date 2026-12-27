@@ -169,7 +169,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     else if (e.code === 'KeyR' && st === 'pause') begin(); else if (e.code === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (e.code === 'Escape') { if (st === 'play') pause(); else if (st !== 'load') quitter(); }
   }, ku = e => MAP[e.code] && held.delete(MAP[e.code]); addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { },
+    bilan: () => ({ score: Math.round(G.score) }), etat: () => st, pause, reprendre, sonNeuf() { },
     destroy() { dead = true; cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
     dbg: { vis, held, begin, get G() { return G; }, get st() { return st; }, get sc() { return sc; }, get gren() { return gren; }, get rangs() { return rangs; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }, sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; for (let i = 0; i < s * 60 && st === 'play'; i++) { bot?.(G, rangs, held); step(1 / 60); } audio.ctx = cx; sc.R.render(sc.S, sc.cam); return { st, t: +G.t.toFixed(1), score: G.score, vie: G.vie, couronnes: G.couronnes, sauts: G.sauts }; } },
   };

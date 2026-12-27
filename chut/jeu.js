@@ -181,7 +181,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     const l = m.lattes.find(l => !dans(l, c.x, c.z, .1) && dans(l, c.x + (p.x - c.x) / d * .8, c.z + (p.z - c.z) / d * .8)); if (l && c.etat === 'sol') bondir();
   }
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { musique.taire(); if (st === 'play') musique.jouer(); },
+    bilan: () => ({ score: G.score }), etat: () => st, pause, reprendre, sonNeuf() { musique.taire(); if (st === 'play') musique.jouer(); },
     destroy() { dead = true; cancelAnimationFrame(raf); musique.taire(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
     dbg: { vis, held, manette, begin, bondir, placer, pilote, get G() { return G; }, get st() { return st; }, get sc() { return sc; }, get chat() { return chat; }, set chat(v) { sc.S.remove(chat.g); chat = v; sc.S.add(v.g); }, creerChat, get rendu() { return { niveau, fige, avg, avant }; }, get kam() { return kam; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; try { for (let i = 0; i < s * 60 && st === 'play'; i++) { if (bot) (bot === true ? pilote : bot)(G); step(1 / 60); } } finally { manette.x = manette.y = 0; audio.ctx = cx; } sc.rendre(); return { st, t: +G.t.toFixed(1), nuit: G.n, score: G.score, vies: G.vies, bruit: +G.bruit.toFixed(2), chien: G.ch.etat }; } },

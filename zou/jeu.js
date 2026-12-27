@@ -126,7 +126,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   // pilote de test : suit la route des anneaux
   const pilote = () => { const l = Math.max(6, G.v * .62); monde.route(G.z - l, A); G.ix = clamp((Math.atan2(A.x - G.x, l) - G.yaw) * 1.9 - G.vr * .06, -1, 1); const t = Math.atan2(A.y - G.y, l) - (G.ey / Math.max(8, G.v)); G.iy = clamp((t - REG.plane) / REG.monte, -1, 1); };
   return {
-    etat: () => st, pause, reprendre, sonNeuf() { zic.neuf(); },
+    bilan: () => ({ score: points() }), etat: () => st, pause, reprendre, sonNeuf() { zic.neuf(); },
     destroy() { dead = true; cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); zic.arrete(); sc?.destroy(); },
     dbg: { vis, held, manche, begin, step, REG, THREE, get G() { return G; }, get st() { return st; }, get sc() { return sc; }, get monde() { return monde; }, get av() { return av; }, camP, vise,
       stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }, rendre() { sc.R.render(sc.S, sc.cam); },

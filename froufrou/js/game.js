@@ -11,6 +11,7 @@ import { rig } from './rig.js';
 import { Sound } from './audio.js';
 import { icon, star } from './icons.js';
 import { clamp, lerp, LOW } from './sdf.js';
+import { envoyer, suivre } from './mesure.js';
 import ATLAS from './thumbs.js';
 import ATLAS_H from './thumbs-h.js';
 
@@ -281,9 +282,11 @@ function wire() {
 }
 const accueil = () => { save(); home(); };
 async function boot() {
-  await wait(30); try { initGL(); } catch (e) { console.error(e); $('.bobine').remove(); $('#loadmsg').textContent = 'Ce jeu a besoin de la 3D (WebGL). Essaie avec un navigateur à jour comme Chrome, Firefox, Edge ou Safari.'; return; }
+  await wait(30); try { initGL(); } catch (e) { envoyer('erreur'); console.error(e); $('.bobine').remove(); $('#loadmsg').textContent = 'Ce jeu a besoin de la 3D (WebGL). Essaie avec un navigateur à jour comme Chrome, Firefox, Edge ou Safari.'; return; }
   await Promise.race([document.fonts?.load('700 40px Fredoka'), wait(1500)]); wire(); await wait(0); if (S.m !== 'h') S.m = 'f'; const perdu = c => c && (!THEMES[c.theme] || Object.entries(c.outfit).some(([k, w]) => !byKey[k + ':' + w.id])); if (perdu(S.cur)) S.cur = null; if (perdu(S.alt?.cur)) S.alt.cur = null;
   creer();
+  // une partie va de l'atelier à la note ; retoucher une tenue déjà notée n'en ouvre pas une autre
+  suivre(document.body, () => screen === 'studio' && !S.cur.done ? 'play' : screen === 'final' ? 'end' : screen, () => ({ score: rate(S.cur.theme, S.cur.outfit).stars, choix: `${THEMES[S.cur.theme].name}, ${H_() ? 'homme' : 'femme'}` }));
   albumLabel(); home(); Object.assign(view, { y: view.ty, d: view.td, off: view.toff, offy: view.toffy }); requestAnimationFrame(frame);
 }
 // ?test : accès de test, et planche de vignettes du personnage homme (voir CLAUDE.md)
