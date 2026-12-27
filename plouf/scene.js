@@ -2,18 +2,24 @@
 import { THREE, U, BRUIT, PI, LONG, NB, PAS, FLEURS, rnd, C, V, toile, greffe, LISERE } from './formes.js';
 import { troncon } from './rives.js';
 import { nenuphar, matFeuille, lotus, champignon, tortue, libellule } from './flore.js';
+import { frelon, carnivore, brochet } from './dangers.js';
 export { creerGrenouille } from './perso.js';
 export { THREE, PAS, FLEURS };
 
 // l'horizon s'arrondit doucement (vue du jeu seulement, pas les ombres)
 THREE.ShaderChunk.project_vertex += '\nif (projectionMatrix[2][3] < -.5) { mvPosition.y -= .0022 * mvPosition.z * mvPosition.z; gl_Position = projectionMatrix * mvPosition; }\n';
-// une ambiance par couronne terminée : ciel haut, brume, eau profonde, eau claire, soleil, lumière du ciel, lumière du sol, forces, nuit
+// une ambiance par couronne terminée : ciel haut, brume, eau profonde, eau claire, soleil, lumière du ciel, lumière du sol, forces, nuit, pluie, portée de la vue
 const AMB = [
-  ['#3f9fe8', '#ffe3b8', '#0b6b74', '#46c4ae', '#ffd49a', '#cfe4ff', '#a9c477', 3.2, 1.15, 0],
-  ['#2583e0', '#cfeefb', '#075f96', '#3fc3dc', '#fff0cf', '#d8eeff', '#9fc781', 3.5, 1.2, 0],
-  ['#6f79d6', '#ffb27a', '#3d4f96', '#f09a86', '#ffa95e', '#ffd2bd', '#c98f6a', 3.4, 1.05, 0],
-  ['#4a3fa6', '#ff93a8', '#40307f', '#b57fdc', '#ff9f9a', '#cdbcff', '#b0789c', 2.7, 1.1, .3],
-  ['#111a55', '#4452b0', '#0b1450', '#3566c9', '#b4c8ff', '#8c9dff', '#3c4a8a', 1.9, 1.25, 1],
+  ['#3f9fe8', '#ffe3b8', '#0b6b74', '#46c4ae', '#ffd49a', '#cfe4ff', '#a9c477', 3.2, 1.15, 0, 0, 122],
+  ['#2583e0', '#cfeefb', '#075f96', '#3fc3dc', '#fff0cf', '#d8eeff', '#9fc781', 3.5, 1.2, 0, 0, 122],
+  ['#6f79d6', '#ffb27a', '#3d4f96', '#f09a86', '#ffa95e', '#ffd2bd', '#c98f6a', 3.4, 1.05, 0, 0, 122],
+  ['#4a3fa6', '#ff93a8', '#40307f', '#b57fdc', '#ff9f9a', '#cdbcff', '#b0789c', 2.7, 1.1, .3, 0, 122],
+  ['#111a55', '#4452b0', '#0b1450', '#3566c9', '#b4c8ff', '#8c9dff', '#3c4a8a', 1.9, 1.25, 1, 0, 122],
+  // les mares difficiles : orage, braise, brume, tempête ; elles reviennent ensuite à tour de rôle
+  ['#3c5266', '#8fa6ad', '#123c46', '#3f8a8c', '#dfe8e0', '#a9bcc8', '#5f7a66', 1.7, 1.0, .1, 1, 70],
+  ['#3a1230', '#ff6a3c', '#3a0f24', '#d8503f', '#ff8a4a', '#ff9a86', '#7a3038', 2.6, 1.0, .3, 0, 90],
+  ['#2c6b6a', '#a9dcc0', '#0d4a48', '#63c7a2', '#e6ffd9', '#bfeedd', '#5f9a7c', 1.9, 1.1, .2, 0, 42],
+  ['#1b1040', '#6a48ae', '#120d38', '#7a4fd0', '#c9a6ff', '#a08cff', '#4a3a80', 2.0, 1.25, .8, 1, 58],
 ].map(a => a.map(v => typeof v === 'string' ? C(v) : v));
 
 export async function creerScene(root, leger = false) {
@@ -60,6 +66,9 @@ export async function creerScene(root, leger = false) {
   const NP = 120, pet = new THREE.InstancedMesh(new THREE.CircleGeometry(.06, 10).scale(1, .62, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true }), NP), PP = Array.from({ length: NP }, () => ({ x: rnd(-12, 12), y: rnd(0, 9), z: rnd(-34, 8), a: rnd(0, 7), s: rnd(.6, 1.3) })); pet.frustumCulled = false; S.add(pet); const rose = C(0xffd3de), luc = C(0xfff3a0);
   const NG = 160, gou = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ roughness: .3 }), NG), GP = Array.from({ length: NG }, () => ({ t: 0 })); for (let i = 0; i < NG; i++) gou.setColorAt(i, luc); gou.frustumCulled = false; S.add(gou); let gi = 0; const o = new THREE.Object3D(), blanc = C('#ffffff');
   const geo = { feuille: gfe, champi: champignon() }, gf = FLEURS.map(f => lotus(f)), mp = greffe(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .45, clearcoat: .4, clearcoatRoughness: .3, side: THREE.DoubleSide, envMapIntensity: .7 }), { sortie: LISERE });
+  const creer = { piege: carnivore(mp, gfe, mfe[1]), frelon: frelon(mp), brochet: brochet(mp) };
+  // pluie des mares d'orage, avec un éclair de temps en temps
+  const NQ = leger ? 130 : 280, plu = new THREE.InstancedMesh(new THREE.CylinderGeometry(.011, .011, .85, 3), new THREE.MeshBasicMaterial({ color: '#e4f4ff', transparent: true, depthWrite: false }), NQ), QP = Array.from({ length: NQ }, () => ({ x: rnd(-11, 11), y: rnd(0, 11), z: rnd(-26, 7), v: rnd(17, 24) })); plu.frustumCulled = false; S.add(plu); let flash = 0;
   // halo du soleil par-dessus le paysage, comme dans un objectif
   const eclat = new THREE.Sprite(new THREE.SpriteMaterial({ map: toile(256, 256, g => { const q = g.createRadialGradient(128, 128, 0, 128, 128, 128); q.addColorStop(0, '#ffffff'); q.addColorStop(.12, '#ffffffa0'); q.addColorStop(.4, '#ffffff30'); q.addColorStop(1, '#ffffff00'); g.fillStyle = q; g.fillRect(0, 0, 256, 256); }), transparent: true, depthTest: false, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); eclat.renderOrder = 9; eclat.scale.setScalar(150); S.add(eclat);
   const ombre = new THREE.Mesh(new THREE.CircleGeometry(.62, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0x0d4f4a, transparent: true, opacity: .28, depthWrite: false })); ombre.renderOrder = 2; S.add(ombre);
@@ -73,20 +82,23 @@ export async function creerScene(root, leger = false) {
   const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille);
   return {
     R, S, cam, ombre, U,
-    ambiance(n, net) { but = n % AMB.length; S.environment = env(but); if (net) AMB[but].forEach((v, i) => v.isColor ? A[i].copy(v) : A[i] = v); },
-    plateforme(type, r) { if (type === 'barque') { const t = tortue(mp); t.scale.setScalar(r); S.add(t); return t; } const m = new THREE.Mesh(geo[type], type === 'feuille' ? mfe[Math.random() * 3 | 0] : mp); m.scale.set(r, type === 'feuille' ? 1.05 : r * .9, r); m.castShadow = m.receiveShadow = true; if (type === 'feuille') m.rotation.y = rnd(0, 6.3); S.add(m); return m; },
+    ambiance(n, net) { but = n < AMB.length ? n : 5 + (n - 5) % (AMB.length - 5); S.environment = env(but); if (net) AMB[but].forEach((v, i) => v.isColor ? A[i].copy(v) : A[i] = v); },
+    plateforme(type, r, rose) { if (type === 'piege') { const t = creer.piege(); t.scale.setScalar(r); S.add(t); return t; } if (type === 'barque') { const t = tortue(mp); t.scale.setScalar(r); S.add(t); return t; } const m = new THREE.Mesh(geo[type], type === 'feuille' ? mfe[rose ? 3 : Math.random() * 3 | 0] : mp); m.scale.set(r, type === 'feuille' ? 1.05 : r * .9, r); m.castShadow = m.receiveShadow = true; if (type === 'feuille') m.rotation.y = rnd(0, 6.3); S.add(m); return m; },
     fleur(i) { const m = new THREE.Mesh(gf[i], mp); m.castShadow = true; m.scale.setScalar(1.25); S.add(m); return m; },
     rond(x, z, coul, force = 0) { ri = (ri + 1) % 10; U.uRonds.value[ri].set(x, z, T); const q = C(coul || '#ffffff'); U.uCoul.value[ri].set(q.r, q.g, q.b, force); },
     luciole(coul) { const m = new THREE.Group(), b = new THREE.Mesh(gl, new THREE.MeshBasicMaterial({ color: C(coul).lerp(blanc, .55) })), h = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: coul, transparent: true, depthWrite: false, fog: false })); h.scale.setScalar(1.25); m.add(b, h); m.halo = h; S.add(m); return m; },
+    danger(type) { const m = creer[type](); S.add(m); return m; },
+    eclair() { flash = 1; }, get pluie() { return A[10]; },
     libellule() { const m = libellule(); S.add(m); return m; },
     langue(de, a, k) { langue.visible = bout.visible = k > 0; if (!langue.visible) return; o.position.copy(de).lerp(a, k); bout.position.copy(o.position); langue.position.copy(de).add(o.position).multiplyScalar(.5); langue.scale.set(1, Math.max(.01, de.distanceTo(o.position)), 1); langue.quaternion.setFromUnitVectors(V(0, 1, 0), o.position.sub(de).normalize()); },
     gouttes(x, y, z, n, f = 1, coul) { for (let i = 0; i < n; i++) { gi = (gi + 1) % NG; const a = rnd(0, 7), v = rnd(.6, 2.4) * f; Object.assign(GP[gi], { x, y, z, vx: Math.cos(a) * v, vy: rnd(2, 5) * f, vz: Math.sin(a) * v, t: rnd(.5, .95), s: rnd(.04, .1) }); gou.setColorAt(gi, coul ? C(coul) : blanc); } gou.instanceColor.needsUpdate = true; },
     tick(dt, x, z) {
-      T += dt; U.uT.value = T; const k = 1 - Math.exp(-dt * 1.1); AMB[but].forEach((v, i) => v.isColor ? A[i].lerp(v, k) : A[i] += (v - A[i]) * k); U.uNuit.value = A[9]; S.fog.color.copy(A[1]).lerp(A[0], .1); sol.color.copy(A[4]); sol.intensity = A[7] * 1.25; face.color.copy(A[5]).lerp(A[4], .5); face.intensity = A[7] * .34; S.environmentIntensity = .75 - A[9] * .2; hemi.color.copy(A[5]); hemi.groundColor.copy(A[6]); hemi.intensity = A[8] * 1.05; lum.emissiveIntensity = A[9] * .45; eclat.position.copy(cam.position).addScaledVector(U.uAstre.value, 200); eclat.material.color.copy(A[4]); eclat.material.opacity = .3 - A[9] * .12;
+      T += dt; U.uT.value = T; const k = 1 - Math.exp(-dt * 1.1); AMB[but].forEach((v, i) => v.isColor ? A[i].lerp(v, k) : A[i] += (v - A[i]) * k); U.uNuit.value = A[9]; S.fog.color.copy(A[1]).lerp(A[0], .1); sol.color.copy(A[4]); sol.intensity = A[7] * 1.25; face.color.copy(A[5]).lerp(A[4], .5); face.intensity = A[7] * .34; S.environmentIntensity = .75 - A[9] * .2; hemi.color.copy(A[5]); hemi.groundColor.copy(A[6]); flash = Math.max(0, flash - dt * 2.2); hemi.intensity = A[8] * 1.05 * (1 + flash * 1.1); S.fog.far = A[11]; S.fog.near = A[11] * .213; lum.emissiveIntensity = A[9] * .45; eclat.position.copy(cam.position).addScaledVector(U.uAstre.value, 200); eclat.material.color.copy(A[4]); eclat.material.opacity = .3 - A[9] * .12;
       ciel.position.copy(cam.position); eau.position.z = Math.round(z / 2) * 2 - 76; sol.target.position.set(0, 0, z - 5); sol.position.set(-15, 17, z - 12); face.position.set(4, 9, z + 14); face.target.position.set(0, 0, z - 4); face.target.updateMatrixWorld(); for (const b of bouts) { b.position.z = boucle(b.position.z, z + 14 + LONG, NB * LONG); const pres = b.position.z > z - 34; for (const m of b.ombres) m.castShadow = pres; }
       LP.forEach((l, i) => { l.z = boucle(l.z, z + 12, 176); const y = Math.sin(T * 1.4 + l.a) * .02; o.position.set(l.x, .13 + y, l.z); o.rotation.set(Math.sin(T + l.a) * .05, l.a, Math.cos(T * 1.2 + l.a) * .05); o.scale.setScalar(l.s); o.updateMatrix(); lants.setMatrixAt(i, o.matrix); for (let k = 0; k < 3; k++) { const w = l.a + k * 2.2, r = k ? .7 : 0; o.position.set(l.x + Math.cos(w) * r, -.05 + y, l.z + Math.sin(w) * r * 1.3); o.rotation.set(0, w * 2, 0); o.scale.setScalar(l.s * (k ? .4 : .55)); o.updateMatrix(); lsoc.setMatrixAt(i * 3 + k, o.matrix); } }); lants.instanceMatrix.needsUpdate = lsoc.instanceMatrix.needsUpdate = true;
       pet.material.color.copy(rose).lerp(luc, A[9]); PP.forEach((p, i) => { p.a += dt; p.y -= dt * p.s * .7 * (1 - A[9]); p.x += (Math.sin(p.a) * .5 + .25 * (1 - A[9])) * dt; if (p.y < 0) p.y = 9; if (p.x > 12) p.x = -12; p.z = boucle(p.z, z + 9, 42); o.position.set(p.x, p.y, p.z); o.rotation.set(p.a * 1.6, p.a, p.a * .4); o.scale.setScalar(p.s * (1 - A[9] * .45 + A[9] * .35 * Math.sin(p.a * 3))); o.updateMatrix(); pet.setMatrixAt(i, o.matrix); }); pet.instanceMatrix.needsUpdate = true;
       KP.forEach((p, i) => { p.a += dt; p.z -= p.v * dt; const w = Math.sin(p.a * .8) * .5; p.x += Math.max(-4.6, Math.min(4.6, p.x - Math.sin(w) * p.v * dt)) - p.x; if (p.z > z + 9) p.z = z - rnd(30, 44); if (p.z < z - 48) p.z = z + 8; o.position.set(p.x, .03, p.z); o.rotation.set(0, w + Math.sin(p.a * 7) * .13, 0); o.scale.set(p.s * (1 + Math.sin(p.a * 7) * .06), 1, p.s); o.updateMatrix(); koi.setMatrixAt(i, o.matrix); }); koi.instanceMatrix.needsUpdate = true; mp.emissive.copy(A[3]).multiplyScalar(A[9] * .3);
+      plu.visible = A[10] > .02; if (plu.visible) { plu.material.opacity = A[10] * .38; QP.forEach((p, i) => { p.y -= p.v * dt; if (p.y < 0) { p.y += 11; p.x = rnd(-11, 11); } p.z = boucle(p.z, z + 7, 33); o.position.set(p.x + p.y * .12, p.y, p.z); o.rotation.set(0, 0, -.12); o.scale.setScalar(1); o.updateMatrix(); plu.setMatrixAt(i, o.matrix); }); plu.instanceMatrix.needsUpdate = true; }
       GP.forEach((p, i) => { if (p.t > 0) { p.t -= dt; p.vy -= 12 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; o.position.set(p.x, p.y, p.z); o.scale.setScalar(p.s * Math.min(1, p.t * 5)); } else o.scale.setScalar(0); o.updateMatrix(); gou.setMatrixAt(i, o.matrix); }); gou.instanceMatrix.needsUpdate = true;
     },
     destroy() { removeEventListener('resize', taille); R.dispose(); R.forceContextLoss(); R.domElement.remove(); },
