@@ -60,7 +60,7 @@ export class Doll {
     if (ch('barbe')) this.buildBarbe(); else if (this.poil && ch('hairColor')) { const U = this.poil.material.userData.U; U.uC1.value.set(L.hairColor); U.uC2.value.set(L.hairColor); }
     if (ch('hair', 'fringe')) this.buildHair(); else if (ch('hairColor', 'hairTip')) { const U = this.hair[0].material.userData.U; U.uC1.value.set(L.hairColor); U.uC2.value.set(L.hairTip); }
     if (ch('girth')) this.turn.traverse(m => { if (m.morphTargetInfluences) m.morphTargetInfluences[0] = this.fat; });
-    const h = lerp(.90, 1.08, L.height) + (this.m === 'h' ? .045 : 0); this.root.scale.setScalar(h); this.B.head.scale.setScalar((this.m === 'h' ? 1.20 : 1.27) * Math.pow(1 / h, .55));
+    const h = lerp(.90, 1.08, L.height) + (this.m === 'h' ? .045 : 0); this.root.scale.setScalar(h); this.B.head.scale.setScalar((this.m === 'h' ? 1.20 : 1.27) * Math.pow(1 / h, .55)); this.B.head.position.y = J.head[1] - J.neck[1] - (this.m === 'h' ? .010 : .020);
   }
   paint() {
     const L = this.look, V = this.V, H = this.m === 'h'; paintFace(this.face, { skin: L.skin, freckles: L.freckles, m: this.m, ombre: L.barbe === 'naissante' ? mix(L.hairColor, '#2a1712', .3) : null }); this.tex.needsUpdate = true;

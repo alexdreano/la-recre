@@ -80,7 +80,7 @@ vec3 fW; vec4 tri(sampler2D t, float s){ if(uUV>.5) return texture2D(t, vFU/s); 
 vec2 dom(){ if(uUV>.5) return vFU; return fW.z>.5? vP.xy : fW.x>.5 ? vP.zy : vP.xz; }
 vec2 h22(vec2 p){ vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); a+=dot(a,a.yzx+33.33); return fract((a.xx+a.yz)*a.zy); }`;
 const COL = `fW = pow(abs(normalize(vRN)), vec3(5.)); fW.y*=.12; fW /= fW.x+fW.y+fW.z; vec4 pt = tri(uPat,uPS); vec3 fc = mix(uC1,uC2,pt.r); fc = mix(fc,uC3,pt.g); diffuseColor.rgb = fc * vSh;
-vec2 sq = dom()/.0058; sq.x += .5*mod(floor(sq.y),2.); vec2 sqi=floor(sq); vec2 sqr=h22(sqi)-.5; float sqd=length(fract(sq)-.5); if(uSeq>.5) diffuseColor.rgb *= mix(1.2,.35,smoothstep(.36,.5,sqd))*(.75+.6*(sqr.x+.5));
+vec2 sq = dom()/.0058; sq.x += .5*mod(floor(sq.y),2.); vec2 sqi=floor(sq); vec2 sqr=h22(sqi)-.5; float sqd=length(fract(sq)-.5), sql=smoothstep(1.6,.5,length(fwidth(sq))); sqr*=mix(.45,1.,sql); if(uSeq>.5) diffuseColor.rgb *= mix(1.,mix(1.2,.35,smoothstep(.36,.5,sqd)),sql)*(.75+.6*(sqr.x+.5));
 float pli=0.; bool g1=uG>.5&&uG<1.5, g2=uG>1.5&&uG<2.5, g3=uG>2.5&&uG<3.5, g4=uG>3.5&&uG<4.5, g5=uG>4.5&&uG<5.5, g6=uG>5.5&&uG<6.5, g8=uG>7.5&&uG<8.5, g9=uG>8.5;
 { vec3 q=vP; float r=fb(q*vec3(17.,7.,17.)); if(g1) pli=br(q*vec3(13.,4.5,13.))*.013+br(q*vec3(29.,9.,29.)+4.)*.003; else if(g2) pli=r*.012; else if(g9) pli=r*.0042+br(q*vec3(620.,620.,620.))*.00022; else if(g4||g5) pli=r*.008; else if(g3) pli=r*.007+br(q*330.)*.0006;
   if(g5) diffuseColor.rgb*=mix(.82,1.22,tri(uBmp,uBS).r)*(.88+.28*r); if(g4) diffuseColor.rgb*=.80+.34*tri(uBmp,uBS).r; if(g9) diffuseColor.rgb*=.965+.07*br(q*500.); if(g3) diffuseColor.rgb*=.86+.26*r;
