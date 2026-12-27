@@ -39,8 +39,8 @@ export function creerMusique() {
   // l'orchestre pendant un bond de d secondes ; n : nombre de couronnes, chacune fait entrer un pupitre
   function orchestre(i, d, n, t, force = 1) {
     const q = i % 4, large = d > .44, B = i >= 64, dur = n > 4; veiller();
-    if (q === 0) { relacher(t, .22, ['cordes', 'choeur']); const D = d * 4 + .5; M.v.forEach((v, k) => jouer('cordes', v + ton, (B ? .4 : .34) * force * (k ? 1 : 1.1), t, D, .3)); if (n > 0) jouer('cordes', M.v.at(-1) + 12 + ton, .13 * force, t, D, .3); if (n > 2) M.v.slice(-3).forEach(v => jouer('choeur', v + ton, .26 * force, t, D, .35)); if (dur) jouer('cordes', M.b + 12 + ton, .34 * force, t, D, .3); }
-    if (q % 2 === 0) { relacher(t, .08, ['basse', 'cor']); jouer('basse', (q && !(i & 4) ? M.b + (M.b < 36 ? 7 : -5) : M.b) + ton + (M.b + ton < 29 ? 12 : 0), .27 * force, t, d * 1.85, .1); if (n > 1) jouer('cor', M.contre[q / 2] + ton, .3 * force, t, d * 1.95, .16); }
+    if (q === 0) { relacher(t, .22, ['cordes', 'choeur']); const D = d * 4 + .5; M.v.forEach((v, k) => jouer('cordes', v + ton, (B ? .46 : .4) * force * (k ? 1 : 1.1), t, D, .3)); if (n > 0) jouer('cordes', M.v.at(-1) + 12 + ton, .13 * force, t, D, .3); if (n > 2) M.v.slice(-3).forEach(v => jouer('choeur', v + ton, .26 * force, t, D, .35)); if (dur) jouer('cordes', M.b + 12 + ton, .34 * force, t, D, .3); }
+    if (q % 2 === 0) { relacher(t, .08, ['basse', 'cor']); jouer('basse', (q && !(i & 4) ? M.b + (M.b < 36 ? 7 : -5) : M.b) + ton + (M.b + ton < 29 ? 12 : 0), .16 * force, t, d * 1.85, .1); if (n > 1) jouer('cor', M.contre[q / 2] + ton, .3 * force, t, d * 1.95, .16); }
     // piano : l'accord s'égrène entre deux bonds
     const A = [M.b + 12, ...M.v], P = [[0, 2], [3, 1], [2, 4], [3, 2]][q]; jouer('piano', A[Math.min(P[0], A.length - 1)] + ton, .46 * force, t, d * 1.4, .3); if (large) jouer('piano', A[Math.min(P[1], A.length - 1)] + 12 + ton, .3 * force, t + d / 2, d, .3); else if (q % 2 === 0) jouer('piano', A[1] + 12 + ton, .24 * force, t + d / 2, d, .3);
     if (n > 3 && !dur) frapper('cloche', M.v[(i * 2) % M.v.length] + 12 + ton, .05 * force, t + d / 2, .4); if (dur && q === 0) tambour(t, .2 * force); if (dur && q === 3) tambour(t + d / 2, .1 * force);
@@ -54,10 +54,10 @@ export function creerMusique() {
     // un bond : sa note, puis l'accompagnement. Bien visé, une cloche double la note plus haut, et la série ajoute une tierce
     bond(d, n, parfait, serie, t = audio.ctx?.currentTime) {
       const i = avancer(), m = M.chant[i % 4] + ton; if (!vit()) return m; frapper('marimba', m, .52, t); frapper('marimba', m - 12, .17, t); if (parfait) frapper('cloche', m + 12 > 93 ? m : m + 12, .13, t, .2); if (serie > 1) { const h = M.v.map(v => v + 12 + ton).filter(v => v < m - 2).at(-1); if (h) frapper('marimba', h, .16 + Math.min(.08, serie * .015), t, -.25); }
-      if (n > 0 && (i >= 64 || i % 32 >= 16)) jouer('flute', m, .26, t, d * .94, .09); if (n > 2 && i >= 64) jouer('cordes', m, .24, t, d, .12); orchestre(i, d, n, t); return m;
+      if (n > 0 && (i >= 64 || i % 32 >= 16)) jouer('flute', m, .34, t, d * .94, .09); if (n > 2 && i >= 64) jouer('cordes', m, .24, t, d, .12); orchestre(i, d, n, t); return m;
     },
     // en vol sous la libellule : l'orchestre seul porte la grenouille
-    vol(d, n, t = audio.ctx?.currentTime) { const i = avancer(); if (vit()) { orchestre(i, d, Math.max(2, n), t, 1.05); jouer('flute', M.chant[i % 4] + ton, .3, t, d * .95, .1); } },
+    vol(d, n, t = audio.ctx?.currentTime) { const i = avancer(); if (vit()) { orchestre(i, d, Math.max(2, n), t, 1.05); frapper('marimba', M.chant[i % 4] + ton, .2, t); jouer('flute', M.chant[i % 4] + ton, .55, t, d * .95, .1); } },
     // à la fin d'une partie, l'air continue tout bas
     calme(n, t = audio.ctx?.currentTime) { const i = avancer(); if (!vit()) return; orchestre(i, .82, Math.min(n, 2), t, .62); jouer(i % 32 < 16 ? 'piano' : 'flute', M.chant[i % 4] + ton, i % 32 < 16 ? .5 : .16, t, .8, .2); },
     taire(l = .25) { if (vit() && bus) relacher(audio.ctx.currentTime, l); }, neuf() { bus = null; tenues = []; },
