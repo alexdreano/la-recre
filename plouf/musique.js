@@ -23,7 +23,7 @@ function frappe(quoi, n) {
 }
 
 export function creerMusique() {
-  const sons = {}; let fini = false, demande = null, rate = 0, file = Object.keys(BANQUE), pas = 0, id = 'matin', ton = 0, suivant = null, tenues = [], bus = null, M = AIRS.matin[0], ailes = 0;
+  const sons = {}; let fini = false, demande = null, rate = -1e9, file = Object.keys(BANQUE), pas = 0, id = 'matin', ton = 0, suivant = null, tenues = [], bus = null, M = AIRS.matin[0], ailes = 0;
   const charger = async () => { while (file.length && !fini) { const k = file[0]; try { const r = await fetch(new URL(`musique/${k}.m4a`, import.meta.url)); if (!r.ok) throw new Error(r.status); const a = await r.arrayBuffer(); sons[k] = await new Promise((ok, non) => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 24000).decodeAudioData(a, ok, non)); file.shift(); } catch { rate = performance.now(); break; } } demande = null; };
   const veiller = () => { if (file.length && !demande && !fini && performance.now() - rate > 5000) demande = charger(); }; veiller();
   // on prépare les notes du chant avant qu'elles servent
