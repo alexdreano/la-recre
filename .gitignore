@@ -3,6 +3,5 @@ CLAUDE.local.md
 .claude/settings.local.json
 .claude/worktrees/
 
-# Clé de la page de statistiques et fichiers de travail de Wrangler
-outils/mesure/lien-prive.txt
+# Fichiers de travail de Wrangler
 .wrangler/

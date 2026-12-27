@@ -1,0 +1,49 @@
+/* Le même sol peint que l'accueil ; les chiffres sont sur des fiches blanches. */
+:root { color-scheme: light; --sol: #0a9484; --encre: #1a1450; --doux: #5f5a86; --trait: #e4e2f0; --bleu: #2b50d8; --corail: #f4694f; --bord: clamp(14px, 3vw, 40px); --ecart: clamp(12px, 1.6vw, 20px); }
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--sol); scroll-padding-top: 16px; }
+body { position: relative; min-height: 100dvh; overflow-x: clip; color: var(--encre); font: 600 17px/1.35 Grandstander, "Comic Sans MS", system-ui, sans-serif; padding: clamp(16px, 2.6vh, 32px) max(var(--bord), env(safe-area-inset-right)) 48px max(var(--bord), env(safe-area-inset-left)); }
+#sol { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #sol svg { position: absolute; overflow: visible; }
+.arcs { width: clamp(300px, 40vw, 640px); right: clamp(-300px, -15vw, -130px); top: clamp(-260px, -12vw, -110px); } .ruban { width: clamp(330px, 48vw, 820px); left: clamp(-90px, -4vw, 0px); top: 320px; }
+header, main { position: relative; max-width: 1160px; margin-inline: auto; } header { color: #fff; margin-bottom: 20px; }
+.retour { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 3px 18px 0 10px; border: 4px solid #fff; border-radius: 22px; background: var(--sol); color: #fff; font-weight: 800; text-decoration: none; } .retour svg { width: 22px; margin-top: -3px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+h1 { font-size: clamp(40px, 6vw, 66px); font-weight: 900; line-height: 1; margin: 18px 0 4px; } #intro { font-size: clamp(18px, 2vw, 22px); max-width: 26em; text-wrap: balance; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; } #periodes { margin-top: 16px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.pilule { font-weight: 800; min-height: 44px; padding: 3px 18px 0; border: 4px solid #fff; border-radius: 22px; background: var(--sol); color: #fff; } .pilule[aria-pressed=true] { background: #fff; color: var(--encre); }
+section .pilule { border-color: var(--trait); background: #fff; color: var(--encre); } section .pilule[aria-pressed=true] { background: var(--encre); border-color: var(--encre); color: #fff; }
+:is(a, button, summary, [tabindex]):focus-visible { outline: 4px solid var(--encre); outline-offset: 2px; } header :is(a, button):focus-visible { outline-color: #ffcf3f; }
+
+main { display: grid; gap: var(--ecart); grid-template-columns: repeat(12, minmax(0, 1fr)); }
+section { grid-column: span 6; min-width: 0; background: #fff; border-radius: 26px; padding: clamp(16px, 2vw, 24px); } .large { grid-column: 1 / -1; } .tiers { grid-column: span 4; } .deux { grid-column: span 8; }
+h2 { font-size: 24px; font-weight: 900; line-height: 1.1; margin-bottom: 4px; } h3 { font-size: 18px; font-weight: 800; margin: 18px 0 6px; } .dit { color: var(--doux); margin-bottom: 14px; text-wrap: pretty; } .note { grid-column: 1 / -1; color: #fff; font-size: 20px; } .rien { color: var(--doux); padding: 12px 0; }
+
+/* Les grands chiffres : des cases de marelle */
+.marelle { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); border: 5px solid #fff; border-radius: 26px; overflow: hidden; gap: 5px; background: #fff; }
+.case { background: var(--k); color: #fff; padding: 16px 18px 14px; min-width: 0; } .case b { display: block; font-size: clamp(30px, 4.2vw, 52px); font-weight: 900; line-height: 1.05; white-space: nowrap; } .case span { display: block; font-weight: 800; } .case small { font-size: 15px; opacity: .95; }
+
+/* À retenir */
+.idees { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; } .idee { display: flex; gap: 12px; align-items: center; text-align: left; border: 0; border-radius: 18px; padding: 10px; background: var(--c, #e9ecfb); width: 100%; min-height: 84px; } .idee img, .idee .rond { width: 62px; height: 64px; flex: none; object-fit: cover; border-radius: 12px; } .idee .rond { display: grid; place-items: center; background: #fff; } .rond svg { width: 38px; } .idee span { display: block; font-size: 15px; line-height: 1.2; } .idee b { display: block; font-size: 21px; font-weight: 900; line-height: 1.1; }
+
+/* Graphiques */
+.colonnes { display: flex; gap: 2px; height: 180px; border-bottom: 2px solid var(--trait); } .col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; } .col i { display: block; width: 100%; max-width: 24px; background: var(--bleu); } .col i:first-child { border-radius: 4px 4px 0 0; } .col i + i { margin-top: 2px; } .col .b { background: var(--corail); } .col:hover i, .chaud i:hover { filter: brightness(1.18); }
+.axe { display: flex; justify-content: space-between; color: var(--doux); font-size: 15px; margin-top: 6px; } .serre span { flex: 1; text-align: center; } .legende { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 10px; font-size: 15px; } .legende i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; background: var(--k); }
+.ligne { display: grid; grid-template-columns: minmax(0, 11em) 1fr auto; gap: 10px; align-items: center; padding: 4px 0; } .ligne span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .barre { height: 14px; display: block; background: var(--bleu); border-radius: 0 4px 4px 0; min-width: 2px; } .ligne b { font-weight: 800; min-width: 2.2em; text-align: right; }
+.chaud { display: grid; grid-template-columns: 2.6em repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; } .chaud i { display: block; height: clamp(18px, 2.4vw, 26px); border-radius: 4px; } .chaud span { font-size: 14px; color: var(--doux); } .chaud .h { grid-column: span 6; margin-top: 4px; }
+.etapes { display: grid; gap: 10px; margin-top: 6px; } .etape { display: grid; grid-template-columns: 3.6em 1fr; gap: 12px; align-items: center; } .etape b { font-size: 24px; font-weight: 900; text-align: right; } .etape .barre { height: 12px; margin-top: 4px; border-radius: 0 4px 4px 0; }
+
+/* Le palmarès */
+.rangs { list-style: none; padding: 0; margin-top: 14px; display: grid; gap: 4px; } .rang { display: grid; grid-template-columns: 1.6em 74px minmax(0, 7em) 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 6px 10px 6px 4px; border: 0; border-radius: 16px; background: none; text-align: left; } .rang:hover { background: #f1f2fb; } .rang em { font-style: normal; font-weight: 900; font-size: 22px; text-align: right; } .rang img { width: 74px; height: 46px; object-fit: cover; border-radius: 10px; display: block; } .rang span { font-weight: 900; font-size: 20px; } .rang b { font-weight: 800; text-align: right; min-width: 4.4em; } .rang .barre { height: 16px; }
+.defile { overflow-x: auto; margin-top: 12px; } table { border-collapse: collapse; width: 100%; font-size: 16px; } th, td { padding: 8px 10px; text-align: right; white-space: nowrap; border-top: 2px solid var(--trait); font-variant-numeric: tabular-nums; } th { border: 0; color: var(--doux); font-weight: 600; font-size: 15px; } :is(th, td):first-child { text-align: left; padding-left: 0; } summary { cursor: pointer; font-weight: 800; min-height: 44px; display: flex; align-items: center; } summary::before { content: "+"; font-size: 24px; margin-right: 8px; } details[open] summary::before { content: "–"; }
+
+/* Un jeu */
+.tete { grid-column: 1 / -1; display: flex; gap: 20px; align-items: center; background: var(--c); border: 5px solid #fff; border-radius: 26px; overflow: hidden; } .tete img { width: min(42%, 380px); aspect-ratio: 16 / 9; object-fit: cover; display: block; align-self: stretch; } .tete div { padding: 14px 16px 14px 0; min-width: 0; } .tete h2 { font-size: clamp(34px, 5vw, 54px); } .jouer { display: inline-flex; align-items: center; min-height: 48px; margin-top: 12px; padding: 3px 24px 0; border-radius: 24px; background: var(--encre); color: #fff; font-weight: 800; font-size: 19px; text-decoration: none; }
+.tous { grid-column: 1 / -1; } ul.clair { padding-left: 1.1em; } ul.clair li { margin: 4px 0; } section a { color: var(--bleu); } section .action { margin-top: 14px; }
+#bulle { position: fixed; z-index: 5; pointer-events: none; padding: 7px 12px 5px; border-radius: 12px; background: var(--encre); color: #fff; font-size: 15px; transform: translate(-50%, calc(-100% - 8px)); white-space: nowrap; }
+@media (max-width: 860px) { section, .tiers, .deux { grid-column: 1 / -1; } .marelle { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) {
+  .rang { grid-template-columns: 1.3em 60px 1fr auto; gap: 2px 10px; } .rang img { width: 60px; height: 42px; grid-row: 1 / 3; } .rang em { grid-row: 1 / 3; } .rang .barre { grid-column: 3 / 5; grid-row: 2; height: 10px; } .rang b { grid-row: 1; grid-column: 4; min-width: 0; }
+  .ligne { grid-template-columns: minmax(0, 8em) 1fr auto; } .chaud { grid-template-columns: 2.3em repeat(24, minmax(0, 1fr)); gap: 1px; } .chaud i { border-radius: 2px; }
+  .tete { flex-direction: column; align-items: stretch; gap: 0; } .tete img { width: 100%; } .tete div { padding: 14px 18px 18px; } .case { padding: 12px 14px 10px; } .case small { font-size: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) { .barre { animation: pousse .5s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: left; } @keyframes pousse { from { transform: scaleX(0); } } .calme .barre { animation: none; } }
