@@ -1,4 +1,4 @@
-// La conduite de « Vroum ». Tous les karts, joueur et adversaires, obéissent aux mêmes règles.
+// La conduite de « Vroum ». Tous les karts, joueur et adversaires, obéissent aux mêmes règles. Un circuit peut changer adherence, glisse et gravite.
 // Un kart : position (x, y, z), vitesse (vx, vy, vz), cap, et sa place sur la piste (i, d).
 import * as P from './piste.js';
 
@@ -29,7 +29,7 @@ export function avancer(k, c, dt, M) {
   let fx = Math.sin(k.cap), fz = Math.cos(k.cap), vf = k.vx * fx + k.vz * fz; const vite = Math.hypot(k.vx, k.vz);
   /* saut et dérapage */
   const appui = c.saut && !k.sautAvant; k.sautAvant = c.saut;
-  if (appui && k.sol && !k.toupie) { k.vy = REG.bond; k.sol = false; k.y += .02; k.attente = true; k.petit = true; ev('bond'); }
+  if (appui && k.sol && !k.toupie) { k.vy = REG.bond * (P.CIRCUIT.gravite || 1); k.sol = false; k.y += .02; k.attente = true; k.petit = true; ev('bond'); }
   else if (appui && !k.sol && !k.petit && !k.figure && k.air > .06) { k.figure = 1; k.sens = dir < -.2 ? 1 : -1; ev('figure'); } // figure en l'air après le tremplin
   if (!c.saut) k.attente = false;
   if (k.sol && k.attente && c.saut) { if (Math.abs(dir) > .3 && vf > V * .42) { k.derive = Math.sign(dir); k.charge = 0; k.etage = 0; k.attente = false; ev('derive'); } }
@@ -44,14 +44,14 @@ export function avancer(k, c, dt, M) {
 
   if (k.sol) {
     /* la trajectoire rejoint le nez du kart : d'autant plus lentement qu'il dérape */
-    const rx = -fz, rz = fx; vf = k.vx * fx + k.vz * fz; let vl = k.vx * rx + k.vz * rz; const g = k.toupie ? 1.2 : (k.derive ? REG.glisse : REG.adherence) * (k.herbe ? .72 : 1), avant = Math.hypot(vf, vl); vl *= Math.exp(-g * dt); const apres = Math.hypot(vf, vl), rend = apres > .01 && vf > 0 ? 1 + (avant / apres - 1) * (k.derive ? .93 : .86) : 1; vf *= rend; vl *= rend;
+    const rx = -fz, rz = fx; vf = k.vx * fx + k.vz * fz; let vl = k.vx * rx + k.vz * rz; const g = k.toupie ? 1.2 : (k.derive ? REG.glisse * (P.CIRCUIT.glisse || 1) : REG.adherence * (P.CIRCUIT.adherence || 1)) * (k.herbe ? .72 : 1), avant = Math.hypot(vf, vl); vl *= Math.exp(-g * dt); const apres = Math.hypot(vf, vl), rend = apres > .01 && vf > 0 ? 1 + (avant / apres - 1) * (k.derive ? .93 : .86) : 1; vf *= rend; vl *= rend;
     /* moteur, frein, herbe, élan */
     const lent = k.herbe && !k.turbo ? REG.herbe : 1, vm = V * lent * (k.turbo ? REG.turbo * k.force : 1), pente = -k.pente * 5.5;
     if (k.turbo) vf += (vm - vf) * mou(dt, 5.5); else if (gaz > 0 && !frein) vf += vf < vm ? REG.accel * M * gaz * Math.min(1, 1.12 - (vf / vm) ** 2 * .98) * dt : (vm - vf) * mou(dt, k.herbe ? 2.6 : 1.3);
     else if (frein > 0) vf = vf > .3 ? Math.max(0, vf - REG.frein * frein * dt) : k.toupie ? 0 : vf + (-REG.recul - vf) * mou(dt, 2.2); else vf -= vf * mou(dt, .75);
     if (Math.abs(vf) > 1 || gaz) vf += pente * dt;
     k.vx = fx * vf + rx * vl; k.vz = fz * vf + rz * vl; k.lat = vl;
-  } else { k.air += dt; k.vy -= REG.gravite * dt; }
+  } else { k.air += dt; k.vy -= REG.gravite * (P.CIRCUIT.gravite || 1) * dt; }
   k.v = vf;
   k.x += k.vx * dt; k.z += k.vz * dt;
 
