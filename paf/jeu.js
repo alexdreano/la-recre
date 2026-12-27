@@ -1,8 +1,9 @@
 // « Paf » : un contre un, vitres, rebonds, point en or, premier à 2 jeux.
-import * as THREE from 'three';
-import { audio, midi, Sequencer, lire, ecrire } from './son.js';
+import { audio, lire, ecrire } from './son.js';
+import { THREE, U, FIN, toile, halo } from './formes.js';
 import { buildCourt } from './terrain.js';
-import { Joueur, raquette, tirage } from './perso.js';
+import { Joueur, tirage } from './perso.js';
+import { creerMusique, bruits } from './musique.js';
 import { E, bouton } from './cadre.js';
 
 /* ── Réglages faciles à retoucher ── */
@@ -16,7 +17,7 @@ const NIVEAUX = [
 ];
 const X = 5, Z = 10, G = 9.8, NET = .92, R = .075, WALL = 4, SIDE = 3; // terrain (demi-largeur, demi-longueur), hauteurs
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), damp = (dt, k) => 1 - Math.exp(-dt * k), pick = a => a[Math.random() * a.length | 0];
-const PTS = ['0', '15', '30', '40'], cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const PTS = ['0', '15', '30', '40'];
 
 /* ───────── Vol de la balle : le même calcul sert au jeu, au repère au sol et à l'adversaire ───────── */
 function step(b, dt) { // renvoie l'évènement : 'sol', 'mur', 'filet', 'sortie'
@@ -30,51 +31,66 @@ function step(b, dt) { // renvoie l'évènement : 'sol', 'mur', 'filet', 'sortie
 function launch(p, x, z, T, clear = .32) { const v = V3(); for (let i = 0; i < 40; i++) { v.set((x - p.x) / T, (R - p.y + .5 * G * T * T) / T, (z - p.z) / T); const t = -p.z / v.z; if (t < 0 || p.y + v.y * t - .5 * G * t * t > NET + clear) break; T += .05; } return v; }
 
 export function start(root, { best = 0, garder, tactile, done }) {
-  const ui = E('jeu padel', `<div class="pd-board"><div class="me"><span>Toi</span><i></i><b>0</b></div><div class="foe"><span>Rival</span><i></i><b>0</b></div></div><div class="pd-call"></div><div class="pd-tip"></div><div class="panneau"></div><div class="charge">On gonfle les balles…</div>`); root.append(ui);
+  const camp = c => `<div class="capsule ${c}"><span class="tete"></span><b>0</b><span class="jeux">${'<i></i>'.repeat(GAMES)}</span></div>`, ui = E('jeu padel', `<div class="pd-board">${camp('me')}${camp('foe')}</div><div class="pd-call"></div><div class="pd-tip"></div><div class="panneau"></div><div class="charge">On gonfle les balles…</div>`); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), callEl = $('.pd-call'), tipEl = $('.pd-tip'), keys = new Set();
-  let sc, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, foe = 0, F = NIVEAUX[0], me, him, ball, shadow, mark, trail, M = {}, B = null, seq, record = best, avg = .016, slowN = 0, tip = '';
+  let sc, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, foe = 0, F = NIVEAUX[0], me, him, ball, shadow, mark, trail, M = {}, B = null, zik = creerMusique(), record = best, lueur, avg = .016, slowN = 0, tip = '';
   { const n = Number((lire('padel:choix') || '0').split(',').pop()); if (NIVEAUX[n]) foe = n; F = NIVEAUX[foe]; }
-  const setSt = s => { st = s; ui.dataset.st = s; }, call = (t, c = '') => { callEl.replaceChildren(E('c ' + c, t)); }, setTip = t => { if (t !== tip) { tip = t; tipEl.innerHTML = t; } };
+  const setSt = s => { st = s; ui.dataset.st = s; }, call = (t, c = '') => { callEl.replaceChildren(E('c ' + c, t)); }, setTip = t => { if (t !== tip) { tip = t; tipEl.innerHTML = t && `<span class="capsule">${t}</span>`; } };
 
-  Promise.race([document.fonts.load("800 100px Grandstander"), new Promise(r => setTimeout(r, 1500))]).catch(() => { }).then(async () => { if (dead) return; try { sc = await buildCourt(root, tactile); if (dead) return sc.destroy(); build(); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); return; } $('.charge').remove(); choose(); last = performance.now(); raf = requestAnimationFrame(loop); });
-  // les deux joueurs sont tirés au hasard
-  function joueur(side) { const s = new Joueur(tirage(side > 0 ? 0 : 1)), g = new THREE.Group(); g.add(s.g); s.g.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; sc.S.add(g); s.m.haB.add(side > 0 ? raquette(0xffffff, 0x18b8b0) : raquette(0x2a2350, 0xff7a5c)); return { s, g, side, p: V3(0, 0, side * 7), v: V3(), run: 0, sw: 0, hit: 0, kind: '', face: 0 }; }
-  function tirer() { for (const o of [me, him]) if (o) { o.s.libere(); o.g.traverse(m => { m.geometry?.dispose(); m.material?.dispose?.(); }); o.g.removeFromParent(); } me = joueur(1); him = joueur(-1); }
-  function build() {
-    ball = new THREE.Mesh(new THREE.SphereGeometry(R * 1.75, 20, 14), new THREE.MeshStandardMaterial({ color: 0xe8ff4a, roughness: .75, emissive: 0xb4d400, emissiveIntensity: .5 })); ball.castShadow = true; sc.S.add(ball); shadow = new THREE.Mesh(new THREE.CircleGeometry(.16, 20), new THREE.MeshBasicMaterial({ color: 0x14124e, transparent: true, opacity: .45, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; sc.S.add(shadow);
-    mark = new THREE.Mesh(new THREE.RingGeometry(.42, .5, 56), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, depthWrite: false })); mark.rotation.x = -Math.PI / 2; mark.position.y = .02; mark.visible = false; sc.S.add(mark);
-    trail = Array.from({ length: 14 }, (_, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(R * (1.5 - i * .085), 8, 6), new THREE.MeshBasicMaterial({ color: 0xf2ff8a, transparent: true, opacity: .34 - i * .023, depthWrite: false })); sc.S.add(m); return m; });
+  Promise.race([document.fonts.load("800 100px Grandstander"), new Promise(r => setTimeout(r, 1500))]).catch(() => { }).then(async () => { if (dead) return; try { sc = await buildCourt(root, tactile); if (dead) return sc.destroy(); zik.air(sc.nom); build(); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); return; } $('.charge').remove(); choose(); last = performance.now(); raf = requestAnimationFrame(loop); });
+  // les deux animaux sont tirés au hasard, toujours différents
+  function joueur(side, o) { const s = new Joueur(o, tactile); s.finesse(side > 0 ? 1 : .6); sc.S.add(s.g); return { s, g: s.g, side, p: V3(0, 0, side * 7), v: V3(), sw: 0, hit: 0, kind: '', ct: [0, 1, .6] }; }
+  function tirer() { for (const o of [me, him]) if (o) o.s.libere(); const [a, b] = tirage(); me = joueur(1, a); him = joueur(-1, b); portraits(); }
+  // le portrait de chaque animal sert d'icône au tableau de score
+  function portraits() {
+    const n = 144, rt = new THREE.WebGLRenderTarget(n, n, { samples: 4 }), c = new THREE.PerspectiveCamera(20, 1, .1, 20), px = new Uint8Array(n * n * 4), S = new THREE.Scene(), l = new THREE.DirectionalLight('#fff4e4', 2.6), om = sc.R.shadowMap.autoUpdate; l.position.set(-1, 2, 3); S.add(l, new THREE.HemisphereLight('#ffffff', '#b9a6d8', 1.9)); sc.R.shadowMap.autoUpdate = false;
+    for (const [o, q] of [[me, '.me'], [him, '.foe']]) { o.s.anime(.5, { vx: 0, vz: 0, arme: 0, coup: 0, joie: 0, pose: 1, regard: [0, 1.15, 3] }); S.add(o.g); S.background = new THREE.Color(o.s.accent).lerp(new THREE.Color('#ffffff'), .35); const y = o.s.tete.position.y + (o.s.e.o === 'longue' ? .12 : .04); c.position.set(-.5, y + .1, o.s.e.o === 'longue' ? 3.5 : 2.6); c.lookAt(0, y, 0); sc.R.setRenderTarget(rt); sc.R.clear(); sc.R.render(S, c); sc.R.readRenderTargetPixels(rt, 0, 0, n, n, px); const t = document.createElement('canvas'), g = t.getContext('2d'), im = g.createImageData(n, n); t.width = t.height = n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = ((n - 1 - j) * n + i) * 4, b = (j * n + i) * 4; for (let u = 0; u < 3; u++) im.data[b + u] = 255 * (px[a + u] / 255) ** (1 / 2.2); im.data[b + 3] = 255; } g.putImageData(im, 0, 0); $(q + ' .tete').replaceChildren(t); $(q).style.setProperty('--camp', o.s.accent); sc.S.add(o.g); }
+    sc.R.setRenderTarget(null); sc.R.shadowMap.autoUpdate = om; rt.dispose();
   }
+  function build() {
+    // balle feutrée, avec sa couture ; elle luit un peu pour rester lisible partout
+    const feutre = toile(256, 128, (g, w, h) => { g.fillStyle = '#e4f23a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { g.strokeStyle = Math.random() < .5 ? '#f8ffa0aa' : '#b7cc2288'; const x = rnd(0, w), y = rnd(0, h); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-4, 4), y + rnd(-4, 4)); g.stroke(); } }), mb = new THREE.MeshStandardMaterial({ map: feutre, roughness: .9, emissive: '#c8e000', emissiveIntensity: .42 });
+    ball = new THREE.Group(); const boule = new THREE.Mesh(new THREE.SphereGeometry(R * 1.75, 28, 20), mb); boule.castShadow = true; const c = Array.from({ length: 80 }, (_, i) => { const t = i / 80 * 2 * Math.PI, a = .44; return V3(Math.cos(t) + a * Math.cos(3 * t), Math.sin(t) - a * Math.sin(3 * t), 2 * Math.sqrt(a) * Math.sin(2 * t)).normalize().multiplyScalar(R * 1.76); }), cou = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c, true), 120, .0075, 6, true), new THREE.MeshStandardMaterial({ color: '#fffef0', roughness: .8 })); ball.add(boule, cou); sc.S.add(ball);
+    lueur = halo(sc.lueur, '#e9ff6a', .85, .34); sc.S.add(lueur);
+    const sol = (t, f, u) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(t, t).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, uniforms: { uT: U.uT, ...u }, vertexShader: 'varying vec2 q; void main(){ q=(uv-.5)*2.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 q; uniform float uT; ${f} ${FIN} }` })); m.renderOrder = 4; sc.S.add(m); return m; };
+    shadow = sol(.62, 'uniform float o; void main(){ gl_FragColor=vec4(.03,.02,.12,o*smoothstep(1.,.35,length(q)));', { o: { value: .6 } });
+    // repère : un anneau se referme sur la cible, il devient vert au bon moment
+    mark = sol(3.4, 'uniform float k,ok; void main(){ float r=length(q)*1.7,w=fwidth(r)*1.2; float a=smoothstep(.045+w,.045-w*.5,abs(r-.46))*.95; float e=.5+k*1.1; a=max(a,smoothstep(.028+w,.028-w*.5,abs(r-e))*(1.-k*.55)); a+=smoothstep(.46,.1,r)*(.12+ok*.3); vec3 c=mix(vec3(1.),vec3(.9,1.,.25),ok); gl_FragColor=vec4(c*(1.+ok*.5),min(a,1.)*.92);', { k: { value: 1 }, ok: { value: 0 } }); mark.position.y = .02; mark.visible = false;
+    // sillage : un ruban de lumière qui s'affine
+    const n = 16, g = new THREE.BufferGeometry(), a = new Float32Array(n * 2), ix = []; for (let i = 0; i < n; i++) { a[i * 2] = a[i * 2 + 1] = 1 - i / (n - 1); if (i) ix.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); g.setAttribute('a', new THREE.BufferAttribute(a, 1)); g.setIndex(ix); trail = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'attribute float a; varying float o; void main(){ o=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying float o; void main(){ gl_FragColor=vec4(mix(vec3(1.,.95,.55),vec3(.93,1.,.45),o),o*o*.62); ${FIN} }` })); trail.frustumCulled = false; trail.renderOrder = 5; sc.S.add(trail);
+  }
+  const cachee = () => { ball.visible = shadow.visible = lueur.visible = trail.visible = false; };
 
   /* ───────── Écrans ───────── */
   function choose() {
-    tirer(); setSt('choix'); setTip(''); callEl.replaceChildren(); mark.visible = false; B = null; M = {}; ball.visible = shadow.visible = false; for (const t of trail) t.visible = false; cam0.p = null;
+    tirer(); setSt('choix'); setTip(''); callEl.replaceChildren(); mark.visible = false; B = null; M = {}; cachee(); cam0.p = null;
     const c = E('carte', `<h2>Paf</h2><div class="choix">${NIVEAUX.map(n => `<button type="button">${n.nom}</button>`).join('')}</div>
       <dl>${tactile ? '<dt>Joystick</dt><dd>courir et viser</dd><dt><kbd>Frapper</kbd></dt><dd>quand la balle arrive</dd>' : '<dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>courir et viser</dd><dt><kbd>Espace</kbd></dt><dd>frapper</dd><dt><kbd>F</kbd></dt><dd>lober</dd>'}</dl>${record ? `<p class="record">Ton record : ${record.toLocaleString('fr-FR')}</p>` : ''}<p class="go">${bouton('Space', 'Jouer', 'Espace', 1)}</p>`);
-    c.querySelectorAll('.choix button').forEach((b, i) => { b.onclick = () => { b.blur(); audio.unlock(); audio.select(); regler(i); }; }); panel.replaceChildren(c); regler(foe);
+    c.querySelectorAll('.choix button').forEach((b, i) => { b.onclick = () => { b.blur(); audio.unlock(); bruits.clic(); regler(i); }; }); panel.replaceChildren(c); regler(foe);
   }
   function regler(i) { foe = i; F = NIVEAUX[i]; ecrire('padel:choix', String(i)); panel.querySelectorAll('.choix button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); }); }
-  function begin() { audio.unlock(); if (st === 'end') tirer(); keys.clear(); M = { g: [0, 0], p: [0, 0], srv: 0, n: 0, lost: 0, rally: 0, longest: 0 }; panel.replaceChildren(); board(); setSt('play'); seq?.stop(); seq = music(); seq.start(); serve(); }
-  function board() { ['.me', '.foe'].forEach((c, i) => { const e = $(c); e.querySelector('i').textContent = M.g[i]; e.querySelector('b').textContent = PTS[M.p[i]]; e.classList.toggle('srv', M.srv === i); }); }
+  function begin() { audio.unlock(); if (st === 'end') tirer(); keys.clear(); M = { g: [0, 0], p: [0, 0], srv: 0, n: 0, lost: 0, rally: 0, longest: 0 }; panel.replaceChildren(); board(); setSt('play'); serve(); }
+  function board() { ['.me', '.foe'].forEach((c, i) => { const e = $(c), b = e.querySelector('b'), t = PTS[M.p[i]]; if (b.textContent !== t) { b.textContent = t; b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); } e.querySelectorAll('.jeux i').forEach((j, k) => j.classList.toggle('on', k < M.g[i])); e.classList.toggle('srv', M.srv === i); }); }
   function serve() { const s = M.srv, o = s ? him : me, r = s ? me : him, right = M.n % 2 === 0 ? 1 : -1; M.rally = 0; M.wait = s ? 1.1 : 0; M.phase = 'service'; o.p.set(o.side * right * 1.6, 0, o.side * 8.2); r.p.set(-o.side * right * 1.7, 0, r.side * 7.6); r.v.set(0, 0, 0); o.v.set(0, 0, 0); him.go = null; B = { p: V3(), v: V3(), hold: o, last: s, n: 0, trail: [] }; me.buf = 0; if (M.p[0] === 3 && M.p[1] === 3) call('Point en or !', 'gold'); else callEl.replaceChildren(); setTip(s ? '' : tactile ? '<kbd>Frapper</kbd> pour servir' : '<kbd>Espace</kbd> pour servir'); board(); }
   function point(w, why) {
     if (M.phase === 'fini') return; M.phase = 'fini'; M.wait = 1.9; mark.visible = false; setTip(''); const mine = w === 0; M.longest = Math.max(M.longest, M.rally); if (!mine) M.lost++; M.p[w]++; let game = false; if (M.p[w] > 3) { M.g[w]++; M.p = [0, 0]; M.srv = 1 - M.srv; M.n = 0; game = true; } else M.n++; const end = M.g[w] >= GAMES; M.over = end;
     call(game ? (mine ? 'Jeu pour toi !' : 'Jeu pour ton rival') : why, mine ? 'good' : 'bad'); board(); me.joy = mine ? 1.7 : -1.7; him.joy = mine ? -1.7 : 1.7;
-    audio.noise({ dur: mine ? 1.5 : .8, vol: mine ? .22 : .1, type: 'bandpass', f: 1300, q: .5, attack: .15 }); if (mine) { audio.tone({ f: 660, dur: .1, vol: .1, type: 'triangle' }); audio.tone({ f: 990, dur: .18, vol: .1, at: .1, type: 'triangle' }); } else audio.tone({ f: 220, to: 160, dur: .3, vol: .1, type: 'triangle' });
+    game ? bruits.jeu(mine) : bruits.point(mine);
   }
   function finish() {
-    const won = M.g[0] > M.g[1]; setSt('end'); seq?.stop(); const s = won ? Math.max(100, (foe + 1) * 1000 - M.lost * 50 + M.longest * 10) : M.g[0] * 200 + M.longest * 10, rec = s > record; record = Math.max(record, s); garder(record); callEl.replaceChildren(); won ? audio.badge() : audio.no();
-    B = null; ball.visible = shadow.visible = false; for (const t of trail) t.visible = false; cam0.p = null; me.hit = him.hit = 0;
-    panel.replaceChildren(E('carte', `<h2>${won ? 'Victoire' : 'Perdu'}</h2><div class="res">${M.g[0]} – ${M.g[1]}</div><p>${s.toLocaleString('fr-FR')} points</p><p class="record">${rec ? 'Nouveau record !' : `Ton record : ${record.toLocaleString('fr-FR')}`}</p><p class="go">${bouton('Space', 'Rejouer', 'Espace', 1)}${bouton('KeyC', 'Niveau', 'C')}${bouton('Escape', 'La Récré', 'Échap')}</p>`));
+    const won = M.g[0] > M.g[1]; setSt('end'); const s = won ? Math.max(100, (foe + 1) * 1000 - M.lost * 50 + M.longest * 10) : M.g[0] * 200 + M.longest * 10, rec = s > record; record = Math.max(record, s); garder(record); callEl.replaceChildren(); won ? bruits.victoire() : bruits.defaite();
+    B = null; cachee(); cam0.p = null; me.hit = him.hit = 0;
+    panel.replaceChildren(E('carte', `<h2>${won ? 'Victoire' : 'Perdu'}</h2><div class="res"><span></span><b>${M.g[0]} – ${M.g[1]}</b><span></span></div><p>${s.toLocaleString('fr-FR')} points</p><p class="record">${rec ? 'Nouveau record !' : `Ton record : ${record.toLocaleString('fr-FR')}`}</p><p class="go">${bouton('Space', 'Rejouer', 'Espace', 1)}${bouton('KeyC', 'Niveau', 'C')}${bouton('Escape', 'La Récré', 'Échap')}</p>`));
+    panel.querySelectorAll('.res span').forEach((e, i) => { const o = $((i ? '.foe' : '.me') + ' canvas'), t = document.createElement('canvas'); t.width = t.height = o.width; t.getContext('2d').drawImage(o, 0, 0); e.append(t); });
   }
 
   /* ───────── Coups ───────── */
   const reach = 1.55, hand = (o, k = .55) => V3(o.p.x + o.side * k * .6, .95, o.p.z - o.side * .35);
   function shoot(o, kind, tx, tz, spd = 1, err = 0) {
-    const b = B, p = b.p; if (b.hold) { p.copy(hand(o)); b.hold = null; } o.kind = kind; o.hit = 1; o.hitSide = p.x > o.p.x ? 1 : -1; tx = clamp(tx, -4.5, 4.5); tz = clamp(tz, 1.6, 9.2) * -o.side; let v; const d = Math.hypot(tx - p.x, tz - p.z);
+    const b = B, p = b.p; if (b.hold) { p.copy(hand(o)); b.hold = null; } o.kind = kind; o.hit = 1; o.hitSide = p.x > o.p.x ? 1 : -1; o.ct = local(o, p); tx = clamp(tx, -4.5, 4.5); tz = clamp(tz, 1.6, 9.2) * -o.side; let v; const d = Math.hypot(tx - p.x, tz - p.z);
     if (kind === 'lob') v = launch(p, tx, tz, 1.95, 2.2); else if (kind === 'smash') v = launch(p, tx, tz, clamp(d / (23 * spd), .3, .7), .1); else if (kind === 'service') v = launch(p, tx, tz, .95, .3); else v = launch(p, tx, tz, clamp(d / (14.2 * spd), .5, 1.25), .28);
     if (err) { if (err === 'filet') v.y = Math.min(v.y * .35, .8); else { v.multiplyScalar(1.33); v.y += 1.6; } } b.v.copy(v); b.fx = 0; b.last = o === me ? 0 : 1; b.n = 0; b.srv = kind === 'service'; b.smash = kind === 'smash'; M.rally++; M.phase = 'jeu'; him.go = null; him.d = false;
-    const loud = kind === 'smash' ? 1 : .6; audio.noise({ dur: .05, vol: .55 * loud, type: 'bandpass', f: kind === 'smash' ? 1500 : 950, q: 1.4 }); audio.tone({ f: kind === 'smash' ? 330 : 240, to: 130, type: 'sine', dur: .09, vol: .55 * loud }); if (kind === 'smash') { M.shake = .28; call('Smash !', o === me ? 'good' : 'bad'); setTimeout(() => M.phase === 'jeu' && callEl.replaceChildren(), 500); }
+    bruits.frappe(kind, M.rally, o === me); sc.coup(p, kind === 'smash'); if (kind === 'smash') { M.shake = .28; call('Smash !', o === me ? 'good' : 'bad'); setTimeout(() => M.phase === 'jeu' && callEl.replaceChildren(), 500); }
     setTip(''); if (o === him) aimMark(); else mark.visible = false;
   }
   function meHit(kind) {
@@ -106,52 +122,52 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (me.buf > 0) { me.buf -= dt; const pc = B.p, dd = Math.hypot(pc.x - me.p.x, pc.z - me.p.z); if (M.phase === 'jeu' && b.last === 1 && dd < reach && (dd < .95 || dd > (me.pd ?? 9) || me.buf < .1)) { if (meHit(me.bk)) me.buf = 0; } me.pd = dd; } else me.pd = 9;
     if (M.phase !== 'fini') ai(dt); else { move(him, 0, 0, dt, 0); if ((M.wait -= dt) <= 0) { if (M.over) return finish(); return serve(); } }
     if (b.hold) { const o = b.hold; b.p.copy(hand(o)); b.p.y = .55 + Math.abs(Math.sin(T * 5)) * .5; }
-    else if (!b.gone) for (let i = 0; i < 2; i++) { const e = step(b, dt / 2), s = b.p.z > 0 ? 0 : 1, live = M.phase === 'jeu', other = 1 - b.last; if (e === 'sol') { audio.tone({ f: 190, to: 110, type: 'sine', dur: .06, vol: .24 }); if (live) { if (s === b.last) point(other, b.net ? 'Filet !' : 'Faute !'); else if (++b.n === 2) point(b.last, b.smash ? 'Smash gagnant !' : 'Deux rebonds !'); } } if (e === 'mur') { audio.tone({ f: 520, to: 380, type: 'triangle', dur: .1, vol: .2, verb: true }); if (live) { if (s === b.last) { point(other, 'Faute !'); } else if (b.n === 0) point(other, 'Dehors !'); } } if (e === 'filet') { b.net = true; audio.noise({ dur: .12, vol: .22, type: 'lowpass', f: 700 }); } if (e === 'sortie') { b.gone = true; if (live) b.n ? point(b.last, 'Par-dessus la vitre !') : point(other, 'Dehors !'); break; } }
+    else if (!b.gone) for (let i = 0; i < 2; i++) { const e = step(b, dt / 2), s = b.p.z > 0 ? 0 : 1, live = M.phase === 'jeu', other = 1 - b.last; if (e === 'sol') { bruits.sol(b.v.y); sc.choc('sol', b.p, b.v.y); if (live) { if (s === b.last) point(other, b.net ? 'Filet !' : 'Faute !'); else if (++b.n === 2) point(b.last, b.smash ? 'Smash gagnant !' : 'Deux rebonds !'); } } if (e === 'mur') { bruits.mur(b.p.y > SIDE); sc.choc('mur', b.p); if (live) { if (s === b.last) { point(other, 'Faute !'); } else if (b.n === 0) point(other, 'Dehors !'); } } if (e === 'filet') { b.net = true; bruits.filet(); sc.choc('filet', b.p); } if (e === 'sortie') { b.gone = true; if (live) b.n ? point(b.last, 'Par-dessus la vitre !') : point(other, 'Dehors !'); break; } }
     if (b.gone) { b.v.y -= G * dt; b.p.addScaledVector(b.v, dt); if (b.p.y < R) { b.p.y = R; b.v.multiplyScalar(.5); b.v.y = Math.abs(b.v.y); } }
-    if (mark.visible) { mark.u -= dt; const k = clamp(mark.u / 1.1, 0, 1); mark.scale.setScalar(1 + k * 1.6); mark.material.color.setHex(mark.u < .22 ? 0xe8ff4a : 0xffffff); if (mark.u < -.35 || M.phase !== 'jeu') mark.visible = false; if (M.rally < 5 && M.g[0] + M.g[1] === 0) setTip(mark.visible ? `Va dans le cercle, puis <kbd>${tactile ? 'Frapper' : 'Espace'}</kbd> quand il se referme` : ''); }
+    if (mark.visible) { mark.u -= dt; const k = clamp(mark.u / 1.1, 0, 1); mark.material.uniforms.k.value = k; mark.material.uniforms.ok.value = mark.u < .22 ? 1 : 0; if (mark.u < -.35 || M.phase !== 'jeu') mark.visible = false; if (M.rally < 5 && M.g[0] + M.g[1] === 0) setTip(mark.visible ? `Va dans le cercle, puis <kbd>${tactile ? 'Frapper' : 'Espace'}</kbd> quand il se referme` : ''); }
   }
   /* ───────── Animation ───────── */
+  // du monde au repère de l'animal, qui regarde toujours le filet
+  const local = (o, p) => [-(p.x - o.p.x) * o.side, p.y, -(p.z - o.p.z) * o.side];
   function dress(o, dt) {
-    o.hit = Math.max(0, o.hit - dt * 2.6); o.joy = (o.joy || 0) - Math.sign(o.joy || 0) * Math.min(Math.abs(o.joy || 0), dt); const sp = Math.hypot(o.v.x, o.v.z), sd = o.side; o.run += sp * dt * 2.5; const s = o.s, amp = clamp(sp / 4.5, 0, 1), a = o.run, lx = -o.v.z * sd, lz = o.v.x * sd; // repère local : -X vers le filet
-    const near = B && !B.hold && B.last !== (o === me ? 0 : 1) && Math.hypot(B.p.x - o.p.x, B.p.z - o.p.z) < 4.6; o.sw += ((near ? 1 : 0) - o.sw) * damp(dt, 9); const bs = B && !o.hit ? Math.sign(B.p.x - o.p.x) * sd : (o.hitSide || 1) * sd, dirS = o.bs = o.hit ? o.bs || bs : bs;
-    const un = sp > .2 ? sp : 1, fx = -(-lx) / un * -1, fz = lz / un, foot = (ph, z) => { const c = Math.cos(a + ph), u = Math.max(0, Math.sin(a + ph)); return V3(-(-o.v.z * sd * -1) * 0 + (o.v.z * sd / un) * c * .3 * amp, .012 + u * .2 * amp, z + (-o.v.x * sd / un) * c * .28 * amp); }, feet = { F: foot(0, .17), B: foot(Math.PI, -.17) };
-    // main droite = B (raquette), côté -Z local ; coup droit si la balle est à droite
-    let R0 = V3(-.32, 1.0, -.2), L0 = V3(-.34, 1.0, .06), tw = 0, hip = .82 - amp * .05; const fh = dirS > 0; if (o.sw > .05) { R0.lerp(fh ? V3(.28, 1.12, -.68) : V3(.0, 1.05, .5), o.sw); L0.lerp(fh ? V3(-.42, 1.05, .22) : V3(-.05, 1.05, .42), o.sw); tw = (fh ? -.75 : .8) * o.sw; hip -= .07 * o.sw; }
-    if (o.hit) { const k = 1 - o.hit, e = Math.min(1, k * 2.6), hi = o.kind === 'smash'; R0 = hi ? V3(.15, 1.95, -.3).lerp(V3(-.62, .85, .05), e) : o.kind === 'lob' ? V3(-.1, .5, fh ? -.5 : .4).lerp(V3(-.4, 1.75, 0), e) : fh ? V3(.1, .95, -.68).lerp(V3(-.52, 1.32, .3), e) : V3(-.05, .95, .5).lerp(V3(-.5, 1.3, -.5), e); tw = (fh ? -.75 : .8) * (1 - e * 1.9); if (hi) hip = .88; }
-    if (o.joy > 0 && !o.hit) { R0 = V3(-.12, 1.9 + Math.sin(T * 14) * .06, -.3); L0 = V3(-.12, 1.85, .3); hip = .84 + Math.abs(Math.sin(T * 8)) * .05; } if (o.joy < 0 && !o.hit) { R0 = V3(-.1, .62, -.26); L0 = V3(-.18, .7, .26); }
-    const vitrine = st === 'choix' || st === 'end'; if (vitrine) { hip = .93; feet.F.z *= .72; feet.B.z *= .72; if (!(o.joy > 0)) { R0 = V3(-.2, .92, -.32); L0 = V3(.02, .8, .3); tw = 0; } }
-    s.pose(dt, { hip: hip + Math.sin(T * 2.4 + sd) * .006, aF: L0, aB: R0, twist: tw, joie: o.joy, vent: [lx, lz], look: -Math.PI / 2 + (B ? clamp(Math.atan2((B.p.x - o.p.x) * sd, Math.max(1, Math.abs(B.p.z - o.p.z))), -.9, .9) * -1 : 0), nod: o.joy < 0 ? .4 : .03 }, feet, o.hit ? 30 : 15);
-    o.g.position.set(o.p.x, o.joy > 0 ? Math.abs(Math.sin(T * 8)) * .12 : 0, o.p.z); o.g.rotation.set(0, vitrine ? (o === me ? Math.PI + .22 : -.22) : 0, clamp(-o.v.x * .012, -.08, .08));
+    o.hit = Math.max(0, o.hit - dt * 2.6); o.joy = (o.joy || 0) - Math.sign(o.joy || 0) * Math.min(Math.abs(o.joy || 0), dt); const sd = o.side, vitrine = st === 'choix' || st === 'end', tient = B?.hold === o;
+    const near = B && !B.hold && B.last !== (o === me ? 0 : 1) && Math.hypot(B.p.x - o.p.x, B.p.z - o.p.z) < 4.6; o.sw += ((near ? 1 : 0) - o.sw) * damp(dt, 9);
+    const c = B && !o.hit ? Math.sign(B.p.x - o.p.x) * sd : (o.hitSide || 1) * sd; if (!o.hit || !o.bs) o.bs = c; else o.bs = (o.hitSide || 1) * sd;
+    o.g.position.set(o.p.x, 0, o.p.z); o.g.rotation.y = vitrine ? (o === me ? .12 : -.22) : sd > 0 ? Math.PI : 0; const cv = vitrine && [(sc.cam.position.x - o.p.x) * .8 + (o === me ? .3 : -.6) * Math.sin(T * .4 + sd), 1.3, sc.cam.position.z - o.p.z];
+    o.s.anime(dt, { vx: -o.v.x * sd, vz: -o.v.z * sd, arme: o.sw, coup: o.hit, genre: o.kind, genre0: o === me && me.buf > 0 ? me.bk : '', droit: o.bs > 0, balle: B ? local(o, B.p) : null, frappe: o.ct, joie: o.joy, tient, pose: vitrine ? (o === me ? 1 : 2) : 0, regard: cv || null });
+  }
+  function balle(dt) {
+    ball.visible = lueur.visible = true; ball.position.copy(B.p); lueur.position.copy(B.p); const v = B.v; if (!B.hold) { ball.rotation.x += v.z * dt * 2.2; ball.rotation.z -= v.x * dt * 2.2; }
+    shadow.position.set(B.p.x, .016, B.p.z); shadow.scale.setScalar(1 + B.p.y * .2); shadow.material.uniforms.o.value = clamp(.72 - B.p.y * .07, .4, .72); shadow.visible = Math.abs(B.p.x) < 5 && Math.abs(B.p.z) < 10;
+    B.trail.unshift(B.p.clone()); B.trail.length = Math.min(17, B.trail.length); const L = B.trail, p = trail.geometry.attributes.position, d = V3(), c = V3(), n = p.count / 2; trail.visible = !B.hold && L.length > 3; if (trail.visible) { for (let i = 0; i < n; i++) { const a = L[Math.min(i, L.length - 1)], b = L[Math.min(i + 1, L.length - 1)]; if (a.distanceToSquared(b) > 1e-6) d.copy(b).sub(a); c.copy(sc.cam.position).sub(a).cross(d).normalize().multiplyScalar(R * 1.35 * (1 - i / n)); p.setXYZ(i * 2, a.x + c.x, a.y + c.y, a.z + c.z); p.setXYZ(i * 2 + 1, a.x - c.x, a.y - c.y, a.z - c.z); } p.needsUpdate = true; }
   }
   function frame(raw) {
     if (st === 'pause') return; const dt = Math.min(.04, raw); T += dt; if (st === 'play') update(dt); const vitrine = st === 'choix' || st === 'end', large = sc.cam.aspect > 1;
-    if (vitrine) { me.p.set(1.15, 0, 3.6); him.p.set(2.35, 0, 3.1); me.v.set(0, 0, 0); him.v.set(0, 0, 0); if (st === 'end') { const w = M.g[0] > M.g[1]; me.joy = w ? 1 : -1; him.joy = -me.joy; } else me.joy = him.joy = 0; } dress(me, dt); dress(him, dt);
-    if (B) { ball.visible = shadow.visible = true; ball.position.copy(B.p); shadow.position.set(B.p.x, .015, B.p.z); shadow.scale.setScalar(1 + B.p.y * .22); shadow.visible = Math.abs(B.p.x) < 5 && Math.abs(B.p.z) < 10; B.trail.unshift(B.p.clone()); B.trail.length = Math.min(15, B.trail.length); trail.forEach((m, i) => { const q = B.trail[i + 1]; m.visible = !!q && !B.hold; if (q) m.position.copy(q); }); }
-    M.shake = (M.shake || 0) * Math.exp(-dt * 8); const c = sc.cam; let P, L, f; if (vitrine) { P = V3((large ? .75 : 1.7) + Math.sin(T * .25) * .25, 1.35, 8.1); L = V3(large ? .75 : 1.7, 1.12, 0); f = 34; if (!large) { P.set(1.75 + Math.sin(T * .25) * .2, 1.5, 8.6); L.set(1.75, .35, 0); } } else { P = V3(me.p.x * .3, 5.7 + (B.p.y > 3 ? .3 : 0), 16.6 + Math.min(0, me.p.z - 7) * .2); L = V3(me.p.x * .18 + B.p.x * .08, .55, .4); f = 42; if (c.aspect > 1.8) { f = 46; L.set(L.x, .2, 1.9); } }
-    f = vitrine && !large ? 52 : clamp(f * Math.max(1, 1.45 / c.aspect), f, 74); if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); }
-    cam0.p ? (cam0.p.lerp(P, damp(dt, 4)), cam0.l.lerp(L, damp(dt, 5))) : (cam0.p = P, cam0.l = L); c.position.copy(cam0.p).add(V3(rnd(-1, 1) * M.shake, rnd(-1, 1) * M.shake, 0)); c.lookAt(cam0.l); sc.anime(T, dt);
+    if (vitrine) { me.p.set(1.0, 0, 4.1); him.p.set(2.15, 0, 3.5); me.v.set(0, 0, 0); him.v.set(0, 0, 0); if (st === 'end') { const w = M.g[0] > M.g[1]; me.joy = w ? 1 : -1; him.joy = -me.joy; } else me.joy = him.joy = 0; } dress(me, dt); dress(him, dt); if (B) balle(dt);
+    M.shake = (M.shake || 0) * Math.exp(-dt * 8); const c = sc.cam; let P, L, f; if (vitrine) { P = V3((large ? .35 : 1.5) + Math.sin(T * .25) * .25, 1.5, 8.4); L = V3(large ? .55 : 1.55, large ? .98 : .45, 0); f = large ? 33.5 : 46; } else { P = V3(me.p.x * .3, 5.7 + (B.p.y > 3 ? .3 : 0), 16.6 + Math.min(0, me.p.z - 7) * .2); L = V3(me.p.x * .18 + B.p.x * .08, 1.1, .4); f = 45; if (c.aspect > 1.8) { f = 49; L.y = .55; L.z = 1.4; } }
+    f = vitrine ? f : clamp(f * Math.max(1, 1.45 / c.aspect), f, 74); if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); }
+    cam0.p ? (cam0.p.lerp(P, damp(dt, 4)), cam0.l.lerp(L, damp(dt, 5))) : (cam0.p = P, cam0.l = L); c.position.copy(cam0.p).add(V3(rnd(-1, 1) * M.shake, rnd(-1, 1) * M.shake, 0)); c.lookAt(cam0.l); sc.anime(T, dt, vitrine ? 8 : 29);
   }
   const cam0 = {};
-  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.max(0, (t - last) / 1000); last = t; frame(raw); sc.R.render(sc.S, sc.cam); if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .023 && ++slowN > 80 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(Math.max(.75, sc.R.getPixelRatio() * .78)); slowN = 0; } } }
-  function pause() { if (st !== 'play') return; setSt('pause'); seq?.stop(); keys.clear(); panel.replaceChildren(E('carte', `<h2>Pause</h2><p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('KeyR', 'Recommencer', 'R')}${bouton('KeyC', 'Niveau', 'C')}${bouton('Escape', 'La Récré', 'Échap')}</p>`)); }
-  function resume() { setSt('play'); panel.replaceChildren(); last = performance.now(); seq?.start(); }
-  function music() { if (!audio.ctx) return { start() { }, stop() { } }; const bus = audio.bus(.6, audio.music), CH = [[48, 52, 55, 60], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65]]; return new Sequencer(112, 4, (n, t) => { const s = n % 16, c = CH[(n >> 4) % 4]; if (s === 0 || s === 6 || s === 10) audio.tone({ f: midi(c[0] - 12), type: 'triangle', dur: .24, vol: .3, t, bus }); if ([2, 6, 10, 14].includes(s)) c.forEach((k, i) => audio.pluck(midi(k + 12), { vol: s % 8 ? .1 : .16, t: t + i * .004, bus, bright: .8, dur: .6, verb: false })); if (s === 4 || s === 12) { audio.noise({ dur: .05, vol: .16, type: 'bandpass', f: 1800, t, bus }); audio.noise({ dur: .07, vol: .12, type: 'bandpass', f: 1500, t: t + .018, bus }); } if (s % 2 === 0) audio.noise({ dur: .02, vol: .04, f: 8000, t, bus }); if ((n >> 6) % 2 && s % 2 === 0 && Math.random() < .55) audio.pluck(midi(pick([72, 74, 76, 79, 81, 84])), { vol: .22, t, bus, bright: .9, dur: .9 }); }); }
+  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.max(0, (t - last) / 1000); last = t; frame(raw); sc.rendre(); zik.vivre(st, sc.nom); if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .023 && ++slowN > 80) { sc.moins(); slowN = 0; avg = .016; } } }
+  function pause() { if (st !== 'play') return; setSt('pause'); keys.clear(); panel.replaceChildren(E('carte', `<h2>Pause</h2><p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('KeyR', 'Recommencer', 'R')}${bouton('KeyC', 'Niveau', 'C')}${bouton('Escape', 'La Récré', 'Échap')}</p>`)); }
+  function resume() { setSt('play'); panel.replaceChildren(); last = performance.now(); }
 
-  const MAP = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D', KeyA: 'L', KeyD: 'R', KeyW: 'U', KeyS: 'D' }, quit = r => { if (over) return; over = true; seq?.stop(); setSt('over'); done(r); };
+  const MAP = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D', KeyA: 'L', KeyD: 'R', KeyW: 'U', KeyS: 'D' }, quit = r => { if (over) return; over = true; zik.arreter(); setSt('over'); done(r); };
   const swing = k => { if (B?.hold === me) return meHit('service'); me.bk = k; me.buf = .42; };
   const kd = e => {
     const c = e.code; if (c === 'Space' || c.startsWith('Arrow')) e.preventDefault(); if (e.repeat || st === 'load') return;
     if (st === 'play') { if (MAP[c]) keys.add(MAP[c]); else if (c === 'Space') swing(''); else if (c === 'KeyF' || c === 'KeyX') swing('lob'); else if (c === 'Escape' || c === 'KeyP') pause(); return; }
     if (st === 'choix') {
-      const m = MAP[c]; if (m) { audio.unlock(); audio.select(); regler((foe + (m === 'D' || m === 'R' ? 1 : 2)) % 3); }
-      else if (c === 'Space' || c === 'Enter') { audio.unlock(); audio.ok(); begin(); } else if (c === 'Escape') quit({}); return;
+      const m = MAP[c]; if (m) { audio.unlock(); bruits.clic(); regler((foe + (m === 'D' || m === 'R' ? 1 : 2)) % 3); }
+      else if (c === 'Space' || c === 'Enter') { audio.unlock(); bruits.ok(); begin(); } else if (c === 'Escape') quit({}); return;
     }
-    if (c === 'Space' || c === 'Enter') { if (st === 'pause') resume(); else if (st === 'end') { audio.ok(); begin(); } } else if (c === 'KeyR' && st === 'pause') { audio.ok(); begin(); } else if (c === 'KeyC' && (st === 'pause' || st === 'end')) choose(); else if (c === 'Escape' && (st === 'pause' || st === 'end')) quit({});
+    if (c === 'Space' || c === 'Enter') { if (st === 'pause') resume(); else if (st === 'end') { bruits.ok(); begin(); } } else if (c === 'KeyR' && st === 'pause') { bruits.ok(); begin(); } else if (c === 'KeyC' && (st === 'pause' || st === 'end')) choose(); else if (c === 'Escape' && (st === 'pause' || st === 'end')) quit({});
   };
   const ku = e => keys.delete(MAP[e.code]), vis = {}; addEventListener('keydown', kd); addEventListener('keyup', ku);
   return {
-    bilan: () => ({ score: M.g?.[0], gagne: M.g?.[0] > M.g?.[1], choix: F.nom }), etat: () => st, pause, reprendre: resume, sonNeuf() { seq?.stop(); seq = music(); if (st === 'play') seq.start(); },
-    destroy() { dead = true; cancelAnimationFrame(raf); seq?.stop(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
-    dbg: { vis, keys, swing, get sc() { return sc; }, pick(i) { regler(i); choose(); begin(); seq?.stop(); }, get M() { return M; }, get B() { return B; }, get me() { return me; }, get him() { return him; }, get mark() { return mark; }, get st() { return st; }, sim(s, bot) { cancelAnimationFrame(raf); seq?.stop(); const cx = audio.ctx; audio.ctx = null; try { for (let i = 0; i < s * 60 && st === 'play'; i++) { if (bot?.() === true) break; frame(1 / 60); } } finally { audio.ctx = cx; } sc.R.render(sc.S, sc.cam); return { st, g: M.g.join('-'), p: M.p.join('-'), rally: M.rally, longest: M.longest, ph: M.phase }; } },
+    bilan: () => ({ score: M.g?.[0], gagne: M.g?.[0] > M.g?.[1], choix: F.nom }), etat: () => st, pause, reprendre: resume, sonNeuf() { }, // la musique se rebranche d'elle-même, voir musique.js
+    destroy() { dead = true; cancelAnimationFrame(raf); zik.arreter(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
+    dbg: { vis, keys, swing, get sc() { return sc; }, pick(i) { regler(i); choose(); begin(); }, get M() { return M; }, get B() { return B; }, get me() { return me; }, get him() { return him; }, get mark() { return mark; }, get st() { return st; }, frame, go() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); }, sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; try { for (let i = 0; i < s * 60 && st === 'play'; i++) { if (bot?.() === true) break; frame(1 / 60); } } finally { audio.ctx = cx; } sc.rendre(); return { st, g: M.g.join('-'), p: M.p.join('-'), rally: M.rally, longest: M.longest, ph: M.phase }; } },
   };
 }
