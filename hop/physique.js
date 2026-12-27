@@ -2,8 +2,6 @@
 // Repère : 1 unité = 1 case ; (x, y) est le milieu des pieds du personnage.
 export const PAS = 1 / 120, DEMI = .31, HAUT = 1.08;
 /* ── Réglages de la sensation ── */
-// plateformes à éclipse : là trois temps sur quatre ; friables : le temps avant de tomber, puis avant de revenir (secondes)
-export const PLEIN = .75, TIENT = .95, REVIENT = 3;
 export const REG = {
   vmax: 7.3, acc: 52, frein: 62, demiTour: 95, accAir: 42, freinAir: 20,   // course
   glace: { acc: 15, frein: 4.5, demiTour: 17, vmax: 8.2, pente: 17 },      // course sur la glace
@@ -23,8 +21,6 @@ export function posPlate(p, t, J, o) {
   o.x = p.x; o.y = p.y; o.ok = true;
   if (p.k === 'va') { const s = .5 - .5 * cos(TAU * (t / p.per + p.ph)); o.x += p.ax * s; o.y += p.ay * s; }
   else if (p.k === 'roue') { const a = TAU * (t / p.per + p.ph); o.x += cos(a) * p.r; o.y += sin(a) * p.r; }
-  else if (p.k === 'chute') { const t0 = J.chutes[p.id]; if (t0 !== undefined && t > t0) { const d = t - t0; if (d > TIENT) { const q = d - TIENT; if (d < REVIENT) { o.ok = false; o.y -= min(30, 16 * q * q); } } } }
-  else if (p.k === 'rythme') { const q = (t / p.per + p.ph) % 1; o.ok = q < PLEIN; o.q = q; }
   else if (p.k === 'lum') o.ok = J.lum[p.id2] !== undefined && t > J.lum[p.id2] + .12 * p.rang;
   return o;
 }
@@ -38,11 +34,11 @@ export function posBete(e, t, o) {
 export const souffle = (z, t) => { if (!z.per) return 1; const q = (t / z.per) % 1; return min(1, max(0, min(q / .08, (.6 - q) / .08))); };
 
 export function nouveau(M) {
-  const J = { t: 0, x: M.dep.x, y: M.dep.y, vx: 0, vy: 0, sol: false, pf: -1, pente: 0, surGlace: false, coy: 0, buf: 0, saut: false, tenu: false, avantSaut: false, dir: 1, inv: 0, gel: 0, coeurs: REG.coeurs, passe: 0, vent: 0, porte: 0, chutes: {}, lum: {}, morts: [], rep: -1, fin: '', pris: new Uint8Array(M.etoiles.length), ev: [] };
+  const J = { t: 0, x: M.dep.x, y: M.dep.y, vx: 0, vy: 0, sol: false, pf: -1, pente: 0, surGlace: false, coy: 0, buf: 0, saut: false, tenu: false, avantSaut: false, dir: 1, inv: 0, gel: 0, coeurs: REG.coeurs, passe: 0, vent: 0, porte: 0, lum: {}, morts: [], rep: -1, fin: '', pris: new Uint8Array(M.etoiles.length), ev: [] };
   return J;
 }
 // retour au dernier point de reprise : on ne perd aucune étoile
-export function reprise(M, J) { const r = J.rep < 0 ? M.dep : M.reps[J.rep]; Object.assign(J, { x: r.x, y: r.y, vx: 0, vy: 0, sol: true, pf: -1, pente: 0, coy: 0, buf: 0, saut: false, inv: 1, gel: 0, coeurs: REG.coeurs, passe: 0, fin: '', dir: 1, chutes: {} }); }
+export function reprise(M, J) { const r = J.rep < 0 ? M.dep : M.reps[J.rep]; Object.assign(J, { x: r.x, y: r.y, vx: 0, vy: 0, sol: true, pf: -1, pente: 0, coy: 0, buf: 0, saut: false, inv: 1, gel: 0, coeurs: REG.coeurs, passe: 0, fin: '', dir: 1 }); }
 
 const o1 = {}, o2 = {};
 function avanceX(M, J, dx) { // les côtés : cases pleines et champignons
@@ -109,7 +105,7 @@ export function pas(M, J, cmd) {
     } J.y = ny; J.sol = false;
   } else {
     const h = sousPieds(M, J, ny);
-    if (h > -98) { const v = J.vy; J.y = h; if (!J.sol) dire(J, 'pose', J.x, -v); J.sol = true; J.vy = 0; J.pf = J._pf; J.pente = J._pente; J.surGlace = J._gl; J.saut = false; if (J.pf >= 0 && M.plates[J.pf].k === 'chute' && (J.chutes[J.pf] === undefined || J.t - J.chutes[J.pf] > REVIENT)) { J.chutes = { ...J.chutes, [J.pf]: J.t }; dire(J, 'craque', J.pf); } }
+    if (h > -98) { const v = J.vy; J.y = h; if (!J.sol) dire(J, 'pose', J.x, -v); J.sol = true; J.vy = 0; J.pf = J._pf; J.pente = J._pente; J.surGlace = J._gl; J.saut = false; }
     else { if (J.sol && J.pf < 0) J.vy = 0; J.y = ny; J.sol = false; J.pf = -1; J.pente = 0; }
   }
   /* champignons */
