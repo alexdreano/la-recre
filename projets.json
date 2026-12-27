@@ -5,5 +5,6 @@
   {"titre": "Vroum", "texte": "Trois tours en kart ! Dérape, attrape des surprises et file vers l'arrivée.", "couleur": "#7fd0ff", "type": "jeu", "image": "portail/img/vroum.jpg", "lien": "vroum/"},
   {"titre": "Paf", "texte": "Attrape ta raquette et renvoie la balle. Qui va gagner le match ?", "couleur": "#a9b8ff", "type": "jeu", "image": "portail/img/padel.jpg", "lien": "paf/"},
   {"titre": "Patatras", "texte": "À toi les sauts et les figures ! Tu tombes ? Hop, tu remontes.", "couleur": "#ff9a5c", "type": "jeu", "image": "portail/img/skate.jpg", "lien": "patatras/"},
-  {"titre": "Tralala", "texte": "Joue de la guitare dans les nuages ! Touche la bonne couleur quand la note arrive.", "couleur": "#ffd65c", "type": "jeu", "image": "portail/img/tralala.jpg", "lien": "tralala/"}
+  {"titre": "Tralala", "texte": "Joue de la guitare dans les nuages ! Touche la bonne couleur quand la note arrive.", "couleur": "#ffd65c", "type": "jeu", "image": "portail/img/tralala.jpg", "lien": "tralala/"},
+  {"titre": "Splatch", "texte": "Un monde tout blanc et plein de peinture ! Vise, lance, et tout s'éveille.", "couleur": "#5fe0e6", "type": "jeu", "image": "portail/img/splatch.jpg", "lien": "splatch/"}
 ]
