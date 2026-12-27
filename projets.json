@@ -11,6 +11,6 @@
   {"titre": "Zou", "texte": "Un avion en papier s'échappe par la fenêtre ! Suis les courants d'air jusqu'à la mer.", "couleur": "#9af0cf", "type": "jeu", "image": "portail/img/zou.jpg", "lien": "zou/"},
   {"titre": "Chut", "texte": "La maison dort… Vole les biscuits à pas de loup, sans réveiller le chien !", "couleur": "#9fc0e8", "type": "jeu", "image": "portail/img/chut.jpg", "lien": "chut/"},
   {"titre": "Miam", "texte": "Crêpe au chocolat, pizza au canard… Cuisine vite, ton client a faim !", "couleur": "#ffb08f", "type": "jeu", "image": "portail/img/miam.jpg", "lien": "miam/"},
-  {"titre": "Hop", "texte": "Cours et rebondis sur les champignons ! Trouveras-tu toutes les étoiles cachées ?", "couleur": "#8fe08a", "type": "jeu", "image": "portail/img/hop.jpg", "lien": "hop/"},
-  {"titre": "Ding", "texte": "Une fête foraine dans un flipper ! Allume les attractions et monte dans la grande roue.", "couleur": "#d3a6ff", "type": "jeu", "image": "portail/img/ding.jpg", "lien": "ding/"}
+  {"titre": "Ding", "texte": "Une fête foraine dans un flipper ! Allume les attractions et monte dans la grande roue.", "couleur": "#d3a6ff", "type": "jeu", "image": "portail/img/ding.jpg", "lien": "ding/"},
+  {"titre": "Hop", "texte": "Cours et rebondis sur les champignons ! Trouveras-tu toutes les étoiles cachées ?", "couleur": "#8fe08a", "type": "jeu", "image": "portail/img/hop.jpg", "lien": "hop/"}
 ]
