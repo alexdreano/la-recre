@@ -22,11 +22,13 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `patatras/` | « Patatras », skatepark libre : figures, grinds, chutes (`chute.js`), décor (`parc.js`) |
 | `paf/` | « Paf », padel : un match contre un adversaire, 3 niveaux ; court (`terrain.js`) et quatre décors tirés au hasard (`decor-*.js`) |
 | `tofu/` | « Petit Tofu » : esquiver les coups de couteau |
-| `plouf/` | une grenouille bondit en musique de nénuphar en nénuphar ; décor (`scene.js`, `rives.js`), flore (`flore.js`), grenouille (`perso.js`), outils communs (`formes.js`) |
+| `plouf/` | une grenouille bondit en musique de nénuphar en nénuphar ; décor (`scene.js`, `rives.js`), flore (`flore.js`), grenouille (`perso.js`), frelon, plante carnivore et brochet (`dangers.js`), outils communs (`formes.js`) |
 | `tralala/` | « Tralala », jeu de rythme à quatre pistes : cinq morceaux tirés au hasard (`morceaux.js`), orchestre synthétisé (`groupe.js`), une ambiance par morceau (`decors.js`), scène (`scene.js`), musicien et guitare (`perso.js`) |
-| `vroum/` | « Vroum », course de karts : trois tours, sept adversaires, trois vitesses ; tracé et relief (`piste.js`), conduite et pilotes automatiques (`physique.js`), décor (`decor.js`), karts et animaux (`kart.js`), surprises (`objets.js`), fumée et traces (`effets.js`), musique et moteurs (`musique.js`) |
+| `vroum/` | « Vroum », course de karts : cinq circuits ou au hasard, trois tours, sept adversaires, trois vitesses ; circuits (`circuits.js`), calcul de la piste (`piste.js`), conduite et pilotes automatiques (`physique.js`), outils de décor (`decor.js`) et un décor par circuit (`decor-*.js`), karts et animaux (`kart.js`), surprises (`objets.js`), fumée et traces (`effets.js`), musique et moteurs (`musique.js`) |
+| `splatch/` | « Splatch », des mondes blancs à colorier en lançant de la peinture : taches et coulures dans un atlas unique (`peinture.js`), objets et leur éveil (`objets.js`), quatre mondes (`mondes.js`), formes de base (`formes.js`), lumière et particules (`scene.js`), musique (`musique.js`) |
 | `zou/` | « Zou », un avion en papier plane de la maison au village puis à la mer, sans fin ; vol, chocs et caméra (`jeu.js`, réglages dans `REG`), suite des lieux et contacts (`monde.js`), pièces (`maison.js`), village (`toits.js`), îles (`mer.js`), ciel, mer et heures du jour (`scene.js`), courants et anneaux (`air.js`), avion (`avion.js`), matière et outils (`formes.js`), musique (`musique.js`) |
 | `froufrou/` | « Froufrou », la poupée à habiller, femme ou homme : 26 thèmes, plus de 200 articles pour chacun ; voir plus bas |
+| `gloups/` | « Gloups », le serpent en chenille : règles sur grille sans affichage (`grille.js`), chenille, cocon et papillon (`chenille.js`), fruits et obstacles (`fruits.js`), jardin (`jardin.js`), lumière et caméra (`scene.js`), musique (`musique.js`) |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
 | `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
 
@@ -96,8 +98,11 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 - `?test` expose `window.jeu.dbg`. Les noms varient un peu ; voir la fin de `jeu.js`. En général `begin()` lance la partie, `sim(secondes)` avance sans attendre et `sc` donne la scène (`S`), la caméra (`cam`) et le rendu (`R`).
 - `?tactile` force les commandes au doigt. Regarder aussi en 844 × 390 et en 390 × 844.
 - Paf : `?decor=mer`, `serre`, `aurore` ou `ocean` force un décor. En ajouter un : créer `decor-nom.js` (exports `reglages` et `monter`) et l'inscrire dans `DECORS` de `terrain.js`.
+- Plouf : la difficulté suit `niveau(i)` (une couronne ou 34 rangs) et se règle en tête de `jeu.js` : `REBOND`, `ECART`, `RAYON`, et `DES` pour le niveau où chaque danger apparaît. Un rang doit toujours rester franchissable ; `jeu.dbg.sim(secondes, robot)` permet de le mesurer.
 - Tralala : `?morceau=ode`, `cancan`, `roi`, `lune` ou `huit` force un morceau ; `jeu.dbg.sim(secondes, part)` joue tout seul (`part` : proportion de notes réussies). Ajouter un morceau : une entrée dans `MORCEAUX` et une ambiance du même nom dans `decors.js`. Ne prendre que des airs originaux ou du domaine public.
-- Vroum : `jeu.dbg.vis.auto = true` laisse le pilote automatique conduire pendant `sim()`. Le tracé est la liste `TRACE` de `piste.js`, le relief la liste `H`, la conduite se règle dans `REG` (`physique.js`). Le record est un temps, gardé par vitesse (`vroum:record:0` à `2`).
+- Vroum : `jeu.dbg.vis.auto = true` laisse le pilote automatique conduire pendant `sim()`. `?circuit=prairie`, `lagon`, `banquise`, `cosmos` ou `ville` force un circuit. La conduite se règle dans `REG` (`physique.js`). Le record est un temps, gardé par circuit et par vitesse (`vroum:record:lagon:0` à `2` ; la prairie garde `vroum:record:0` à `2`). Ajouter un circuit : une entrée dans `CIRCUITS` (tracé, relief, lieux), un `decor-nom.js` bâti avec les outils de `decor.js`, un air original dans `MORCEAUX` de `musique.js`, une image `img/nom.jpg` (528 × 363).
+- Splatch : `jeu.dbg.charger(0 à 3)` ouvre un monde, `jeu.dbg.sim(secondes, cadence)` laisse un robot lancer `cadence` boules par seconde, puis `jeu.dbg.go()` relance l'affichage. Ajouter un monde : une entrée dans `MONDES` et un air du même rang dans `AIRS`. Record : `splatch:record` (mondes finis d'affilée) et `splatch:temps` (meilleur temps des quatre).
+- Gloups : `jeu.dbg.vis.auto = true` fait jouer un pilote automatique pendant `sim()`. Vitesse, obstacles, métamorphose et points se règlent dans `REG` (`grille.js`).
 - Zou : `jeu.dbg.vis.auto = true` fait suivre la route des anneaux pendant `sim()`. Un lieu est une fonction de `maison.js`, `toits.js` ou `mer.js` : décor, contacts, courants et routes d'anneaux y sont posés ensemble.
 - Un navigateur piloté tourne au ralenti et met les jeux en pause : faire `jeu.dbg.vis.off = true`, puis `sim()`. Éviter les longues simulations en un seul appel.
 - Regarder une capture avant de dire qu'un décor est réussi, et vérifier la console.
@@ -107,6 +112,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les quatre fichiers communs. `plouf/` est un bon modèle.
 2. Mettre sa vignette dans `portail/img/`.
 3. L'ajouter à `projets.json` (`texte` : une ou deux phrases courtes adressées aux enfants ; `couleur` : fond clair de la carte, le texte est foncé ; `type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
-4. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
+4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.
+5. L'ajouter au tableau ci-dessus, puis lancer le vérificateur.
 
 Pour une vignette, ouvrir un jeu avec `?test`, placer l'objet et la caméra depuis la console (`await import('/outils/vignettes.js')` fournit `skate()`, `balle()` et `cache()`, qui masque l'interface), puis capturer en 1280 × 800.
