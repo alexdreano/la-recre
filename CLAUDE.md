@@ -112,7 +112,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `mesure.js` suit `data-st` et signale l'ouverture du jeu, la fin du chargement (l'état quitte `load`), puis début, fin ou abandon de chaque partie, avec durée, score, choix, rang dans la visite et images par seconde. Rien n'est envoyé hors du site publié ni avec `?test` ; en local, écouter l'événement `mesure` sur `window`.
 - **Anonyme, et invisible** : ni cookie, ni identifiant, ni adresse IP, ni rien de ce que le joueur écrit. Ne pas en parler sur le site.
 - `outils/mesure/` est le programme Cloudflare gratuit qui reçoit et affiche ces parties : `serveur.js`, `page.html` (statistiques, ouvertes par une clé gardée hors du dépôt), `schema.sql` (base D1). Il se publie à part, depuis ce dossier : `npx wrangler deploy`. Une nouvelle colonne s'ajoute dans `schema.sql` et, avant de publier, par un `ALTER TABLE` sur la base en ligne.
-- `?moi=1` sur un jeu publié : cet appareil n'est plus compté (`recre:moi`) ; `?moi=0` annule. Le lien est en bas de la page de statistiques.
+- `?moi=1` sur un jeu publié : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule. Le lien est en bas de la page de statistiques.
 
 ## Froufrou
 
