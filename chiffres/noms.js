@@ -5,6 +5,7 @@ export const JEUX = {
   chut: { unite: 'biscuits' }, tofu: { unite: 'temps' }, badaboum: { unite: 'mètres' }, splatch: { unite: 'mondes' },
   paf: { unite: 'jeux', choix: { Niveaux: liste('Facile', 'Moyen', 'Difficile') } },
   hop: { unite: 'étoiles', choix: { Mondes: liste('La clairière', 'Le grand vent', 'Le lac gelé', 'La grotte', 'La fête') } },
+  scritch: { choix: { Supports: liste('Papier', 'Carton', 'Toile', 'Tableau noir', 'Vitre embuée', 'Galet') } },
   vroum: { unite: 'temps', mieux: 'bas', choix: { Circuits: liste('Prairie', 'Lagon', 'Banquise', 'Cosmos', 'Ville'), Vitesses: liste('Doux', 'Rapide', 'Turbo') } },
   tralala: { choix: { Morceaux: { ode: 'Hymne à la joie', cancan: 'Cancan', roi: 'Le roi de la montagne', lune: 'Au clair de la lune', huit: 'Grand Huit' } } },
   froufrou: { unite: 'étoiles', choix: { Personnages: { femme: 'Femme', homme: 'Homme' }, 'Thèmes': liste("Hiver enneigé", "Printemps en fleurs", "Été à la plage", "Balade d'automne", "Nuit d'Halloween", "Grande soirée chic", "Saint-Valentin", "Noël magique", "Carnaval", "Fête d'anniversaire", "Rue manga", "Pop star", "Royaume des sirènes", "Conte de fées", "Balade à Paris", "Automne au Japon", "Fiesta au Mexique", "Ballet à l'opéra", "Petite cheffe pâtissière", "Voyage dans l'espace", "Pirates", "Super-héroïne", "Années 80 disco", "Égypte antique", "Bal royal", "Monde des bonbons") } }
