@@ -32,7 +32,6 @@ addEventListener('keydown', e => { if (H.dataset.mode === 'cubes' || e.metaKey &
 
 /* ── Accueil ── */
 function accueil() {
-  const F = $('.une form'); F.onsubmit = e => { if (!$('input', F).value.trim()) e.preventDefault(); };
   const V = vitrine(P), pose = (g, L) => { if (L.map(idDe).join() !== $$('.carte', g).map(c => c.dataset.id).join()) g.replaceChildren(...L.map(p => carte(p, 0))); };
   const aimes = P.filter(p => favoris().has(idDe(p))), sec = $('#aimes'); sec.hidden = !aimes.length; pose($('.grille', sec), aimes.slice(0, 6)); $('.lien', sec).hidden = aimes.length < 7;
   pose($('#plus .grille'), V.haut); pose($('#neufs'), V.nouveaux); informer();
