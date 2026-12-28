@@ -124,9 +124,9 @@ export async function creerLieux(S, avance) {
   const copie = G => { const H = new THREE.Group(); for (const m of G.children) { const c = new THREE.Mesh(m.geometry, m.material); c.frustumCulled = false; c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.renderOrder = m.renderOrder; c.customDepthMaterial = m.customDepthMaterial; H.add(c); } H.portent = G.portent.map(p => H.children[G.children.indexOf(p)]); return H; };
   for (const l of LIEUX) { const a = T[l].slice(0, 4); T[l] = { t: [...a, ...a.map(copie)], porte: T[l][4] }; for (const g of [...T[l].t, T[l].porte]) { g.visible = false; S.add(g); } }
   return {
-    T, tick(Sj, depart) { // quel tronçon à quelle place : toujours la même réponse pour la même distance
+    T, tick(Sj, depart, dos) { // quel tronçon à quelle place : toujours la même réponse pour la même distance
       for (const l of LIEUX) { for (const g of T[l].t) g.visible = false; T[l].porte.visible = false; }
-      const j0 = Math.floor(Sj / TR) - 1, j1 = Math.floor((Sj + 176) / TR), NT = LONG / TR; for (let j = j0; j <= j1; j++) { const q = Math.max(0, j), z = Math.floor(q / NT), i = q - z * NT, l = LIEUX[(depart + z) % 5], E = T[l]; let g = E.porte; if (i !== NT - 1) { g = E.t[(j + 800) % 8]; } if (g.visible) continue; g.visible = true; g.position.z = -(j * TR - Sj); const pres = g.position.z > -58; for (const p of g.portent) p.castShadow = pres; const mir = (l === 'marche' || l === 'neige' || l === 'fete') && Math.floor((j + 800) / 8) % 2 ? -1 : 1; g.scale.x = mir; }
+      const j0 = Math.floor(Sj / TR) - (dos ? 6 : 1), j1 = dos ? j0 + 7 : Math.floor((Sj + 176) / TR), NT = LONG / TR; for (let j = j0; j <= j1; j++) { const q = Math.max(0, j), z = Math.floor(q / NT), i = q - z * NT, l = LIEUX[(depart + z) % 5], E = T[l]; let g = E.porte; if (i !== NT - 1) { g = E.t[(j + 800) % 8]; } if (g.visible) continue; g.visible = true; g.position.z = -(j * TR - Sj); const pres = g.position.z > -58; for (const p of g.portent) p.castShadow = pres; const mir = (l === 'marche' || l === 'neige' || l === 'fete') && Math.floor((j + 800) / 8) % 2 ? -1 : 1; g.scale.x = mir; }
     },
   };
 }

@@ -30,7 +30,7 @@ export async function creerScene(root, leger, avance) {
     tick(t, dt, J, vit, plan) {
       U.uT.value = t; U.uS.value = J.S; P.point(J.S, A); const i0 = Math.floor(J.S / PASN) - 5; U.uC0.value = i0 * PASN - J.S; const c = Math.cos(A[3]), q = Math.sin(A[3]);
       for (let i = 0; i < NC; i++) { P.point((i0 + i) * PASN, B); const dx = B[0] - A[0], dz = B[2] - A[2]; U.uC.value[i].set(dx * c - dz * q, B[1] - A[1], -(dx * q + dz * c), B[3] - A[3]); }
-      lieu = eclairer(L, J.S, dep, A[3], im); if (S.environment !== envs[lieu]) S.environment = envs[lieu]; const [la, lb, k] = lieuEn(J.S, dep); fx.tick(dt, la, lb, k); lieux.tick(J.S, dep); obst.tick(t, P, J);
+      lieu = eclairer(L, J.S, dep, A[3], im); if (S.environment !== envs[lieu]) S.environment = envs[lieu]; const [la, lb, k] = lieuEn(J.S, dep); fx.tick(dt, la, lb, k); lieux.tick(J.S, dep, plan.mode === 'accueil'); obst.tick(t, P, J);
       /* caméra */
       const deb = cam.aspect < 1, m = u => neuf ? 1 : mou(dt, u); const vol = J.vol > 0, mel = J.melon > 0; let fov, d, h, x, ys = J.y; zoom += (0 - zoom) * mou(dt, 3);
       if (plan.mode === 'course') { const toit = J.sous && J.sol ? J.y : 0; d = deb ? 7.4 : 5.9; h = deb ? 4.5 : 3.45; if (vol) { d += 1.4; h += .6; } if (mel) { d += 2.2; h += 1.6; } fov = (deb ? 66 : 56) + Math.min(15, (vit - 11.5) * .75) + zoom * 9; x = J.x * (deb ? .84 : .7); ys = Math.max(J.y * .62, toit * .92); monde(J.S - d, x, h + ys, v); monde(J.S + 9, x * .82, (deb ? .9 : 1.0) + ys * .86, c1); }

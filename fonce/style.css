@@ -1,4 +1,4 @@
-:root{--ink:#3a1f4a;--vif:#ff8f9c}
+:root{--ink:#3a1f4a;--vif:#ff8fb0}
 .charge{background:linear-gradient(#4f9df0,#ffe0b0 62%,#ff9a7a);color:var(--ink)}
 .f-jauge{width:min(300px,60vw);height:16px;border-radius:9px;background:#ffffff80;overflow:hidden;margin-top:14px}.f-jauge i{display:block;height:100%;width:0;border-radius:9px;background:var(--ink);transition:width .25s}
 .f-tab{position:absolute;left:var(--l);top:var(--t);display:flex;flex-direction:column;align-items:flex-start;gap:8px;transition:translate .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s}
