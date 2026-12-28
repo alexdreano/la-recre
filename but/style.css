@@ -1,4 +1,4 @@
-:root{--ink:#24245c;--vif:#ffd06a}
+:root{--ink:#24245c;--vif:#c6ec7a}
 .charge{background:radial-gradient(circle at 50% 40%,#ffe9b8,#ffb98a 45%,#7f6ad0);color:var(--ink)}
 .but{touch-action:none;cursor:default}.but[data-st=play]:is([data-ph=vise]){cursor:grab}.but[data-st=play]:is([data-ph=vise]):active{cursor:grabbing}.but[data-st=play]:is([data-ph=elan],[data-ph=leurvol]){cursor:none}
 /* tableau de bord */

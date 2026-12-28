@@ -195,7 +195,7 @@ export function start(scene, { best, garder, tactile: leger, done }) {
 
   /* ── Boucle ── */
   let der = 0, req = 0, lourd = 0, vu = 0; function dessine(dt) { filme(dt); sc.anime(T + tour, dt, ph === 'trophee' ? 3.6 : garde ? cp.z * -1 + 13 : ph === 'ralenti' ? 9 : cp.distanceTo(V(0, 1, 0)) + 1.5, saut); sc.rendre(); }
-  function boucle(t) { req = requestAnimationFrame(boucle); const brut = (t - der) / 1000 || .016, dt = Math.min(.05, brut); der = t; if (st === 'pause') { tour += dt * .4; dessine(dt * .2); return; } if (!vis.fige) avance(dt); dessine(dt); if (brut < .2 && !vis.fige) { vu++; if (brut > 1 / 42) lourd++; if (vu > 90) { if (lourd > 45) sc.moins(); vu = lourd = 0; } } }
+  function boucle(t) { req = requestAnimationFrame(boucle); const brut = (t - der) / 1000 || .016, dt = Math.min(.05, brut); der = t; if (vis.libre) return; if (st === 'pause') { tour += dt * .4; dessine(dt * .2); return; } if (!vis.fige) avance(dt); dessine(dt); if (brut < .2 && !vis.fige) { vu++; if (brut > 1 / 42) lourd++; if (vu > 90) { if (lourd > 45) sc.moins(); vu = lourd = 0; } } }
   const lieu0 = LIEUX.includes(Q.get('lieu')) ? Q.get('lieu') : tire(LIEUX), bete0 = NOMS.includes(Q.get('gardien')) ? Q.get('gardien') : tire(NOMS);
   const pret = (async () => { await sc.lieu(lieu0); cage.style(lieu0); ba.couleur(sc.D.acc); obj.lieu(lieu0); gardien(bete0, 1); mus.air(lieu0); poser(); setPh('vise'); avance(.016); sc.size(); dessine(0); ui.querySelector('.charge').remove(); accueil(); der = performance.now(); req = requestAnimationFrame(boucle); })().catch(e => { console.error(e); ui.querySelector('.charge').textContent = 'Le jeu n’a pas pu se lancer'; done.erreur; });
 
