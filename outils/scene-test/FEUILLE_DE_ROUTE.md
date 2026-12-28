@@ -18,7 +18,7 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
-Prêt pour l'étape A1. Test sur téléphone : prêt (`telephone/`), aucune mesure reçue pour l'instant.
+Prêt pour l'étape A1. Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne environ moitié plus d'images par seconde, mais **reste loin du seuil de 60**. La maquette seule ne suffit pas.
 
 ## Décisions
 
@@ -35,6 +35,7 @@ Prêt pour l'étape A1. Test sur téléphone : prêt (`telephone/`), aucune mesu
 
 - [ ] **A1. Essais dans le cloud.** `commun.mjs` et `compare.mjs` marchent aussi sans carte graphique (Chromium et SwiftShader). Fini quand les deux photos du lieu « mer » sortent.
 - [ ] **A2. Le bord de mer, irréprochable.** Debout, couché et sur tablette, à plusieurs moments d'un match. Fini quand toutes les paires de photos ont été regardées et que chaque écart visible, rayures des pots comprises, est corrigé ou expliqué.
+- [ ] **A2 bis. Comprendre l'écart sur iPhone.** Ajouter à `telephone/` des essais courts : définition réduite de moitié, sans animaux, sans image finale, temps de calcul seul. Ils se lancent sur le téléphone de l'utilisateur ; ne pas les attendre pour avancer.
 - [ ] **A3. Moins de dessins.** Réunir les pièces fixes des animaux, retirer l'ombre des plus petites. Mêmes photos, moins d'appels.
 - [ ] **A4. Dans le vrai jeu.** Porter l'allègement dans `games/paf/` pour les téléphones, dans le lieu « mer » seulement : simplificateur hébergé dans `commun/` avec sa licence, ou formes calculées d'avance si le chargement devient trop long ; retour à l'image actuelle si la préparation échoue. La préparation ne doit pas figer l'écran.
 - [ ] **A5. Partie complète.** Des robots jouent des matchs entiers aux trois niveaux, au bord de mer, et un match court dans chacun des trois autres lieux pour vérifier que rien n'y a changé : aucune erreur, mêmes règles, pause, reprise, rotation de l'écran, record et son. `hors-ligne.mjs` et `verifier.mjs` passent.
@@ -66,6 +67,19 @@ MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique compr
 
 - Dans Paf actuel, le plus cher est le feuillage découpé (1,5 ms sur 7,6), puis l'image finale (environ 1,6 ms). La fourrure coûte peu.
 - Une fois allégé, **c'est le processeur qui limite sur ce Mac** : environ 45 objets par animal, dessinés aussi dans l'ombre. Regrouper les pièces fixes de la tête profiterait autant au JavaScript qu'à Rust : le faire des deux côtés, ou d'aucun.
+
+### Sur iPhone (iOS 27, Chrome, debout, 682 × 1181, 60 s par essai, dans cet ordre)
+
+| | images/s | médiane | 95e centile | coût en rafale |
+|---|---|---|---|---|
+| Paf actuel | 21,4 | 46 ms | 55 ms | 14,6 ms |
+| Paf allégé | 32,8 | 30 ms | 37 ms | 11,5 ms |
+| Paf actuel | 22,1 | 46 ms | 56 ms | 14,4 ms |
+| Paf allégé | 29,9 | 31 ms | 51 ms | 23,8 ms |
+
+- **Écart à expliquer avant de choisir la suite** : dessinées à la suite, dix images coûtent bien moins chacune que l'intervalle mesuré à l'écran. La limite n'est donc peut-être pas le dessin lui-même : fréquence de la puce qui baisse entre deux images, économie d'énergie, attente de l'affichage du navigateur ou défaut de la mesure en rafale. Ne pas conclure sans essai.
+- **Préparer le décor prend près de 14 s sur l'iPhone** : inacceptable en jeu. Les formes cuites doivent être calculées d'avance et livrées en fichier (étape A4).
+- Aucun test de 10 minutes pour l'instant. Les animaux tirés au hasard diffèrent d'un essai à l'autre.
 
 ## Ce qu'il faut savoir
 
