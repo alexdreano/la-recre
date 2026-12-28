@@ -4,6 +4,7 @@ import { chercher } from './recherche.js';
 import { idDe, trouver, garderMode, favoris } from './carnet.js';
 import { trier, filtrer, nombre, TRIS, FILTRES, chiffres as demander } from './tris.js';
 import { tirer } from './tirage.js';
+import { sombre, nomTheme } from './theme.js';
 import { creerPages, NOMS } from './cubes-pages.js';
 const H = document.documentElement, boite = document.createElement('div'), $ = s => boite.querySelector(s), corps = boite; let test = new URLSearchParams(location.search).has('test'), T = null;
 const ICO = {
@@ -24,7 +25,7 @@ boite.innerHTML = `<canvas id="table" aria-hidden="true"></canvas><h1 class="tit
   <a class="o-aide" data-page="aide" aria-label="Aide">${svg('<circle cx="16" cy="16" r="12.500" fill="#2f9468"/><path d="M12 12.500q.5-4 4.300-4 4 0 4 3.600 0 2.300-2.400 3.600-1.800 1-1.800 3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16.100" cy="23" r="1.900" fill="#fff"/>')}</a>
   <button type="button" class="hasard" aria-label="Un jeu au hasard">${svg('<rect x="5" y="5" width="22" height="22" rx="6.500" fill="#e2553f"/><path d="M7 11q1-4 5-4h8" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><g fill="#fff"><circle cx="11" cy="11.500" r="2.300"/><circle cx="21" cy="11.500" r="2.300"/><circle cx="16" cy="16" r="2.300"/><circle cx="11" cy="20.500" r="2.300"/><circle cx="21" cy="20.500" r="2.300"/></g>')}</button>
   <button type="button" class="ranger" aria-label="Tout ranger (R)">${svg('<path d="M7 28 9 17h14l2 11z" fill="#f3b562" stroke="#8a4a26" stroke-width="1.500" stroke-linejoin="round"/><path d="M12 28l.6-6M16 28v-6M20 28l-.6-6" stroke="#8a4a26" stroke-width="1.600" stroke-linecap="round"/><rect x="8" y="13" width="16" height="5" rx="2" fill="#3f9fb0"/><path d="M16 13V3" stroke="#c9713a" stroke-width="3.400" stroke-linecap="round"/>')}</button>
-  <button type="button" class="lumiere" aria-label="Changer la lumière">${svg('<g class="i-jour"><circle cx="16" cy="16" r="6.500" fill="#ffb52e"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.800 6.800l2.800 2.800M22.400 22.400l2.800 2.800M25.200 6.800l-2.800 2.800M9.600 22.400l-2.800 2.800" stroke="#ff9a2e" stroke-width="3" stroke-linecap="round"/></g><g class="i-soir"><path d="M7 21a9 9 0 0 1 18 0z" fill="#ff7a4d"/><path d="M3 21h26M8 26h16M16 5v4M5.500 11l3 2.500M26.500 11l-3 2.500" stroke="#e0567a" stroke-width="3" stroke-linecap="round"/></g><path class="i-nuit" d="M21 4.500A12 12 0 1 0 28 21 10.500 10.500 0 0 1 21 4.500z" fill="#5b62c9"/>')}</button>
+  <button type="button" class="lumiere theme" aria-label="Changer de thème">${svg('<g class="t-c"><circle cx="16" cy="16" r="6.500" fill="#ffb52e"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.800 6.800l2.800 2.800M22.400 22.400l2.800 2.800M25.200 6.800l-2.800 2.800M9.600 22.400l-2.800 2.800" stroke="#ff9a2e" stroke-width="3" stroke-linecap="round"/></g><path class="t-n" d="M21 4.500A12 12 0 1 0 28 21 10.500 10.500 0 0 1 21 4.500z" fill="#7d86ea"/><g class="t-s"><circle cx="16" cy="16" r="11" fill="#ffb52e"/><path d="M16 5a11 11 0 0 1 0 22z" fill="#5b62c9"/></g>')}</button>
   <button type="button" class="son" aria-label="Couper le son">${svg('<path d="M5 12.500v7h5l7 6v-19l-7 6z" fill="#2f7f86"/><path class="onde" d="M21 11.500q3.500 4.500 0 9M24.500 8q6 8 0 16" fill="none" stroke="#2f7f86" stroke-width="3" stroke-linecap="round"/><path class="croix" d="M22 12.500l7 7M29 12.500l-7 7" stroke="#e2553f" stroke-width="3.200" stroke-linecap="round"/>')}</button>
 </div>
 <nav class="liste" aria-label="Sur la table"></nav><dialog class="papier" aria-label="Page"><button type="button" class="fermer-p" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="texte"></div></dialog><div class="voile" aria-hidden="true"></div>`;
@@ -365,9 +366,11 @@ async function demarrer({ page: chargee, racine, P: projets, fiche, chiffres }) 
   }
 
   // ——— Boutons, clavier, taille d'écran ———
-  const HN = ['jour', 'soir', 'nuit'], h0 = new Date().getHours(); let hi = Math.max(0, HN.indexOf(new URLSearchParams(location.search).get('heure'))); if (!new URLSearchParams(location.search).has('heure')) hi = h0 >= 21 || h0 < 6 ? 2 : h0 >= 17 ? 1 : 0;
-  const allumer = doux => { corps.dataset.heure = HN[hi]; sc.heure(HN[hi], doux); mP.uniforms.h.value = innerHeight * sc.dpr / 2 / Math.tan(cam.fov * Math.PI / 360); };
-  $('.lumiere').onclick = () => { sons.reveil(); if (++heures === 3) trouver('nuit'); hi = (hi + 1) % 3; allumer(!calme); sons.marimba([7, 4, 0][hi], .24); sons.marimba([9, 5, 2][hi], .2, .12); };
+  // La lumière suit le thème : nuit en sombre, jour en clair, et le couchant en fin d'après-midi. `?heure=soir` force un moment.
+  const HF = ['jour', 'soir', 'nuit'].find(h => h === new URLSearchParams(location.search).get('heure')), moment = () => { const h = new Date().getHours(); return HF && !heures ? HF : sombre() ? 'nuit' : h >= 17 && h < 21 ? 'soir' : 'jour'; };
+  const allumer = doux => { const m = moment(); corps.dataset.heure = m; sc.heure(m, doux); mP.uniforms.h.value = innerHeight * sc.dpr / 2 / Math.tan(cam.fov * Math.PI / 360); };
+  $('.lumiere').onclick = () => { sons.reveil(); if (++heures === 3) trouver('nuit'); };
+  addEventListener('theme', () => { allumer(!calme); if (!heures || !la()) return; const i = { jour: 0, soir: 1, nuit: 2 }[moment()]; sons.marimba([7, 4, 0][i], .24); sons.marimba([9, 5, 2][i], .2, .12); dire('Thème ' + nomTheme()); clearTimeout(bT); bT = setTimeout(() => dire(), 1600); });
   $('.ranger').onclick = () => { sons.reveil(); activite = 0; ranger(); }; $('.hasard').onclick = () => { sons.reveil(); activite = 0; auHasard(); };
   const bSon = $('.son'), mSon = () => { bSon.classList.toggle('muet', sons.muet); bSon.setAttribute('aria-label', sons.muet ? 'Remettre le son' : 'Couper le son'); }; bSon.onclick = () => { sons.basculer(); mSon(); if (!sons.muet) setTimeout(() => sons.marimba(4), 60); }; mSon();
   // La même table, au clavier et pour les lecteurs d'écran : une liste de liens, refaite à chaque page

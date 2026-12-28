@@ -7,20 +7,21 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff">
 <title>La Récré : des petits jeux à ouvrir et à jouer</title>
-<meta name="description" content="Des petits jeux gratuits et sans publicité, à jouer tout de suite sur ordinateur ou téléphone.">
+<meta name="description" content="Des petits jeux à découvrir et à jouer tout de suite, sur ordinateur ou téléphone.">
 <link rel="canonical" href="https://alexdreano.github.io/la-recre/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="La Récré">
 <meta property="og:title" content="La Récré : des petits jeux à ouvrir et à jouer">
-<meta property="og:description" content="Des petits jeux gratuits et sans publicité, à jouer tout de suite sur ordinateur ou téléphone.">
+<meta property="og:description" content="Des petits jeux à découvrir et à jouer tout de suite, sur ordinateur ou téléphone.">
 <meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/accueil.jpg">
 <meta property="og:url" content="https://alexdreano.github.io/la-recre/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="portail/img/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="portail/img/icone-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);</script>
+<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);
+(h => { let t; try { t = localStorage.getItem('recre:theme'); } catch { /* stockage indisponible */ } h.dataset.choix = t === 'clair' || t === 'sombre' ? t : 'systeme'; h.dataset.theme = t === 'sombre' || t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'; if (h.dataset.theme === 'sombre') document.querySelector('meta[name=theme-color]').content = '#10262d'; })(document.documentElement);</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
 <link rel="stylesheet" href="portail/site.css">
@@ -39,59 +40,58 @@
 <a class="evite" href="#contenu">Aller au contenu</a>
 <header class="haut"><div class="cadre">
   <a class="logo" href="./" aria-label="La Récré, accueil"><span aria-hidden="true"><i style="--k:#dd4b3a">L</i><i style="--k:#2f7fb5">A</i></span><span aria-hidden="true"><i style="--k:#2f9468">R</i><i style="--k:#d2487f">É</i><i style="--k:#b9680f">C</i><i style="--k:#7a57c4">R</i><i style="--k:#1c7f8a">É</i></span></a>
-  <nav class="menu" id="menu" aria-label="Menu"><a href="jeux/">Les jeux</a><a href="concept/">Le concept</a><a href="chiffres/">Les chiffres</a><a href="carnet/">Mon carnet</a></nav>
+  <nav class="menu" id="menu" aria-label="Menu"><a href="jeux/">Les jeux</a><a href="concept/">Le concept</a><a href="chiffres/">Les chiffres</a><a href="carnet/">Mon carnet</a><button type="button" class="outil theme"><svg class="t-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg><svg class="t-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.200" fill="currentColor"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg><svg class="t-n" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 3.200A9.200 9.200 0 1 0 21 15.800 8 8 0 0 1 15.500 3.200z" fill="currentColor"/></svg><span>Thème</span></button></nav>
   <button type="button" class="outil ouvre-recherche" aria-label="Chercher un jeu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><span>Chercher</span><kbd aria-hidden="true">/</kbd></button>
   <button type="button" class="outil vers-cubes" aria-label="Passer à la table de cubes"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg><span>Version cubes</span></button>
+  <button type="button" class="outil theme" aria-label="Changer de thème"><svg class="t-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg><svg class="t-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.200" fill="currentColor"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg><svg class="t-n" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 3.200A9.200 9.200 0 1 0 21 15.800 8 8 0 0 1 15.500 3.200z" fill="currentColor"/></svg></button>
   <button type="button" class="outil ouvre-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></header>
 <!-- /commun:haut -->
 <main id="contenu">
-<section class="une"><div class="cadre">
-  <div>
-    <h1>À quoi on joue&nbsp;?</h1>
-    <p class="dit"><!-- commun:nombre -->20<!-- /commun:nombre --> petits jeux gratuits, sans publicité et sans inscription. On ouvre, on joue.</p>
-    <form class="champ" action="jeux/" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" name="q" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></form>
-    <div class="envies"><a class="puce" href="jeux/?q=sport">Sport</a><a class="puce" href="jeux/?q=musique">Musique</a><a class="puce" href="jeux/?q=cuisine">Cuisine</a><a class="puce" href="jeux/?q=calme">Calme</a></div>
-    <button type="button" class="bouton tirer" style="margin-top:22px;--pt:var(--tomate)"><svg class="de" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="7" fill="currentColor"/><g fill="var(--pt, #fff)"><circle cx="11" cy="11" r="2.600"/><circle cx="21" cy="11" r="2.600"/><circle cx="16" cy="16" r="2.600"/><circle cx="11" cy="21" r="2.600"/><circle cx="21" cy="21" r="2.600"/></g></svg>Tirer un jeu au sort</button>
-  </div>
-  <a class="vedette" href="jeux/"><img alt="" width="1100" height="688"><span class="bas-v"><span><small>Le jeu du jour</small><b>La Récré</b></span><span class="bouton">Découvrir</span></span></a>
+<section class="une"><svg class="craie" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(96 96) rotate(-14)"><path d="M0 330h86v-86H0zM0 244h86v-86H0zM-44 158h87V72h-87zM43 158h87V72H43zM0 72h86v-60q-43-38-86 0z"/></g><g transform="translate(1270 150)"><circle r="44"/><path d="M0-68v-26M0 68v26M-68 0h-26M68 0h26M-48-48l-19-19M48 48l19 19M48-48l19-19M-48 48l-19 19"/></g><path d="M1196 420a16 16 0 0 1 32 0 34 34 0 0 1-68 0 54 54 0 0 1 108 0 74 74 0 0 1-60 72"/><path d="M330 92l13 29 32 3-24 21 7 31-28-16-28 16 7-31-24-21 32-3zM1128 58l9 20 22 2-17 15 5 21-19-11-19 11 5-21-17-15 22-2z"/><path d="M1330 640q-26-40-52-14t52 66q78-40 52-66t-52 14zM60 640q40-40 80 0t80 0 80 0"/></svg><div class="cadre">
+  <h1>À quoi on joue&nbsp;?</h1>
+  <p class="dit"><!-- commun:nombre -->20<!-- /commun:nombre --> petits jeux à découvrir. On ouvre, on joue.</p>
+  <a class="bouton grand" href="jeux/">Voir tous les jeux</a>
+  <h2>Les nouveaux</h2>
+  <ul class="eventail" id="neufs">
+<!-- commun:nouveaux -->
+  <li class="carte" data-id="psst" style="--c:#c9a7ff"><div class="vue"><img src="portail/img/mini/psst.webp" alt="" width="760" height="475"></div><h3><a href="psst/">Psst</a></h3><p>Psst… Quelqu'un chuchote dans le coffre&nbsp;! Fouille, bricole et perce le mystère.</p><div class="infos"></div></li>
+  <li class="carte" data-id="cling" style="--c:#c3ecff"><div class="vue"><img src="portail/img/mini/cling.webp" alt="" width="760" height="475"></div><h3><a href="cling/">Cling</a></h3><p>Un rail, un ressort, une cuillère… Construis le chemin et envoie la bille dans la tasse&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="scritch" style="--c:#ffc861"><div class="vue"><img src="portail/img/mini/scritch.webp" alt="" width="760" height="475"></div><h3><a href="scritch/">Scritch</a></h3><p>Crayons, craies, gouache, paillettes… Dessine tout ce que tu veux, et mets-en partout&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="oups" style="--c:#ffc9a3"><div class="vue"><img src="portail/img/mini/oups.webp" alt="" width="760" height="475"></div><h3><a href="oups/">Oups</a></h3><p>Un gâteau qui penche, un melon qui roule… Porte le plateau sans rien faire tomber&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="hop" style="--c:#8fe08a"><div class="vue"><img src="portail/img/mini/hop.webp" alt="" width="760" height="475"></div><h3><a href="hop/">Hop</a></h3><p>Cours et rebondis sur les champignons&nbsp;! Trouveras-tu toutes les étoiles cachées&nbsp;?</p><div class="infos"></div></li>
+<!-- /commun:nouveaux -->
+  </ul>
 </div></section>
 <section class="bloc cadre" id="aimes" hidden>
   <div class="titre-bloc"><h2>Tes favoris</h2><a class="lien" href="jeux/?voir=favoris">Tous tes favoris</a></div>
   <ul class="grille trois"></ul>
 </section>
 <section class="bloc cadre" id="plus">
-  <div class="titre-bloc"><div><h2>À essayer en premier</h2><p>Trois jeux pour commencer.</p></div><a class="lien" href="jeux/?tri=joues">Tout le classement</a></div>
+  <div class="titre-bloc"><div><h2>Notre sélection</h2><p>Les jeux à essayer en premier.</p></div><a class="lien" href="jeux/">Tous les jeux</a></div>
   <ol class="grille trois">
 <!-- commun:preferes -->
+  <li class="carte" data-id="patatras" style="--c:#ff9a5c"><div class="vue"><img src="portail/img/mini/skate.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="patatras/">Patatras</a></h3><p>À toi les sauts et les figures&nbsp;! Tu tombes&nbsp;? Hop, tu remontes.</p><div class="infos"></div></li>
+  <li class="carte" data-id="paf" style="--c:#a9b8ff"><div class="vue"><img src="portail/img/mini/padel.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="paf/">Paf</a></h3><p>Attrape ta raquette et renvoie la balle. Qui va gagner le match&nbsp;?</p><div class="infos"></div></li>
+  <li class="carte" data-id="plouf" style="--c:#b9ee5c"><div class="vue"><img src="portail/img/mini/plouf.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="plouf/">Plouf</a></h3><p>Saute de nénuphar en nénuphar. Chaque bond joue une note&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="zou" style="--c:#9af0cf"><div class="vue"><img src="portail/img/mini/zou.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="zou/">Zou</a></h3><p>Un avion en papier s'échappe par la fenêtre&nbsp;! Suis les courants d'air jusqu'à la mer.</p><div class="infos"></div></li>
   <li class="carte" data-id="chut" style="--c:#9fc0e8"><div class="vue"><img src="portail/img/mini/chut.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="chut/">Chut</a></h3><p>La maison dort… Vole les biscuits à pas de loup, sans réveiller le chien&nbsp;!</p><div class="infos"></div></li>
   <li class="carte" data-id="miam" style="--c:#ffb08f"><div class="vue"><img src="portail/img/mini/miam.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="miam/">Miam</a></h3><p>Crêpe au chocolat, pizza au canard… Cuisine vite, ton client a faim&nbsp;!</p><div class="infos"></div></li>
-  <li class="carte" data-id="zou" style="--c:#9af0cf"><div class="vue"><img src="portail/img/mini/zou.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="zou/">Zou</a></h3><p>Un avion en papier s'échappe par la fenêtre&nbsp;! Suis les courants d'air jusqu'à la mer.</p><div class="infos"></div></li>
 <!-- /commun:preferes -->
   </ol>
-</section>
-<section class="bloc cadre" id="neufs">
-  <div class="titre-bloc"><div><h2>Les nouveaux</h2><p>Tout juste arrivés dans la cour.</p></div><a class="lien" href="jeux/?tri=nouveaux">Voir les nouveautés</a></div>
-  <ul class="grille trois">
-<!-- commun:nouveaux -->
-  <li class="carte" data-id="psst" style="--c:#c9a7ff"><div class="vue"><img src="portail/img/mini/psst.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="psst/">Psst</a></h3><p>Psst… Quelqu'un chuchote dans le coffre&nbsp;! Fouille, bricole et perce le mystère.</p><div class="infos"></div></li>
-  <li class="carte" data-id="cling" style="--c:#c3ecff"><div class="vue"><img src="portail/img/mini/cling.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="cling/">Cling</a></h3><p>Un rail, un ressort, une cuillère… Construis le chemin et envoie la bille dans la tasse&nbsp;!</p><div class="infos"></div></li>
-  <li class="carte" data-id="scritch" style="--c:#ffc861"><div class="vue"><img src="portail/img/mini/scritch.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="scritch/">Scritch</a></h3><p>Crayons, craies, gouache, paillettes… Dessine tout ce que tu veux, et mets-en partout&nbsp;!</p><div class="infos"></div></li>
-<!-- /commun:nouveaux -->
-  </ul>
 </section>
 <section class="bande"><div class="cadre">
   <img src="portail/img/accueil.jpg" alt="La table en bois, couverte de cubes à lancer et à empiler" width="1200" height="630" loading="lazy">
   <div><h2>Et si on renversait tout&nbsp;?</h2><p>Le même site, en cubes de bois sur une grande table. On les lance, on les empile, on dessine à côté… et on cherche les secrets.</p><button type="button" class="bouton vers-cubes">Ouvrir la table</button></div>
 </div></section>
-<section class="poche cadre"><img src="portail/img/icone.svg" alt="" width="112" height="112"><div><h2>Même sans réseau</h2><p>Mets La Récré dans ton téléphone ou ton ordinateur&nbsp;: tous les jeux, partout, gratuitement.</p></div><a class="bouton installer" href="installer/">Installer</a></section>
+<section class="poche cadre"><img src="portail/img/icone.svg" alt="" width="112" height="112"><div><h2>Même sans réseau</h2><p>Mets La Récré dans ton téléphone ou ton ordinateur&nbsp;: tous les jeux, partout.</p></div><a class="bouton installer" href="installer/">Installer</a></section>
 <section class="bloc cadre">
   <div class="titre-bloc"><h2>Comment ça marche</h2><a class="lien" href="concept/">Le concept</a></div>
   <ul class="atouts">
-    <li style="--k:#dd4b3a"><h3>Tout de suite</h3><p>Rien à installer, aucun compte à créer.</p></li>
+    <li style="--k:#dd4b3a"><h3>Tout de suite</h3><p>On choisit un jeu, et la partie commence.</p></li>
     <li style="--k:#2f7fb5"><h3>Partout</h3><p>Au clavier, à la souris ou au doigt, sur tous les écrans.</p></li>
     <li style="--k:#e08a26"><h3>Facile, puis corsé</h3><p>Cinq secondes pour comprendre, longtemps pour battre son record.</p></li>
-    <li style="--k:#2f9468"><h3>Sans piège</h3><p>Ni publicité, ni achat, ni compte à rebours pour revenir.</p></li>
+    <li style="--k:#2f9468"><h3>Jamais pareil</h3><p>Les lieux, les animaux et les surprises changent d'une partie à l'autre.</p></li>
   </ul>
 </section>
 </main>
