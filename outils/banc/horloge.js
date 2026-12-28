@@ -11,10 +11,17 @@
   const viewport = P.viewport; P.viewport = function (...a) { vp = a; return viewport.apply(this, a); };
   const plus = (k, x = 1) => { B.c[k] = (B.c[k] || 0) + x; };
   for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = P[k], e = k.startsWith('drawE'), inst = /Inst/.test(k); P[k] = function (...a) {
+    if (B.saute && B.saute === B.prog) return; B.note?.(B.prog, a[e ? 1 : 2] / 3 * (inst ? a[e ? 4 : 3] : 1));
     const nb = a[e ? 1 : 2], ombre = vp[2] === vp[3] && vp[2] >= 256, effet = nb <= 6 && !ombre, sc = !ombre && !effet; plus('dessins'); plus('triangles', nb / 3 * (inst ? a[e ? 4 : 3] : 1));
     if (B.sans === 'ombres' && ombre || B.sans === 'effets' && effet || B.sans === 'scene' && sc) return;
     if (B.sans === 'pixels' && sc) { enable.call(this, 3089); scissor.call(this, 0, 0, 1, 1); f.apply(this, a); disable.call(this, 3089); return; } return f.apply(this, a); }; }
   for (const k of ['useProgram', 'bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'bindFramebuffer']) { const f = P[k]; P[k] = function (...a) { plus(k); if (k.startsWith('buffer')) plus('octets', a[k === 'bufferData' ? 1 : 2]?.byteLength || 0); return f.apply(this, a); }; }
+  { const f = P.useProgram; P.useProgram = function (p) { B.prog = p; return f.call(this, p); }; } // après le compteur : le programme en cours
+  // ce que coûte chaque matière : tout ce qu'un programme dessine est laissé de côté, et on compare. Ce qui était caché derrière réapparaît : c'est un ordre de grandeur
+  B.matieres = N => { const vus = new Map(); B.note = (p, t) => { const v = vus.get(p) || { dessins: 0, triangles: 0 }; v.dessins++; v.triangles += t; vus.set(p, v); }; B.pas(); B.note = null; const g = B.toile().getContext('webgl2'), tout = B.mesure(N, 3), L = [];
+    for (const [p, v] of vus) { B.saute = p; const ms = tout - B.mesure(N, 2); B.saute = null; const u = []; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) u.push(g.getActiveUniform(p, i).name); const src = g.getShaderSource(g.getAttachedShaders(p).find(s => g.getShaderParameter(s, g.SHADER_TYPE) === g.FRAGMENT_SHADER));
+      L.push({ ms, ...v, type: /#define SHADER_TYPE (\w+)/.exec(src)?.[1] || '?', nom: /#define SHADER_NAME (.*)/.exec(src)?.[1] || '', opt: [...src.matchAll(/^#define (USE_\w+|\w*CLEARCOAT|PHYSICAL)/gm)].map(m => m[1].replace('USE_', '')).filter(x => !/^(FOG|ENVMAP|SHADOWMAP|COLOR|LOGDEPTHBUF|UV)$/.test(x)).join(','), rejet: /\bdiscard\b/.test(src.split('void main')[1] || ''), propres: u.filter(x => !/^(spot|directional|point|hemi|ambient|light|fog|modelView|projection|normalMatrix|viewMatrix|cameraPos|isOrtho|diffuse|emissive|roughness|metalness|opacity|envMap|model|receive|clearcoat|sheen|toneMapping|specular|ior|flip|map|bones?|morph)/.test(x)).slice(0, 14).join(' ') }); }
+    return { tout, L: L.sort((a, b) => b.ms - a.ms).slice(0, 14) }; };
   const rendus = new Set(), ctx = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (type, ...a) { if (type === 'webgl2') rendus.add(this); return ctx.call(this, type, ...a); }; // un canevas à plat ne doit pas être touché
   B.toile = () => [...rendus].filter(c => c.isConnected).sort((a, b) => b.width * b.height - a.width * a.height)[0];
   B.etat = () => document.querySelector('.jeu')?.dataset.st || document.body?.dataset.screen || 'load'; // Froufrou a sa propre interface

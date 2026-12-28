@@ -3,6 +3,7 @@
 //   node outils/banc/banc.mjs compare <dossier avant> <dossier après>     écart entre les photos, pixel par pixel (0 attendu pour une optimisation)
 //   node outils/banc/banc.mjs temps <site avant> <site après> [jeux] [format]   millisecondes par image, les deux sites en alternance
 //   node outils/banc/banc.mjs parts <site> [jeux] [format]                ce que coûtent ombres, effets, scène et pixels
+//   node outils/banc/banc.mjs matieres <site> [jeux] [format]             les matières les plus chères de chaque jeu, l'une après l'autre laissées de côté
 //   node outils/banc/banc.mjs accrocs <site> [jeux] [format]              en temps réel : durée du chargement, puis images de plus de 50 ms pendant les 12 premières secondes de partie
 // <site> est un dossier du dépôt : « git worktree add ../avant dev » donne l'avant. [jeux] : hop,gloups ou tout. [format] : pc, couche, debout, ou petit (rapide, sans carte graphique).
 // Demande playwright-core et Google Chrome (CHROME=canal ou chemin, PW=chemin du module). FILS=3 photographie trois jeux à la fois. Les temps ne valent que sur une vraie carte graphique, ordinateur au repos.
@@ -12,7 +13,7 @@ import { join, dirname, extname, normalize, resolve } from 'node:path'; import {
 
 const ici = dirname(fileURLToPath(import.meta.url)), [ordre, ...A] = process.argv.slice(2), dors = ms => new Promise(r => setTimeout(r, ms)); let chromium;
 for (const m of [process.env.PW, 'playwright-core', 'playwright'].filter(Boolean)) for (const d of [process.cwd(), ici]) try { chromium ||= createRequire(d + '/')(m).chromium; } catch { /* essayer le suivant */ }
-if (!chromium || !['photos', 'compare', 'temps', 'parts', 'accrocs'].includes(ordre)) { console.log(readFileSync(join(ici, 'banc.mjs'), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n') + (chromium ? '' : '\n✗ playwright-core introuvable')); process.exit(1); }
+if (!chromium || !['photos', 'compare', 'temps', 'parts', 'accrocs', 'matieres'].includes(ordre)) { console.log(readFileSync(join(ici, 'banc.mjs'), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n') + (chromium ? '' : '\n✗ playwright-core introuvable')); process.exit(1); }
 const mac = process.platform === 'darwin', canal = process.env.CHROME || (mac ? 'chrome' : ''), lance = () => chromium.launch({ ...(canal ? canal.includes('/') ? { executablePath: canal } : { channel: canal } : {}), args: ['--mute-audio', '--ignore-gpu-blocklist', ...(mac ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] }), nav = await lance();
 const FORMATS = { petit: { viewport: { width: 480, height: 272 }, deviceScaleFactor: 1 }, pc: { viewport: { width: 1512, height: 860 }, deviceScaleFactor: 2 }, couche: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, debout: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.wasm': 'application/wasm', '.m4a': 'audio/mp4', '.woff2': 'font/woff2' };
@@ -70,5 +71,9 @@ if (ordre === 'accrocs') {
     for (let i = 0; i < 1000 && ['load', undefined].includes(await etat()); i++) await dors(20); const charge = Date.now() - t0; await dors(1500);
     await page.evaluate(() => { let a = performance.now(); window.trous = []; const f = t => { trous.push([Math.round(performance.now() - window.t0), t - a]); a = t; requestAnimationFrame(f); }; window.t0 = a; requestAnimationFrame(f); }); for (let i = 0; i < 5 && await etat() !== 'play'; i++) { await page.keyboard.press('Space'); await dors(1200); } await dors(12000);
     const d = await page.evaluate(() => trous), g = d.filter(x => x[1] > 50); console.log(`${jeu.padEnd(9)} ${format} chargé en ${charge} ms | ${g.length} accroc(s), le pire ${Math.max(...d.map(x => x[1])) | 0} ms | ${g.slice(0, 8).map(x => `${(x[0] / 1000).toFixed(1)} s : ${x[1] | 0}`).join(', ')} | médiane ${d.map(x => x[1]).sort((a, b) => a - b)[d.length >> 1].toFixed(1)}`); await page.close(); } catch (e) { console.log(`✗ ${jeu} : ${String(e).slice(0, 200)}`); } s.fin();
+}
+if (ordre === 'matieres') {
+  const [site, l, format = 'pc'] = A, s = await sert(site); for (const jeu of jeuxDe(site, l)) try { const { page } = await ouvre(s.port, jeu, format); await joue(page, jeu); await pas(page, 20);
+    const { tout, L } = await page.evaluate(n => banc.matieres(n), mac ? 14 : 1); console.log(`${jeu} ${format} ${tout.toFixed(2)} ms`); for (const m of L) console.log(`   ${m.ms.toFixed(2).padStart(6)} ms | ${m.dessins} dessins, ${Math.round(m.triangles / 1000)}k triangles | ${m.type} ${m.nom.trim()}${m.rejet ? ' troué' : ''} | ${m.opt} | ${m.propres}`); await page.close(); } catch (e) { console.log(`✗ ${jeu} : ${String(e).slice(0, 200)}`); } s.fin();
 }
 await nav.close();
