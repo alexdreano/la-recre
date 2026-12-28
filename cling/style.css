@@ -58,4 +58,8 @@
   .c-plateau[data-n=tout]~.c-go{left:auto;right:var(--r);margin:0}
   .c-niv{grid-template-columns:repeat(6,1fr);gap:7px;margin-top:12px}.c-niv button{height:50px}.c-accueil .go{margin-top:16px}.c-accueil h2{margin-bottom:4px}.c-res{justify-content:center}.c-fin h2,.c-fin .c-rec{text-align:center;justify-content:center}
 }
+/* bac libre, billes en route : Stop se range contre le bouton qui en renvoie une */
+.jeu[data-ph=essai] .c-coins{left:auto;right:calc(var(--r) + 17px);bottom:calc(var(--b) + 114px)}.jeu[data-ph=essai] .c-coins button{width:64px;height:64px}.jeu[data-ph=essai] .c-coins svg{width:38px}
+.touch .jeu[data-ph=essai] .c-coins{right:calc(var(--r) + 10px);bottom:calc(var(--b) + 92px)}.touch .jeu[data-ph=essai] .c-coins button{width:58px;height:58px}
+@media (orientation:portrait){.jeu[data-ph=essai] .c-coins,.touch .jeu[data-ph=essai] .c-coins{right:calc(var(--r) + 96px);bottom:calc(var(--b) + 10px)}}
 @media (prefers-reduced-motion:reduce){.c-plateau button,.c-coins button,.c-trait polygon,.c-res i.on{animation:none}}
