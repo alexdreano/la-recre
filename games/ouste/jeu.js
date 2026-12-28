@@ -212,7 +212,7 @@ export function start(root, { best, garder, tactile, done }) {
     etat: st, bilan: () => ({ score: calmes, gagne: st() === 'end' }), pause, reprendre, sonNeuf() { musique?.neuf(); },
     destroy() { fini = true; cancelAnimationFrame(raf); removeEventListener('keydown', clavier); musique?.arret(); M?.destroy(); ui.remove(); },
     // essais : sim(secondes, adresse) joue tout seul ; vis.fige arrête l'affichage, image() en dessine une
-    dbg: { vis, pretA, begin, get M() { return M; }, get G() { return G; }, get R() { return R; }, get combat() { return combat; }, get equipe() { return equipeD; }, get phase() { return ui.dataset.ph; }, vue: c.vue, soleil(v) { soleil = soleilBut = v; }, appuyer,
+    dbg: { vis, pretA, begin, get M() { return M; }, get G() { return G; }, get R() { return R; }, get combat() { return combat; }, get equipe() { return equipeD; }, get phase() { return ui.dataset.ph; }, vue: c.vue, soleil(v) { soleil = soleilBut = v; }, appuyer, get c() { return c; },
       sim(s, adresse) { vis.auto = adresse; for (let t = 0; t < s && st() === 'play'; t += 1 / 30) tick(1 / 30); vis.auto = undefined; return { st: st(), ph: ui.dataset.ph, spot, calmes, pv: equipeD.map(h => h.pv) }; }, avance(s) { for (let t = 0; t < s; t += 1 / 30) tick(1 / 30); }, image() { M.rendre(T, 1, px); } },
   };
 }
