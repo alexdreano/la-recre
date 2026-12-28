@@ -174,7 +174,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - Dans ce paquet, un lien vers un dossier (`hop/`) ouvre l'accueil : toujours écrire `hop/index.html`, ce que fait `page()`.
 
 - `natif/` contient les deux projets Capacitor ; mode d'emploi dans `natif/LISEZMOI.md`. `natif/pont.js`, chargé en tête de chaque page du paquet, fait le partage d'image, le bouton retour d'Android et l'écran de lancement. Il ne sert pas au site.
-- **`dev` envoie les applications en test, `main` les met en ligne** (`.github/workflows/applications.yml`), dès que la variable de dépôt `APPLICATIONS` vaut `oui`. La version affichée n'est écrite que dans `natif/package.json`. Voir « Publier » dans `natif/LISEZMOI.md`. Aucune clé dans le dépôt, qui est public.
+- **`dev` envoie les applications en test, `main` les met en ligne** (`.github/workflows/applications.yml`), dès que la variable de dépôt `APPLICATIONS` vaut `oui` ; depuis `main`, il faut en plus `APPLICATIONS_EN_LIGNE` à `oui`. La version affichée n'est écrite que dans `natif/package.json`. Voir « Publier » dans `natif/LISEZMOI.md`. Aucune clé dans le dépôt, qui est public.
 
 ## Le thème
 
