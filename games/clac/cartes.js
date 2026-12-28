@@ -47,15 +47,29 @@ export const CARTES = {
 };
 export const DEPART = ['herisson', 'lapin', 'grenouille', 'ecureuil', 'canard', 'singe'], PAQUET = 6;
 
-/* ── Les joueurs à battre ── bete : son espèce (joueurs.js), c : la couleur de son écharpe, lieu (lieux.js), muscle : force de ses cartes, ruse : 0 joue au hasard, 1 choisit bien ; prix : les deux cartes à gagner chez lui */
+/* ── La surprise de chaque table ── la même pour les deux camps ; ce qu'elle fait est dans regles.js, son dessin dans surprises.js */
+export const SURPRISES = {
+  miettes: { nom: 'Miettes', dit: 'En pleine chamaillerie, tout le monde croque une miette et reprend de l’énergie.' },
+  noisettes: { nom: 'Noisettes', dit: 'Des noisettes tombent sur la colonne du milieu.' },
+  manege: { nom: 'Manège', dit: 'Les cartes tournent : ceux de devant passent derrière.' },
+  confiture: { nom: 'Confiture', dit: 'Ça colle ! Une carte posée ne change plus de place.' },
+  glace: { nom: 'Glace', dit: 'Sur les places gelées, on joue moins vite.' },
+  cachette: { nom: 'Cachette', dit: 'Ses cartes restent cachées jusqu’au départ.' },
+  dodo: { nom: 'Dodo', dit: 'Tout le monde commence endormi, sauf à la place du soleil.' },
+  piment: { nom: 'Piment', dit: 'Au bout d’un moment, ça chauffe : les coups comptent double.' },
+  filou: { nom: 'Mystère', dit: 'La surprise change à chaque manche.' },
+};
+export const MELANGE = ['miettes', 'noisettes', 'manege', 'glace', 'dodo', 'piment']; // celles que Maître Filou tire au sort
+
+/* ── Les joueurs à battre ── bete : son espèce (joueurs.js), c : la couleur de son écharpe, lieu (lieux.js), muscle : force de ses cartes, ruse : 0 joue au hasard, 1 choisit bien ; table : sa surprise ; prix : les deux cartes à gagner chez lui */
 export const JOUEURS = [
-  { id: 'biscotte', c: '#ff6f8f', nom: 'Biscotte', bete: 'souris', lieu: 'pre', muscle: 0.76, ruse: 0, paquet: ['souris', 'lapin', 'canard', 'herisson', 'tortue', 'ecureuil'], prix: ['souris', 'tortue'], dit: 'On joue ? Je viens d’apprendre !' },
-  { id: 'cacahuete', c: '#f2a02a', nom: 'Cacahuète', bete: 'tamia', lieu: 'pre', muscle: 0.83, ruse: .3, paquet: ['ecureuil', 'renard', 'herisson', 'cochon', 'singe', 'lapin'], prix: ['renard', 'cochon'], dit: 'J’ai les joues pleines de cartes.' },
-  { id: 'nougat', c: '#5a8be8', nom: 'Nougat', bete: 'lapin', lieu: 'fete', muscle: 0.87, ruse: .5, paquet: ['kangourou', 'castor', 'canard', 'grenouille', 'singe', 'tortue'], prix: ['castor', 'kangourou'], dit: 'Une partie avant le manège ?' },
-  { id: 'tartine', c: '#2fb3a0', nom: 'Tartine', bete: 'cochon', lieu: 'fete', muscle: 0.88, ruse: .6, paquet: ['mouton', 'cochon', 'loutre', 'lapin', 'souris', 'canard'], prix: ['mouton', 'loutre'], dit: 'Attention, mes cartes collent un peu.' },
-  { id: 'flocon', c: '#4f9fe8', nom: 'Flocon', bete: 'neige', lieu: 'neige', muscle: 0.9, ruse: .75, paquet: ['hibou', 'girafe', 'renard', 'herisson', 'ecureuil', 'kangourou'], prix: ['hibou', 'girafe'], dit: 'Reste calme. Moi, je le suis.' },
-  { id: 'reglisse', c: '#e8503c', nom: 'Réglisse', bete: 'raton', lieu: 'neige', muscle: 0.92, ruse: .85, paquet: ['pingouin', 'chat', 'loutre', 'castor', 'souris', 'mouton'], prix: ['pingouin', 'chat'], dit: 'Mes cartes ? Je les ai trouvées.' },
-  { id: 'roupille', c: '#9a6fe0', nom: 'Roupille', bete: 'koala', lieu: 'nuit', muscle: 0.94, ruse: .92, paquet: ['ours', 'flamant', 'hibou', 'renard', 'kangourou', 'girafe'], prix: ['ours', 'flamant'], dit: 'Réveille-moi quand j’ai gagné…' },
-  { id: 'paprika', c: '#34b3c8', nom: 'Paprika', bete: 'roux', lieu: 'nuit', muscle: 0.95, ruse: 1, paquet: ['vache', 'panda', 'cochon', 'chat', 'flamant', 'mouton'], prix: ['vache', 'panda'], dit: 'Avec moi, ça va chauffer.' },
-  { id: 'filou', c: '#e8b52e', nom: 'Maître Filou', bete: 'renard', lieu: 'nuit', muscle: 0.95, ruse: 1, paquet: ['cerf', 'elephant', 'ours', 'hibou', 'renard', 'girafe'], prix: ['cerf', 'elephant'], dit: 'Personne ne m’a jamais battu.' },
+  { id: 'biscotte', table: 'miettes', c: '#ff6f8f', nom: 'Biscotte', bete: 'souris', lieu: 'pre', muscle: 0.76, ruse: 0, paquet: ['souris', 'lapin', 'canard', 'herisson', 'tortue', 'ecureuil'], prix: ['souris', 'tortue'], dit: 'On joue ? Je viens d’apprendre !' },
+  { id: 'cacahuete', table: 'noisettes', c: '#f2a02a', nom: 'Cacahuète', bete: 'tamia', lieu: 'pre', muscle: 0.83, ruse: .3, paquet: ['ecureuil', 'renard', 'herisson', 'cochon', 'singe', 'lapin'], prix: ['renard', 'cochon'], dit: 'J’ai les joues pleines de cartes.' },
+  { id: 'nougat', table: 'manege', c: '#5a8be8', nom: 'Nougat', bete: 'lapin', lieu: 'fete', muscle: 0.87, ruse: .5, paquet: ['kangourou', 'castor', 'canard', 'grenouille', 'singe', 'tortue'], prix: ['castor', 'kangourou'], dit: 'Une partie avant le manège ?' },
+  { id: 'tartine', table: 'confiture', c: '#2fb3a0', nom: 'Tartine', bete: 'cochon', lieu: 'fete', muscle: 0.88, ruse: .6, paquet: ['mouton', 'cochon', 'loutre', 'lapin', 'souris', 'canard'], prix: ['mouton', 'loutre'], dit: 'Attention, mes cartes collent un peu.' },
+  { id: 'flocon', table: 'glace', c: '#4f9fe8', nom: 'Flocon', bete: 'neige', lieu: 'neige', muscle: 0.9, ruse: .75, paquet: ['hibou', 'girafe', 'renard', 'herisson', 'ecureuil', 'kangourou'], prix: ['hibou', 'girafe'], dit: 'Reste calme. Moi, je le suis.' },
+  { id: 'reglisse', table: 'cachette', c: '#e8503c', nom: 'Réglisse', bete: 'raton', lieu: 'neige', muscle: 0.92, ruse: .85, paquet: ['pingouin', 'chat', 'loutre', 'castor', 'souris', 'mouton'], prix: ['pingouin', 'chat'], dit: 'Mes cartes ? Je les ai trouvées.' },
+  { id: 'roupille', table: 'dodo', c: '#9a6fe0', nom: 'Roupille', bete: 'koala', lieu: 'nuit', muscle: 0.94, ruse: .92, paquet: ['ours', 'flamant', 'hibou', 'renard', 'kangourou', 'girafe'], prix: ['ours', 'flamant'], dit: 'Réveille-moi quand j’ai gagné…' },
+  { id: 'paprika', table: 'piment', c: '#34b3c8', nom: 'Paprika', bete: 'roux', lieu: 'nuit', muscle: 0.95, ruse: 1, paquet: ['vache', 'panda', 'cochon', 'chat', 'flamant', 'mouton'], prix: ['vache', 'panda'], dit: 'Avec moi, ça va chauffer.' },
+  { id: 'filou', table: 'filou', c: '#e8b52e', nom: 'Maître Filou', bete: 'renard', lieu: 'nuit', muscle: 0.95, ruse: 1, paquet: ['cerf', 'elephant', 'ours', 'hibou', 'renard', 'girafe'], prix: ['cerf', 'elephant'], dit: 'Personne ne m’a jamais battu.' },
 ];
