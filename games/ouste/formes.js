@@ -1,4 +1,6 @@
 // Outils communs aux lieux, aux duels et aux animaux de « Ouste » : lumière partagée, formes peintes, feuillages, fourrure, tubes souples.
+import { BN_289 } from '../../commun/rendu/bruit.js';
+import { couches } from '../../commun/rendu/couches.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 export { THREE, mergeGeometries, mergeVertices };
@@ -7,7 +9,7 @@ export const borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mel = (a,
 
 /* ── Lumière du moment, lue par toutes les matières : ciel, sol, soleil (ou lune) et sa direction ── */
 export const U = { uT: { value: 0 }, uH: { value: 800 }, uHaut: { value: C('#fff') }, uBas: { value: C('#fff') }, uSol: { value: C('#fff') }, uAstre: { value: V(-.4, .4, -1).normalize() }, uTrans: { value: 1 } };
-export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(b1(i),b1(i+vec2(1,0)),f.x),mix(b1(i+vec2(0,1)),b1(i+1.),f.x),f.y);} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}\n`;
+export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} ${BN_289} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}\n`;
 export const FIN = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n', MONDE = 'varying vec3 vM; void main(){ vec4 q=modelMatrix*vec4(position,1.); vM=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }';
 // ajoute des lignes aux shaders d'un matériau : { sommet, couleur, rugueux, normale, sortie, entete, enteteV, uni }
 export function greffe(m, { sommet = '', couleur = '', rugueux = '', normale = '', sortie = '', entete = '', enteteV = '', uni = {} }) {
@@ -95,14 +97,14 @@ export class Tube {
 }
 
 /* ── Fourrure : la forme est redessinée en couches de plus en plus larges, trouées comme des poils (un seul dessin par morceau) ── */
-export function fourrure(mesh, { long = .045, dens = 90, couches = 14, peigne = [0, -.4, 0] } = {}) {
+export function fourrure(mesh, { long = .045, dens = 90, couches: nc = 14, peigne = [0, -.4, 0] } = {}) {
   const src = mesh.geometry, g = new THREE.InstancedBufferGeometry(); g.index = src.index; for (const k of ['position', 'normal', 'color', 'grain']) g.setAttribute(k, src.attributes[k]);
-  g.setAttribute('couche', new THREE.InstancedBufferAttribute(new Float32Array(couches).map((_, i) => (i + 1) / couches), 1)); g.instanceCount = couches;
+  g.setAttribute('couche', new THREE.InstancedBufferAttribute(couches(nc), 1)); g.instanceCount = nc;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, envMapIntensity: .7, alphaToCoverage: true });
   greffe(m, { sortie: LISERE, uni: { uP: { value: new THREE.Vector2(long, dens) }, uG: { value: V(...peigne) } }, enteteV: 'attribute float couche; attribute vec4 grain; varying float vC; varying vec4 vG; uniform vec2 uP; uniform vec3 uG;', sommet: 'vC=couche; vG=grain; vec3 po=(normalize(normal+1e-5)+uG*couche*couche)*couche*uP.x*grain.w; transformed+=po; mo.xyz+=po;',
     entete: 'varying float vC; varying vec4 vG; uniform vec2 uP; vec3 hp(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453); }',
     couleur: 'vec3 w=vG.xyz*uP.y; w+=.55*sin(w.yzx*.37+1.7)+.3*sin(w.zxy*.83); vec3 h=hp(floor(w)); float d=length(fract(w)-.5-(h-.5)*.55), t=.3+.7*h.x, br=.6*(1.-vC/t)-d; diffuseColor.a=clamp(br/max(fwidth(br),.02)+.5,0.,1.)*step(.05,vG.w); if(diffuseColor.a<.08) discard; diffuseColor.rgb*=(.7+.5*vC)*(.9+.2*h.y);' });
-  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.userData.poil = couches; mesh.add(o); return o;
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.userData.poil = nc; mesh.add(o); return o;
 }
 // coordonnées des poils d'une forme fixe ; dru(x, y, z) règle leur longueur
 export const semer = (g, dru, e = 1) => { g = mergeVertices(g, 1e-4); const p = g.attributes.position, a = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); a.set([x * e, y * e, z * e, dru ? dru(x, y, z) : 1], i * 4); } g.setAttribute('grain', new THREE.BufferAttribute(a, 4)); return g; };

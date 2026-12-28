@@ -1,4 +1,5 @@
 // Scène de « Tralala » : une estrade de bois verni posée dans les nuages, la piste des notes et ses quatre grandes lames, la lumière.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, V, C, F, BRUIT, PISTES, unir, boule, tube, rouleau, tour, pave, jeton, silhouette, bois, laque, mat, lueur, maille, rnd, pick, borne, vers, doux } from './formes.js';
 import { AMBIANCES, decor } from './decors.js';
 import { creerNuages } from './nuages.js';
@@ -11,7 +12,7 @@ export const X = v => (v - 1.5) * LARGE;
 const CREME = '#fff6e4', FINS = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 export function creerScene(root, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, leger ? 1.6 : 1.75, Math.max(1, Math.sqrt((leger ? 1.2e6 : 2.4e6) / (innerWidth * innerHeight || 1))))); R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, leger ? 1.6 : 1.75, Math.max(1, Math.sqrt((leger ? 1.2e6 : 3.6e6) / (innerWidth * innerHeight || 1))))); R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .3, 900), image = creerImage(R, leger); S.fog = new THREE.Fog(0xffffff, 34, 175);
   const U = { uT: { value: 0 }, uHaut: { value: C(0) }, uMil: { value: C(0) }, uHor: { value: C(0) }, uAstre: { value: C(0) }, uClair: { value: C(0) }, uOmbre: { value: C(0) }, uPiste: { value: C(0) }, uChaud: { value: C(0) }, uVoile: { value: C(0) }, uSol: { value: C(0) }, uPos: { value: new THREE.Vector2() }, uNuit: { value: 0 }, uAur: { value: 0 }, uRay: { value: .2 }, uCoup: { value: 0 }, uF: { value: [0, 0, 0, 0] }, uK: { value: PISTES.map(C) }, uBt: { value: 0 }, uEner: { value: 0 }, uEc: { value: 3 } };
 
@@ -21,10 +22,10 @@ export function creerScene(root, leger) {
       vec2 q=vec2(atan(v.x,-v.z),y); vec3 s=normalize(vec3(uPos,-1.)); float a=acos(clamp(dot(v,s),-1.,1.)),r=uRay*(1.+uCoup*.012); vec2 l=vec2(v.x-s.x*(-v.z/-s.z),y-s.y)/max(r,.001);
       float w=atan(y-s.y,v.x-s.x); c+=uAstre*(.42*exp(-max(a-r,0.)*6.)+.16*exp(-max(a-r,0.)*1.9)+.10*smoothstep(.35,.8,bn(vec2(w*6.,uT*.05)))*exp(-max(a-r,0.)*2.4))*(1.-.35*uNuit)*(.85+.4*uEner);
       if(uNuit>.05){ for(int k=0;k<2;k++){ float e=k==0?46.:92.; vec2 g=q*vec2(e,e*1.1)+float(k)*7.,f=fract(g)-.5; vec2 id=floor(g); float h=b1(id); vec2 o=vec2(b1(id+3.),b1(id+8.))-.5; float st=smoothstep(.10,.0,length(f-o*.7))*step(k==0?.86:.8,h); c+=mix(vec3(1.),uAstre,b1(id+5.))*st*uNuit*(k==0?1.5:.7)*smoothstep(.0,.3,y)*(.65+.35*sin(uT*(1.5+h*2.)+h*900.)); } }
-      float n=bf(q*vec2(2.2,8.)+vec2(uT*.006,0.)),n2=bf(q*vec2(5.,17.)-vec2(uT*.004,3.)); float vo=smoothstep(.42,.82,n*.7+n2*.35)*smoothstep(.0,.16,y)*smoothstep(.75,.25,y); c=mix(c,mix(uVoile,uHor,smoothstep(.45,.8,n2)),vo*.62*(1.-uNuit*.35));
+      if(y>0.&&y<.75){ float n=bf(q*vec2(2.2,8.)+vec2(uT*.006,0.)),n2=bf(q*vec2(5.,17.)-vec2(uT*.004,3.)); float vo=smoothstep(.42,.82,n*.7+n2*.35)*smoothstep(.0,.16,y)*smoothstep(.75,.25,y); c=mix(c,mix(uVoile,uHor,smoothstep(.45,.8,n2)),vo*.62*(1.-uNuit*.35)); }
       if(uAur>.01){ float x=q.x*1.6; for(int k=0;k<3;k++){ float f=float(k); float yy=.20+.085*f+.05*sin(x*1.9+f*2.+uT*.11)+.035*bn(vec2(x*3.+f*9.,uT*.12)); float t=y-yy; float ra=.55+.45*bn(vec2(x*26.+f*5.,uT*.45))*(.6+.8*bn(vec2(x*7.,f-uT*.2))); float b=smoothstep(0.,.018,t)*exp(-max(t,0.)*(7.5-f))*ra; c+=mix(vec3(.10,1.,.58),mix(vec3(.25,.55,1.),vec3(.95,.3,.95),f*.5),smoothstep(.03,.26,t))*b*uAur*(.42+.55*uEner+.1*uCoup); } }
-      vec3 dis=uAstre*(1.35-.15*uNuit); if(uNuit>.9){ float cr=0.; for(int k=0;k<9;k++){ float f=float(k); vec2 p=vec2(b1(vec2(f,2.))-.5,b1(vec2(f,5.))-.5)*1.55; float cR=.07+.17*b1(vec2(f,9.)); float dd=length(l-p)/cR; cr+=smoothstep(1.,.8,dd)*(.10+.05*dd)-.09*smoothstep(.13,.0,abs(dd-1.))*(.5+.5*dot(normalize(l-p+.0001),vec2(-.7,.7))); } float me=bf(l*2.2+4.); dis*=1.-cr-.2*smoothstep(.42,.7,me); dis*=1.-.28*pow(clamp(length(l),0.,1.),3.); dis=mix(dis,dis*vec3(.86,.84,1.1),smoothstep(-.4,.9,dot(l,vec2(.6,-.6)))); } else dis*=1.5-.4*uNuit;
-      c=mix(c,dis,smoothstep(r+.0028,r-.0022,a)); gl_FragColor=vec4(c,1.);${FINS}}` })); ciel.frustumCulled = false; ciel.renderOrder = -5; S.add(ciel);
+      if(a<r+.0028){ vec3 dis=uAstre*(1.35-.15*uNuit); if(uNuit>.9){ float cr=0.; for(int k=0;k<9;k++){ float f=float(k); vec2 p=vec2(b1(vec2(f,2.))-.5,b1(vec2(f,5.))-.5)*1.55; float cR=.07+.17*b1(vec2(f,9.)); float dd=length(l-p)/cR; cr+=smoothstep(1.,.8,dd)*(.10+.05*dd)-.09*smoothstep(.13,.0,abs(dd-1.))*(.5+.5*dot(normalize(l-p+.0001),vec2(-.7,.7))); } float me=bf(l*2.2+4.); dis*=1.-cr-.2*smoothstep(.42,.7,me); dis*=1.-.28*pow(clamp(length(l),0.,1.),3.); dis=mix(dis,dis*vec3(.86,.84,1.1),smoothstep(-.4,.9,dot(l,vec2(.6,-.6)))); } else dis*=1.5-.4*uNuit;
+      c=mix(c,dis,smoothstep(r+.0028,r-.0022,a)); } gl_FragColor=vec4(c,1.);${FINS}}` })); ciel.frustumCulled = false; auFond(ciel); S.add(ciel);
   const nuages = creerNuages(S, R, U, leger, LARGE);
 
   /* ── Lumières ── */
@@ -77,10 +78,10 @@ export function creerScene(root, leger) {
     const k = direct ? 1 : 1 - Math.exp(-dt * 2.6); champs.forEach(c => U[c].value.lerp(cible[c], k)); for (const [u, a] of [['uNuit', 'nuit'], ['uAur', 'aurore'], ['uRay', 'r']]) U[u].value += (A[a] - U[u].value) * k; U.uPos.value.x += (A.x - U.uPos.value.x) * k; U.uPos.value.y += (A.y - U.uPos.value.y) * k; const n = U.uNuit.value;
     S.fog.color.copy(U.uHor.value).lerp(U.uMil.value, .3); jupe.material.color.copy(U.uSol.value).lerp(qc.set('#ffffff'), .25); cle.color.lerp(cible.lum, k); cle.intensity += (A.force - cle.intensity) * k; dos.color.copy(U.uAstre.value).lerp(U.uChaud.value, .3); dos.intensity = 2.2; hemi.color.copy(U.uMil.value).lerp(qc.set('#ffffff'), .5); hemi.groundColor.copy(U.uClair.value).lerp(U.uOmbre.value, .35); hemi.intensity = .62; S.environmentIntensity = .5; rampe.color.copy(U.uChaud.value).lerp(qc.set('#fff0d8'), .5);
   }
-  const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, p = R.getPixelRatio(); R.setSize(w, h, false); image.taille(w * p | 0, h * p | 0); cam.aspect = w / h; cam.updateProjectionMatrix(); uE.h.value = h * p / (2 * Math.tan(cam.fov * PI / 360)); }; addEventListener('resize', taille); taille();
+  const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, p = R.getPixelRatio(); R.setSize(w, h, false); image.taille(w * p | 0, h * p | 0); cam.aspect = w / h; cam.updateProjectionMatrix(); uE.h.value = h * p / (2 * Math.tan(cam.fov * PI / 360)); }; addEventListener('resize', taille); taille(); const dpr0 = R.getPixelRatio();
   const ressort = (u, k, a, but, dt) => { const n = Math.ceil(dt * 120) || 1, h = dt / n; for (let j = 0; j < n; j++) { u.v += ((but - u.p) * k - u.v * a) * h; u.p += u.v * h; } };
   const api = {
-    R, S, cam, U, cibles, marimba, nuages, image, ambiance, note, rendre, onde, confetti, etincelle, taille, estrade: .42, zMus: -17.3, get dec() { return dec; },
+    affiner(k) { const h = uE.h.value / R.getPixelRatio(); R.setPixelRatio(dpr0 * k); taille(); uE.h.value = h * R.getPixelRatio(); /* les poussières gardent leur taille */ }, R, S, cam, U, cibles, marimba, nuages, image, ambiance, note, rendre, onde, confetti, etincelle, taille, estrade: .42, zMus: -17.3, get dec() { return dec; },
     rendu() { image.rendre(S, cam, 27, { net: 9, flou: 2.6, eclat: .72, sat: 1.1, ombre: A?.nuage[1] }); },
     appui(v, on) { cibles[v].userData.a = on ? 1 : 0; if (on) U.uF.value[v] = Math.max(U.uF.value[v], .3); },
     // une note réussie : la lame, la piste, le projecteur, le décor et les nuages répondent en même temps

@@ -1,7 +1,9 @@
 // Outils communs au dessin de « Couic » : lumière du moment, matières, volumes regroupés, feuillages, fourrure.
+import { BN_289 } from '../../commun/rendu/bruit.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { couches as hauteurs } from '../../commun/rendu/couches.js';
 export { THREE, mergeGeometries, RoundedBoxGeometry };
 export const PI = Math.PI, C = c => new THREE.Color(c), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), P3 = V;
 export const borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mel = (a, b, t) => a + (b - a) * t, doux = (a, b, v) => { v = borne((v - a) / (b - a)); return v * v * (3 - 2 * v); }, mou = (dt, k) => 1 - Math.exp(-dt * k);
@@ -10,7 +12,7 @@ export const alea = () => { graine = (graine * 16807) % 2147483647; return grain
 
 // la lumière du moment, lue par toutes les matières (voir ambiances.js)
 export const U = { uT: { value: 0 }, uH: { value: 800 }, uHaut: { value: C('#fff') }, uClair: { value: C('#fff') }, uBas: { value: C('#fff') }, uSol: { value: C('#fff') }, uBrume: { value: C('#fff') }, uNuit: { value: 0 }, uLampe: { value: 0 }, uAstre: { value: V(-.5, .3, -1).normalize() } };
-export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(b1(i),b1(i+vec2(1,0)),f.x),mix(b1(i+vec2(0,1)),b1(i+1.),f.x),f.y);} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}\n`;
+export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} ${BN_289} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}\n`;
 
 export const brut = g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g; };
 // géométrie peinte ; fn(couleur, x, y, z) retouche chaque point
@@ -79,7 +81,7 @@ export const PELAGE = greffe(new THREE.MeshStandardMaterial({ vertexColors: true
 export function fourrure(mesh, { long = .2, dens = 24, clair = '#ffc890', grain = null, peigne = [0, -.45, 0] } = {}) {
   const src = mesh.geometry, n = POIL.couches, g = new THREE.InstancedBufferGeometry(); g.index = src.index; for (const k of ['position', 'normal', 'color', 'grain']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
   if (!g.attributes.grain) { const p = src.attributes.position, a = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); a.set([x, y, z, grain ? grain(x, y, z) : 1], i * 4); } g.setAttribute('grain', new THREE.BufferAttribute(a, 4)); }
-  g.setAttribute('couche', new THREE.InstancedBufferAttribute(new Float32Array(n).map((_, i) => (i + 1) / n), 1)); g.instanceCount = n;
+  g.setAttribute('couche', new THREE.InstancedBufferAttribute(hauteurs(n), 1)); g.instanceCount = n;
   const m = greffe(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), { sortie: LISERE.replace('*.5*', '*1.1*') + 'outgoingLight+=diffuseColor.rgb*.05;' }), base = m.onBeforeCompile; m.onBeforeCompile = s => { base(s); s.uniforms.uP = { value: new THREE.Vector4(long, dens * 1.4, 0, 0) }; s.uniforms.uK = { value: C(clair) }; s.uniforms.uG = { value: V(...peigne) };
     s.vertexShader = 'attribute float couche; attribute vec4 grain; varying float vC; varying vec4 vG; uniform vec4 uP; uniform vec3 uG;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC=couche; vG=grain; transformed+=(normalize(normal+1e-5)+uG*couche*couche)*couche*uP.x*grain.w;');
     s.fragmentShader = `varying float vC; varying vec4 vG; uniform vec4 uP; uniform vec3 uK;

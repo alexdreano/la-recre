@@ -5,6 +5,8 @@ import { THREE, PI, COUL, V, rnd, borne } from './formes.js';
 import { creerScene } from './scene.js';
 import { MONDES, construire } from './mondes.js';
 import { creerMusique } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 const CADENCE = .135, RAYON = [.82, 1.12], ASSEZ = .84; // temps entre deux boules, taille des taches, part du monde à éveiller pour gagner
@@ -16,11 +18,11 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu splatch', `<div class="sp-haut"><div class="sp-jauge"><i></i></div><div class="sp-mondes">${'<i></i>'.repeat(NM)}</div></div><button type="button" class="sp-tour g" aria-label="Tourner à gauche">${FL}</button><button type="button" class="sp-tour d" aria-label="Tourner à droite">${FL}</button><div class="sp-palette">${[...COUL, '#fff'].map((c, i) => pot(i, c)).join('')}</div><button type="button" class="sp-suite" data-touche="Space" aria-label="Monde suivant">${FL}</button><div class="sp-mire"><i></i></div><div class="sp-blanc"><i></i></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), $$ = s => [...ui.querySelectorAll(s)], panel = $('.panneau'), jauge = $('.sp-jauge'), ronds = [...$('.sp-mondes').children], pots = $$('.sp-pot'), mire = $('.sp-mire'), voile = $('.sp-blanc'), [bG, bD] = $$('.sp-tour');
   const mus = creerMusique(), vis = {}, held = new Set(), doigts = new Map();
-  let sc, m, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, avg = .016, lent = 0, img = 0, record = best, chrono = +lire('splatch:temps') || 0, G = {}, coulures = [], photos = [], cour = 7, change = 0;
+  let sc, m, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, img = 0, record = best, chrono = +lire('splatch:temps') || 0, G = {}, coulures = [], photos = [], cour = 7, change = 0;
   const vue = { a: 0, va: 0, d: 40, y: 1, p: .4, ox: 0, oy: 0, neuf: true }, vise = { x: innerWidth / 2, y: innerHeight * .48, vx: 0, vy: 0, clavier: false };
   const setSt = s => { st = s; ui.dataset.st = s; };
 
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; charger(0); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; charger(0); intro(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   /* ── Mondes ── */
@@ -148,8 +150,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
     const c = document.createElement('canvas'); c.width = 560; c.height = 420; c.getContext('2d').drawImage(R.domElement, 0, 0, 560, 420); photos[G.i] = c.toDataURL('image/jpeg', .86); R.setPixelRatio(pr); sc.taille(); placer();
   }
   function step(dt) { if (st === 'pause') return; if (st === 'play') update(dt); animate(dt); }
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t; step(raw); sc.rendre();
-    if (raw > .005 && raw < .04) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .9) { sc.R.setPixelRatio(Math.max(.85, sc.R.getPixelRatio() * .8)); sc.taille(); lent = 0; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
   function suivant() { if (!G.fin || G.fin < 1.6 || change) return; if (!G.photo) { G.photo = true; photographier(); } if (G.i + 1 < NM) passer(G.i + 1); else fin(); }
 
   /* ── Viser : souris et doigts, chacun lance là où il est ── */

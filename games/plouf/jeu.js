@@ -4,6 +4,8 @@ import { creerMusique } from './musique.js';
 import { AMB, rangAmbiance } from './ambiances.js';
 import { E, bouton } from './cadre.js';
 import { THREE, creerScene, creerGrenouille, PAS, FLEURS } from './scene.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 // Tout dépend du niveau n : une couronne terminée ou 34 rangs parcourus. Jusqu'à 6 on apprend, ensuite rien ne plafonne avant le presque impossible.
@@ -18,10 +20,10 @@ const FLEUR = `<svg viewBox="0 0 24 24">${[0, 72, 144, 216, 288].map(a => `<path
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu plouf', `<div class="capsule gr-score">${FEUILLE}<b>0</b></div><div class="capsule gr-vie">${`<i>${COEUR}</i>`.repeat(COEURS)}</div><div class="capsule gr-fleurs">${FLEURS.map(f => `<i style="--c:#${f.toString(16).padStart(6, '0')}">${FLEUR}</i>`).join('')}</div><div class="gr-pop"></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.gr-pop'), scoreEl = $('.gr-score b'), vieEl = [...$('.gr-vie').children], flEl = [...$('.gr-fleurs').children];
-  let sc, gren, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = 0, rangs = [], G = {}; const held = new Set(), vis = {}, musique = creerMusique(), TONS = [0, 2, 0, -2, 0, 0, 2, 3, -2]; // chaque ambiance a son air et son ton
+  let sc, gren, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, rangs = [], G = {}; const held = new Set(), vis = {}, musique = creerMusique(), TONS = [0, 2, 0, -2, 0, 0, 2, 3, -2]; // chaque ambiance a son air et son ton
   const setSt = s => { st = s; ui.dataset.st = s; };
 
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; gren = creerGrenouille(tactile); sc.S.add(gren.g); reset(); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; gren = creerGrenouille(tactile); sc.S.add(gren.g); reset(); intro(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   /* ── Rivière : chaque rang a toujours une plateforme atteignable ── */
@@ -155,8 +157,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
     sc.tick(dt, G.x, G.z);
   }
   function step(dt) { if (st === 'pause') return; if (st === 'play') update(dt); else if (st === 'end' && (G.calme -= dt) <= 0) { G.calme += .82; musique.calme(G.couronnes); } animate(dt); }
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t; step(raw); sc.rendre();
-    if (raw > .005 && raw < .04) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(Math.max(.75, sc.R.getPixelRatio() * .75)); sc.taille(); lent = 0; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   const MAP = { ArrowLeft: 'L', KeyA: 'L', KeyQ: 'L', ArrowRight: 'R', KeyD: 'R' }, quitter = () => { if (over) return; over = true; done({ score: Math.max(record, G.score) }); };
   const kd = e => {

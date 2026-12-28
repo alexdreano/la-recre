@@ -1,4 +1,5 @@
 // « Couic » : ce qu'on voit par la fenêtre. Ciel, nuages sculptés, montagnes, lac, jardin en fleurs, maisons et lampions sur l'eau.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, BRUIT, greffe, peint, pose, fusion, boule, fut, bloc, nappe, rnd, borne, doux, alea, Feuilles, matFeuilles, LUEUR, maille } from './formes.js';
 import { P } from './ambiances.js';
 
@@ -9,9 +10,9 @@ function ciel(G) {
     void main(){ vec3 v=normalize(d); vec3 A=normalize(uAstre); float y=v.y,a=max(dot(v,A),0.); vec3 c=mix(uBas,uClair,smoothstep(0.,.085,y)); c=mix(c,uHaut,smoothstep(.05,.22,y)); c=mix(c,uHaut*uHaut*.8+uHaut*.12,smoothstep(.2,.7,y));
       c+=uSol*(pow(a,30.)*.22+pow(a,240.)*.45+pow(a,1500.)*.7)*(1.-uNuit*.72);
       if(uNuit>.05){ vec2 q=vec2(atan(v.x,-v.z)*85.,v.y*90.),i=floor(q); float e=b1(i); vec2 f=fract(q)-.5-vec2(b1(i+3.),b1(i+7.))*.5+.25; c+=step(.8,e)*smoothstep(.17,.0,length(f))*(e-.7)*6.*uNuit*smoothstep(.02,.1,y)*(.6+.4*sin(uT*1.7+e*400.)); }
-      vec2 p=vec2(atan(v.x,-v.z)*5.+uT*.003,y*22.); float n=bf(p+bf(p)*.7),l=n-bf(p+vec2(0.,.35)+bf(p)*.7); c=mix(c,mix(mix(uClair,uHaut,.3),mix(uSol,vec3(1.),.5),clamp(.5+l*4.,0.,1.)),smoothstep(.5,.74,n)*smoothstep(.02,.07,y)*mix(.75,.3,uNuit));
-      float r=acos(clamp(dot(v,A),-1.,1.)),R=mix(.026,.03,uNuit); vec3 astre=mix(uSol,vec3(1.),.5)*mix(3.4,1.35,uNuit); vec2 cr=vec2(atan(v.x,-v.z)-atan(A.x,-A.z),v.y-A.y)/R; astre*=1.-uNuit*.22*smoothstep(.5,.62,bn(cr*1.7+4.)); c=mix(c,astre,smoothstep(R,R*.94,r));
-      gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; m.renderOrder = -10; G.add(m); return m;
+      vec2 p=vec2(atan(v.x,-v.z)*5.+uT*.003,y*22.); if(y>.02){ float pli=bf(p)*.7,n=bf(p+pli); if(n>.5){ float l=n-bf(p+vec2(0.,.35)+pli); c=mix(c,mix(mix(uClair,uHaut,.3),mix(uSol,vec3(1.),.5),clamp(.5+l*4.,0.,1.)),smoothstep(.5,.74,n)*smoothstep(.02,.07,y)*mix(.75,.3,uNuit)); } }
+      float r=acos(clamp(dot(v,A),-1.,1.)),R=mix(.026,.03,uNuit); vec3 astre=mix(uSol,vec3(1.),.5)*mix(3.4,1.35,uNuit); vec2 cr=vec2(atan(v.x,-v.z)-atan(A.x,-A.z),v.y-A.y)/R; if(r<R) astre*=1.-uNuit*.22*smoothstep(.5,.62,bn(cr*1.7+4.)); c=mix(c,astre,smoothstep(R,R*.94,r));
+      gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; auFond(m); G.add(m); return m;
 }
 /* ── Nuages : quatre cumulus calculés une fois par la carte graphique (relief en rouge et vert, creux en bleu) ── */
 function cuire(R) {

@@ -7,6 +7,8 @@ import { PI, C, clamp, pick, boule, verni } from './formes.js';
 import { creerChenille, creerCocon, creerPapillon, PALETTES } from './chenille.js';
 import { creerFruit, jeterFruit, creerObstacle, creerNectar, COUL } from './fruits.js';
 import { creerMusique } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const nf = v => Math.round(v).toLocaleString('fr-FR'), lisse = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const PAP = '<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M15 12C12 3 4 0 1.500 3 0 8 5 14 11 15 5 16 4 21 7 25c4 2 7-3 8-8zM17 12c3-9 11-12 13.500-9C32 8 27 14 21 15c6 1 7 6 4 10-4 2-7-3-8-8z"/><path class="c" d="M16 8v15"/></svg>';
@@ -15,7 +17,7 @@ const CHOC = { bord: 'Boing !', obstacle: 'Bonk !', queue: 'Aïe, ma queue !' },
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu gloups', `<div class="gl-voile"></div><div class="gl-score"><b>0</b><span></span></div><div class="gl-long"><b>4</b><span class="barre"><i></i></span>${PAP}</div><div class="gl-pops"></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), pops = $('.gl-pops'), scoreEl = $('.gl-score b'), recEl = $('.gl-score span'), longEl = $('.gl-long b'), barre = $('.barre i'), jauge = $('.gl-long');
-  let sc, st = 'load', raf = 0, last = 0, dead = false, over = false, record = best, avg = .016, lent = 0, T = 0, P, G, chen, pap, cocon, etoiles, vitrine; const vis = {};
+  let sc, st = 'load', raf = 0, last = 0, dead = false, over = false, record = best, T = 0, P, G, chen, pap, cocon, etoiles, vitrine; const vis = {};
   // V : ce qui n'existe qu'à l'écran
   let V = {}; const objets = new Map(), pal = () => { let p; do p = pick(PALETTES); while (p === V.pal); return p; };
   const setSt = s => { st = s; ui.dataset.st = s; }, musique = creerMusique(() => ({ mode: G?.mode, pas: P?.pas() ?? .2, tour: G?.tour ?? 0, joue: st === 'play' }));
@@ -25,7 +27,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (dead) return s.destroy(); sc = s; chen = creerChenille(); pap = creerPapillon(); cocon = creerCocon(); sc.S.add(chen.g, pap.g, cocon);
     etoiles = new THREE.Group(); const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * PI + PI / 2, r = i % 2 ? .08 : .17; f.lineTo(Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ExtrudeGeometry(f, { depth: .04, bevelSize: .015, bevelThickness: .015 }), m = verni({ color: '#ffd23e', emissive: '#ffa400', emissiveIntensity: .5 }); for (let i = 0; i < 5; i++) etoiles.add(new THREE.Mesh(g, m)); etoiles.visible = false; sc.S.add(etoiles);
     vitrine = new THREE.Group(); for (const [k, x, z, r] of [['fraise', -1.05, .75, .3], ['cerises', 1.15, .85, .2], ['pomme', 1.95, -.35, 0], ['poire', -1.9, -.5, .4]]) { const q = creerFruit(k); q.position.set(x, -.02, z); q.rotation.y = r; vitrine.add(q); } sc.S.add(vitrine);
-    reset(); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop);
+    reset(); intro(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop);
   }).catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   function reset() {
@@ -119,8 +121,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
     animate(dt); if (st === 'dying' && V.ko > 1.9) fin();
   }
   function tourner() { if (st === 'play') pause(); P.transpose(); sc.jardiner(G.W, G.H); V.avant = null; V.dec = [0, 0]; sc.coupe(); if (G.mode === 'cocon') cocon.position.set(X(G.corps[0][0]), 0, Z(G.corps[0][1])); animate(0); }
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; step(raw); sc.R.render(sc.S, sc.cam);
-    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(Math.max(.75, sc.R.getPixelRatio() * .75)); lent = 0; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   const MAP = { ArrowRight: 0, KeyD: 0, ArrowDown: 1, KeyS: 1, ArrowLeft: 2, KeyA: 2, ArrowUp: 3, KeyW: 3 }, quitter = () => { if (over) return; over = true; done({ score: Math.max(record, G.score) }); };
   const kd = e => {

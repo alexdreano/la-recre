@@ -10,6 +10,7 @@ import { REG, nouveau, poser, avancer, heurts, piloter, elan, angle } from './ph
 import { creerObjets, OBJETS } from './objets.js';
 import { effets } from './effets.js';
 import { musique, bruit } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 /* ── Réglages faciles à retoucher ── */
 const TOURS = 3, NB = 8, PLACE = 5; // place du joueur sur la grille (0 : devant)
@@ -21,7 +22,7 @@ const chrono = t => { const c = Math.round(t * 10); return `${Math.floor(c / 600
 export function start(root, { tactile, done }) {
   const ui = E('jeu vroum', `<div class="vr-voile"></div><div class="vr-vite"></div><div class="vr-rang"></div><div class="vr-tour"></div><div class="vr-objet"></div><canvas class="vr-carte"></canvas><div class="vr-pop"></div><div class="panneau"></div><div class="charge">Un instant…</div>`); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.vr-pop'), rangEl = $('.vr-rang'), tourEl = $('.vr-tour'), viteEl = $('.vr-vite'), carteEl = $('.vr-carte'); let objEl = $('.vr-objet');
-  let st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, avg = .016, lent = 0, R, S, cam, D, fx, obj, L = [], K = [], moi, faces, niv = 1, lieu = 'prairie', choisi = 'prairie', pret = false, travaux = false, fond = null, G = {}; const held = new Set(), vis = {}, tact = { x: 0, frein: false }, mus = musique();
+  let st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, R, S, cam, D, fx, obj, L = [], K = [], moi, faces, niv = 1, lieu = 'prairie', choisi = 'prairie', pret = false, travaux = false, fond = null, G = {}; const held = new Set(), vis = {}, tact = { x: 0, frein: false }, mus = musique();
   { const n = +(lire('vroum:choix') || 1); if (NIVEAUX[n]) niv = n; const c = new URLSearchParams(location.search).get('circuit') || lire('vroum:circuit'); if (CIRCUITS[c]) lieu = choisi = c; else if (c === 'hasard') { choisi = c; lieu = tirer(); } }
   const cle = () => `vroum:record:${lieu === 'prairie' ? '' : lieu + ':'}${niv}`, record = () => +lire(cle()) || 0, setSt = s => { st = s; ui.dataset.st = s; };
 
@@ -29,7 +30,7 @@ export function start(root, { tactile, done }) {
   const souffle = () => new Promise(r => { let ok = 0; const f = () => ok++ || r(); requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 80); });
   (async () => {
     await Promise.race([document.fonts?.load('900 100px Grandstander', 'VROUM') ?? 0, new Promise(r => setTimeout(r, 1500))]).catch(() => { });
-    R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.6 : 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
+    R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.6 : 2)); dpr0 = R.getPixelRatio(); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
     cam = new THREE.PerspectiveCamera(60, 1, .15, 1700); taille(); addEventListener('resize', taille); await souffle(); await batir(); if (dead) return; faces = portraits(R, S.environment); await souffle(); if (dead) return;
     const o = PILOTES.map((_, i) => i).sort(() => Math.random() - .5); for (const i of o) { K.push(null); L.push(nouveau(i)); } // les pilotes sont tirés au sort ; le premier est le joueur
     for (let n = 0; n < NB; n++) { K[n] = creerKart(PILOTES[o[n]], (n ? .55 : 1) * (tactile ? .72 : 1)); S.add(K[n].g); const k = L[n]; k.ev = (e, v) => evenement(k, e, v); k.vue = { ry: 0, rx: 0, rz: 0, rou: 0, vr: 0, tan: 0, vt: 0, h: 0, vh: 0, dy: 0, v0: 0 }; if (n) k.ia = { t: 0, malin: rnd(.4, 1), repos: 0, attend: 3 }; if (n % 3 === 0) await souffle(); }
@@ -165,8 +166,9 @@ export function start(root, { tactile, done }) {
     if (st === 'play') { poche(); if (nImg++ % 2 === 0) dessinCarte(); viteEl.style.opacity = moi.turbo && !moi.toupie ? .75 : 0; if (moi.turbo) viteEl.style.rotate = (nImg % 3) * 7 + 'deg'; if (!vis.muet) mus.moteur(G.phase === 'feu' ? (held.has('U') ? 14 : 2) : moi.v, cmd.gaz, moi.derive && moi.sol, moi.herbe, moi.turbo > 0); } else viteEl.style.opacity = 0;
   }
   function step(dt) { if (st === 'pause') { return; } if (st === 'play' || st === 'end') update(dt); image(dt); }
+  let dpr0 = 1; const finesse = creerFinesse(k => { R.setPixelRatio(dpr0 * k); taille(); });
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; if (!pret) return; step(raw); if (st !== 'pause') R.render(S, cam);
-    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .022 && ++lent > 80 && R.getPixelRatio() > .75) { R.setPixelRatio(Math.max(.7, R.getPixelRatio() * .8)); taille(); lent = 0; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   /* ── Clavier ── */
   const MAP = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D' }, quitter = () => { if (over) return; over = true; mus.arreter(); done({}); };

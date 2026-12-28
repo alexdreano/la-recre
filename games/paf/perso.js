@@ -1,5 +1,6 @@
 // Les joueurs : des animaux en fourrure, tirés au hasard, et leurs raquettes. Repère : l'animal regarde vers +z, sa main droite est du côté -x.
 import { THREE, PI, C, V, borne, mel, doux, rnd, tire, peint, pose, fusion, boule, tour, tuyau, tige, nappe, matiere, greffe, toile, Tube, fourrure, semer, pli } from './formes.js';
+import { garder } from '../../commun/rendu/couches.js';
 
 /* ── Les espèces : c pelage, v ventre, b bout des pattes, o oreilles, n truffe, q queue, tete et dos : dessins du pelage ── */
 const raie = (v, f, k = .3) => Math.sin(v * f) > k, tache = (x, y, f) => Math.sin(x * f + 1.3 * Math.sin(y * f * .7)) * Math.sin(y * f + 1.1 * Math.sin(x * f * .8)) > .42;
@@ -71,7 +72,7 @@ export class Joueur {
     this.fourrures = []; g.traverse(o => { if (o.userData.poil) this.fourrures.push(o); });
   }
   // moins de couches de poils quand l'animal est loin
-  finesse(k) { for (const f of this.fourrures) f.geometry.instanceCount = Math.max(4, Math.round(f.userData.poil * k)); }
+  finesse(k) { for (const f of this.fourrures) garder(f.geometry, Math.max(4, Math.round(f.userData.poil * k))); }
 
   /* d : { vx, vz (vitesse dans son repère), arme (0 à 1, la balle arrive), coup (1 → 0 après la frappe), genre, droit (coup droit), balle [x, y, z], frappe [x, y, z], joie (> 0 content, < 0 dépité), tient (il va servir), pose (écran d'accueil) } */
   anime(dt, d) {

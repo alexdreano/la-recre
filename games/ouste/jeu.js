@@ -1,4 +1,5 @@
 // « Ouste » : le déroulement. Le sentier et ses étapes, les rencontres, les combats à tour de rôle, ce qu'on gagne, l'équipe, la boutique, les cinq pays, la fin et la sauvegarde.
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 import { E, bouton } from './cadre.js';
 import { audio } from './son.js';
 import { PI, rnd, mel, doux, borne } from './formes.js';
@@ -15,6 +16,7 @@ import { OBJETS } from './equipement.js';
 import * as A from './aventure.js';
 import * as X from './ecrans.js';
 import { I, signe, iconeGeste, famille } from './icones.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const { CHAPITRES, N, etape } = A, tete = X.tete;
 const PAYS = { val: () => import('./lieu-val.js'), plage: () => import('./lieu-plage.js'), grotte: () => import('./lieu-grotte.js'), cimes: () => import('./lieu-cimes.js'), nuages: () => import('./lieu-nuages.js') };
@@ -308,7 +310,7 @@ export function start(root, { best, garder, tactile, done }) {
     soleil += borne(soleilBut - soleil, -dt * .4, dt * .32); nuit += borne(nuitBut - nuit, -dt * 1.6, dt * 1.6); M.meteo(soleil); M.nocturne(nuit); if (G.length) px = G.reduce((s, h) => s + h.x, 0) / G.length + 2; M.centrer(px); fx.anime(d, M.cam); if (st() !== 'pause') camera(dt); tickMots(d); if (combat) placer();
     if (M.lieu.fumees.length && Math.random() < d * 2.4) { const f = M.lieu.fumees[Math.random() * M.lieu.fumees.length | 0]; if (Math.abs(f.x - px) < 18) fx.jette(1, f.x, f.y, f.z, { c: ['#d9d2ea', '#c9c4de'], t: .34, v: .1, h: .9, g: -.25, vie: 2.4, gro: 1.2, dx: .3, fr: .3, sol: -9 }); }
   }
-  let lent = 0; function boucle(t) { if (fini) return; raf = requestAnimationFrame(boucle); if (vis.fige) return; const dt = Math.min(.05, (t - dernier) / 1000 || .016); if (st() === 'play' && !vis.off) { lent = (t - dernier) > 30 ? lent + 1 : Math.max(0, lent - .5); if (lent > 70) { M.moins(); lent = 0; } } dernier = t; tick(dt); M.rendre(T, dt, px); }
+  const finesse = creerFinesse(k => M.affiner(k)); function boucle(t) { if (fini) return; raf = requestAnimationFrame(boucle); if (vis.fige) return; const dt = Math.min(.05, (t - dernier) / 1000 || .016); finesse.image(t, st() === 'play' && !vis.off); dernier = t; tick(dt); M.rendre(T, dt, px); }
 
   /* ── Fiches ── */
   const fiche = h => { $('.panneau').innerHTML = `<div class="carte">${h}</div>`; };
@@ -352,7 +354,7 @@ export function start(root, { best, garder, tactile, done }) {
   /* ── Mise en route ── */
   const pretA = (async () => {
     await document.fonts?.load('800 20px Grandstander').catch(() => { }); await new Promise(r => setTimeout(r, 30)); const s = A.reprendre(); P = s || A.partieNeuve(1); const m = await PAYS[CHAPITRES[P.ici / N | 0].id](); M = creerMonde(root, leger, m); fx = creerEffets(M.S, leger); acc = creerAccessoires(M.S); sens = debout(); spot = P.ici % N; former(true); semerBornes(); for (const h of G) { h.b.anime(.1, {}); h.b.anime(.1, {}); }
-    soleil = soleilBut = .9; px = spot * PAS; intro(); raf = requestAnimationFrame(boucle);
+    soleil = soleilBut = .9; px = spot * PAS; intro(); preparerMatieres(M.R, M.S, M.cam); raf = requestAnimationFrame(boucle);
   })().catch(e => { console.error(e); $('.charge').textContent = 'Oups, le jeu ne s’ouvre pas ici.'; });
 
   return {

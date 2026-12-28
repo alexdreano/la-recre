@@ -1,6 +1,8 @@
 // Rendu, lumière, ambiances et caméra de « Gloups ». Le jardin lui-même est dans jardin.js.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, U, rnd, clamp, boule, mat, toile } from './formes.js';
 import { creerJardin } from './jardin.js';
+import '../../commun/rendu/lumieres.js';
 export { THREE };
 
 // une ambiance par métamorphose : ciel haut, horizon, soleil, lumière du ciel, lumière du sol, force du soleil, du ciel, des reflets, nuit
@@ -16,7 +18,7 @@ export async function creerScene(root, leger, W, H) {
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, .1, 420); S.fog = new THREE.Fog(0xffffff, 45, 190); const A = AMB[0].map(v => v.clone?.() ?? v); let but = 0;
   const uCiel = { haut: { value: A[0] }, bas: { value: A[1] }, nuit: U.nuit }, ciel = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: uCiel, vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform vec3 haut, bas; uniform float nuit; varying vec3 v; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
     void main(){ float y = clamp(v.y, 0., 1.); vec3 c = mix(bas, haut, pow(smoothstep(0., .62, y), .75)); vec2 q = vec2(atan(v.x, v.z) * 46., v.y * 60.), i = floor(q); float r = h(i); c += nuit * step(.93, r) * smoothstep(.16, .02, length(fract(q) - .5)) * smoothstep(.04, .3, y); gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>
-    }`.replace(' #include', '\n#include') })); S.add(ciel);
+    }`.replace(' #include', '\n#include') })); S.add(auFond(ciel));
   // reflets doux sur les fruits et les yeux
   { const s = new THREE.Scene(), d = new THREE.Mesh(boule(10, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 v; void main(){ vec3 c = mix(vec3(.28,.48,.2), vec3(.62,.82,1.05), smoothstep(-.12, .2, v.y)); c += vec3(7.,6.4,5.4) * smoothstep(.95, .985, dot(v, normalize(vec3(-.5,.75,.45)))); c += vec3(.8) * smoothstep(.55, .9, v.y); gl_FragColor = vec4(c, 1.); }' })); s.add(d); const p = new THREE.PMREMGenerator(R); S.environment = p.fromScene(s, .02).texture; p.dispose(); d.geometry.dispose(); d.material.dispose(); }
   const soleil = new THREE.DirectionalLight('#fff', 3), dome = new THREE.HemisphereLight('#fff', '#fff', 1); soleil.castShadow = true; soleil.shadow.mapSize.setScalar(leger ? 1536 : 2048); soleil.shadow.bias = -.0004; soleil.shadow.normalBias = .035; soleil.shadow.radius = 4; S.add(soleil, soleil.target, dome);
@@ -31,7 +33,7 @@ export async function creerScene(root, leger, W, H) {
   const NE = 260, eclats = new THREE.InstancedMesh(boule(1, 8, 6), mat({ roughness: .4 }), NE), E = Array.from({ length: NE }, () => ({ v: 0 })), O = new THREE.Object3D(); let ie = 0; eclats.castShadow = true; eclats.frustumCulled = false; eclats.setColorAt(0, C('#fff')); S.add(eclats);
   function gicler(x, y, z, n, coul, { f = 1, r = .07, haut = 1, plat = 1, vie = .8 } = {}) { for (let i = 0; i < n; i++) { const e = E[ie = (ie + 1) % NE], a = rnd(0, 2 * PI), v = rnd(.8, 2.6) * f; Object.assign(e, { x, y, z, vx: Math.sin(a) * v, vy: rnd(2, 4.6) * haut, vz: Math.cos(a) * v, r: r * rnd(.6, 1.3), v: vie * rnd(.7, 1.2), m: vie, plat, a: rnd(0, 6) }); eclats.setColorAt(ie, C(Array.isArray(coul) ? coul[i % coul.length] : coul)); } eclats.instanceColor.needsUpdate = true; }
 
-  function taille() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cache = null; } let cache = null; addEventListener('resize', taille); taille();
+  function taille() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cache = null; } let cache = null; addEventListener('resize', taille); taille(); const dpr0 = R.getPixelRatio();
   // Vue du jeu : on cherche la plus petite distance qui montre tout le potager et son muret entre les marges (en pixels).
   const V = new THREE.Vector3(), sonde = new THREE.PerspectiveCamera();
   function vueJeu() {
@@ -50,5 +52,5 @@ export async function creerScene(root, leger, W, H) {
     lucioles.material.opacity = A[8] > .3 ? A[8] : 0; lucioles.visible = A[8] > .3; if (lucioles.visible) { LU.forEach((l, i) => geoL.attributes.position.setXYZ(i, l.x + Math.sin(T * .5 + l.a) * 1.2, l.y + Math.sin(T * .9 + l.a * 3) * .5, l.z + Math.cos(T * .4 + l.a * 2) * 1.2)); geoL.attributes.position.needsUpdate = true; }
     E.forEach((e, i) => { if (e.v > 0) { e.v -= dt; e.vy -= dt * 11 * (e.plat < 1 ? .45 : 1); e.x += e.vx * dt; e.y = Math.max(e.r * .5, e.y + e.vy * dt); e.z += e.vz * dt; e.a += dt * 8; if (e.y <= e.r * .5) { e.vx *= .8; e.vz *= .8; } } const s = e.v > 0 ? e.r * Math.min(1, e.v * 4) : 0; O.position.set(e.x || 0, e.y || -5, e.z || 0); O.rotation.set(e.a || 0, e.a || 0, 0); O.scale.set(s, s * (e.plat || 1), s); O.updateMatrix(); eclats.setMatrixAt(i, O.matrix); }); eclats.instanceMatrix.needsUpdate = true;
   }
-  return { R, S, cam, A, soleil, vueJeu, camera, ambiance, tick, gicler, secoue, jardiner, get jardin() { return jardin; }, coupe() { q = null; }, destroy() { removeEventListener('resize', taille); R.dispose(); R.domElement.remove(); } };
+  return { affiner(k) { R.setPixelRatio(dpr0 * k); taille(); }, R, S, cam, A, soleil, vueJeu, camera, ambiance, tick, gicler, secoue, jardiner, get jardin() { return jardin; }, coupe() { q = null; }, destroy() { removeEventListener('resize', taille); R.dispose(); R.domElement.remove(); } };
 }

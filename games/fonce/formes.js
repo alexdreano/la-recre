@@ -1,4 +1,5 @@
 // Outils de dessin de « Fonce » : le monde courbé le long du chemin, une matière unique pour tout le décor, formes peintes, feuillages.
+import { BN_289 } from '../../commun/rendu/bruit.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export { THREE, mergeGeometries };
@@ -9,7 +10,7 @@ export const leger = matchMedia('(hover: none) and (pointer: coarse)').matches |
 /* ── Lumière du moment et forme du chemin, lues par toutes les matières ── */
 export const NC = 54; // nœuds du chemin envoyés à la carte graphique, un tous les 4 m
 export const U = { uT: { value: 0 }, uS: { value: 0 }, uC: { value: Array.from({ length: NC }, (_, i) => new THREE.Vector4(0, 0, -(i * 4 - 20), 0)) }, uC0: { value: -20 }, uHaut: { value: C('#fff') }, uClair: { value: C('#fff') }, uBas: { value: C('#fff') }, uSol: { value: C('#fff') }, uMont: { value: C('#fff') }, uEau: { value: C('#fff') }, uNuit: { value: 0 }, uAstre: { value: V(-.4, .3, -1).normalize() }, uAstre0: { value: V(-.4, .3, -1).normalize() }, uNeige: { value: 0 }, uPic: { value: 0 }, uBrume: { value: new THREE.Vector2(50, 170) }, uH: { value: 800 } };
-export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(b1(i),b1(i+vec2(1,0)),f.x),mix(b1(i+vec2(0,1)),b1(i+1.),f.x),f.y);} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<${leger ? 3 : 4};i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r*${leger ? '1.07' : '1.'};}\n`;
+export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} ${BN_289} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<${leger ? 3 : 4};i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r*${leger ? '1.07' : '1.'};}\n`;
 // le chemin : un point droit (x, y, -distance) devient un point du chemin qui tourne et qui descend
 export const COURBE = `uniform vec4 uC[${NC}]; uniform float uC0; vec4 enCourbe(float z){ float k=clamp((-z-uC0)*.25,0.,${NC - 2}.); int i=int(k); return mix(uC[i],uC[i+1],(-z-uC0)*.25-float(i)); }
   vec3 courbe(vec3 p){ vec4 c=enCourbe(p.z); return vec3(c.x+p.x*cos(c.w),c.y+p.y,c.z+p.x*sin(c.w)); }\n`;

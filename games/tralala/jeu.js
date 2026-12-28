@@ -6,6 +6,7 @@ import { creerMusique } from './musique.js';
 import { THREE, creerScene, PISTES, X, LONG, TAILLE } from './scene.js';
 import { creerBete, ESPECES } from './betes.js';
 import { creerGestes } from './gestes.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 /* ── Réglages faciles à retoucher ── */
 const APPROCHE = 1.75, LARGEUR = .17, PARFAIT = .065; // secondes de vol d'une note, tolérance, tolérance d'un « parfait »
@@ -17,7 +18,7 @@ const DEFS = '<svg class="tr-defs" width="0" height="0"><linearGradient id="tr-o
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu tralala', `${DEFS}<div class="capsule tr-fil"><i></i></div><div class="capsule tr-score">${I_POINTS}<b>0</b></div><div class="capsule tr-serie">${I_NOTE}<b></b><em></em></div><div class="tr-pop"></div><div class="tr-touches">${tactile ? '' : NOMS.map((n, i) => `<kbd style="--c:${PISTES[i]}">${n}</kbd>`).join('')}</div><div class="panneau"></div><div class="charge">Un instant…</div>`); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.tr-pop'), scEl = $('.tr-score b'), seEl = $('.tr-serie'), seB = $('.tr-serie b'), muEl = $('.tr-serie em'), filEl = $('.tr-fil i'), kbd = [...$('.tr-touches').children];
-  const zik = creerMusique(); let sc, mus, ges, suivant = null, espece = '', attente = 0, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, m = null, sac = [], G = { N: [], t: 0, ener: 0 }, avg = .016, lent = 0, bat = -99, sco = 0; const tenu = [0, 0, 0, 0], vis = {}, setSt = s => { st = s; ui.dataset.st = s; };
+  const zik = creerMusique(); let sc, mus, ges, suivant = null, espece = '', attente = 0, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, m = null, sac = [], G = { N: [], t: 0, ener: 0 }, bat = -99, sco = 0; const tenu = [0, 0, 0, 0], vis = {}, setSt = s => { st = s; ui.dataset.st = s; };
   function tirer() { const f = new URLSearchParams(location.search).get('morceau'); if (f) return MORCEAUX.find(q => q.id === f) || MORCEAUX[0]; const av = m?.id || lire('tralala:dernier'); if (!sac.length) { sac = MORCEAUX.slice(); for (let i = sac.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[sac[i], sac[j]] = [sac[j], sac[i]]; } if (sac.at(-1).id === av) sac.reverse(); } const q = sac.pop(); ecrire('tralala:dernier', q.id); return q; }
   // l'animal du jour, jamais deux fois le même de suite
   const musicien = () => { mus?.jeter(); const f = new URLSearchParams(location.search).get('animal'), L = Object.keys(ESPECES).filter(n => n !== (espece || lire('tralala:animal'))); espece = ESPECES[f] ? f : L[Math.random() * L.length | 0]; ecrire('tralala:animal', espece); mus = creerBete(espece, tactile); mus.g.scale.setScalar(2.12); mus.g.position.set(0, sc.estrade + 3.6, sc.zMus); sc.S.add(mus.g); ges = creerGestes(sc.marimba, mus); };
@@ -91,7 +92,8 @@ export function start(root, { best = 0, garder, tactile, done }) {
   }
   const VP = new THREE.Vector3();
   function step(dt) { if (st === 'pause') return; if (st === 'play') update(dt); animer(dt); }
-  function loop(t) { raf = requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; step(dt); sc.rendu(); if (dt > .005 && dt < .05) { avg += (dt - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(Math.max(.75, sc.R.getPixelRatio() * .78)); sc.taille(); lent = 0; } } }
+  const finesse = creerFinesse(k => sc.affiner(k));
+  function loop(t) { raf = requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; step(dt); sc.rendu(); finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   const quitter = () => { if (over) return; over = true; zik.fermer(); done({ score: Math.round(Math.max(record, G.pts || 0)) }); }, piste = c => TOUCHES.findIndex(q => q.includes(c));
   const kd = e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const c = e.code, v = piste(c); if (c === 'Space' || c.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return; if (v >= 0) return appuyer(v); if (c === 'Space' || c === 'Enter') { if (st === 'intro' || st === 'end') partir(); else if (st === 'pause') { audio.unlock(); reprendre(); } } else if (c === 'KeyR' && st === 'pause') partir(); else if (c === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (c === 'Escape') { if (st === 'play') pause(); else if (st !== 'load') quitter(); } }, ku = e => { const v = piste(e.code); if (v >= 0) relacher(v); }; addEventListener('keydown', kd); addEventListener('keyup', ku);

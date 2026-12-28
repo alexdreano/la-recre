@@ -1,5 +1,7 @@
 // Le rendu de « Zou » : ciel, mer, soleil et heures du jour.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, U, BRUIT, AIR, PI, MER, C, V, peinture, ombreSouple, planche, lueur, borne, rnd } from './formes.js';
+import '../../commun/rendu/lumieres.js';
 
 // une heure par étape : maison, village, mer, puis le soir, la nuit et l'aube
 //        haut, horizon, soleil, eau profonde, eau claire, ciel et sol diffus, forces, nuit, azimut, hauteur
@@ -24,13 +26,13 @@ export function creerScene(root, leger) {
       if(uNuit>.02){ vec2 q=vec2(atan(v.x,-v.z)*46.,asin(y)*46.); float e=b1(floor(q)); vec2 f=fract(q)-.5; c+=step(.9,e)*smoothstep(.2,.0,length(f))*uNuit*smoothstep(.06,.3,y)*(.55+.45*sin(uT*1.6+e*400.)); }
       c+=uSol*(pow(m,220.)*.9)*(1.-uNuit*.5); c=mix(c,mix(uSol,vec3(1.),.7)*1.2,smoothstep(.9986,.9990,a));
       // nuages peints, éclairés du côté du soleil
-      vec2 p=v.xz/(max(y,0.)+.16)*vec2(1.,1.3)*.9+uT*.004; float f=bf(p), k=smoothstep(.5,.7,f)*smoothstep(.03,.2,y), l=smoothstep(-.02,.15,f-bf(p+uAstre.xz*.22)); vec3 w=mix(mix(uHaut,uBas,.72)*.94,mix(uSol,vec3(1.),.62)*1.05,clamp(l*.85+pow(m,4.)*.4+.14,0.,1.)); c=mix(c,w,k*mix(.88,.32,uNuit));
+      vec2 p=v.xz/(max(y,0.)+.16)*vec2(1.,1.3)*.9+uT*.004; if(y>.03){ float f=bf(p), k=smoothstep(.5,.7,f)*smoothstep(.03,.2,y); if(k>0.){ float l=smoothstep(-.02,.15,f-bf(p+uAstre.xz*.22)); vec3 w=mix(mix(uHaut,uBas,.72)*.94,mix(uSol,vec3(1.),.62)*1.05,clamp(l*.85+pow(m,4.)*.4+.14,0.,1.)); c=mix(c,w,k*mix(.88,.32,uNuit)); } }
       // côtes lointaines, fondues dans l'air
-      float az=atan(v.x,-v.z); for(int i=0;i<3;i++){ float o=float(i); vec2 q=vec2(az*(2.4+o*1.6)+o*9.,o*5.+3.); float t=(.105-o*.034)*uMonts*(.35+1.1*bf(q))+.006*bn(q*11.)*uMonts-.004; vec3 g=mix(air(vec3(v.x,.02,v.z)),mix(uHaut,uProf,.45),.2+o*.15); c=mix(c,g,smoothstep(t+.002,t-.002,y)*min(1.,uMonts*2.5)); }
+      float az=atan(v.x,-v.z); if(y<.165*uMonts) for(int i=0;i<3;i++){ float o=float(i); vec2 q=vec2(az*(2.4+o*1.6)+o*9.,o*5.+3.); float t=(.105-o*.034)*uMonts*(.35+1.1*bf(q))+.006*bn(q*11.)*uMonts-.004; vec3 g=mix(air(vec3(v.x,.02,v.z)),mix(uHaut,uProf,.45),.2+o*.15); c=mix(c,g,smoothstep(t+.002,t-.002,y)*min(1.,uMonts*2.5)); }
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }` })); ciel.frustumCulled = false; ciel.renderOrder = -2; S.add(ciel);
+    }` })); ciel.frustumCulled = false; auFond(ciel); S.add(ciel);
 
   // la mer : lagons autour des îlots, reflets du ciel, chemin de soleil, écume
   const uCote = { value: new THREE.Vector2(9e4, 9e4) }, eau = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-PI / 2), new THREE.ShaderMaterial({ uniforms: { ...U, uCote }, vertexShader: 'varying vec3 vM; void main(){ vM=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vM,1.); }', fragmentShader: `varying vec3 vM; uniform vec3 uIles[10]; uniform vec2 uCote; ${BRUIT}${AIR}
@@ -51,9 +53,10 @@ export function creerScene(root, leger) {
 
   // reflets des surfaces brillantes : une image du ciel par heure
   const envs = HEURES.map((h, n) => { const garde = A.slice(0, 5).map(c => c.clone()), nu = U.uNuit.value, as = U.uAstre.value.clone(), es = new THREE.Scene(), s = new THREE.Mesh(new THREE.CircleGeometry(700, 24), new THREE.MeshBasicMaterial({ color: h[6].clone().multiplyScalar(.75) })); s.rotation.x = -PI / 2; s.position.y = -12; es.add(new THREE.Mesh(ciel.geometry, ciel.material), s); for (let i = 0; i < 5; i++) A[i].copy(HEURES[n][i]); U.uNuit.value = h[9]; astre(h[10], h[11], U.uAstre.value); const pm = new THREE.PMREMGenerator(R), t = pm.fromScene(es, .03, .1, 1200).texture; pm.dispose(); garde.forEach((c, i) => A[i].copy(c)); U.uNuit.value = nu; U.uAstre.value.copy(as); return t; });
-  let env = 0, fondu = 1, dedans = 1; const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille);
+  let env = 0, fondu = 1, dedans = 1; const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille); const dpr0 = R.getPixelRatio();
   const creme = C(0), X = V(), Y = V(), Zz = V(), P = V();
   return {
+    affiner(k) { R.setPixelRatio(dpr0 * k); taille(); },
     R, S, cam, mats, U, uCote, HEURES,
     heure(n, net) { but = n % HEURES.length; if (net) { HEURES[but].forEach((v, i) => v.isColor ? A[i].copy(v) : A[i] = v); env = but; S.environment = envs[but]; } },
     // p : ce que suit la lumière ; ded : 1 dans la maison, 0 dehors ; monts : relief lointain

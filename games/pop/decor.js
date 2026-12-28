@@ -1,4 +1,6 @@
 // Le lac au bord duquel pousse la glycine : ciel, montagnes, eau qui reflète tout, lotus et canard.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
+import { auFond } from '../../commun/rendu/ciel.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { THREE, U, BRUIT, PI, FLEURS, rnd, C, V, peint, pose, greffe, fourrure, LISERE } from './formes.js';
 import { creerImage } from './image.js';
@@ -15,7 +17,7 @@ const AMB = [
 ].map(a => a.map(v => typeof v === 'string' ? C(v) : v));
 
 export function creerDecor(root, leger = false) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); const img = creerImage(R, leger), dessus = new THREE.Scene(); R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.04; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); const img = creerImage(R, leger), dessus = new THREE.Scene(); R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.04; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 1, 700); S.fog = new THREE.Fog(0xffffff, 48, 215); const A = AMB[0].map(v => v.clone?.() ?? v), uMont = { value: A[3] }, uEau = { value: A[5] }, uAur = { value: 0 }; let but = 0;
   U.uHaut.value = A[0]; U.uBas.value = A[2]; U.uProf.value = A[5]; U.uClair.value = A[1]; U.uSol.value = A[4]; U.uRonds.value.forEach(v => v.set(0, 0, -99));
   const hemi = new THREE.HemisphereLight(), sol = new THREE.DirectionalLight(), face = new THREE.DirectionalLight(); sol.position.set(-13, 20, 13); sol.target.position.set(0, 2, -6); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 20, bottom: -18, near: 1, far: 70 }); sol.shadow.normalBias = .06; sol.shadow.bias = -.0005; sol.shadow.radius = 4; face.position.set(6, 5, 22); S.add(hemi, sol, sol.target, face);
@@ -28,12 +30,12 @@ export function creerDecor(root, leger = false) {
       c=mix(c,mix(uSol,vec3(1.),.45)*1.1,1.-smoothstep(.0275,.0288,r));
       if(uAur>.01){for(int i=0;i<2;i++){float o=float(i),w=.17+o*.05+.03*sin(p.x*7.+uT*.13+o*2.)+.03*bn(vec2(p.x*9.+uT*.1,o*4.));float y=p.y-w;float k=exp(-max(y,0.)*17.)*smoothstep(-.012,.01,y)*(.5+.5*bn(vec2(p.x*46.+uT*.35,o)));c+=uAur*k*mix(vec3(.25,.95,.6),vec3(.62,.4,1.),smoothstep(.0,.13,y))*.62;}}
       // nuages étirés, éclairés par en dessous
-      vec2 q=vec2(p.x*3.4+uT*.004,p.y*12.);float n=bf(q+bf(q*.7)*.8),n2=bf(q+vec2(.0,.28)+bf(q*.7)*.8);float k=smoothstep(.47,.74,n)*smoothstep(.05,.13,p.y)*(1.-smoothstep(.3,.6,p.y)*.6);vec3 w=mix(mix(uClair,uHaut,.3),mix(uSol,vec3(1.),.62),clamp((n-n2)*4.+.55,0.,1.));c=mix(c,w,k*mix(.82,.3,uNuit)*(1.-.7*(1.-smoothstep(.02,.06,r))));
-      for(int i=0;i<3;i++){float o=float(i),x=p.x*(5.5+o*3.)+o*11.;float t=.066-o*.017+(.075-o*.017)*(bf(vec2(x,o*5.))-.42)+.004*bn(vec2(x*9.,o));float m=smoothstep(t+.0012,t-.0012,p.y);vec3 g=mix(uBas,uMont,.38+o*.19);g+=uSol*.10*smoothstep(.4,.8,bn(vec2(x*5.+p.y*60.,p.y*34.)))*(1.-uNuit*.6);g=mix(uBas,g,.3+.7*smoothstep(-.012,t,p.y));c=mix(c,g,m);}
+      vec2 q=vec2(p.x*3.4+uT*.004,p.y*12.);if(p.y>.05){float pli=bf(q*.7)*.8,n=bf(q+pli),k=smoothstep(.47,.74,n)*smoothstep(.05,.13,p.y)*(1.-smoothstep(.3,.6,p.y)*.6);if(k>0.){float n2=bf(q+vec2(.0,.28)+pli);vec3 w=mix(mix(uClair,uHaut,.3),mix(uSol,vec3(1.),.62),clamp((n-n2)*4.+.55,0.,1.));c=mix(c,w,k*mix(.82,.3,uNuit)*(1.-.7*(1.-smoothstep(.02,.06,r))));}}
+      if(p.y<.12) for(int i=0;i<3;i++){float o=float(i),x=p.x*(5.5+o*3.)+o*11.;float t=.066-o*.017+(.075-o*.017)*(bf(vec2(x,o*5.))-.42)+.004*bn(vec2(x*9.,o));float m=smoothstep(t+.0012,t-.0012,p.y);vec3 g=mix(uBas,uMont,.38+o*.19);g+=uSol*.10*smoothstep(.4,.8,bn(vec2(x*5.+p.y*60.,p.y*34.)))*(1.-uNuit*.6);g=mix(uBas,g,.3+.7*smoothstep(-.012,t,p.y));c=mix(c,g,m);}
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }` })); ciel.frustumCulled = false; ciel.renderOrder = -5; S.add(ciel);
+    }` })); ciel.frustumCulled = false; auFond(ciel); S.add(ciel);
 
   /* ── L'eau : un vrai miroir, ridé par le vent et par ce qui tombe dedans ── */
   const eau = new Reflector(new THREE.PlaneGeometry(320, 180), { textureWidth: leger ? 512 : 768, textureHeight: leger ? 512 : 768, clipBias: .003, multisample: 0, shader: { name: 'Eau', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
@@ -71,9 +73,9 @@ export function creerDecor(root, leger = false) {
   const NP = leger ? 60 : 110, pet = new THREE.InstancedMesh(new THREE.CircleGeometry(.075, 12).scale(1, .62, 1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false }), NP), PP = Array.from({ length: NP }, () => ({ x: rnd(-15, 15), y: rnd(-1, 15), z: rnd(-14, 4), a: rnd(0, 7), s: rnd(.6, 1.3) })), rose = C('#ffd0e2'), luc = C('#fff0a0'), O = new THREE.Object3D(); pet.frustumCulled = false; S.add(pet); S.traverse(o => { if (o.userData.poil || o.userData.fin) fins.push(o); });
   const envs = [], env = n => { if (envs[n]) return envs[n]; const garde = [0, 1, 2, 3, 4].map(i => A[i].clone()), nu = U.uNuit.value, as = U.uAstre.value.clone(), e = new THREE.Scene(), b = new THREE.Mesh(new THREE.CircleGeometry(300, 24), new THREE.MeshBasicMaterial({ color: AMB[n][5].clone().lerp(AMB[n][2], .4) })); b.rotation.x = -PI / 2; b.position.y = -8; e.add(new THREE.Mesh(ciel.geometry, ciel.material), b); for (let i = 0; i < 5; i++) A[i].copy(AMB[n][i]); U.uNuit.value = 0; const p = new THREE.PMREMGenerator(R); envs[n] = p.fromScene(e, .03, .1, 900).texture; p.dispose(); garde.forEach((c, i) => A[i].copy(c)); U.uNuit.value = nu; U.uAstre.value.copy(as); return envs[n]; };
   const lumiere = () => { U.uNuit.value = A[10]; U.uAstre.value.set(A[11], A[12], -1).normalize(); S.fog.color.copy(A[2]).lerp(A[1], .25); sol.color.copy(A[4]); sol.intensity = A[8]; face.color.copy(A[6]).lerp(A[4], .5); face.intensity = A[8] * .3; hemi.color.copy(A[6]); hemi.groundColor.copy(A[7]); hemi.intensity = A[9]; S.environmentIntensity = .7 - A[10] * .2; petal.emissiveIntensity = A[10] * .3; for (const m of peaux) m.emissiveIntensity = .05 + A[10] * .24; ampoules.material.color.setScalar(1.15 + A[10] * 1.5); for (const l of lampes) l.lueur.color.copy(l.teinte).multiplyScalar(1 + A[10] * 1.5); pet.material.color.copy(rose).lerp(luc, A[10]); };
-  const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); const q = R.getDrawingBufferSize(new THREE.Vector2()); img.taille(q.x, q.y); cam.aspect = w / h; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille);
+  const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); const q = R.getDrawingBufferSize(new THREE.Vector2()); img.taille(q.x, q.y); cam.aspect = w / h; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille); const dpr0 = R.getPixelRatio();
   R.shadowMap.autoUpdate = false; let ri = 0, T = 0; const q = C('#fff');
-  return { S, R, cam, canard, tete, coeur, poteaux, arche, eau, dessus, taille, get nuit() { return A[10]; },
+  return { S, R, cam, canard, tete, coeur, poteaux, arche, eau, dessus, taille, affiner(k) { R.setPixelRatio(dpr0 * k); taille(); }, get nuit() { return A[10]; },
     rendre() { img.rendre(S, cam, cam.position.z, { net: 7, flou: 2.6, eclat: .62 + A[10] * .3, sat: 1.14 }); R.autoClear = false; R.render(dessus, cam); R.autoClear = true; },
     hauteur(y) { arche.position.y = y; R.shadowMap.needsUpdate = true; },
     ambiance(n, net) { but = n % AMB.length; S.environment = env(but); if (net) { AMB[but].forEach((v, i) => v.isColor ? A[i].copy(v) : A[i] = v); uAur.value = but === 4 ? 1 : 0; lumiere(); } },

@@ -17,6 +17,7 @@ import { creerMusique } from './musique.js';
 import { idee } from './idees.js';
 import { creerDemo } from './demo.js';
 import { OEUVRES } from './oeuvres.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = (x = 0, y = 0, z = 0, o = 'YXZ') => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, o)), borne = (v, a, b) => Math.max(a, Math.min(b, v)), hasard = (a, b) => a + Math.random() * (b - a), HAUT = V(0, 1, 0);
 const I = { annuler: '<path d="M9 7 4.500 11.500 9 16M5 11.500h9a5.500 5.500 0 0 1 0 11h-2" transform="translate(0 -3)"/>', retablir: '<path d="M15 7l4.500 4.500L15 16M19 11.500h-9a5.500 5.500 0 0 0 0 11h2" transform="translate(0 -3)"/>', neuve: '<path d="M6 3.500h8l4.500 4.500v12.500H6zM14 3.500V8h4.500M12.200 11v6M9.200 14h6"/>', photo: '<path d="M12 4v10.500M7.500 10.500 12 15l4.500-4.500M4.500 16v3.500h15V16"/>', plus: '<path d="m7 10 5 5 5-5"/>', demos: '<path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/>', suivante: '<path d="M5.500 6v12l8.500-6zM18 6v12" fill="currentColor"/>', moi: '<path d="m4.500 19.500 1.200-4.700L16 4.500l3.500 3.500L9.200 18.300z"/>' };
@@ -221,7 +222,7 @@ export function start(scene, { tactile, done }) {
   }
 
   /* ── La boucle ── */
-  let demo = null, ombreT = 0, lent = 0, nI = 0, lourd = 0;
+  let demo = null, ombreT = 0, lent = 0, nI = 0; const finesse = creerFinesse(k => { sc.affiner(k); effets.m.uniforms.h.value = innerHeight * sc.dpr / 2 / Math.tan(cam.fov * Math.PI / 360); }, { bas: sc.bas });
   function image(dt) {
     T += dt; actif += dt; if (st === 'pause' && !anim) { sc.rendre(0, false); return; } // une feuille qui glisse finit d'arriver
     if (demo) { demo.vivre(dt); if (spect && !spect.fin && demo.fini) applaudir(); } else if (st === 'play' && !spect) { clavier(dt); if (T - dernierTrait > attente && !tB && actif < 20 && !traits.gestes.size) { attente = hasard(45, 80); dernierTrait = T; proposer(); } }
@@ -243,7 +244,7 @@ export function start(scene, { tactile, done }) {
     ombreT++; mus.vivre(st, traits.gestes.size > 0); sc.rendre(dt, bouge || ombreT % (tactile ? 3 : 2) === 0);
   }
   let majT = 0; const expo0 = () => ({ jour: 1.02, soir: 1.06, nuit: 1.05 })[support.heure];
-  function boucle(t) { raf = requestAnimationFrame(boucle); if (vis.off || document.hidden) { dern = t; return; } const d = (t - dern) / 1000; dern = t; image(borne(d, .001, .05)); if (d < .1) { nI++; lent += d; if (nI === 100) { vis.ips = Math.round(nI / lent); lourd = lent / nI > .0215 ? lourd + 1 : 0; if (lourd > 1) { lourd = 0; /* lenteur qui dure, pas un simple à-coup */ sc.alleger(); effets.m.uniforms.h.value = innerHeight * sc.dpr / 2 / Math.tan(cam.fov * Math.PI / 360); } nI = lent = 0; } } }
+  function boucle(t) { raf = requestAnimationFrame(boucle); if (vis.off || document.hidden) { dern = t; return; } const d = (t - dern) / 1000; dern = t; image(borne(d, .001, .05)); if (d < .1) { nI++; lent += d; if (nI === 100) { vis.ips = Math.round(nI / lent); nI = lent = 0; } } finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   /* ── Départ, pause ── */
   const carte = h => { panneau.innerHTML = h ? `<div class="carte">${h}</div>` : ''; };

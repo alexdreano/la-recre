@@ -1,4 +1,5 @@
 // Le ciel et ses trois moments : matin clair, couchant, soir aux lampions. Nuages sculptés, soleil, lune, étoiles, ville au loin.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, P3, U, BRUIT, alea, rnd, tire, toile, borne } from './formes.js';
 
 export const AMB = {
@@ -12,7 +13,7 @@ export function creerCiel(leger) {
     void main(){ vec3 v=normalize(d); float y=max(v.y,0.),a=max(dot(v,uAstre),0.); vec3 c=mix(uBas,uMil,smoothstep(.0,.26,y)); c=mix(c,uHaut,smoothstep(.13,.58,y));
       float jour=1.-smoothstep(.3,1.,uNuit); c+=uSol*(pow(a,5.)*.20+pow(a,40.)*.35)*jour; float an=acos(clamp(a,0.,1.)); c=mix(c,vec3(2.6,2.1,1.4),smoothstep(.052,.046,an)*jour);
       float nu=1.-jour; if(nu>.01){ float r=an/.075; vec3 l=vec3(1.7,1.62,1.35); vec3 e=normalize(cross(uAstre,vec3(0.,1.,0.))),f=cross(e,uAstre); vec2 q=vec2(dot(v,e),dot(v,f))/.075; float ta=smoothstep(.45,.75,bn(q*2.6+3.)); l*=.94-.2*ta; c=mix(c,l*(.86+.2*(1.-r*r)),smoothstep(1.02,.96,r)*nu); c+=vec3(.55,.62,1.)*exp(-an*7.)*.42*nu; vec2 s=vec2(atan(v.z,v.x)*46.,v.y*58.),i=floor(s),k=fract(s)-.5; float h=b1(i); k-=(vec2(b1(i+3.),b1(i+7.))-.5)*.7; c+=vec3(1.,.95,.85)*step(.86,h)*smoothstep(.07+.05*b1(i+11.),0.,length(k))*(.6+.4*sin(uT*(1.+h*3.)+h*90.))*smoothstep(.08,.4,y)*nu*1.5; }
-      gl_FragColor=vec4(c,1.); }` }); const o = new THREE.Mesh(new THREE.SphereGeometry(800, 40, 28), m); o.renderOrder = -10; o.frustumCulled = false; return o;
+      gl_FragColor=vec4(c,1.); }` }); const o = new THREE.Mesh(new THREE.SphereGeometry(800, 40, 28), m); auFond(o); o.frustumCulled = false; return o;
 }
 /* Quatre cumulus calculés une fois par la carte graphique (relief en rouge et vert, creux en bleu) */
 function cuire(R) {

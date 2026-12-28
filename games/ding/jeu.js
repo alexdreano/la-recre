@@ -1,4 +1,5 @@
 // « Ding » : un flipper dont le plateau est une fête foraine. On allume les quatre attractions, puis la grande roue offre trois billes.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { audio } from './son.js';
 import { E, bouton } from './cadre.js';
 import { THREE, PI, TON, ARC, V, C, U, rnd, borne, mou, UA, GR, lueur, toile, greffe, LISERE } from './formes.js';
@@ -9,6 +10,7 @@ import { creerEffets, creerTrainee } from './effets.js';
 import { creerPhysique, robot } from './physique.js';
 import { RB, LETTRES, ROUE, BUMPERS, TRAMPO, ENTREES } from './plateau.js';
 import { musique, bruit } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 /* ── Réglages faciles à retoucher ── */
 const BILLES = 3, PROTEGE = 13, TOURS = n => 10 + n * 5; // billes par partie, secondes de protection au départ, chocs pour lancer le manège
@@ -25,13 +27,13 @@ const DESSIN = {
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu ding', `<div class="dg-tete"><div class="dg-score"><b>0</b><span></span></div><div class="dg-but">${Object.entries(DESSIN).map(([k, [c, d]]) => `<i data-k="${k}" class="${k === 'roue' ? 'but' : ''}" style="--c:${c}"><svg viewBox="0 0 24 24" style="color:currentColor">${d}</svg></i>`).join('')}</div><div class="dg-billes"></div></div><div class="dg-pts"></div><div class="dg-pop"></div><div class="dg-aide">${tactile ? 'Appuie, puis relâche !' : '<kbd>Espace</kbd>Appuie, puis relâche !'}</div><div class="panneau"></div><div class="charge">Un instant…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.dg-pop'), ptsEl = $('.dg-pts'), scoreEl = $('.dg-score b'), recEl = $('.dg-score span'), billesEl = $('.dg-billes'), aideEl = $('.dg-aide'), butEl = Object.fromEntries([...$('.dg-but').children].map(e => [e.dataset.k, e]));
-  let st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = 0, avant = null, fige = false, R, S, cam, img, voute, hemi, sol, contre, foyer, N = 0, D, A, fx, P, G = {}, vues = [], rigole = [], muetFx = false; const vis = {}, mus = musique(), setSt = s => { st = s; ui.dataset.st = s; }, joue = () => st === 'play';
+  let st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, R, S, cam, img, voute, hemi, sol, contre, foyer, N = 0, D, A, fx, P, G = {}, vues = [], rigole = [], muetFx = false; const vis = {}, mus = musique(), setSt = s => { st = s; ui.dataset.st = s; }, joue = () => st === 'play';
   const son = (k, ...a) => { if (joue() && !muetFx) bruit[k](...a); };
 
   const souffle = () => new Promise(r => { let ok = 0; const f = () => ok++ || r(); requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 80); });
   (async () => {
     await Promise.race([document.fonts?.load('900 100px Grandstander', 'DING×') ?? 0, new Promise(r => setTimeout(r, 1500))]).catch(() => { });
-    R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; img = creerImage(R, tactile); root.prepend(R.domElement);
+    R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); dpr0 = R.getPixelRatio(); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; img = creerImage(R, tactile); root.prepend(R.domElement);
     S = new THREE.Scene(); S.fog = new THREE.Fog('#fff', 70, 260); cam = new THREE.PerspectiveCamera(30, 1, 1, 700); voute = ciel(S); hemi = new THREE.HemisphereLight(); sol = new THREE.DirectionalLight(); contre = new THREE.DirectionalLight(); foyer = new THREE.PointLight('#ffb066', 0, 16, 1.5); foyer.position.copy(V(0, 11.5, 3.2)); heure(0); S.environment = reflets(R, voute); await souffle();
     sol.position.set(-15, 19, -4); sol.target.position.set(.5, 0, -10); contre.position.set(9, 8, 16); sol.castShadow = true; const c = sol.shadow.camera; c.left = -15; c.right = 15; c.top = 14; c.bottom = -14; c.far = 60; sol.shadow.mapSize.setScalar(tactile ? 1024 : 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .03; sol.shadow.radius = 4; S.add(hemi, sol, sol.target, contre, foyer);
     D = monter(S, tactile); await souffle(); A = creerAttractions(S); fx = creerEffets(S, tactile); if (dead) return;
@@ -136,9 +138,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
 
   function image(dt) { T += dt; A.tick(dt, T, P, G); lumieres(dt); fx.tick(dt); camera(dt); billes(dt); if (joue()) { G.affiche += (G.score - G.affiche) * mou(dt, 12); if (G.score - G.affiche < 6) G.affiche = G.score; const t = nf(G.affiche); if (scoreEl.textContent !== t) scoreEl.textContent = t; const a = G.attente > .7 && !G.tire; if (a !== G.aide) aideEl.classList.toggle('on', G.aide = a); } }
   function step(dt) { if (st === 'pause') return; if (G.demo) robot(P); P.pas(dt); regles(dt); image(dt); }
+  let dpr0 = 1; const finesse = creerFinesse(k => { R.setPixelRatio(dpr0 * k); taille(); });
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t; step(raw); tracer();
-    if (raw > .005 && raw < .04) { avg += (raw - avg) * .02; if (avant && ++lent > 150) { if (avg > avant.avg * .92) { R.setPixelRatio(avant.r); fige = true; taille(); } avant = null; lent = 0; } // aucun gain : l'écran est limité, on garde la belle image
-      else if (!avant && !fige && avg > .024 && ++lent > 90 && R.getPixelRatio() > .8) { avant = { avg, r: R.getPixelRatio() }; R.setPixelRatio(Math.max(.75, avant.r * .75)); lent = 0; taille(); } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   const MAP = { ArrowLeft: 0, KeyA: 0, KeyQ: 0, ShiftLeft: 0, ArrowRight: 1, KeyD: 1, ShiftRight: 1 }, tenues = new Set(), quitter = () => { if (over) return; over = true; done({ score: Math.max(record, G.demo ? 0 : G.score) }); };
   const cote = i => [...tenues].some(c => MAP[c] === i), bat = i => { const f = P.bat[i], v = cote(i); if (v !== f.on) { f.on = v; son(v ? 'batteur' : 'lache'); if (v && !P.attend()) G.lettres.unshift(...(i ? [G.lettres.pop()] : [])), i || G.lettres.push(G.lettres.shift()); } };

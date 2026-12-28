@@ -1,4 +1,5 @@
 // « Clac » : le déroulement. Choix de l'adversaire, paquet, manches (cartes, places, chamaillerie), cartes gagnées, pause et interface.
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 import { E, bouton } from './cadre.js';
 import { lire, ecrire, audio } from './son.js';
 import { CARTES, FAMILLES, PALIERS, ROLES, DEPART, PAQUET, JOUEURS, SURPRISES } from './cartes.js';
@@ -8,6 +9,7 @@ import { creerMonde } from './monde.js';
 import { creerTable, HAUT } from './table.js';
 import { creerMusique, DUREES } from './musique.js';
 import { COEUR, PATTE, ETOILE, MAIN, COUPE, embleme, role, surprise, etoiles } from './dessins.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const FL = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M15 4l-8 8 8 8' : 'M9 4l8 8-8 8'}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`, CADENAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10.500" width="16" height="11" rx="3.500" fill="currentColor"/></svg>', COCHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l5 5L19.500 7" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const GRANDS = new Set(['girafe', 'flamant', 'elephant', 'cerf', 'vache', 'ours', 'kangourou']); // jamais au milieu, sur l'accueil : ils cacheraient le joueur
@@ -179,8 +181,8 @@ export function start(root, { best, garder, tactile, done }) {
     else { b.c = [0, HAUT + .75, -2]; b.el = .3; b.az = Math.sin(t * .15) * .1; b.l = st === 'choix' ? 5 : 4.9; b.h = 4.3; b.vif = 2.4; if (haut) { b.bas = st === 'choix' ? .6 : .48; b.haut = .05; b.l = 4.4; } else b.dx = st === 'choix' ? .3 : .22; } return b;
   }
   function dessiner(dt) { const d = M.cadrer(cadrage(), M.neuf ? 9 : dt); M.neuf = false; M.centrer(0, HAUT, -.4, 6.4); M.rendre(t, dt >= 9 ? 0 : dt, d + 5); vies(); }
-  let moy = 16, lent = 0; const pourvoir = (dt, brut) => { moy += (Math.min(brut, 80) - moy) * .04; if (vis.off || t < 3 || document.hidden) return; lent = moy > (leger ? 25 : 21) ? lent + dt : Math.max(0, lent - dt * 2); if (lent > 2.5) { lent = 0; moy = 16; const f = M.moins(); T.finesse(f); if (f < .8) for (const u of T.unites) u.b.couches(3); } };
-  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); pourvoir(dt, brut); }
+  const finesse = creerFinesse(k => { M.affiner(k); T.finesse(k); }, { aBout() { T.alleger(); } });
+  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); finesse.image(x, t > 3 && !vis.off && !document.hidden && st !== 'pause'); }
   const go = () => { cancelAnimationFrame(id); last = performance.now(); id = requestAnimationFrame(boucle); };
 
   const dbg = { vis, pret: false, T, M, son, S, carte, get J() { return J; }, get C() { return C; }, get ph() { return ph; }, accueil, album, photographier,
@@ -188,6 +190,6 @@ export function start(root, { best, garder, tactile, done }) {
     begin(j = qui, g) { enCoupe = false; qui = j; if (g) this.avoir(g); commencer(); return this.sim(1.6); }, robot() { while (J.reste) prendre(J.main.indexOf(conseil(J.eq[0], J.main, 1, Math.random))); ranger(J.eq[0]); },
     sim(s, auto) { for (let i = 0; i < Math.round(s * 30); i++) { if (auto && st === 'play' && ph === 'mise' && tp > 1.6) { if (J.reste) this.robot(); else if (tp > 2.8) { T.ranger(J.eq); partir(); } } pas(1 / 30); } dessiner(9); return { st, ph, manche: J?.manche, v: J?.v, t: C?.t }; },
     avoir(n = 24) { S.cartes = TOUTES.slice(0, n); S.battus = JOUEURS.map((_, i) => +(6 + i * 2 < n)); }, pageCoupe, dorer, aider, coupe(n = 0) { pageCoupe(); S.coupe = { L: tirerCoupe(battusL()), n }; commencer(); return this.sim(1.6); }, voir() { photographier(99); dessiner(9); }, partir, go, sc: { S: M.S, cam: M.cams[0], R: M.R }, DUREES };
-  (async () => { try { await Promise.race([document.fonts?.load?.('900 40px Grandstander'), new Promise(r => setTimeout(r, 1500))]); } catch { /* police de secours */ } await new Promise(r => setTimeout(r, 30)); accueil(); photographier(4); dessiner(9); await new Promise(r => setTimeout(r, 0)); $('.charge').remove(); dbg.pret = true; go(); })().catch(e => { console.error(e); done({ error: e }); });
+  (async () => { try { await Promise.race([document.fonts?.load?.('900 40px Grandstander'), new Promise(r => setTimeout(r, 1500))]); } catch { /* police de secours */ } await new Promise(r => setTimeout(r, 30)); accueil(); photographier(4); dessiner(9); await new Promise(r => setTimeout(r, 0)); preparerMatieres(M.R, M.S); $('.charge').remove(); dbg.pret = true; go(); })().catch(e => { console.error(e); done({ error: e }); });
   return { etat: () => st, bilan: () => ({ score: S.serie, choix: enCoupe ? 'coupe' : JOUEURS[qui].id, gagne: st === 'end' ? J?.gagnant === 0 : undefined }), pause, reprendre, sonNeuf: () => son.neuf(), dbg, destroy() { mort = true; cancelAnimationFrame(id); removeEventListener('keydown', bas); removeEventListener('blur', lacher); root.removeEventListener('click', clic, true); root.removeEventListener('pointerdown', table); removeEventListener('pointermove', bouge); removeEventListener('pointerup', lache); removeEventListener('pointercancel', lache); son.arret(); T.destroy(); M.destroy(); ui.remove(); } };
 }

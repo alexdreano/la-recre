@@ -1,4 +1,5 @@
 // Arbres, buissons, glycine, herbes et fleurs.
+import { enZones } from '../../commun/rendu/zones.js';
 import { THREE, mergeGeometries, PI, rnd, C, P3, borne, doux, peint, pose, nappe, toile, greffe, planche, Feuilles, BRUIT, U } from './formes.js';
 const nu = g => g.index ? g.toNonIndexed() : g, unir = L => mergeGeometries(L.map(nu));
 
@@ -27,7 +28,7 @@ let mats; export function matieres() { if (mats) return mats;
 }
 export const poser = (S, L, F, ombre = true) => { const m = matieres(); for (const q of [L.length && new THREE.Mesh(unir(L), m.solide), F.ix.length && new THREE.Mesh(F.fini(), m.feuille)]) if (q) { q.castShadow = ombre; q.receiveShadow = true; S.add(q); } };
 // herbes et fleurs semées : listes de [x, y, z, échelle, couleur]
-export function semer(S, herbes, fleurs) { const m = matieres(), O = new THREE.Object3D(), f = (g, k, L, fl) => { if (!L.length) return; const i = new THREE.InstancedMesh(g, k, L.length); L.forEach(([x, y, z, e, c], n) => { O.position.set(x, y + (fl ? .36 * e : 0), z); O.rotation.set(fl ? rnd(.1, .7) : rnd(-.12, .12), rnd(0, 6), rnd(-.2, .2)); fl ? O.scale.setScalar(e) : O.scale.set(e * 1.5, e, e * 1.5); O.updateMatrix(); i.setMatrixAt(n, O.matrix); i.setColorAt(n, C(c)); }); i.receiveShadow = true; i.frustumCulled = false; S.add(i); }; f(m.touffe, m.herbe, herbes); f(m.fleur, m.petale, fleurs, true); }
+export function semer(S, herbes, fleurs) { const m = matieres(), O = new THREE.Object3D(), f = (g, k, L, fl) => { if (!L.length) return; const i = new THREE.InstancedMesh(g, k, L.length); L.forEach(([x, y, z, e, c], n) => { O.position.set(x, y + (fl ? .36 * e : 0), z); O.rotation.set(fl ? rnd(.1, .7) : rnd(-.12, .12), rnd(0, 6), rnd(-.2, .2)); fl ? O.scale.setScalar(e) : O.scale.set(e * 1.5, e, e * 1.5); O.updateMatrix(); i.setMatrixAt(n, O.matrix); i.setColorAt(n, C(c)); }); i.receiveShadow = true; S.add(enZones(i)); }; f(m.touffe, m.herbe, herbes); f(m.fleur, m.petale, fleurs, true); }
 
 
 // buisson : quelques boules serrées ; t : teinte de TONS, cas : 0 feuilles, 1 fleurs

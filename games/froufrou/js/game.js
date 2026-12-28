@@ -1,4 +1,5 @@
 // Froufrou — boucle de jeu, interface, niveaux.
+import { creerFinesse } from '../../../commun/rendu/finesse.js';
 import * as THREE from '../vendor/three.min.js';
 import { Doll, itemParts, partMat, partPoils, body } from './doll.js';
 import { Stage } from './scenes.js';
@@ -56,7 +57,7 @@ let rotV = 0, dragging = false, screen = 'load', T = 0, spinTo = null;
 function initGL() {
   R = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, alpha: true, powerPreference: 'high-performance' });
   R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.0; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.setClearColor(0, 0);
-  if (!shadowsOK()) R.shadowMap.type = THREE.BasicShadowMap; cam = new THREE.PerspectiveCamera(28, 1, .1, 420); stage = new Stage(R); image = creerImage(R); ratio = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt((LOW ? 1.5e6 : 2.8e6) / (innerWidth * innerHeight)))); resize(); addEventListener('resize', onResize);
+  if (!shadowsOK()) R.shadowMap.type = THREE.BasicShadowMap; cam = new THREE.PerspectiveCamera(28, 1, .1, 420); stage = new Stage(R); image = creerImage(R); ratio = plein(); { const r0 = ratio; finesse = creerFinesse(k => { ratio = r0 * k; resize(); }, { bas: Math.min(1, .8 / r0) }); } resize(); addEventListener('resize', onResize);
   R.domElement.addEventListener('webglcontextrestored', () => { stage.id = null; if (S.cur) setTheme(S.cur.theme); else location.reload(); });
 }
 const PORT = matchMedia('(orientation: portrait)'), FLAT = matchMedia('(orientation: landscape) and (max-height: 520px)'); let compact = false;
@@ -74,10 +75,11 @@ function place() { // garde la poupée au milieu de la zone libre
 }
 function focus(k) { [view.ty, view.td] = FOCUS[k] || FOCUS.tout; view.ttilt = k === 'chaussures' ? .32 : k === 'boucles' ? .02 : .06; }
 let vu = 0; // dernier mouvement du pointeur, que la poupée suit des yeux
-let slow = 0, frames = 0, acc = 0;
+let finesse = null; // règle la définition de l'image selon l'appareil
+const plein = () => Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt((LOW ? 1.5e6 : 2.8e6) / (innerWidth * innerHeight))));
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (now - (frame.l || now)) / 1000); frame.l = now; if (!stage.cur || !doll) return; T += dt;
-  acc += dt; if (++frames === 90) { const f = acc / 90; if (f > 1 / 42 && ratio > .8 && document.hasFocus()) { if (++slow > 1) { ratio = Math.max(.8, ratio * .8); resize(); slow = 0; } } else slow = 0; frames = acc = 0; } // s'adapte aux petits ordinateurs
+  finesse.image(now, document.hasFocus());
   const k = 1 - Math.exp(-dt * 5.5); for (const n of ['y', 'd', 'off', 'offy', 'tilt']) view[n] = lerp(view[n], view['t' + n], k);
   if (!dragging) { if (spinTo !== null) { doll.turn.rotation.y = lerp(doll.turn.rotation.y, spinTo, k * .8); if (Math.abs(doll.turn.rotation.y - spinTo) < .01) spinTo = null; } else { doll.turn.rotation.y += rotV * dt; rotV *= Math.exp(-dt * 3.2); } if (screen === 'home') doll.turn.rotation.y = Math.sin(T * .35) * .35; }
   if (doll.regard && now - vu > 2600) doll.regard = null; doll.update(dt); stage.tick(T, H * ratio); thumbs(); shot(); render();

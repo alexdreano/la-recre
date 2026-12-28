@@ -1,10 +1,8 @@
 // La maison la nuit : lumière, sols, murs, meubles, et tous les effets au sol (faisceaux, écoute, ondes de bruit).
+import { auFond } from '../../commun/rendu/ciel.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { creerLueurs } from '../../commun/rendu/lueurs.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { THREE, Maquette, matiere, toile, PI, C, V, rnd, borne, mel, doux } from './formes.js';
 import { MEUBLES, PETITS, veilleuses } from './meubles.js';
 import { LP, PP, MUR, rayon } from './nuits.js';
@@ -50,14 +48,16 @@ const texHerbe = () => { const t = toile(1024, 1024, (g, w) => { g.fillStyle = '
 const halo = () => toile(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, '#fff'); r.addColorStop(.35, '#ffffff80'); r.addColorStop(1, '#ffffff00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
 
 export async function creerScene(root, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, leger ? 1.75 : 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.12; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: leger /* sinon c'est l'image finale qui lisse */, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, leger ? 1.75 : 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.12; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .1, 160); S.background = C('#141a5e'); S.fog = new THREE.Fog('#1a2378', 30, 62);
   const pm = new THREE.PMREMGenerator(R), env = pm.fromScene(new RoomEnvironment(), .04); S.environment = env.texture; S.environmentIntensity = .2; pm.dispose();
   // un halo doux autour des lumières, sur ordinateur seulement ; abandonné si l'image ralentit
-  let halos = null, halosOn = true, ombres; const ratio0 = R.getPixelRatio(); if (!leger) { halos = new EffectComposer(R, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); halos.setPixelRatio(Math.min(1.25, ratio0)); halos.addPass(new RenderPass(S, cam));
+  let halos = null; const ratio0 = R.getPixelRatio(), fin0 = () => Math.min(1.6, R.getPixelRatio()); if (!leger) {
     // ombres de contact dans les coins et sous les meubles ; la lumière et les effets transparents n'en font pas
-    ombres = new GTAOPass(S, cam, 4, 4); ombres.updateGtaoMaterial({ radius: .38, distanceExponent: 1.6, thickness: 1.2, scale: 1.25, samples: 8 }); ombres.updatePdMaterial({ radius: 5, samples: 8 }); ombres.blendIntensity = .95; const cacher = ombres.overrideVisibility.bind(ombres); ombres.overrideVisibility = () => { cacher(); S.traverse(o => { if (o.isSprite || o.userData.poil || o.material?.transparent || o === ciel) o.visible = false; }); }; { const f = ombres.setSize.bind(ombres); ombres.setSize = (w, h) => f(Math.ceil(w * .5), Math.ceil(h * .5)); } halos.addPass(ombres); { const b = new UnrealBloomPass(new THREE.Vector2(4, 4), .2, .6, 1), f = b.setSize.bind(b); b.setSize = (w, h) => f(Math.ceil(w * .5), Math.ceil(h * .5)); halos.addPass(b); } halos.addPass(new OutputPass()); }
-  const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); halos?.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille);
+    const ombres = new GTAOPass(S, cam, 4, 4); ombres.updateGtaoMaterial({ radius: .38, distanceExponent: 1.6, thickness: 1.2, scale: 1.25, samples: 8 }); ombres.updatePdMaterial({ radius: 5, samples: 8 }); ombres.blendIntensity = .95; const cacher = ombres.overrideVisibility.bind(ombres); ombres.overrideVisibility = () => { cacher(); S.traverse(o => { if (o.isSprite || o.userData.poil || o.material?.transparent || o === ciel) o.visible = false; }); }; { const f = ombres.setSize.bind(ombres); ombres.setSize = (w, h) => f(Math.ceil(w * .5), Math.ceil(h * .5)); }
+    halos = creerLueurs(R, S, cam, { force: .2, rayon: .6, seuil: 1, part: 2, ombres });
+  }
+  const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); halos?.taille(w * fin0(), h * fin0()); cam.aspect = w / h; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille);
   S.add(new THREE.HemisphereLight('#7180ff', '#5a3aa0', .62)); const lune = new THREE.DirectionalLight('#a9c0ff', 1.55); lune.castShadow = true; lune.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(lune.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 }); lune.shadow.bias = -.0006; lune.shadow.normalBias = .03; lune.shadow.intensity = .85; lune.shadow.radius = 5; S.add(lune, lune.target);
   const lampes = Array.from({ length: leger ? 3 : 5 }, () => { const l = new THREE.PointLight('#fff', 0, 7.5, 1.7); S.add(l); return l; });
   const mat = matiere({ vertexColors: true, roughness: .66, lisere: .7 }), lum = new THREE.MeshBasicMaterial({ vertexColors: true }), M = () => new Maquette(), HALO = halo(), fini = (m, o) => m.fini({ mat, lum, ...o });
@@ -72,7 +72,7 @@ export async function creerScene(root, leger) {
 
   /* ── Ciel et jardin, autour de la maison ── */
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(110, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 v; uniform float t; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} void main(){ float y=v.y; vec3 c=mix(vec3(.95,.42,.62),vec3(.36,.27,.82),smoothstep(-.02,.2,y)); c=mix(c,vec3(.06,.09,.42),smoothstep(.12,.62,y)); vec2 g=vec2(atan(v.x,v.z)*26.,y*44.),i=floor(g),f=fract(g)-.5; float n=h(i); f-=vec2(h(i+3.)-.5,h(i+7.)-.5)*.6; float s=smoothstep(.11*n,.0,length(f))*step(.72,n)*(.6+.4*sin(t*2.+n*60.)); c+=vec3(1.,.95,.8)*s*smoothstep(.05,.25,y); vec3 L=normalize(vec3(.34,.33,-1.)); float d=distance(v,L); c+=vec3(1.,.85,.6)*exp(-d*7.)*.55; c=mix(c,vec3(1.,.95,.78)*(.94+.06*sin(v.x*70.)*sin(v.y*80.)),smoothstep(.108,.103,d)); gl_FragColor=vec4(c,1.); #include <colorspace_fragment>
-}`.replace(' #include', '\n#include') })); ciel.renderOrder = -5; S.add(ciel);
+}`.replace(' #include', '\n#include') })); auFond(ciel); S.add(ciel);
   const herbe = new THREE.Mesh(new THREE.CircleGeometry(100, 48).rotateX(-PI / 2), matiere({ map: texHerbe(), roughness: 1, lisere: .2 })); herbe.position.y = -.12; herbe.receiveShadow = true; S.add(herbe);
 
   /* ── Faisceau de lumière : des rayons arrêtés par les murs et les meubles ── */
@@ -156,7 +156,7 @@ export async function creerScene(root, leger) {
     for (const o of ondes) if (o.t < 1) { o.t += dt * 1.7; const u = 1 - (1 - o.t) ** 2.4; o.m.scale.setScalar(Math.max(.01, .2 + o.r * u)); o.m.material.opacity = Math.max(0, 1 - o.t) * o.a; if (o.t >= 1) o.m.visible = false; }
     for (let i = 0; i < NG; i++) { const q = G[i]; q.t += dt; const u = q.t / q.d; if (u < 1) { q.vy -= q.g * dt; q.x += q.vx * dt; q.z += q.vz * dt; q.y = Math.max(.04, q.y + q.vy * dt); } m4.compose(v1.set(q.x, q.y, q.z), vq, v2.setScalar(u < 1 ? q.s * (1 - u * u) : 0)); grains.setMatrixAt(i, m4); } grains.instanceMatrix.needsUpdate = true;
   }
-  return { S, cam, R, get halos() { return halos; }, rendre() { halos && halosOn ? halos.render() : R.render(S, cam); }, qualite(n) { halosOn = n < 2; if (ombres) ombres.enabled = n < 1; const r = ratio0 * [1, 1, 1, .75, .55][n]; R.setPixelRatio(r); halos?.setPixelRatio(Math.min(1.25, r)); }, batir, tick, eventail, ecoute, onde, eclats, biscuit, lueur, aplat1: plan1, HALO, get maison() { return maison; }, destroy() { removeEventListener('resize', taille); demolir(); R.dispose(); R.domElement.remove(); } };
+  return { S, cam, R, get halos() { return halos; }, rendre() { halos && (halos.avec.ombres || halos.avec.lueurs) ? halos.rendre() : R.render(S, cam); }, affiner(k, n) { if (halos) { halos.avec.ombres = n < 1; halos.avec.lueurs = n < 2; } R.setPixelRatio(ratio0 * k); taille(); }, batir, tick, eventail, ecoute, onde, eclats, biscuit, lueur, aplat1: plan1, HALO, get maison() { return maison; }, destroy() { removeEventListener('resize', taille); demolir(); halos?.destroy(); R.dispose(); R.domElement.remove(); } };
 }
 
 // le décor de l'accueil : la cuisine, la lune, et le bocal tant convoité

@@ -1,4 +1,6 @@
 // « Pfiou » : la lumière, le ciel, la caméra, et tout ce qui vit dans la clairière. Les règles disent ce qui se passe, ici on le montre.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, M, BRUIT, FEUX, COTE, matiere, matFeuilles, seul, borne, mou, doux, mel } from './formes.js';
 import { LARG, DIRS, MONDES } from './regles.js';
 import { AMBIANCES } from './ambiances.js';
@@ -13,7 +15,7 @@ import { creerEffets, F } from './effets.js';
 const { min, max, abs, hypot, sin, cos, tan, floor, random } = Math, BRAS = V(0, -.27, .05);
 
 export function creerScene(racine, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; racine.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; racine.prepend(R.domElement);
   const img = creerImage(R, leger), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .6, 220); S.fog = new THREE.Fog('#6f86e0', 26, 60);
   const lum = new THREE.DirectionalLight('#fff', 1.5), hemi = new THREE.HemisphereLight('#fff', '#fff', 1); lum.castShadow = true; lum.shadow.mapSize.setScalar(leger ? 1536 : 3072); Object.assign(lum.shadow.camera, { left: -11, right: 11, top: 13, bottom: -13, near: 5, far: 60 }); lum.shadow.radius = leger ? 2.5 : 4; lum.shadow.bias = -.0006; lum.shadow.normalBias = .035; S.add(lum, lum.target, hemi);
   const pm = new THREE.PMREMGenerator(R); let envRT = null;
@@ -22,10 +24,10 @@ export function creerScene(racine, leger) {
   /* ── Le ciel : dégradé, étoiles, lueurs du nord, et la lune éteinte qui attend au loin ── */
   const UC = { uEt: { value: 1 }, uAu: { value: 0 }, uLu: { value: V(.34, .24, -.9).normalize() }, uOn: { value: 0 } };
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(150, 40, 24), new THREE.ShaderMaterial({ side: 1, depthWrite: false, uniforms: { ...U, ...UC }, vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }', fragmentShader: BRUIT + `varying vec3 d; uniform vec3 uHaut,uBas,uLu; uniform float uT,uEt,uAu,uOn;
-void main(){ vec3 n=normalize(d); float e=n.y+.08; vec3 c=mix(uBas,uHaut,smoothstep(.0,.55,e)); float a=atan(n.x,-n.z); vec2 p=vec2(a*3.+uT*.008,e*7.); float q=bf(p*vec2(1.,1.4)); c=mix(c,mix(uBas,vec3(1.),.35),smoothstep(.52,.75,q+.12*smoothstep(.4,.0,e))*.55*smoothstep(.75,.1,e));
+void main(){ vec3 n=normalize(d); float e=n.y+.08; vec3 c=mix(uBas,uHaut,smoothstep(.0,.55,e)); float a=atan(n.x,-n.z); vec2 p=vec2(a*3.+uT*.008,e*7.); if(e<.75){ float q=bf(p*vec2(1.,1.4)); c=mix(c,mix(uBas,vec3(1.),.35),smoothstep(.52,.75,q+.12*smoothstep(.4,.0,e))*.55*smoothstep(.75,.1,e)); }
  vec2 s=vec2(a*34.,n.y*36.),i=floor(s); float r=b1(i); vec2 o=fract(s)-.5-(b2(i)-.5)*.6; c+=vec3(1.,.96,.85)*smoothstep(.13,.0,length(o))*step(.84,r)*uEt*(.65+.35*sin(uT*2.+r*90.))*smoothstep(.04,.25,e)*1.6;
  if(uAu>.01){ float y=e*2.2,w=bn(vec2(a*2.2+uT*.05,uT*.06))*.35; float v=smoothstep(.0,.22,y-w-.12)*smoothstep(.9,.25,y-w),st=.55+.45*bn(vec2(a*26.+uT*.3,y*1.5)); c+=mix(vec3(.10,.95,.62),vec3(.55,.30,.95),clamp((y-w)*1.5-.2,0.,1.))*v*st*uAu*.8; }
- float k=dot(n,uLu); float m=smoothstep(.9945,.9951,k); vec3 lc=mix(mix(uHaut,uBas,.75)*(.9+.3*bn(n.xy*30.)),vec3(1.6,1.45,.95),uOn); c=mix(c,lc,m); c+=mix(uBas*.25,vec3(1.,.85,.5),uOn)*pow(max(k,0.),90.)*.6; gl_FragColor=vec4(c,1.); }` })); ciel.renderOrder = -5; ciel.frustumCulled = false; S.add(ciel);
+ float k=dot(n,uLu); float m=smoothstep(.9945,.9951,k); vec3 lc=mix(mix(uHaut,uBas,.75)*(.9+.3*bn(n.xy*30.)),vec3(1.6,1.45,.95),uOn); c=mix(c,lc,m); c+=mix(uBas*.25,vec3(1.,.85,.5),uOn)*pow(max(k,0.),90.)*.6; gl_FragColor=vec4(c,1.); }` })); auFond(ciel); ciel.frustumCulled = false; S.add(ciel);
 
   const sol = creerSol(S, leger), fx = creerEffets(S, leger), alertes = creerAlertes(S), trace = creerTrace(S), mT = matiere(), mF = matFeuilles(); let monde = null, A = AMBIANCES.foret, c = null, choses = new Map(), etres = new Map(), ronces = new Map(), P = null, id = 'foret';
   /* ── Le héros et sa lanterne ── */
@@ -104,7 +106,7 @@ void main(){ vec3 n=normalize(d); float e=n.y+.08; vec3 c=mix(uBas,uHaut,smooths
       compagnons(dt); alertes.tick(dt); sol.tick(dt); vivre(dt); fx.tick(dt); cible(); const k = mou(dt, mode === 'jeu' ? 4.5 : 3); for (const q of ['x', 'y', 'z', 'e', 'a', 'd', 'dx', 'dy']) { vue[q] += (but[q] - vue[q]) * k; if (abs(but[q] - vue[q]) < .0005) vue[q] = but[q]; } poser(); S.fog.near = vue.d + 5; ciel.position.copy(cam.position);
     },
     rendre(o) { if (ombres > 0 || im % 2 === 0) { R.shadowMap.needsUpdate = true; ombres--; } im++; const pres = mode === 'pres'; img.rendre(S, cam, vue.d, { net: pres ? 2.5 : 7, pres: pres ? 2.5 : 7, flou: pres ? 4 : 3, eclat: .85, sat: A.sat, ombre: A.ombre, ...o }); },
-    alleger() { if (ratio > .62) { ratio *= .86; taille(); return true; } return false; }, get ratio() { return ratio; },
+    affiner(k) { ratio = k; taille(); }, get ratio() { return ratio; },
     destroy() { vider(); envois.destroy(); sol.destroy(); fx.destroy(); alertes.destroy(); trace.destroy(); lant.destroy(); bete?.destroy(); img.destroy(); envRT?.dispose(); pm.dispose(); R.dispose(); R.domElement.remove(); },
   }; return api;
 }

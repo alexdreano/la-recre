@@ -12,7 +12,7 @@ export const AMBIANCES = [
 
 export function creerScene(root, tactile) {
   const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);
-  let dpr = Math.min(devicePixelRatio || 1, tactile ? 1.75 : 2); preparer(R, tactile);
+  let dpr = Math.min(devicePixelRatio || 1, tactile ? 1.75 : 2); const dpr0 = dpr; preparer(R, tactile);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 2, 90), image = creerImage(R, tactile); S.background = C('#170f2a');
 
   /* ── La table ── */
@@ -106,7 +106,7 @@ export function creerScene(root, tactile) {
   let t = 0, ombre = true; const pos = V();
   const sc = {
     R, S, cam, vue, vb, niv, secrets, souris, abat, tete, bras, tapis, ciel, amp, image, cadrer, lumiere, ambiance, cielDe, taille, cle, dir, chaud, get A() { return A; }, sansOmbre: v => { ombre = !v; }, soleil(p, c) { dir.but.set(...(p || [-6.5, 13, 3.6])); dir.cb.set(c || A.cle); },
-    alleger() { if (dpr <= 1) return false; dpr = Math.max(1, dpr - .35); taille(); return true; }, get dpr() { return dpr; },
+    affiner(k) { dpr = dpr0 * k; taille(); }, bas: Math.min(1, 1 / dpr0), get dpr() { return dpr; },
     ecran(p) { pos.copy(p).project(cam); return { x: (pos.x + 1) / 2 * W, y: (1 - pos.y) / 2 * Hh }; }, vers(x, y) { return { x: x / W * 2 - 1, y: 1 - y / Hh * 2 }; },
     rendre(dt, px = 0, py = 0) {
       t += dt; VENT.value = t; uc.t.value = t; pous.material.uniforms.t.value = t; const k = appr(dt, 3.5), k2 = appr(dt, 3); for (const q in vue) if (q !== 'roul') vue[q] += (vb[q] - vue[q]) * k; vue.roul += (vb.roul - vue.roul) * appr(dt, 7); par.x += (px - par.x) * k2; par.y += (py - par.y) * k2; const d = placer();

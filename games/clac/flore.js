@@ -1,4 +1,5 @@
 // Végétation et mobilier communs aux lieux de « Clac » : arbres, massifs, herbe, fleurs, palmes, pots, lanternes, îles.
+import { enZones } from '../../commun/rendu/zones.js';
 import { THREE, PI, C, V, U, Feuilles, VENT, TRANSLU, borne, doux, mel, rnd, tire, peint, pose, fusion, boule, tour, tige, tuyau, nappe, matiere, greffe, serie, toile, halo } from './formes.js';
 export const TONS = { vert: ['#1c7446', '#9bd84c'], frais: ['#14746a', '#6fdca0'], olive: ['#4a7a3a', '#cfe070'], rose: ['#d02f7c', '#ffb3d2'], blanc: ['#e58ab0', '#fff0f4'], corail: ['#e2452f', '#ffb27a'], mauve: ['#6a35d0', '#d6b0ff'], fuchsia: ['#b81f86', '#ff8fd0'], or: ['#e08a1e', '#ffe27a'] };
 
@@ -44,7 +45,7 @@ export class Jardin {
   planter({ mk, loin }, eloigne = false) {
     const G = new THREE.Group(), so = matiere({ roughness: .85, envMapIntensity: .5 }), he = greffe(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .75, envMapIntensity: .4 }), { sommet: VENT + 'float so=position.y*position.y; vec3 bo=vec3((sin(ve*1.4)+.5*sin(ve*3.1))*.12,0.,cos(ve*1.2)*.08)*so; transformed+=bo; mo.xyz+=bo;', sortie: TRANSLU }), pe = greffe(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .6, envMapIntensity: .6 }), { sommet: VENT + 'vec3 bo=vec3(sin(ve*1.4),0.,cos(ve*1.2))*.06; transformed+=bo; mo.xyz+=bo;', sortie: TRANSLU }), pa = greffe(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .52, envMapIntensity: .6 }), { sommet: 'float vq=instanceMatrix[3].x*2.1+instanceMatrix[3].z*1.3+instanceMatrix[0].x*6.; transformed.y+=sin(uT*1.1+vq)*.05*position.z*position.z; transformed.x+=sin(uT*.8+vq*1.7)*.035*position.z*position.z;', sortie: TRANSLU });
     if (this.S.length) { const o = new THREE.Mesh(fusion(this.S), so); o.castShadow = !eloigne; o.receiveShadow = true; G.add(o); } if (this.F.ix.length) G.add(this.F.maille());
-    if (this.H.length) G.add(serie(touffe(), he, this.H)); if (this.E.length) G.add(serie(fleur(), pe, this.E)); if (this.B.length) G.add(serie(epi(), pe, this.B)); if (this.P.length) G.add(serie(palme(), pa, this.P, !this.leger)); if (this.L.length) G.add(serie(feuilleLarge(), pa, this.L)); if (this.D.length) G.add(serie(feuilleLarge(1), pa, this.D));
+    if (this.H.length) G.add(enZones(serie(touffe(), he, this.H))); if (this.E.length) G.add(enZones(serie(fleur(), pe, this.E))); if (this.B.length) G.add(enZones(serie(epi(), pe, this.B))); if (this.P.length) G.add(enZones(serie(palme(), pa, this.P, !this.leger))); if (this.L.length) G.add(enZones(serie(feuilleLarge(), pa, this.L))); if (this.D.length) G.add(enZones(serie(feuilleLarge(1), pa, this.D)));
     if (eloigne) loin(G); return G;
   }
 }
