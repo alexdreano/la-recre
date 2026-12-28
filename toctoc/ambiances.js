@@ -11,13 +11,13 @@ export const ILE = {
 const T = {
   matin: { haut: '#6db4f5', bas: '#ffdccb', nuage: '#fff1ea', sol: '#ffd2a0', force: 3.1, ambi: 1.05, terre: '#b8a6d8', astre: [-.80, .50, .42], mer: ['#1f86cf', '#5fe0da'], eclat: .55, sat: 1.12, ombre: '#3a2f7a', soir: .0, etoiles: 0, expo: 1.04 },
   jour: { haut: '#2f8ff0', bas: '#c4ecff', nuage: '#ffffff', sol: '#fff0d2', force: 3.5, ambi: 1.12, terre: '#a9c8e8', astre: [-.55, .78, .38], mer: ['#0f78cf', '#4fe3dc'], eclat: .5, sat: 1.13, ombre: '#1f2f7a', soir: 0, etoiles: 0, expo: 1 },
-  couchant: { haut: '#6a5fd0', bas: '#ffb48a', nuage: '#ffc9b4', sol: '#ffa35e', force: 3.7, ambi: 1.12, terre: '#c4a0cc', astre: [-.84, .36, -.12], mer: ['#4470c8', '#ffb8b4'], eclat: .75, sat: 1.12, ombre: '#4a1f7a', soir: .55, etoiles: .15, expo: 1.05 },
+  couchant: { haut: '#6a5fd0', bas: '#ffb48a', nuage: '#ffc9b4', sol: '#ffa35e', force: 3.7, ambi: 1.12, terre: '#c4a0cc', astre: [-.84, .36, -.12], mer: ['#2f78c8', '#96dcd2'], eclat: .75, sat: 1.12, ombre: '#4a1f7a', soir: .55, etoiles: .15, expo: 1.05 },
   nuit: { haut: '#141a5e', bas: '#4a5fc0', nuage: '#5a68b8', sol: '#9db8ff', force: 1.35, ambi: 1.0, terre: '#4a4aa0', astre: [-.5, .70, .30], mer: ['#1b3488', '#4a90d8'], eclat: 1.0, sat: 1.16, ombre: '#0c0f4a', soir: 1, etoiles: 1, expo: 1.12 },
 };
 export const HEURES = ['matin', 'jour', 'couchant', 'nuit'];
 const PLUS = {
-  lagon: { matin: { mer: ['#1a9ad0', '#7ff2dc'] }, jour: { haut: '#1f9cf2', mer: ['#0a8fd0', '#66f5dc'] }, couchant: { haut: '#8a62d0', bas: '#ffb096', mer: ['#6a66c4', '#ffb8a4'] }, nuit: { mer: ['#10307a', '#2fb8c0'] } },
-  automne: { matin: { haut: '#8fb0e0', bas: '#ffd9b8', mer: ['#3a7fae', '#8fd8c8'] }, jour: { haut: '#5a9fe0', bas: '#ffe6c8', sol: '#ffe2b0', mer: ['#2a7ab0', '#74d2c0'] }, couchant: { haut: '#6f6ad0', bas: '#ffc08a', sol: '#ffb878', terre: '#c9a0c0', mer: ['#4a6fb8', '#ffc4a0'], force: 3.7, ambi: 1.12 }, nuit: { haut: '#1c1650', bas: '#6a4a9c', mer: ['#1c1f5c', '#4a6ab0'] } },
-  neige: { matin: { haut: '#7fb8f0', bas: '#ffd9e2', mer: ['#2f7ac8', '#8fe0f2'], force: 2.5 }, jour: { haut: '#4a9cf0', bas: '#dff2ff', mer: ['#1f74c4', '#7fdcf2'], force: 2.7, ambi: .98 }, couchant: { haut: '#5a5fc8', bas: '#ffb0b8', mer: ['#4a5cb8', '#f0a8c8'], force: 2.7 }, nuit: { haut: '#0c1a5a', bas: '#2f7fae', mer: ['#17368a', '#4ab0d8'], aurore: 1, force: 1.3, ambi: .98 } },
+  lagon: { matin: { mer: ['#1a9ad0', '#7ff2dc'] }, jour: { haut: '#1f9cf2', mer: ['#0a8fd0', '#66f5dc'] }, couchant: { haut: '#8a62d0', bas: '#ffb096', mer: ['#3a80cc', '#a2e6d2'] }, nuit: { mer: ['#10307a', '#2fb8c0'] } },
+  automne: { matin: { haut: '#8fb0e0', bas: '#ffd9b8', mer: ['#3a7fae', '#8fd8c8'] }, jour: { haut: '#5a9fe0', bas: '#ffe6c8', sol: '#ffe2b0', mer: ['#2a7ab0', '#74d2c0'] }, couchant: { haut: '#6f6ad0', bas: '#ffc08a', sol: '#ffb878', terre: '#c9a0c0', mer: ['#3a78bc', '#aedccb'], force: 3.7, ambi: 1.12 }, nuit: { haut: '#1c1650', bas: '#6a4a9c', mer: ['#1c1f5c', '#4a6ab0'] } },
+  neige: { matin: { haut: '#7fb8f0', bas: '#ffd9e2', mer: ['#2f7ac8', '#8fe0f2'], force: 2.5 }, jour: { haut: '#4a9cf0', bas: '#dff2ff', mer: ['#1f74c4', '#7fdcf2'], force: 2.7, ambi: .98 }, couchant: { haut: '#5a5fc8', bas: '#ffb0b8', mer: ['#3f70c6', '#aadcee'], force: 2.7 }, nuit: { haut: '#0c1a5a', bas: '#2f7fae', mer: ['#17368a', '#4ab0d8'], aurore: 1, force: 1.3, ambi: .98 } },
 };
 export const momentDe = (ile, h) => ({ aurore: 0, ...T[h], ...PLUS[ile]?.[h] });
