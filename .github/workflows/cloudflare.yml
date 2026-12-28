@@ -1,0 +1,25 @@
+# Publie le site sur Cloudflare, main sur le site public et dev sur le site de développement : voir outils/cloudflare/LISEZMOI.md
+# Rien ne part tant que la variable CLOUDFLARE_ACCOUNT_ID n'existe pas dans les réglages du dépôt.
+name: Publier sur Cloudflare
+on:
+  push: { branches: [main, dev] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "cloudflare-${{ github.ref_name }}", cancel-in-progress: false }
+jobs:
+  publier:
+    if: vars.CLOUDFLARE_ACCOUNT_ID != '' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: node outils/verifier.mjs
+      - run: node outils/cloudflare/publier.mjs ${{ github.ref == 'refs/heads/dev' && '--dev' || '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          ADRESSE: ${{ github.ref == 'refs/heads/dev' && vars.ADRESSE_DEV || github.ref == 'refs/heads/main' && vars.ADRESSE || '' }}
+          BALISE_AUDIENCE: ${{ github.ref == 'refs/heads/main' && vars.BALISE_AUDIENCE || '' }}
