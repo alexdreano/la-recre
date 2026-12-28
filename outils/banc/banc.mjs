@@ -5,6 +5,7 @@
 //   node outils/banc/banc.mjs parts <site> [jeux] [format]                ce que coûtent ombres, effets, scène et pixels
 //   node outils/banc/banc.mjs matieres <site> [jeux] [format]             les matières les plus chères de chaque jeu, l'une après l'autre laissées de côté
 //   node outils/banc/banc.mjs accrocs <site> [jeux] [format]              en temps réel : durée du chargement, puis images de plus de 50 ms pendant les 12 premières secondes de partie
+//   node outils/banc/banc.mjs bride <site> [jeux] [format]                sur un appareil limité à 30 images par seconde (économie d'énergie) : part des pixels gardée, seconde après seconde
 // ESSAI=… avec `temps` (deuxième site seulement) : oublie (bords lissés rendus aussitôt à la mémoire), sansprof (profondeur non recopiée), brut (sans lissage), vide, sanseffets, sansombres ou rien (scène, effets, ombres ou tout, non dessinés), lampes ou couches (sans cette optimisation)
 // <site> est un dossier du dépôt : « git worktree add ../avant dev » donne l'avant. [jeux] : hop,gloups ou tout. [format] : pc, couche, debout, ou petit (rapide, sans carte graphique).
 // Demande playwright-core et Google Chrome (CHROME=canal ou chemin, PW=chemin du module). FILS=3 photographie trois jeux à la fois. Les temps ne valent que sur une vraie carte graphique, ordinateur au repos.
@@ -14,7 +15,7 @@ import { join, dirname, extname, normalize, resolve } from 'node:path'; import {
 
 const ici = dirname(fileURLToPath(import.meta.url)), [ordre, ...A] = process.argv.slice(2), dors = ms => new Promise(r => setTimeout(r, ms)); let chromium;
 for (const m of [process.env.PW, 'playwright-core', 'playwright'].filter(Boolean)) for (const d of [process.cwd(), ici]) try { chromium ||= createRequire(d + '/')(m).chromium; } catch { /* essayer le suivant */ }
-if (!chromium || !['photos', 'compare', 'temps', 'parts', 'accrocs', 'matieres'].includes(ordre)) { console.log(readFileSync(join(ici, 'banc.mjs'), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n') + (chromium ? '' : '\n✗ playwright-core introuvable')); process.exit(1); }
+if (!chromium || !['photos', 'compare', 'temps', 'parts', 'accrocs', 'matieres', 'bride'].includes(ordre)) { console.log(readFileSync(join(ici, 'banc.mjs'), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n') + (chromium ? '' : '\n✗ playwright-core introuvable')); process.exit(1); }
 const mac = process.platform === 'darwin', canal = process.env.CHROME || (mac ? 'chrome' : ''), lance = () => chromium.launch({ ...(canal ? canal.includes('/') ? { executablePath: canal } : { channel: canal } : {}), args: ['--mute-audio', '--ignore-gpu-blocklist', ...(mac ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] }), nav = await lance();
 const FORMATS = { petit: { viewport: { width: 480, height: 272 }, deviceScaleFactor: 1 }, pc: { viewport: { width: 1512, height: 860 }, deviceScaleFactor: 2 }, couche: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, debout: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.wasm': 'application/wasm', '.m4a': 'audio/mp4', '.woff2': 'font/woff2' };
@@ -28,9 +29,9 @@ const sert = (site, essai) => new Promise(ok => { const s = createServer((q, r) 
 const jeuxDe = (site, l) => !l || l === 'tout' ? readdirSync(join(site, 'games')).filter(j => existsSync(join(site, 'games', j, 'index.html'))) : l.split(',');
 
 // Ouvre un jeu, le mène jusqu'à l'accueil. `densite` : la photo n'a pas besoin de la finesse d'un vrai écran, la mesure si.
-async function ouvre(port, jeu, format, densite, n = nav, essai = '') {
+async function ouvre(port, jeu, format, densite, n = nav, essai = '', fige = '&finesse=1') {
   const F = FORMATS[format], page = await n.newPage({ ...F, deviceScaleFactor: densite || F.deviceScaleFactor }), dits = []; page.on('pageerror', e => dits.push('' + e)); page.on('console', m => m.type() === 'error' && dits.push(m.text().slice(0, 300)));
-  await page.addInitScript({ path: join(ici, 'horloge.js') }); await page.goto(`http://127.0.0.1:${port}/games/${jeu}/index.html?test&finesse=1${F.isMobile ? '&tactile' : ''}${essai && '&essai=' + essai}`);
+  await page.addInitScript({ path: join(ici, 'horloge.js') }); await page.goto(`http://127.0.0.1:${port}/games/${jeu}/index.html?test${fige}${F.isMobile ? '&tactile' : ''}${essai && '&essai=' + essai}`);
   for (let i = 0; ; i++) { if (i > 1500 || i > 200 && dits.length) throw new Error('ne se charge pas ' + (dits[0] || '')); if (await page.evaluate(() => { if (banc.pret()) { banc.depart(777); return true; } banc.pas(0); return false; })) break; await dors(30); } return { page, dits };
 }
 const pas = (page, n, dt) => page.evaluate(([n, dt]) => { for (let i = 0; i < n; i++) banc.pas(dt); }, [n, dt]);
@@ -80,5 +81,9 @@ if (ordre === 'accrocs') {
 if (ordre === 'matieres') {
   const [site, l, format = 'pc'] = A, s = await sert(site); for (const jeu of jeuxDe(site, l)) try { const { page } = await ouvre(s.port, jeu, format); await joue(page, jeu); await pas(page, 20);
     const { tout, L } = await page.evaluate(n => banc.matieres(n), mac ? 14 : 1); console.log(`${jeu} ${format} ${tout.toFixed(2)} ms`); for (const m of L) console.log(`   ${m.ms.toFixed(2).padStart(6)} ms | ${m.dessins} dessins, ${Math.round(m.triangles / 1000)}k triangles | ${m.type} ${m.nom.trim()}${m.rejet ? ' troué' : ''} | ${m.opt} | ${m.propres}`); await page.close(); } catch (e) { console.log(`✗ ${jeu} : ${String(e).slice(0, 200)}`); } s.fin();
+}
+if (ordre === 'bride') { // rien n'est dessiné : seule compte la taille d'image que le jeu choisit quand il se croit lent
+  const [site, l, format = 'debout'] = A, s = await sert(site); for (const jeu of jeuxDe(site, l)) try { const { page } = await ouvre(s.port, jeu, format, 0, nav, '', ''), px = () => page.evaluate(() => banc.toile().width * banc.toile().height), dit = []; await page.evaluate(() => { banc.sans = 'tout'; }); await pas(page, 4, 16); await joue(page, jeu);
+    const plein = await px(); for (let i = 0; i < 25; i++) { await pas(page, 30, 1000 / 30); dit.push(Math.round(await px() / plein * 100)); } console.log(`${jeu.padEnd(9)} ${format} | garde ${dit.at(-1)} % des pixels | ${dit.join(' ')}`); await page.close(); } catch (e) { console.log(`✗ ${jeu} : ${String(e).slice(0, 200)}`); } s.fin();
 }
 await nav.close();
