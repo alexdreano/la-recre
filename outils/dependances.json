@@ -124,5 +124,13 @@
   "vers": [
    "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
   ]
+ },
+ "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js": {
+  "taille": 2059628,
+  "vers": []
+ },
+ "https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap": {
+  "taille": 30000,
+  "vers": []
  }
 }

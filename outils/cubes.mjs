@@ -30,7 +30,7 @@ try {
     const { targetId } = await cdp('Target.createTarget', { url: `http://127.0.0.1:${site.address().port}/outils/studio-cubes.html` }, null); page = (await cdp('Target.attachToTarget', { targetId, flatten: true }, null)).sessionId; if (process.env.BAVARD) await cdp('Runtime.enable');
     for (let i = 0; i < 200 && !await js('!!window.photo'); i++) await new Promise(ok => setTimeout(ok, 100));
     const { png, cadre } = await js(`photo(${JSON.stringify(jeu)})`), tmp = join(profil, jeu + '.png'); await writeFile(tmp, Buffer.from(png.split(',')[1], 'base64'));
-    execFileSync('cwebp', ['-quiet', '-q', '88', '-m', '6', '-sharp_yuv', tmp, '-o', sortie]); console.log(`✓ ${sortie}  ${(statSync(sortie).size / 1024).toFixed(0)} Ko  cadre ${cadre.join(' ')}`); await cdp('Target.closeTarget', { targetId }, null);
+    for (let q = 88; q > 60; q -= 4) { execFileSync('cwebp', ['-quiet', '-q', String(q), '-m', '6', '-sharp_yuv', tmp, '-o', sortie]); if (statSync(sortie).size < 60 * 1024) break; } console.log(`✓ ${sortie}  ${(statSync(sortie).size / 1024).toFixed(0)} Ko  cadre ${cadre.join(' ')}`); await cdp('Target.closeTarget', { targetId }, null);
   } catch (e) { rate++; console.log(`✗ ${jeu} : ${e.message.split('\n').slice(0, 4).join('\n  ')}`); }
 } finally { chrome.removeAllListeners('exit'); const fini = new Promise(ok => chrome.once('exit', ok)); chrome.kill(); await fini; site.close(); await rm(profil, { recursive: true, force: true, maxRetries: 5 }); }
 process.exit(rate ? 1 : 0);
