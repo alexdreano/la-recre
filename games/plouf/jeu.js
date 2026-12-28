@@ -5,6 +5,7 @@ import { AMB, rangAmbiance } from './ambiances.js';
 import { E, bouton } from './cadre.js';
 import { THREE, creerScene, creerGrenouille, PAS, FLEURS } from './scene.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 // Tout dépend du niveau n : une couronne terminée ou 34 rangs parcourus. Jusqu'à 6 on apprend, ensuite rien ne plafonne avant le presque impossible.
@@ -22,7 +23,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   let sc, gren, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, rangs = [], G = {}; const held = new Set(), vis = {}, musique = creerMusique(), TONS = [0, 2, 0, -2, 0, 0, 2, 3, -2]; // chaque ambiance a son air et son ton
   const setSt = s => { st = s; ui.dataset.st = s; };
 
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; gren = creerGrenouille(tactile); sc.S.add(gren.g); reset(); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; gren = creerGrenouille(tactile); sc.S.add(gren.g); reset(); intro(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   /* ── Rivière : chaque rang a toujours une plateforme atteignable ── */

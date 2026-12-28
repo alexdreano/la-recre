@@ -6,6 +6,7 @@ import { creerScene } from './scene.js';
 import { MONDES, construire } from './mondes.js';
 import { creerMusique } from './musique.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 const CADENCE = .135, RAYON = [.82, 1.12], ASSEZ = .84; // temps entre deux boules, taille des taches, part du monde à éveiller pour gagner
@@ -21,7 +22,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const vue = { a: 0, va: 0, d: 40, y: 1, p: .4, ox: 0, oy: 0, neuf: true }, vise = { x: innerWidth / 2, y: innerHeight * .48, vx: 0, vy: 0, clavier: false };
   const setSt = s => { st = s; ui.dataset.st = s; };
 
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; charger(0); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; charger(0); intro(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   /* ── Mondes ── */

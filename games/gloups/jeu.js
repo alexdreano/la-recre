@@ -8,6 +8,7 @@ import { creerChenille, creerCocon, creerPapillon, PALETTES } from './chenille.j
 import { creerFruit, jeterFruit, creerObstacle, creerNectar, COUL } from './fruits.js';
 import { creerMusique } from './musique.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const nf = v => Math.round(v).toLocaleString('fr-FR'), lisse = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const PAP = '<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M15 12C12 3 4 0 1.500 3 0 8 5 14 11 15 5 16 4 21 7 25c4 2 7-3 8-8zM17 12c3-9 11-12 13.500-9C32 8 27 14 21 15c6 1 7 6 4 10-4 2-7-3-8-8z"/><path class="c" d="M16 8v15"/></svg>';
@@ -26,7 +27,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (dead) return s.destroy(); sc = s; chen = creerChenille(); pap = creerPapillon(); cocon = creerCocon(); sc.S.add(chen.g, pap.g, cocon);
     etoiles = new THREE.Group(); const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * PI + PI / 2, r = i % 2 ? .08 : .17; f.lineTo(Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ExtrudeGeometry(f, { depth: .04, bevelSize: .015, bevelThickness: .015 }), m = verni({ color: '#ffd23e', emissive: '#ffa400', emissiveIntensity: .5 }); for (let i = 0; i < 5; i++) etoiles.add(new THREE.Mesh(g, m)); etoiles.visible = false; sc.S.add(etoiles);
     vitrine = new THREE.Group(); for (const [k, x, z, r] of [['fraise', -1.05, .75, .3], ['cerises', 1.15, .85, .2], ['pomme', 1.95, -.35, 0], ['poire', -1.9, -.5, .4]]) { const q = creerFruit(k); q.position.set(x, -.02, z); q.rotation.y = r; vitrine.add(q); } sc.S.add(vitrine);
-    reset(); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop);
+    reset(); intro(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop);
   }).catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   function reset() {

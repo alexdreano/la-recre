@@ -6,6 +6,7 @@ import { creerBulles, creerEclats, TEINTES } from './bulles.js';
 import { THREE, EAU, creerDecor } from './decor.js';
 import { creerMusique } from './musique.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 const LIGNE = 1.55, SURSIS = 6, VITESSE = 27, PALIER = n => 40 * n + 5 * n * n; // hauteur à ne pas dépasser, secondes pour se rattraper, vitesse d'un tir, bulles à éclater pour finir le niveau n
@@ -18,7 +19,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   let D, B, F, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, G = null, haut = 10.71, rangs = 11; const held = new Set(), vis = {}, son = creerMusique();
   const setSt = s => { st = s; ui.dataset.st = s; }, V = new THREE.Vector3(), debout = () => D.cam.aspect < 1;
 
-  setTimeout(() => { if (dead) return; try { D = creerDecor(root, tactile); B = creerBulles(); F = creerEclats(); D.S.add(B.m); D.dessus.add(F.m); reset(); garnir(); intro(); animate(0); D.rendre(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; } }, 30);
+  setTimeout(() => { if (dead) return; try { D = creerDecor(root, tactile); B = creerBulles(); F = creerEclats(); D.S.add(B.m); D.dessus.add(F.m); reset(); garnir(); intro(); animate(0); D.rendre(); preparerMatieres(D.R, D.S, D.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; } }, 30);
 
   /* ── Partie ── */
   function reset() {

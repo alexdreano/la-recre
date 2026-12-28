@@ -18,7 +18,7 @@
   const rendus = new Set(), ctx = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (type, ...a) { if (type === 'webgl2') rendus.add(this); return ctx.call(this, type, ...a); }; // un canevas à plat ne doit pas être touché
   B.toile = () => [...rendus].filter(c => c.isConnected).sort((a, b) => b.width * b.height - a.width * a.height)[0];
   B.etat = () => document.querySelector('.jeu')?.dataset.st || document.body?.dataset.screen || 'load'; // Froufrou a sa propre interface
-  B.pret = () => !!window.jeu && B.etat() !== 'load' && !document.querySelector('.charge:not(.parti)');
+  B.pret = () => !!window.jeu && B.etat() !== 'load' && ![...document.querySelectorAll('.charge:not(.parti)')].some(c => getComputedStyle(c).visibility !== 'hidden');
   B.photo = () => { const c = B.toile(); return { url: c.toDataURL('image/png'), l: c.width, h: c.height, st: B.etat() }; };
   B.touche = code => { for (const t of ['keydown', 'keyup']) { dispatchEvent(new KeyboardEvent(t, { code, key: code === 'Space' ? ' ' : code, bubbles: true })); B.pas(1); } };
   // temps moyen d'une image, attente de la carte graphique comprise : la meilleure de plusieurs séries, car tout le reste ne fait que ralentir

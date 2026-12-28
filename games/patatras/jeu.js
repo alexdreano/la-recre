@@ -8,6 +8,7 @@ import { Chute } from './chute.js';
 import { creerMusique, creerBruits } from './musique.js';
 import { E, bouton } from './cadre.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 const G = 11, VMAX = 8.8;              // gravité, vitesse de pointe en poussant
@@ -30,7 +31,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const keys = new Set(), mus = creerMusique(), bru = creerBruits(); let K, B, piv, perso, P, cam;
   let moment = MOMENTS[(1 + (+lire('skate:moment') || 0)) % 3]; ecrire('skate:moment', String(((+lire('skate:moment') || 0) + 1) % 3)); mus.air(moment); bru.ton(moment); // le couchant d'abord, puis chaque visite a son heure
 
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; fx = s.fx; sc.moment_(moment, true); build(); reset(); intro(); fx.etincelles(V3(0, -9, 0), V3(), 1); $('.charge').classList.add('parti'); setTimeout(() => $('.charge')?.remove(), 600); last = performance.now(); raf = requestAnimationFrame(loop); })
+  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; fx = s.fx; sc.moment_(moment, true); build(); reset(); intro(); fx.etincelles(V3(0, -9, 0), V3(), 1); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').classList.add('parti'); setTimeout(() => $('.charge')?.remove(), 600); last = performance.now(); raf = requestAnimationFrame(loop); })
     .catch(e => { console.error(e); if (dead) return; $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); });
 
   function build() { // un animal tiré au hasard à chaque visite

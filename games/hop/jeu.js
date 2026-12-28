@@ -6,6 +6,7 @@ import { CHAMPIS } from './objets.js';
 import { PAS, REG, nouveau, reprise, pas } from './physique.js';
 import { creerMusique } from './musique.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const { min, max, abs, sin, exp, sign } = Math, borne = (v, a, b) => max(a, min(b, v)), GRANDE = 10; // une grande étoile vaut dix petites
 const ETOILE = '<svg viewBox="0 0 24 24"><path d="M12 2.500l2.800 6 6.500.800-4.800 4.500 1.300 6.500L12 17l-5.800 3.300 1.300-6.500L2.700 9.300l6.500-.800z"/></svg>', COEUR = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2.500 12 2.500 8.300A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.300C21.500 12 19 15.500 12 21z"/></svg>', CADENAS = '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.500 11h13v9h-13z"/></svg>';
@@ -21,7 +22,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const total = () => P.e.reduce((a, b) => a + b, 0) + GRANDE * P.g.flat().filter(Boolean).length, sauver = () => { ecrire('hop:mondes', JSON.stringify(P)); record = max(record, total()); garder(record); }, ouvert = i => i <= P.f || Q.has('test');
   choix = Q.has('monde') ? borne(+Q.get('monde') - 1 || 0, 0, 4) : min(P.f, 4);
 
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; charger(choix); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; charger(choix); intro(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   function charger(i) { choix = i; W = sc.monter(i); M = W.M; mus.air(W.id); remettre(); ui.style.setProperty('--vif', MONDES[i].teinte); document.documentElement.style.setProperty('--vif', MONDES[i].teinte); G.cam = null; }

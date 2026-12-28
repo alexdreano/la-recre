@@ -9,6 +9,7 @@ import { OBJETS, NOMS, SOCLE, PALIER, SEUILS, boite } from './catalogue.js';
 import { Corps, Monde, REG } from './physique.js';
 import * as bruit from './bruits.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 const COEURS = 3, CHUTE = 2.1; // hauteur de lâcher, au-dessus de la tour
@@ -21,7 +22,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.ba-pop'), scoreEl = $('.ba-score b'), recEl = $('.ba-score span'), vieEl = $('.ba-vie');
   let sc, grue, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, M, G = {}, guir = null; const vis = {}, vue = {};
   const setSt = s => { st = s; ui.dataset.st = s; };
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; grue = creerGrue(sc.S); sc.S.add(estrade()); reset(true); intro(); step(.001); for (const n of [1, 2, 3]) sc.env(n); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); const L = NOMS.slice(), suite = () => { if (dead || !L.length) return; preparer(L.pop()); setTimeout(suite, 60); }; setTimeout(suite, 300); })
+  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; grue = creerGrue(sc.S); sc.S.add(estrade()); reset(true); intro(); step(.001); for (const n of [1, 2, 3]) sc.env(n); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); const L = NOMS.slice(), suite = () => { if (dead || !L.length) return; preparer(L.pop()); setTimeout(suite, 60); }; setTimeout(suite, 300); })
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   /* ── La partie ── */

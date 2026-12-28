@@ -13,6 +13,7 @@ import { creerSoiree, total, BEBES } from './soirees.js';
 import { creerMusique } from './musique.js';
 import { bruits as son } from './bruits.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const svg = (d, b = '0 0 48 48') => `<svg viewBox="${b}" aria-hidden="true">${d}</svg>`;
 const DESSINS = {
@@ -274,7 +275,7 @@ export function start(root, { garder, tactile, done }) {
   function rendre(dt) { sc.rendre(dt, m.la && m.souris ? m.px : 0, m.la && m.souris ? m.py : 0); if (vis.photo) { vis.photo = false; if (finale) { finale.vues = photo(); } } }
   const plusLeger = () => { if (!vis.couches && G.bebes.length) { vis.couches = 9; for (const B of G.bebes) for (const o of B.b.L) o.couches?.(9); } }; let finesse = null;
   function boucle(now) { if (dead) return; raf = requestAnimationFrame(boucle); if (vis.off) return; const dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now; if (st !== 'pause') pas(dt); else mus.vivre(st); (finesse ||= creerFinesse(k => sc.affiner(k), { bas: sc.bas, aBout: plusLeger })).image(now, T > 4 && st !== 'pause'); rendre(st === 'pause' ? 0 : dt); }
-  Promise.race([document.fonts.load('900 60px Grandstander', 'Dodo0123456789'), new Promise(r => setTimeout(r, 2500))]).catch(() => { }).then(() => { if (dead) return; sc = creerScene(root, tactile); sc.leger = tactile; mus = creerMusique(); eff = new Eclats(sc.S, tactile); creerG(); creerOmbre(); preparer(soir); monter(); im = creerImages(sc.R, () => sc.S.environment); for (const B of G.bebes) { B.b.nettoyer(); B.place.set(LIEUX.soin, 0, .3); } for (const B of G.bebes.splice(1)) jeterBebe(B); G.bebes[0].b.g.position.copy(G.bebes[0].place); G.bebes[0].b.faire('coucou'); intro(); decaler(true); mus.air('soir', [AIRS[S.phases[0].lieu]]); rendre(.016); $('.charge').remove(); raf = requestAnimationFrame(boucle); });
+  Promise.race([document.fonts.load('900 60px Grandstander', 'Dodo0123456789'), new Promise(r => setTimeout(r, 2500))]).catch(() => { }).then(() => { if (dead) return; sc = creerScene(root, tactile); sc.leger = tactile; mus = creerMusique(); eff = new Eclats(sc.S, tactile); creerG(); creerOmbre(); preparer(soir); monter(); im = creerImages(sc.R, () => sc.S.environment); for (const B of G.bebes) { B.b.nettoyer(); B.place.set(LIEUX.soin, 0, .3); } for (const B of G.bebes.splice(1)) jeterBebe(B); G.bebes[0].b.g.position.copy(G.bebes[0].place); G.bebes[0].b.faire('coucou'); intro(); decaler(true); mus.air('soir', [AIRS[S.phases[0].lieu]]); rendre(.016); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); raf = requestAnimationFrame(boucle); });
 
   return {
     etat: () => st, bilan: () => ({ score: endormis, gagne: st === 'end' }), pause, reprendre, sonNeuf() { }, destroy() { dead = true; cancelAnimationFrame(raf); mus?.arreter(); removeEventListener('keydown', surTouche); removeEventListener('keyup', surLeve); removeEventListener('resize', surTaille); removeEventListener('pointermove', surVa); removeEventListener('pointerup', surHaut); removeEventListener('pointercancel', surHaut); sc?.destroy(); },

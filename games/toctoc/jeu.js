@@ -13,6 +13,7 @@ import { VIVES, FLEURS } from './plantes.js';
 import { HEURES } from './ambiances.js';
 import { F } from './effets.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 const { min, max, abs, hypot, sin, cos, atan2 } = Math, IDS = Object.keys(ILES), NN = N * N;
 const SV = (d, v = 32) => `<svg viewBox="0 0 ${v} ${v}" aria-hidden="true">${d}</svg>`, TR = 'fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"';
 const IC = {
@@ -188,7 +189,7 @@ export function start(scene, { garder, tactile, done }) {
   const taille = () => { if (!sc) return; sc.taille(); cadrer(true); if (st === 'play') sc.vue.cd = max(sc.vue.cd, 11); }, partir = () => { if (st === 'play' || st === 'pause') sauver(); }, cache = () => document.hidden && partir(); addEventListener('resize', taille); addEventListener('pagehide', partir); document.addEventListener('visibilitychange', cache);
 
   setTimeout(() => {
-    if (dead) return; sc = creerScene(scene, tactile); sc.taille(); vie = creerVie(sc, tactile, { bruit: (n, a) => { if (st === 'play' || st === 'end') dire(n, a); }, evenement }); creerAnneau(); accueil(); cadrer(true); document.fonts?.ready.then(() => { if (dead) return; for (let i = 0; i < 12; i++) step(1 / 30); for (const f of FAMILLES) for (const k of f[1]) image(k); sc.rendre(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); });
+    if (dead) return; sc = creerScene(scene, tactile); sc.taille(); vie = creerVie(sc, tactile, { bruit: (n, a) => { if (st === 'play' || st === 'end') dire(n, a); }, evenement }); creerAnneau(); accueil(); cadrer(true); document.fonts?.ready.then(() => { if (dead) return; for (let i = 0; i < 12; i++) step(1 / 30); for (const f of FAMILLES) for (const k of f[1]) image(k); sc.rendre(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); });
   }, 30);
   return {
     etat: () => st, bilan: () => ({ score: st === 'intro' ? undefined : I?.gens.length, choix: st === 'intro' || st === 'load' ? undefined : ILES[id].nom, gagne: st === 'end' || undefined, libre: true }), pause, reprendre, sonNeuf() { son.choisir(airDe()); },

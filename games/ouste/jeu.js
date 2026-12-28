@@ -16,6 +16,7 @@ import { OBJETS } from './equipement.js';
 import * as A from './aventure.js';
 import * as X from './ecrans.js';
 import { I, signe, iconeGeste, famille } from './icones.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const { CHAPITRES, N, etape } = A, tete = X.tete;
 const PAYS = { val: () => import('./lieu-val.js'), plage: () => import('./lieu-plage.js'), grotte: () => import('./lieu-grotte.js'), cimes: () => import('./lieu-cimes.js'), nuages: () => import('./lieu-nuages.js') };
@@ -353,7 +354,7 @@ export function start(root, { best, garder, tactile, done }) {
   /* ── Mise en route ── */
   const pretA = (async () => {
     await document.fonts?.load('800 20px Grandstander').catch(() => { }); await new Promise(r => setTimeout(r, 30)); const s = A.reprendre(); P = s || A.partieNeuve(1); const m = await PAYS[CHAPITRES[P.ici / N | 0].id](); M = creerMonde(root, leger, m); fx = creerEffets(M.S, leger); acc = creerAccessoires(M.S); sens = debout(); spot = P.ici % N; former(true); semerBornes(); for (const h of G) { h.b.anime(.1, {}); h.b.anime(.1, {}); }
-    soleil = soleilBut = .9; px = spot * PAS; intro(); raf = requestAnimationFrame(boucle);
+    soleil = soleilBut = .9; px = spot * PAS; intro(); preparerMatieres(M.R, M.S, M.cam); raf = requestAnimationFrame(boucle);
   })().catch(e => { console.error(e); $('.charge').textContent = 'Oups, le jeu ne s’ouvre pas ici.'; });
 
   return {

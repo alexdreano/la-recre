@@ -10,6 +10,7 @@ import { creerGestes } from './gestes.js';
 import { recette } from './recettes.js';
 import { creerMusique, B } from './musique.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const COEURS = 3, nf = v => Math.round(v).toLocaleString('fr-FR');
 const COEUR = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.3C21.500 12 19 15.500 12 21z"/><path class="b" d="M5.300 8.600a2.600 2.600 0 0 1 2.300-2.500"/></svg>', ETOILE = c => `<svg viewBox="0 0 24 24" class="${c}"><path d="M12 2l3 6.600 7.200.8-5.400 4.900 1.500 7.100L12 17.800l-6.300 3.600 1.500-7.100L1.800 9.400 9 8.600z"/></svg>`;
@@ -26,7 +27,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     matCru = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .32, clearcoat: .75, clearcoatRoughness: .14 }); matPlat = matCru.clone(); // les garnitures posées sur le plat cuisent avec lui
     matPlat.onBeforeCompile = q => { q.uniforms.uBrule = uBrule; q.fragmentShader = 'uniform float uBrule;\n' + q.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.),vec3(.93,.82,.70),min(uBrule,1.)),vec3(.03,.024,.028),smoothstep(1.15,1.7,uBrule));'); };
     x.support = sc.poele; gestes = creerGestes(x); cibleM = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 56).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false })); cibleM.renderOrder = 3; sc.S.add(cibleM);
-    vitrine(); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+    vitrine(); intro(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
   let cibleM;
 

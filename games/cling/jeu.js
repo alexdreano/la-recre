@@ -10,6 +10,7 @@ import { DT, LARG } from './physique.js';
 import { VITRINE } from './vitrine.js';
 import { ESPECES } from './bete.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 const { min, max, abs, hypot, exp } = Math, borne = (v, a, b) => max(a, min(b, v)), copie = o => JSON.parse(JSON.stringify(o));
 const SV = d => `<svg viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
 const ET = [ // les trois étoiles : la tasse, la cloche, peu d'objets
@@ -141,7 +142,7 @@ export function start(scene, { garder, tactile, done }) {
   }; addEventListener('keydown', kd);
   const taille = () => { if (!sc) return; cadrer(true); at?.montrer(); }; addEventListener('resize', taille);
 
-  setTimeout(() => { if (dead) return; sc = creerScene(scene, tactile); sc.teinte = +lire('cling:teinte') || 0; at = creerAtelier(ui, sc, atelierJeu); accueil(); cadrer(true); document.fonts?.ready.then(() => { if (dead) return; step(.016, true); sc.rendre(.016, true); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); }); }, 30);
+  setTimeout(() => { if (dead) return; sc = creerScene(scene, tactile); sc.teinte = +lire('cling:teinte') || 0; at = creerAtelier(ui, sc, atelierJeu); accueil(); cadrer(true); document.fonts?.ready.then(() => { if (dead) return; step(.016, true); sc.rendre(.016, true); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); }); }, 30);
   return {
     etat: () => st, bilan: () => ({ score: total(), choix: st === 'intro' || libre ? (libre ? 'Bac libre' : undefined) : `${LIEUX.find(l => l.id === N?.lieu)?.nom}, ${MODES[mode][0]}`, gagne: st === 'end', libre: libre || undefined }), pause, reprendre, sonNeuf() { son.air(N?.lieu || 'chambre'); },
     destroy() { dead = true; cancelAnimationFrame(raf); son.arreter(); at?.destroy(); removeEventListener('keydown', kd); removeEventListener('resize', taille); sc?.destroy(); },

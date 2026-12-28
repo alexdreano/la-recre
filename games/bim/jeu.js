@@ -7,6 +7,7 @@ import { creerTheatre } from './theatre.js';
 import { creerMusique } from './musique.js';
 import { TOUCHES, NOMS, lireTouches } from './commandes.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const IDS = Object.keys(DUELS), NIVEAUX = ['Facile', 'Moyen', 'Difficile'], ANIMAUX = { renard: 'Le renard', lapin: 'Le lapin', tamia: 'Le tamia', panda: 'Le panda', raton: 'Le raton laveur', neige: 'La panthère', koala: 'Le koala', roux: 'Le panda roux', ours: 'L’ours', chat: 'Le chat', souris: 'La souris', cochon: 'Le cochon' };
 // tableau de bord : m manches à gagner, p points, c course, t temps
@@ -98,6 +99,6 @@ export function start(root, { best, garder, tactile, done }) {
     begin(d = null, o = {}) { Object.assign(R, o); commencer(d); this.sim(1.2); return T.id; }, prets() { pret = [true, true]; return this.sim(2.6); },
     sim(s, robots) { const b0 = T.robot, n = Math.round(s * 60); for (let i = 0; i < n; i++) { if (robots && ph === 'duel') { evts(T.avance(1 / 60, k => b0(k, robots[k])), 1); if (T.D.fini) phase('attend'); T.anime(1 / 60, t += 1 / 60); tp += 1 / 60; bord(); } else pas(1 / 60); } dessiner(9); return { st, ph, id: T.id, pts: T.D?.pts, t: T.D?.t, v: N.v }; },
     voir() { dessiner(9); }, go, sc: { S: M.S, cam: M.cams[0], R: M.R } };
-  (async () => { try { await Promise.race([document.fonts?.load?.('900 40px Grandstander'), new Promise(r => setTimeout(r, 1500))]); } catch { /* police de secours */ } await new Promise(r => setTimeout(r, 30)); T.equipe([P.get('animal'), P.get('autre')]); accueil(); dessiner(9); await new Promise(r => setTimeout(r, 0)); $('.charge').remove(); dbg.pret = true; go(); })().catch(e => { console.error(e); done({ error: e }); });
+  (async () => { try { await Promise.race([document.fonts?.load?.('900 40px Grandstander'), new Promise(r => setTimeout(r, 1500))]); } catch { /* police de secours */ } await new Promise(r => setTimeout(r, 30)); T.equipe([P.get('animal'), P.get('autre')]); accueil(); dessiner(9); await new Promise(r => setTimeout(r, 0)); preparerMatieres(M.R, M.S); $('.charge').remove(); dbg.pret = true; go(); })().catch(e => { console.error(e); done({ error: e }); });
   return { etat: () => st, bilan: () => ({ score: N.seul ? undefined : N.v[0], choix: (N.duo ? 'deux' : NIVEAUX[N.niv].toLowerCase()), gagne: st === 'end' && !N.duo ? N.gagnant === 0 : undefined }), pause, reprendre, sonNeuf: () => son.neuf(), dbg, destroy() { mort = true; cancelAnimationFrame(id); removeEventListener('keydown', bas); removeEventListener('keyup', haut); removeEventListener('blur', lacher); son.arret(); M.destroy(); ui.remove(); } };
 }

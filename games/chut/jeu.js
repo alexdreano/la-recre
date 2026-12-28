@@ -9,6 +9,7 @@ import { creerChien, creerRobot, creerPerroquet } from './gardiens.js';
 import { Signes, V } from './formes.js';
 import { sons, creerMusique } from './musique.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 const VIES = 3, PAS_LOUP = 2.1, TROT = 4.5, BOND = { t: .5, v: 5.7, h: 1 }, CALME = .17; // vitesses, bond, baisse du bruit par seconde
@@ -26,7 +27,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const setSt = s => { st = s; ui.dataset.st = s; };
   POIL.couches = tactile ? 8 : 16; creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; signes = new Signes(sc.S); aura = new THREE.Mesh(sc.aplat1, sc.lueur('#a9c0ff', .26)); aura.renderOrder = 3; aura.scale.setScalar(2.5); sc.S.add(aura); chat = creerChat(); sc.S.add(chat.g);
     const f = new THREE.Shape(); f.moveTo(0, .3); f.lineTo(.26, -.06); f.lineTo(.13, -.12); f.lineTo(0, .07); f.lineTo(-.13, -.12); f.lineTo(-.26, -.06); fleche = new THREE.Mesh(new THREE.ShapeGeometry(f).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd257', transparent: true, side: 2, depthWrite: false })); fleche.renderOrder = 8; fleche.visible = false; sc.S.add(fleche);
-    accueil(); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); }).catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
+    accueil(); intro(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); }).catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   /* ── Mise en place d'une nuit ── */
   function gardiens(m) {
