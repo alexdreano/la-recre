@@ -1,4 +1,5 @@
 // « Toc Toc » : la lumière, le ciel, la mer ronde comme une petite planète, les lointains et la caméra qui tourne autour de l'île.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, M, BRUIT, Tas, Feuilles, semer, rnd, alea, choix, borne, doux, mel, mou, boule, tore, seul, HT, onde, droit, caseDe, COTE, HETAGE, CAS, cone, fut, plaque } from './formes.js';
 import { N, niv } from './regles.js';
 import { creerIle, matEau, EAU, contexte } from './ile.js';
@@ -25,10 +26,10 @@ export function creerScene(racine, leger) {
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(200, 40, 24), new THREE.ShaderMaterial({ side: 1, depthWrite: false, uniforms: { ...U, ...UC }, vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }', fragmentShader: BRUIT + `varying vec3 d; uniform vec3 uHaut,uBas,uSol,uNuage,uDisque; uniform float uT,uEt,uAu,uFs,uSoir;
 float nu(vec2 p){ return bf(p)+.25*bf(p*2.3+4.); }
 void main(){ vec3 n=normalize(d); float e=n.y+.36; vec3 c=mix(uBas*1.06,uHaut,smoothstep(.0,.62,e)); float k=max(dot(n,uDisque),0.); vec3 so=uSol*(uSoir>.8?1.1:1.5); c+=so*(pow(k,900.)*3.+pow(k,60.)*.35+pow(k,8.)*.16)*uFs; c=mix(c,so*1.5,smoothstep(.99885,.9991,k)*uFs);
- float a=atan(n.x,-n.z); vec2 p=vec2(a*3.4+uT*.006,e*8.5); float q=nu(p*vec2(1.,1.25)), q2=nu(p*vec2(1.,1.25)+vec2(-.10,.16)); float h=smoothstep(.02,.12,e)*smoothstep(.62,.24,e); float m=smoothstep(.60,.76,q+h*.16-.06)*smoothstep(.0,.08,e); vec3 nc=mix(mix(uBas,uHaut,.42),uNuage*1.08,clamp(.55+(q-q2)*2.8,0.,1.)); c=mix(c,nc,m*.9*(1.-.45*uEt));
+ float a=atan(n.x,-n.z), m=0.; if(e>0.){ vec2 p=vec2(a*3.4+uT*.006,e*8.5); float q=nu(p*vec2(1.,1.25)); float h=smoothstep(.02,.12,e)*smoothstep(.62,.24,e); m=smoothstep(.60,.76,q+h*.16-.06)*smoothstep(.0,.08,e); if(m>0.){ float q2=nu(p*vec2(1.,1.25)+vec2(-.10,.16)); vec3 nc=mix(mix(uBas,uHaut,.42),uNuage*1.08,clamp(.55+(q-q2)*2.8,0.,1.)); c=mix(c,nc,m*.9*(1.-.45*uEt)); } }
  if(uEt>.01){ vec2 s=vec2(a*46.,n.y*46.),i=floor(s); float r=b1(i); vec2 o=fract(s)-.5-(b2(i)-.5)*.6; float l=smoothstep(.12,.0,length(o))*step(.86,r); c+=vec3(.9,.95,1.)*l*uEt*(.6+.4*sin(uT*2.+r*90.))*(1.-m)*smoothstep(.02,.2,e)*1.5; }
  if(uAu>.01){ float y=e*2.2, w=bn(vec2(a*2.2+uT*.05,uT*.06))*.35; float v=smoothstep(.0,.22,y-w-.12)*smoothstep(.9,.25,y-w); float st=.55+.45*bn(vec2(a*26.+uT*.3,y*1.5)); c+=mix(vec3(.10,.95,.62),vec3(.55,.30,.95),clamp((y-w)*1.5-.2,0.,1.))*v*st*uAu*.85; }
- gl_FragColor=vec4(c,1.); }` })); ciel.renderOrder = -5; ciel.frustumCulled = false; S.add(ciel);
+ gl_FragColor=vec4(c,1.); }` })); auFond(ciel); ciel.frustumCulled = false; S.add(ciel);
 
   /* ── Mer et lointains ── */
   const mer = new THREE.Mesh((() => { const g = new THREE.BufferGeometry(), p = [], n = [], ix = [], A = 90, B = 56; for (let i = 0; i <= B; i++) { const r = i / B < .4 ? i / B / .4 * 20 : 20 + ((i / B - .4) / .6) ** 1.3 * 75; for (let j = 0; j <= A; j++) { const a = j / A * 2 * PI; p.push(cos(a) * r, chute(r), sin(a) * r); const s = r > PLAT ? (r - PLAT) / RP : 0, l = hypot(1, s); n.push(cos(a) * s / l, 1 / l, sin(a) * s / l); } } for (let i = 0; i < B; i++) for (let j = 0; j < A; j++) { const a = i * (A + 1) + j, b = a + A + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); return g; })(), matEau(true)); mer.receiveShadow = true; mer.renderOrder = 1; mer.frustumCulled = false; S.add(mer);

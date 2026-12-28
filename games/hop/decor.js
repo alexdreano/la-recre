@@ -1,4 +1,5 @@
 // « Hop » : une ambiance par monde — ciel, eau, lointains, plantes et constructions.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, BRUIT, LISERE, greffe, matiere, lumineux, maille, halo, fusion, instances, morceaux, peint, raye, pose, lathe, boule, rnd, alea, onde, borne, doux, semer, Feuilles } from './formes.js';
 import { nuages, montagnes, cascade, rayons, air, paroi, feux } from './lointains.js';
 import { hauteur } from './terrain.js';
@@ -19,12 +20,12 @@ export function ciel() {
       if(uNuit+uAurore>.01){ vec2 q=vec2(atan(v.x,-v.z)*60.,v.y*70.); float e=b1(floor(q)); vec2 f=fract(q)-.5; c+=step(.94,e)*smoothstep(.2,.0,length(f))*max(uNuit,uAurore*.7)*smoothstep(.06,.3,y)*(.6+.4*sin(uT*2.+e*400.)); }
       c=mix(c,mix(uSol,vec3(1.),.6)*mix(3.2,1.5,uNuit),smoothstep(.9976,.9982,a)*(1.-uAurore*.5));
       if(uAurore>.01){ float az=atan(v.x,-v.z); for(int i=0;i<3;i++){ float o=float(i); float b=.2+o*.1+.09*sin(az*2.6+uT*.11+o*2.)+.05*sin(az*6.-uT*.17+o); float r=(y-b); float k=smoothstep(0.,.02,r)*exp(-r*(9.-o*1.5))*(.45+.55*bn(vec2(az*26.+o*9.,uT*.3))); c+=mix(vec3(.15,1.,.62),vec3(1.,.35,.8),clamp(r*4.+o*.25,0.,1.))*k*.95*uAurore; } }
-      vec2 p=v.xz/(max(y,0.)+.2)*vec2(.8,1.5)+uT*.006; float f=bf(p),k=smoothstep(.46,.7,f)*smoothstep(.05,.24,y)*min(1.,uNuages),l=smoothstep(-.02,.17,f-bf(p+uAstre.xz*.2)); vec3 w=mix(mix(uHaut,uBas,.6)*.95,mix(uSol,vec3(1.),.6)*1.06,clamp(l*.8+pow(m,4.)*.5+.18,0.,1.)); c=mix(c,w,k*mix(.9,.3,uNuit));
+      vec2 p=v.xz/(max(y,0.)+.2)*vec2(.8,1.5)+uT*.006; if(y>.05&&uNuages!=0.){ float f=bf(p),k=smoothstep(.46,.7,f)*smoothstep(.05,.24,y)*min(1.,uNuages); if(k!=0.){ float l=smoothstep(-.02,.17,f-bf(p+uAstre.xz*.2)); vec3 w=mix(mix(uHaut,uBas,.6)*.95,mix(uSol,vec3(1.),.6)*1.06,clamp(l*.8+pow(m,4.)*.5+.18,0.,1.)); c=mix(c,w,k*mix(.9,.3,uNuit)); } }
       c=mix(c,uBas,smoothstep(.0,-.06,y)); }
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }` })); m.frustumCulled = false; m.renderOrder = -10; m.u = u; return m;
+    }` })); m.frustumCulled = false; auFond(m); m.u = u; return m;
 }
 
 const tube = (P, r, n = 12, k = 6) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(p => V(...p))), n, r, k);

@@ -1,4 +1,5 @@
 // Le monde de « Bim » : le rendu, la lumière de chaque lieu et les caméras. Un lieu est monté à sa première visite, puis gardé.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, FIN, BRUIT, greffe, matiere, peint, rnd, borne, mel, doux, rond, boule, oublier } from './formes.js';
 import { creerImage } from './image.js';
 import { LIEUX } from './lieux.js';
@@ -13,7 +14,7 @@ export function creerMonde(root, leger) {
   function monter(nom) {
     const D = LIEUX[nom], g = new THREE.Group(); g.visible = false; S.add(g); allumer(D);
     const mk = (geo, m, x = 0, y = 0, z = 0, ombre = true, par = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = ombre; o.receiveShadow = true; par.add(o); return o; };
-    const ciel = mk(new THREE.SphereGeometry(600, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uT; uniform vec3 uHaut,uBas,uSol,uAstre; ${BRUIT}${D.ciel}\nvoid main(){ gl_FragColor=vec4(ciel(normalize(d)),1.); ${FIN} }` }), 0, 0, 0, false); ciel.receiveShadow = false; ciel.renderOrder = -2; ciel.frustumCulled = false;
+    const ciel = mk(new THREE.SphereGeometry(600, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uT; uniform vec3 uHaut,uBas,uSol,uAstre; ${BRUIT}${D.ciel}\nvoid main(){ gl_FragColor=vec4(ciel(normalize(d)),1.); ${FIN} }` }), 0, 0, 0, false); ciel.receiveShadow = false; auFond(ciel); ciel.frustumCulled = false;
     // les reflets viennent du ciel du lieu
     const es = new THREE.Scene(), s = new THREE.Mesh(new THREE.CircleGeometry(400, 32), new THREE.MeshBasicMaterial({ color: D.terreEnv })); s.rotation.x = -PI / 2; s.position.y = -3; es.add(ciel.clone(), s); const pm = new THREE.PMREMGenerator(R), a = R.toneMapping; R.toneMapping = THREE.NoToneMapping; const env = pm.fromScene(es, .03, .1, 900).texture; R.toneMapping = a; pm.dispose();
     const l = { nom, D, g, ciel, env, coins: {}, anims: [] }, o = outils(l, g); l.anime = D.monter?.(o); return l;

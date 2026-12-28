@@ -1,4 +1,5 @@
 // Le décor de « Badaboum » : un jardin, les toits de la ville, les nuages, puis les étoiles. Tout est en place dès le départ ; c'est la caméra qui monte.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -31,13 +32,13 @@ export async function creerScene(root, leger = false) {
     void main(){ vec3 v=normalize(d); float y=v.y; vec3 c=mix(uB,uM,smoothstep(-.03,.2,y)); c=mix(c,uH,smoothstep(.13,.6,y)); c=mix(c,uB*.94,smoothstep(.0,-.3,y)*(1.-uE)); c=mix(c,mix(uH,uM,.5),smoothstep(.02,-.4,y)*uE);
       float m=max(dot(v,uAstre),0.), j=1.-uE; c+=uS*(pow(m,6.)*.16+pow(m,40.)*.22+pow(m,400.)*.6)*j; c=mix(c,vec3(1.8,1.6,1.3),smoothstep(.9991,.9995,m)*j); vec2 az=vec2(atan(v.x,-v.z),v.y);
       // grands cumulus peints au loin, éclairés du côté du soleil, puis voiles très hauts
-      vec2 q=vec2(az.x*3.1+uT*.003,y*7.5); vec2 w=vec2(bf(q*1.4+3.),bf(q*1.4+9.))-.5; float n=bf(q+w*.9), n2=bf(q+w*.9+vec2(-.09,.13)), masse=smoothstep(.0,.07,y)*smoothstep(.44,.13,y); float k=smoothstep(.5,.6,n+masse*.09-.04)*masse; float l=clamp(.5+(n-n2)*4.5+y*.7,0.,1.); c=mix(c,mix(mix(uNO,uM,.35),uNC*1.04,l),k*.88*j);
-      vec2 p=v.xz/(max(y,0.)+.16); float r=bf(p*vec2(.7,2.2)+uT*.004); c=mix(c,uNC,smoothstep(.5,.85,r)*smoothstep(.2,.5,y)*.38*j);
+      vec2 q=vec2(az.x*3.1+uT*.003,y*7.5); float masse=smoothstep(.0,.07,y)*smoothstep(.44,.13,y); if(masse>0.&&j!=0.){ vec2 w=vec2(bf(q*1.4+3.),bf(q*1.4+9.))-.5; float n=bf(q+w*.9), k=smoothstep(.5,.6,n+masse*.09-.04)*masse; if(k>0.){ float n2=bf(q+w*.9+vec2(-.09,.13)), l=clamp(.5+(n-n2)*4.5+y*.7,0.,1.); c=mix(c,mix(mix(uNO,uM,.35),uNC*1.04,l),k*.88*j); } }
+      vec2 p=v.xz/(max(y,0.)+.16); if(y>.2&&j!=0.){ float r=bf(p*vec2(.7,2.2)+uT*.004); c=mix(c,uNC,smoothstep(.5,.85,r)*smoothstep(.2,.5,y)*.38*j); }
       if(uE>.01){ float g=bf(az*vec2(2.2,3.)+vec2(y*2.,3.)); vec3 neb=mix(vec3(.85,.2,.65),vec3(.15,.55,.95),bn(az*2.+5.)); c+=neb*smoothstep(.4,.85,g)*.75*uE; c+=vec3(.5,.35,.9)*smoothstep(.16,.0,abs(y-.32-az.x*.35+(g-.5)*.35))*.4*uE*(.5+g); c+=(etoiles(az*vec2(34.,34.),.8)*.8+etoiles(az*vec2(80.,80.)+4.,.86)*.55)*uE; }
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }` })); ciel.frustumCulled = false; ciel.renderOrder = -1; S.add(ciel);
+    }` })); ciel.frustumCulled = false; auFond(ciel); S.add(ciel);
 
   const riv = z => 7 * Math.sin(z * .055) + 6 * Math.sin(z * .021 + 1) + 2;
   const fixe = (E, ombre) => { const g = E.groupe(ombre); g.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); }); S.add(g); return g; };

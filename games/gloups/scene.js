@@ -1,4 +1,5 @@
 // Rendu, lumière, ambiances et caméra de « Gloups ». Le jardin lui-même est dans jardin.js.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, U, rnd, clamp, boule, mat, toile } from './formes.js';
 import { creerJardin } from './jardin.js';
 import '../../commun/rendu/lumieres.js';
@@ -17,7 +18,7 @@ export async function creerScene(root, leger, W, H) {
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, .1, 420); S.fog = new THREE.Fog(0xffffff, 45, 190); const A = AMB[0].map(v => v.clone?.() ?? v); let but = 0;
   const uCiel = { haut: { value: A[0] }, bas: { value: A[1] }, nuit: U.nuit }, ciel = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: uCiel, vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform vec3 haut, bas; uniform float nuit; varying vec3 v; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
     void main(){ float y = clamp(v.y, 0., 1.); vec3 c = mix(bas, haut, pow(smoothstep(0., .62, y), .75)); vec2 q = vec2(atan(v.x, v.z) * 46., v.y * 60.), i = floor(q); float r = h(i); c += nuit * step(.93, r) * smoothstep(.16, .02, length(fract(q) - .5)) * smoothstep(.04, .3, y); gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>
-    }`.replace(' #include', '\n#include') })); S.add(ciel);
+    }`.replace(' #include', '\n#include') })); S.add(auFond(ciel));
   // reflets doux sur les fruits et les yeux
   { const s = new THREE.Scene(), d = new THREE.Mesh(boule(10, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 v; void main(){ vec3 c = mix(vec3(.28,.48,.2), vec3(.62,.82,1.05), smoothstep(-.12, .2, v.y)); c += vec3(7.,6.4,5.4) * smoothstep(.95, .985, dot(v, normalize(vec3(-.5,.75,.45)))); c += vec3(.8) * smoothstep(.55, .9, v.y); gl_FragColor = vec4(c, 1.); }' })); s.add(d); const p = new THREE.PMREMGenerator(R); S.environment = p.fromScene(s, .02).texture; p.dispose(); d.geometry.dispose(); d.material.dispose(); }
   const soleil = new THREE.DirectionalLight('#fff', 3), dome = new THREE.HemisphereLight('#fff', '#fff', 1); soleil.castShadow = true; soleil.shadow.mapSize.setScalar(leger ? 1536 : 2048); soleil.shadow.bias = -.0004; soleil.shadow.normalBias = .035; soleil.shadow.radius = 4; S.add(soleil, soleil.target, dome);

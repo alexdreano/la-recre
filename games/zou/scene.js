@@ -1,4 +1,5 @@
 // Le rendu de « Zou » : ciel, mer, soleil et heures du jour.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, U, BRUIT, AIR, PI, MER, C, V, peinture, ombreSouple, planche, lueur, borne, rnd } from './formes.js';
 import '../../commun/rendu/lumieres.js';
 
@@ -25,13 +26,13 @@ export function creerScene(root, leger) {
       if(uNuit>.02){ vec2 q=vec2(atan(v.x,-v.z)*46.,asin(y)*46.); float e=b1(floor(q)); vec2 f=fract(q)-.5; c+=step(.9,e)*smoothstep(.2,.0,length(f))*uNuit*smoothstep(.06,.3,y)*(.55+.45*sin(uT*1.6+e*400.)); }
       c+=uSol*(pow(m,220.)*.9)*(1.-uNuit*.5); c=mix(c,mix(uSol,vec3(1.),.7)*1.2,smoothstep(.9986,.9990,a));
       // nuages peints, éclairés du côté du soleil
-      vec2 p=v.xz/(max(y,0.)+.16)*vec2(1.,1.3)*.9+uT*.004; float f=bf(p), k=smoothstep(.5,.7,f)*smoothstep(.03,.2,y), l=smoothstep(-.02,.15,f-bf(p+uAstre.xz*.22)); vec3 w=mix(mix(uHaut,uBas,.72)*.94,mix(uSol,vec3(1.),.62)*1.05,clamp(l*.85+pow(m,4.)*.4+.14,0.,1.)); c=mix(c,w,k*mix(.88,.32,uNuit));
+      vec2 p=v.xz/(max(y,0.)+.16)*vec2(1.,1.3)*.9+uT*.004; if(y>.03){ float f=bf(p), k=smoothstep(.5,.7,f)*smoothstep(.03,.2,y); if(k>0.){ float l=smoothstep(-.02,.15,f-bf(p+uAstre.xz*.22)); vec3 w=mix(mix(uHaut,uBas,.72)*.94,mix(uSol,vec3(1.),.62)*1.05,clamp(l*.85+pow(m,4.)*.4+.14,0.,1.)); c=mix(c,w,k*mix(.88,.32,uNuit)); } }
       // côtes lointaines, fondues dans l'air
-      float az=atan(v.x,-v.z); for(int i=0;i<3;i++){ float o=float(i); vec2 q=vec2(az*(2.4+o*1.6)+o*9.,o*5.+3.); float t=(.105-o*.034)*uMonts*(.35+1.1*bf(q))+.006*bn(q*11.)*uMonts-.004; vec3 g=mix(air(vec3(v.x,.02,v.z)),mix(uHaut,uProf,.45),.2+o*.15); c=mix(c,g,smoothstep(t+.002,t-.002,y)*min(1.,uMonts*2.5)); }
+      float az=atan(v.x,-v.z); if(y<.165*uMonts) for(int i=0;i<3;i++){ float o=float(i); vec2 q=vec2(az*(2.4+o*1.6)+o*9.,o*5.+3.); float t=(.105-o*.034)*uMonts*(.35+1.1*bf(q))+.006*bn(q*11.)*uMonts-.004; vec3 g=mix(air(vec3(v.x,.02,v.z)),mix(uHaut,uProf,.45),.2+o*.15); c=mix(c,g,smoothstep(t+.002,t-.002,y)*min(1.,uMonts*2.5)); }
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }` })); ciel.frustumCulled = false; ciel.renderOrder = -2; S.add(ciel);
+    }` })); ciel.frustumCulled = false; auFond(ciel); S.add(ciel);
 
   // la mer : lagons autour des îlots, reflets du ciel, chemin de soleil, écume
   const uCote = { value: new THREE.Vector2(9e4, 9e4) }, eau = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-PI / 2), new THREE.ShaderMaterial({ uniforms: { ...U, uCote }, vertexShader: 'varying vec3 vM; void main(){ vM=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vM,1.); }', fragmentShader: `varying vec3 vM; uniform vec3 uIles[10]; uniform vec2 uCote; ${BRUIT}${AIR}

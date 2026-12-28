@@ -10,8 +10,8 @@ export const reglages = {
   terre3: { genre: 'herbe', tons: ['#3f8a2c', '#6dac3a', '#5e9a38', '#a9bf55'], usure: '#a98a4e', trait: '#fffdf2', haut: .09 }, relief,
 };
 const CIEL = `vec3 fond(vec3 v){ float y=max(v.y,0.),a=max(dot(v,uAstre),0.); vec3 c=mix(vec3(1.,.9,.7),vec3(.66,.88,.94),smoothstep(0.,.16,y)); c=mix(c,vec3(.3,.62,.96),smoothstep(.1,.5,y)); c=mix(c,vec3(.13,.38,.86),smoothstep(.45,1.,y)); return c+vec3(1.,.72,.34)*pow(a,7.)*.4+vec3(1.,.85,.55)*pow(a,60.)*.8; }
-vec3 ciel(vec3 v){ vec3 c=fond(v); float a=max(dot(v,uAstre),0.); vec2 p=v.xz/(max(v.y,0.)+.16)*vec2(.85,1.1)+uT*.006; float f=bf(p*1.1)+.3*bn(p*4.)-.14,k=smoothstep(.5,.66,f)*smoothstep(.03,.14,v.y); float l=smoothstep(-.05,.16,f-bf(p*1.1+uAstre.xz*.16)); c=mix(c,mix(vec3(.62,.76,.92),vec3(1.25,1.18,1.05),clamp(l*.8+pow(a,3.)*.5+.25,0.,1.)),k*.92); c+=smoothstep(.9982,.9988,a)*vec3(3.4,2.8,1.8);
-  for(int i=0;i<3;i++){ float o=float(i); float t=(.11-o*.028)*(.25+1.2*tourB(v,2.2+o*1.4,o*4.+2.))-.004; vec3 m=mix(vec3(.5,.72,.78),vec3(.42,.66,.5),o*.5); c=mix(c,mix(fond(vec3(v.x,.03,v.z)),m,.38+o*.2),smoothstep(t+.002,t-.002,v.y)); } return c; }`;
+vec3 ciel(vec3 v){ vec3 c=fond(v); float a=max(dot(v,uAstre),0.); vec2 p=v.xz/(max(v.y,0.)+.16)*vec2(.85,1.1)+uT*.006; if(v.y>.03){ float f=bf(p*1.1)+.3*bn(p*4.)-.14,k=smoothstep(.5,.66,f)*smoothstep(.03,.14,v.y); if(k>0.){ float l=smoothstep(-.05,.16,f-bf(p*1.1+uAstre.xz*.16)); c=mix(c,mix(vec3(.62,.76,.92),vec3(1.25,1.18,1.05),clamp(l*.8+pow(a,3.)*.5+.25,0.,1.)),k*.92); } } c+=smoothstep(.9982,.9988,a)*vec3(3.4,2.8,1.8);
+  if(v.y<.17) for(int i=0;i<3;i++){ float o=float(i); float t=(.11-o*.028)*(.25+1.2*tourB(v,2.2+o*1.4,o*4.+2.))-.004; vec3 m=mix(vec3(.5,.72,.78),vec3(.42,.66,.5),o*.5); c=mix(c,mix(fond(vec3(v.x,.03,v.z)),m,.38+o*.2),smoothstep(t+.002,t-.002,v.y)); } return c; }`;
 
 export function monter({ S, arriere, mk, env, dome, loin, leger, lueur }) {
   env(dome(CIEL), '#7fa352', .8); const J = new Jardin(leger), A = new Jardin(leger), B = [], bois = matiere({ roughness: .82 }), fl = ['#ffffff', '#ffd23f', '#ff7a5c', '#8f7bff', '#ff9ecb'];

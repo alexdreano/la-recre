@@ -9,8 +9,8 @@ export const reglages = {
   terre3: { genre: 'sable', tons: ['#eab27c', '#f8d2a2', '#93604c', '#e2ab72'], trait: '#fffaf2', lisse: .92, reflet: .35, creux: 1.3 }, relief, lampe: '#ff9a50', lampes: [[-10.4, -3, 1.6, .5], [10.4, -3, 1.6, .5], [-10.4, 5, 1.6, .5], [10.4, 5, 1.6, .5]],
 };
 const CIEL = `vec3 fond(vec3 v){ float y=max(v.y,0.),a=max(dot(v,uAstre),0.); vec3 c=mix(vec3(1.,.68,.4),vec3(1.,.46,.44),smoothstep(0.,.14,y)); c=mix(c,vec3(.72,.42,.72),smoothstep(.1,.32,y)); c=mix(c,vec3(.25,.33,.76),smoothstep(.26,.85,y)); return c+vec3(1.,.52,.2)*pow(a,9.)*.45+vec3(1.,.78,.42)*pow(a,90.)*.7; }
-vec3 ciel(vec3 v){ vec3 c=fond(v); float a=max(dot(v,uAstre),0.); vec2 p=v.xz/(max(v.y,0.)+.13)*vec2(.7,1.5)+uT*.004; float f=bf(p),k=smoothstep(.46,.7,f)*smoothstep(.01,.1,v.y),l=smoothstep(-.02,.15,f-bf(p+uAstre.xz*.2)); c=mix(c,mix(vec3(.62,.36,.62),vec3(1.25,.82,.62),clamp(l*.8+pow(a,4.)*.7+.12,0.,1.)),k*.85); c+=smoothstep(.99835,.9987,a)*vec3(3.6,2.3,1.2);
-  for(int i=0;i<3;i++){ float o=float(i); float t=(.075-o*.02)*(.3+1.15*tourB(v,2.6+o*1.7,o*5.+3.))-.004; c=mix(c,mix(fond(vec3(v.x,.02,v.z)),vec3(.46,.3,.6),.3+o*.17),smoothstep(t+.0018,t-.0018,v.y)); } return c; }`;
+vec3 ciel(vec3 v){ vec3 c=fond(v); float a=max(dot(v,uAstre),0.); vec2 p=v.xz/(max(v.y,0.)+.13)*vec2(.7,1.5)+uT*.004; if(v.y>.01){ float f=bf(p),k=smoothstep(.46,.7,f)*smoothstep(.01,.1,v.y); if(k>0.){ float l=smoothstep(-.02,.15,f-bf(p+uAstre.xz*.2)); c=mix(c,mix(vec3(.62,.36,.62),vec3(1.25,.82,.62),clamp(l*.8+pow(a,4.)*.7+.12,0.,1.)),k*.85); } } c+=smoothstep(.99835,.9987,a)*vec3(3.6,2.3,1.2);
+  if(v.y<.115) for(int i=0;i<3;i++){ float o=float(i); float t=(.075-o*.02)*(.3+1.15*tourB(v,2.6+o*1.7,o*5.+3.))-.004; c=mix(c,mix(fond(vec3(v.x,.02,v.z)),vec3(.46,.3,.6),.3+o*.17),smoothstep(t+.0018,t-.0018,v.y)); } return c; }`;
 
 export function monter({ S, arriere, mk, env, dome, loin, leger, lueur, eau }) {
   env(dome(CIEL), '#c98a7a', .85);

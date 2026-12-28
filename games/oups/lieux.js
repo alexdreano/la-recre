@@ -1,6 +1,7 @@
 // Les trois lieux : une terrasse sous la glycine au couchant, un bateau sous la lune, un village dans la neige du matin.
 // On va de l'un à l'autre à pied, sans coupure : la terrasse descend vers un ponton, le ponton mène au bateau, le bateau accoste dans la neige, la neige fond et la terrasse revient.
 // Le chemin est fait de tronçons qui se replacent loin devant, dans la brume ; ciel, lumière et brume glissent d'une ambiance à l'autre (lieuEn, dans salle.js).
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, U, BRUIT, PI, C, P3, F, rnd, borne, tire, unir, boule, tour, tube, rouleau, pave, tore, nappe, maille, greffe, LISERE, BOIS, MAT, VERNIS, ACIER, Feuilles, eclat, lueur, peint, pose } from './formes.js';
 import { arbre, buisson, grappes, sapin, matieres, poser, semer, TONS } from './flore.js';
 import { CREME, GLACE } from './plats.js';
@@ -22,10 +23,10 @@ function ciel(S) {
       vec3 A=normalize(uAstre); float r=length(p-vec2(atan(A.x,-A.z),A.y/length(A.xz))); c+=uSol*(.5*exp(-r*9.)+.22*exp(-r*2.6))*(1.-uNuit*.45);
       if(uNuit>.02){ vec2 g=p*46.; float e=b1(floor(g)); vec2 f=fract(g)-.5+vec2(b1(floor(g)+3.),b1(floor(g)+7.))*.5-.25; c+=step(.84,e)*smoothstep(.13,.0,length(f))*smoothstep(.08,.24,p.y)*(.6+.5*sin(uT*1.6+e*90.))*smoothstep(.3,1.,uNuit); }
       c=mix(c,mix(uSol,vec3(1.),.45)*1.3,1.-smoothstep(.046,.049,r));
-      vec2 q=vec2(p.x*2.6+uT*.004,p.y*8.); float n=bf(q+bf(q*.7)*.8),n2=bf(q+vec2(.0,.28)+bf(q*.7)*.8); float k=smoothstep(.45,.7,n)*smoothstep(.05,.16,p.y)*(1.-smoothstep(.5,1.4,p.y)*.6); vec3 w=mix(mix(uClair,uHaut,.35),mix(uSol,vec3(1.),.6),clamp((n-n2)*4.+.55,0.,1.)); c=mix(c,w,k*mix(.9,.35,uNuit)*(1.-.7*(1.-smoothstep(.04,.1,r))));
-      for(int i=0;i<3;i++){ float o=float(i),x=p.x*(3.4+o*2.)+o*11.; float t=.10-o*.034+(.17-o*.045)*(bf(vec2(x,o*5.))-.40)*(1.+uNeige*.8); float m=smoothstep(t+.002,t-.002,p.y); vec3 g=mix(uBas,uMont,.4+o*.17); g+=uSol*.1*smoothstep(.4,.8,bn(vec2(x*5.+p.y*60.,p.y*34.)))*(1.-uNuit*.6); g=mix(g,mix(vec3(1.),uClair,.25),uNeige*smoothstep(.02,.07,p.y-t+.09+.05*bn(vec2(x*9.,p.y*30.)))); g=mix(uBas,g,.35+.65*smoothstep(-.02,t,p.y)); c=mix(c,g,m);
+      vec2 q=vec2(p.x*2.6+uT*.004,p.y*8.); if(p.y>.05){ float pli=bf(q*.7)*.8,n=bf(q+pli),k=smoothstep(.45,.7,n)*smoothstep(.05,.16,p.y)*(1.-smoothstep(.5,1.4,p.y)*.6); if(k>0.){ float n2=bf(q+vec2(.0,.28)+pli); vec3 w=mix(mix(uClair,uHaut,.35),mix(uSol,vec3(1.),.6),clamp((n-n2)*4.+.55,0.,1.)); c=mix(c,w,k*mix(.9,.35,uNuit)*(1.-.7*(1.-smoothstep(.04,.1,r)))); } }
+      if(p.y<.29) for(int i=0;i<3;i++){ float o=float(i),x=p.x*(3.4+o*2.)+o*11.; float t=.10-o*.034+(.17-o*.045)*(bf(vec2(x,o*5.))-.40)*(1.+uNeige*.8); float m=smoothstep(t+.002,t-.002,p.y); vec3 g=mix(uBas,uMont,.4+o*.17); g+=uSol*.1*smoothstep(.4,.8,bn(vec2(x*5.+p.y*60.,p.y*34.)))*(1.-uNuit*.6); g=mix(g,mix(vec3(1.),uClair,.25),uNeige*smoothstep(.02,.07,p.y-t+.09+.05*bn(vec2(x*9.,p.y*30.)))); g=mix(uBas,g,.35+.65*smoothstep(-.02,t,p.y)); c=mix(c,g,m);
         if(uNuit>.02&&i==2){ vec2 z=vec2(p.x*90.,p.y*170.); float e=b1(floor(z)); c+=m*step(.9,e)*smoothstep(.42,.1,length(fract(z)-.5))*smoothstep(-.012,.006,p.y)*vec3(1.4,.85,.4)*smoothstep(.2,.9,uNuit); } }
-      gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; m.renderOrder = -5; m.uMont = uMont; m.uNeige = uNeige; S.add(m); return m;
+      gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; auFond(m); m.uMont = uMont; m.uNeige = uNeige; S.add(m); return m;
 }
 // l'eau : reflets du ciel, rides, chemin de lumière sous l'astre
 const mer = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(420, 420).rotateX(-PI / 2), new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 vM; void main(){ vM=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vM,1.); }', fragmentShader: `varying vec3 vM; uniform float uT,uNuit; uniform vec3 uHaut,uBas,uProf,uClair,uSol,uAstre; ${BRUIT}

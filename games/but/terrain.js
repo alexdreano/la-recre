@@ -1,4 +1,5 @@
 // « But » : la scène. Lumières, sol peint par calcul (herbe drue, sable, neige), lignes, miroir d'eau, et le changement de lieu.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, MONDE, FIN, borne, rnd, rond, halo, greffe, matiere, BRUIT as BR } from './formes.js';
 import { creerImage } from './image.js';
 import '../../commun/rendu/lumieres.js';
@@ -54,7 +55,7 @@ export function creerScene(root, leger = false) {
     const mk = (g, m, x = 0, y = 0, z = 0, ombre = true, dans = G) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = ombre; o.receiveShadow = true; dans.add(o); return o; }, loin = o => { o.traverse(q => q.layers.enable(1)); return o; };
     const env = (ciel, terre, force) => { const es = new THREE.Scene(), s = new THREE.Mesh(new THREE.CircleGeometry(400, 32), new THREE.MeshBasicMaterial({ color: terre })); s.rotation.x = -PI / 2; s.position.y = -3; const c = ciel.clone(); c.layers.enable(0); es.add(c, s); const pm = new THREE.PMREMGenerator(R), a = R.toneMapping; R.toneMapping = THREE.NoToneMapping; S.environment = pm.fromScene(es, .03, .1, 900).texture; R.toneMapping = a; S.environmentIntensity = force; pm.dispose(); };
     // dôme de ciel : f est la fonction GLSL `vec3 ciel(vec3 v)`
-    const dome = f => { const d = mk(new THREE.SphereGeometry(600, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...U }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uT; uniform vec3 uHaut,uBas,uSol,uAstre; ${BR}\nfloat tourB(vec3 v,float k,float o){ vec2 h=normalize(v.xz)*k; return bf(vec2(h.x+o,h.y-o*1.7)); }\n${f}\nvoid main(){ gl_FragColor=vec4(ciel(normalize(d)),1.); ${FIN} }` }), 0, 0, 0, false); d.receiveShadow = false; d.renderOrder = -2; d.frustumCulled = false; return loin(d); };
+    const dome = f => { const d = mk(new THREE.SphereGeometry(600, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...U }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uT; uniform vec3 uHaut,uBas,uSol,uAstre; ${BR}\nfloat tourB(vec3 v,float k,float o){ vec2 h=normalize(v.xz)*k; return bf(vec2(h.x+o,h.y-o*1.7)); }\n${f}\nvoid main(){ gl_FragColor=vec4(ciel(normalize(d)),1.); ${FIN} }` }), 0, 0, 0, false); d.receiveShadow = false; auFond(d); d.frustumCulled = false; return loin(d); };
     poserSol(D, mk, loin); anime = await monter({ S: G, arriere, R, cam, mk, env, dome, loin, leger, lueur, eau(y) { return (miroir = creerMiroir(R, S, cam, y, leger)).uni; } }); size(); R.shadowMap.needsUpdate = true; return D;
   }
   return { R, S, cam, lueur, lieu, leger, size, get nom() { return nom; }, get D() { return D; },

@@ -1,4 +1,5 @@
 // Le lac au bord duquel pousse la glycine : ciel, montagnes, eau qui reflète tout, lotus et canard.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { THREE, U, BRUIT, PI, FLEURS, rnd, C, V, peint, pose, greffe, fourrure, LISERE } from './formes.js';
 import { creerImage } from './image.js';
@@ -29,12 +30,12 @@ export function creerDecor(root, leger = false) {
       c=mix(c,mix(uSol,vec3(1.),.45)*1.1,1.-smoothstep(.0275,.0288,r));
       if(uAur>.01){for(int i=0;i<2;i++){float o=float(i),w=.17+o*.05+.03*sin(p.x*7.+uT*.13+o*2.)+.03*bn(vec2(p.x*9.+uT*.1,o*4.));float y=p.y-w;float k=exp(-max(y,0.)*17.)*smoothstep(-.012,.01,y)*(.5+.5*bn(vec2(p.x*46.+uT*.35,o)));c+=uAur*k*mix(vec3(.25,.95,.6),vec3(.62,.4,1.),smoothstep(.0,.13,y))*.62;}}
       // nuages étirés, éclairés par en dessous
-      vec2 q=vec2(p.x*3.4+uT*.004,p.y*12.);float n=bf(q+bf(q*.7)*.8),n2=bf(q+vec2(.0,.28)+bf(q*.7)*.8);float k=smoothstep(.47,.74,n)*smoothstep(.05,.13,p.y)*(1.-smoothstep(.3,.6,p.y)*.6);vec3 w=mix(mix(uClair,uHaut,.3),mix(uSol,vec3(1.),.62),clamp((n-n2)*4.+.55,0.,1.));c=mix(c,w,k*mix(.82,.3,uNuit)*(1.-.7*(1.-smoothstep(.02,.06,r))));
-      for(int i=0;i<3;i++){float o=float(i),x=p.x*(5.5+o*3.)+o*11.;float t=.066-o*.017+(.075-o*.017)*(bf(vec2(x,o*5.))-.42)+.004*bn(vec2(x*9.,o));float m=smoothstep(t+.0012,t-.0012,p.y);vec3 g=mix(uBas,uMont,.38+o*.19);g+=uSol*.10*smoothstep(.4,.8,bn(vec2(x*5.+p.y*60.,p.y*34.)))*(1.-uNuit*.6);g=mix(uBas,g,.3+.7*smoothstep(-.012,t,p.y));c=mix(c,g,m);}
+      vec2 q=vec2(p.x*3.4+uT*.004,p.y*12.);if(p.y>.05){float pli=bf(q*.7)*.8,n=bf(q+pli),k=smoothstep(.47,.74,n)*smoothstep(.05,.13,p.y)*(1.-smoothstep(.3,.6,p.y)*.6);if(k>0.){float n2=bf(q+vec2(.0,.28)+pli);vec3 w=mix(mix(uClair,uHaut,.3),mix(uSol,vec3(1.),.62),clamp((n-n2)*4.+.55,0.,1.));c=mix(c,w,k*mix(.82,.3,uNuit)*(1.-.7*(1.-smoothstep(.02,.06,r))));}}
+      if(p.y<.12) for(int i=0;i<3;i++){float o=float(i),x=p.x*(5.5+o*3.)+o*11.;float t=.066-o*.017+(.075-o*.017)*(bf(vec2(x,o*5.))-.42)+.004*bn(vec2(x*9.,o));float m=smoothstep(t+.0012,t-.0012,p.y);vec3 g=mix(uBas,uMont,.38+o*.19);g+=uSol*.10*smoothstep(.4,.8,bn(vec2(x*5.+p.y*60.,p.y*34.)))*(1.-uNuit*.6);g=mix(uBas,g,.3+.7*smoothstep(-.012,t,p.y));c=mix(c,g,m);}
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }` })); ciel.frustumCulled = false; ciel.renderOrder = -5; S.add(ciel);
+    }` })); ciel.frustumCulled = false; auFond(ciel); S.add(ciel);
 
   /* ── L'eau : un vrai miroir, ridé par le vent et par ce qui tombe dedans ── */
   const eau = new Reflector(new THREE.PlaneGeometry(320, 180), { textureWidth: leger ? 512 : 768, textureHeight: leger ? 512 : 768, clipBias: .003, multisample: 0, shader: { name: 'Eau', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },

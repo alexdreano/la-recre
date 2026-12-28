@@ -1,4 +1,5 @@
 // Lumière, ciel, boules de peinture, gouttelettes et petites pousses de « Splatch ».
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, rnd, borne, V } from './formes.js';
 import { creerPeinture } from './peinture.js';
 import '../../commun/rendu/lumieres.js';
@@ -17,7 +18,7 @@ export async function creerScene(root, tactile) {
   const ciel = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: cu, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}', fragmentShader: `varying vec2 v; uniform vec3 uH,uM,uB; uniform float uK,uT; uniform vec2 uR;
     float b1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} void main(){ float y=v.y; vec2 q=(v-.5)*vec2(uR.x/uR.y,1.); float l=length(q-vec2(0.,.02));
     vec3 a=mix(vec3(.80,.835,.90),vec3(.945,.955,.975),smoothstep(.85,.0,l)); vec3 c=mix(mix(uB,uM,smoothstep(0.,.45,y)),uH,smoothstep(.4,1.05,y)); c+=.16*smoothstep(.75,0.,l)*(1.-c);
-    vec3 r=mix(a,c,uK); r+=(b1(gl_FragCoord.xy)-.5)/200.; gl_FragColor=vec4(r,1.); }` })); ciel.frustumCulled = false; ciel.renderOrder = -10; S.add(ciel);
+    vec3 r=mix(a,c,uK); r+=(b1(gl_FragCoord.xy)-.5)/200.; gl_FragColor=vec4(r,1.); }` })); ciel.frustumCulled = false; auFond(ciel); S.add(ciel);
 
   const O = new THREE.Object3D(), inst = (g, m, n, ombre) => { const q = new THREE.InstancedMesh(g, m, n); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = ombre; q.count = 0; q.setColorAt(0, new THREE.Color(1, 1, 1)); S.add(q); return q; };
   const luit = new THREE.MeshStandardMaterial({ roughness: .18, envMapIntensity: 1.2 }), mB = inst(new THREE.SphereGeometry(1, 20, 14), luit, MB, true), mG = inst(new THREE.SphereGeometry(1, 9, 7), luit, MG, false), G = [], boules = [], c = new THREE.Color(), v = V();

@@ -1,4 +1,5 @@
 // Le ciel de « Plouf » : dégradé, soleil ou lune, étoiles, aurore, montagnes éclairées et nuages sculptés.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, U, BRUIT } from './formes.js';
 
 export function creerCiel() {
@@ -9,18 +10,18 @@ export function creerCiel() {
       c+=uSol*(pow(m,6.)*.2+pow(m,36.)*.34+pow(m,300.)*.7)*(1.-uNuit*.62);
       if(uNuit>.12){ vec2 q=vec2(atan(v.x,-v.z)*62.,v.y*72.); float e=b1(floor(q)); vec2 f=fract(q)-.5+(vec2(b1(floor(q)+3.),b1(floor(q)+7.))-.5)*.5; c+=vec3(1.3,1.25,1.1)*step(.9,e)*smoothstep(.02+.17*e*e*e*e,.0,length(f))*smoothstep(.12,.8,uNuit)*smoothstep(.12,.3,y)*(.6+.4*sin(uT*2.+e*400.)); }
       if(uAur>.01){ float az=atan(v.x,-v.z); for(int i=0;i<3;i++){ float o=float(i), b=.2+o*.09+.07*sin(az*2.6+uT*.11+o*2.)+.04*sin(az*6.-uT*.17+o), r=y-b, k=smoothstep(0.,.02,r)*exp(-r*(9.-o*1.5))*(.45+.55*bn(vec2(az*26.+o*9.,uT*.3))); c+=mix(vec3(.1,.95,.7),vec3(1.,.35,.9),clamp(r*4.+o*.25,0.,1.))*k*.7*uAur; } }
-      c=mix(c,mix(uSol,vec3(1.),.62)*mix(2.6,1.5,uNuit)*(1.-.16*uNuit*smoothstep(.45,.6,bn(v.xy*52.))),smoothstep(.9982,.9986,a));
+      if(a>.9982) c=mix(c,mix(uSol,vec3(1.),.62)*mix(2.6,1.5,uNuit)*(1.-.16*uNuit*smoothstep(.45,.6,bn(v.xy*52.))),smoothstep(.9982,.9986,a));
       // voile de hauts nuages effilés
-      vec2 p=v.xz/(max(y,0.)+.2)*vec2(.7,1.7)+uT*.005; float f=bf(p+bf(p*.8)*.7); c=mix(c,mix(uMil,mix(uSol,vec3(1.),.6),.6),smoothstep(.52,.86,f)*smoothstep(.1,.3,y)*mix(.4,.16,uNuit));
+      vec2 p=v.xz/(max(y,0.)+.2)*vec2(.7,1.7)+uT*.005; if(y>.1){ float f=bf(p+bf(p*.8)*.7); c=mix(c,mix(uMil,mix(uSol,vec3(1.),.6),.6),smoothstep(.52,.86,f)*smoothstep(.1,.3,y)*mix(.4,.16,uNuit)); }
       // trois chaînes de montagnes : arêtes éclairées d'un côté, neige aux sommets, brume au pied
-      float az=atan(v.x,-v.z), cote=uAstre.x<0.?-1.:1.; for(int i=0;i<3;i++){ float o=float(i), x=az*(2.1+o*1.3)+o*9.+3., t=.05-o*.006+(.17-o*.052)*crete(x,o), h=y-.02; if(h<t+.004){ float z=(t-h), g1=crete(x+z*3.*cote,o)-crete(x+z*3.*cote+.05*cote,o), r=bn(vec2(x*9.+z*50.,z*26.+o*5.))-.5; float l=smoothstep(-.09,.09,g1+r*.1);
+      float az=atan(v.x,-v.z), cote=uAstre.x<0.?-1.:1.; if(y<.26) for(int i=0;i<3;i++){ float o=float(i), x=az*(2.1+o*1.3)+o*9.+3., t=.05-o*.006+(.17-o*.052)*crete(x,o), h=y-.02; if(h<t+.004){ float z=(t-h), g1=crete(x+z*3.*cote,o)-crete(x+z*3.*cote+.05*cote,o), r=bn(vec2(x*9.+z*50.,z*26.+o*5.))-.5; float l=smoothstep(-.09,.09,g1+r*.1);
           vec3 g=mix(uMont*mix(.62,.5,o*.5),mix(uMont,uSol,.42)*1.02,l*(1.-uNuit*.45)); g=mix(g,mix(uMont*1.25+.08,mix(uSol,vec3(1.),.55),l*(1.-uNuit*.5)),smoothstep(.055,.015,z+r*.05)*smoothstep(.11,.17,t)*(1.-o*.4)*.8);
           g=mix(g,uMil,.42-o*.17); g=mix(mix(uBas,uMil,.25),g,smoothstep(-.05,.02+t*.75,h)); c=mix(c,g,smoothstep(t+.0025,t-.0015,h)); } }
       c=mix(c,mix(uBas,uMil,.15),smoothstep(.02,-.06,y-.03));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }` })); m.frustumCulled = false; m.renderOrder = -10; return m;
+    }` })); m.frustumCulled = false; auFond(m); return m;
 }
 
 /* ── Quatre cumulus calculés une seule fois par la carte graphique : relief en rouge et vert, creux en bleu ── */
