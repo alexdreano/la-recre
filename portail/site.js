@@ -5,6 +5,7 @@ import { trier, vitrine, chiffres, chiffresGardes } from './tris.js';
 import { $, $$, E, mini, fine, calme, lireJeux, cartes, monterListe } from './liste.js';
 import { creerFiche } from './fiche.js';
 import { creerTirage } from './tirage.js';
+import './theme.js';
 import { monterInstaller } from './installer.js';
 
 const H = document.documentElement, racine = H.dataset.racine = new URL(H.dataset.racine || './', document.baseURI).pathname, page = H.dataset.page, P = await lireJeux(racine);
@@ -31,7 +32,6 @@ addEventListener('keydown', e => { if (H.dataset.mode === 'cubes' || e.metaKey &
 
 /* ── Accueil ── */
 function accueil() {
-  const F = $('.une form'); F.onsubmit = e => { if (!$('input', F).value.trim()) e.preventDefault(); };
   const V = vitrine(P), pose = (g, L) => { if (L.map(idDe).join() !== $$('.carte', g).map(c => c.dataset.id).join()) g.replaceChildren(...L.map(p => carte(p, 0))); };
   const aimes = P.filter(p => favoris().has(idDe(p))), sec = $('#aimes'); sec.hidden = !aimes.length; pose($('.grille', sec), aimes.slice(0, 6)); $('.lien', sec).hidden = aimes.length < 7;
   pose($('#plus .grille'), V.haut); pose($('#neufs'), V.nouveaux); informer();

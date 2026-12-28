@@ -1,0 +1,51 @@
+// La musique (musique/*.m4a, écrite et jouée par orchestre.js) et les bruits du secours : marimba, bois, cor lointain, eau.
+import { audio, midi } from './son.js';
+const MORCEAUX = ['matin', 'couchant', 'nuit'], DUREES = { matin: 48 * 4 * 60 / 126, couchant: 64 * 3 * 60 / 112, nuit: 48 * 4 * 60 / 92 }, MARGE = .25, FORCE = .78; // la boucle commence un quart de seconde après le début du fichier
+const TON = [60, 62, 67]; let ton = 60; // do, ré, sol : les bruits suivent le ton du morceau
+
+export function creerMusique() {
+  const prets = new Map(); let id = 'matin', voulu = false, src = null, reste = null, pos = {}, frisson = 0, dernier = 0, pair = false;
+  const charger = i => prets.has(i) ? null : (prets.set(i, null), fetch(new URL(`musique/${i}.m4a`, import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(a => new Promise((ok, non) => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(a, ok, non))).then(b => { prets.set(i, b); jouer(); }).catch(() => { prets.delete(i); }));
+  const couper = d => { if (d < 2 && reste) { try { reste.stop(reste.context.currentTime + d); } catch { } reste = null; } if (!src) return; const { g, s, c, i, t0 } = src; reste = s; src = null; pos[i] = (c.currentTime - t0) % DUREES[i]; try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, d / 4); s.stop(c.currentTime + d * 1.5); } catch { } };
+  function jouer() { const c = audio.ctx, b = prets.get(id); if (!voulu || !c || !b) return; if (src && src.c !== c) src = null; if (src?.i === id) return; const d = src ? 6 : .35; couper(d); const s = c.createBufferSource(), g = c.createGain(), L = DUREES[id], p = pos[id] || 0; s.buffer = b; s.loop = true; s.loopStart = MARGE; s.loopEnd = MARGE + L; g.gain.value = 0; g.gain.setTargetAtTime(FORCE, c.currentTime + (d > 1 ? 1.6 : 0), d / 4); // d'un lieu à l'autre, un air s'efface pendant que le suivant arrive
+    s.connect(g).connect(audio.music); s.start(0, MARGE + p % L); src = { s, g, c, i: id, t0: c.currentTime - p }; }
+  return { lieu(i, debut) { id = MORCEAUX[i]; ton = TON[i]; if (debut) pos[id] = 0; charger(id)?.then(() => charger(MORCEAUX[(i + 1) % 3])); charger(MORCEAUX[(i + 1) % 3]); jouer(); }, jouer() { voulu = true; charger(id); jouer(); }, arreter(d = .4) { voulu = false; couper(d); }, neuf() { src = null; jouer(); },
+    // quand la patience s'use, un petit bois se met à trotter
+    vivre(danger) { frisson += (danger - frisson) * .2; const c = audio.ctx; if (!c || frisson < .55 || c.currentTime - dernier < .5 - frisson * .22) return; dernier = c.currentTime; pair = !pair; T({ f: midi(ton + (pair ? 12 : 7)), dur: .09, vol: .03 + (frisson - .5) * .16, attack: .004, lp: 1500 }); } };
+}
+
+/* ── Une note douce : glisse (`to`), arrondie au-dessus de `lp` hertz ── */
+function T({ f, to, type = 'sine', dur = .1, vol = .2, at = 0, attack = .006, verb = false, lp = 1600 }) {
+  const c = audio.ctx; if (!c) return; const s = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), q = c.createBiquadFilter(); o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + dur); q.type = 'lowpass'; q.Q.value = .4; q.frequency.value = lp;
+  g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(vol, s + attack); g.gain.exponentialRampToValueAtTime(.0001, s + dur); o.connect(q).connect(g).connect(audio.sfx); if (verb) { const e = c.createGain(); e.gain.value = .6; g.connect(e).connect(audio.verb); } o.start(s); o.stop(s + dur + .02);
+}
+const N = o => audio.noise(o), hz = (a, b) => a + Math.random() * (b - a);
+const marimba = (n, vol = .2, at = 0) => { const f = midi(n); T({ f, dur: .5, vol, at, attack: .004, verb: true }); T({ f: f * 3.93, dur: .06, vol: vol * .14, at, attack: .003, lp: 2400 }); };
+const cloche = (n, vol = .12, at = 0, dur = 1.1) => { const f = midi(n); T({ f, dur, vol, at, attack: .008, verb: true, lp: 3000 }); T({ f: f * 2, dur: dur * .5, vol: vol * .18, at, attack: .008, lp: 3000 }); };
+const bois = (f, vol, at = 0) => T({ f, to: f * .55, type: 'triangle', dur: .07, vol, at, attack: .003, lp: 1100 });
+const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+const pas = i => GAMME[Math.min(9, i)];
+let eau = null; // le bruit de l'eau : un souffle doux qui s'ouvre quand il touche
+export const bruit = {
+  // deux notes de cor, comme une sirène entendue de loin
+  sirene() { [[0, 9], [.36, 4], [.72, 9], [1.08, 4]].forEach(([at, n], i) => { for (const [k, v] of [[1, .1], [2, .035], [3, .012]]) T({ f: midi(ton + n) * k, dur: .42, vol: v * (1 - i * .16), at, attack: .05, lp: 1300, verb: true }); }); N({ dur: 1.6, vol: .045, type: 'lowpass', f: 160, to: 420, attack: .5 }); N({ dur: 1.3, vol: .04, type: 'lowpass', f: 420, to: 130, at: 1.7, attack: .2 }); },
+  arrive(o) { N({ dur: .3, vol: .05, type: 'bandpass', f: 900, to: 300, attack: .05 }); marimba(ton + 7, .16, .12); marimba(ton + 12, .16, .22); if (o === 'echelle') for (let i = 0; i < 7; i++) bois(230 + i * 34, .1, .4 + i * .13); else if (o === 'toile') T({ f: 150, to: 310, dur: .3, vol: .2, at: .75, attack: .02, lp: 900, verb: true }); else for (let i = 0; i < 4; i++) T({ f: hz(180, 260), to: hz(300, 460), dur: .1, vol: .12, at: .6 + i * .16, lp: 1100 }); },
+  agit() { }, prend(n) { marimba(ton + 12, .2); marimba(ton + 16, .2, .08); T({ f: 520, to: 760, dur: .14, vol: .08, at: .1, attack: .03, lp: 1500 }); }, // un petit miaulement content
+  pose(n) { T({ f: 160, to: 90, dur: .14, vol: .22 }); [0, 2, 4].forEach((q, i) => { marimba(ton + pas(n - 1 + q), .2, i * .08); cloche(ton + 12 + pas(n - 1 + q), .05, i * .08); }); },
+  pique(g) { T({ f: 330, to: 170, type: 'triangle', dur: .22, vol: .2, attack: .01, lp: 900 }); T({ f: 200, to: 110, type: 'triangle', dur: .25, vol: .2, at: .13, attack: .01, lp: 700 }); if (g === 'linge') N({ dur: .2, vol: .12, type: 'bandpass', f: 700, to: 300 }); }, bondit() { T({ f: 260, to: 620, dur: .2, vol: .12, attack: .02, lp: 1300 }); },
+  crie(g) { if (g === 'pigeon') [0, .16].forEach(a => T({ f: 330, to: 270, dur: .13, vol: .15, at: a, attack: .03, lp: 800, verb: true })); else [0, .09, .18].forEach(a => T({ f: 900, to: 700, dur: .06, vol: .05, at: a, attack: .01, lp: 1600, verb: true })); },
+  allume() { N({ dur: .32, vol: .13, type: 'lowpass', f: 240, to: 900, attack: .1 }); T({ f: 120, to: 220, dur: .22, vol: .14, attack: .06, lp: 600 }); },
+  eteint(n) { N({ dur: .45, vol: .075, type: 'bandpass', f: 2200, to: 700, attack: .03 }); marimba(ton + pas(n - 1), .22, .03); cloche(ton + 12 + pas(n - 1), .05, .06); }, boit(n) { for (let i = 0; i < 4; i++) T({ f: 210 + i * 45, to: 330 + i * 60, dur: .09, vol: .15, at: i * .08, lp: 1100 }); [0, 4, 7, 12].forEach((q, i) => cloche(ton + 12 + q, .07, .25 + i * .07)); },
+  mouille() { N({ dur: .16, vol: .1, type: 'bandpass', f: 1100, to: 500 }); [0, .13, .26].forEach((a, i) => T({ f: 300 - i * 22, to: 250 - i * 30, type: 'triangle', dur: .1, vol: .16, at: .12 + a, attack: .02, lp: 800 })); }, hoquet() { T({ f: 170, to: 480, type: 'triangle', dur: .12, vol: .26, attack: .01, lp: 1000, verb: true }); T({ f: 140, to: 80, dur: .16, vol: .2, at: .13, lp: 600 }); },
+  annonce(k) { if (k === 'oeuf' || k === 'botte') { [0, .09, .2].forEach((a, i) => T({ f: 420 + i * 30, to: 360 + i * 60, type: 'triangle', dur: .07, vol: .11, at: a, attack: .008, lp: 1200 })); } else if (k === 'chaton') T({ f: 560, to: 700, dur: .2, vol: .08, attack: .06, lp: 1500, verb: true }); else if (k === 'danseuse') marimba(ton + 12, .12); else { bois(260, .13); bois(220, .13, .12); } },
+  saute(k) { const g = k === 'piano' || k === 'fauteuil' ? 380 : 640; T({ f: g, to: g * .42, dur: .75, vol: .075, attack: .08, lp: 1300, verb: true }); }, // ça tombe…
+  rebond(n, k) { const g = k === 'piano' || k === 'danseuse' || k === 'fauteuil'; T({ f: g ? 90 : 150, to: g ? 210 : 330, dur: .2, vol: .3, attack: .008, lp: 800 }); marimba(ton + pas(n - 1), .24, .04); marimba(ton + pas(n + 1), .18, .12); if (k === 'piano') [0, 4, 7, 10].forEach(q => T({ f: midi(ton + q), dur: .9, vol: .09, at: .02, attack: .008, lp: 1400, verb: true })); },
+  botte() { T({ f: 190, to: 80, type: 'triangle', dur: .3, vol: .26, lp: 600 }); T({ f: 150, to: 70, type: 'triangle', dur: .35, vol: .2, at: .2, lp: 500 }); }, poum() { bois(150, .2); },
+  rate(k) { T({ f: 110, to: 48, dur: .28, vol: .42 }); N({ dur: .2, vol: .14, type: 'lowpass', f: 700, to: 240 }); if (k === 'piano') [0, 1, 6, 11].forEach(q => T({ f: midi(ton - 12 + q), dur: 1.1, vol: .1, attack: .008, lp: 1100, verb: true })); [ton - 5, ton - 6].forEach((n, i) => T({ f: midi(n), to: midi(n - .8), type: 'triangle', dur: .28, vol: .19, at: .24 + i * .19, attack: .025, lp: 800, verb: true })); },
+  // le grand « ouf » : un soupir de soulagement, puis la ville applaudit en marimba
+  ouf() { N({ dur: .7, vol: .13, type: 'bandpass', f: 900, to: 320, attack: .12, q: .7 }); T({ f: 330, to: 175, dur: .6, vol: .12, attack: .1, lp: 800, verb: true }); [0, 4, 7, 12, 16, 19].forEach((n, i) => { marimba(ton + n, .2, .32 + i * .085); cloche(ton + n + 12, .05, .32 + i * .085); }); },
+  perdu() { [7, 6, 5, 0].forEach((n, i) => T({ f: midi(ton - 12 + n), to: midi(ton - 12 + n - (i === 3 ? 1.5 : .3)), type: 'triangle', dur: i === 3 ? .7 : .26, vol: .26, at: i * .24, attack: .03, lp: 750, verb: true })); }, coeur() { [12, 16, 19, 24].forEach((n, i) => cloche(ton + n, .09, .9 + i * .1)); },
+  presse() { bois(330, .1); bois(280, .1, .14); },
+  eau(on, touche) { const c = audio.ctx; if (!c) { eau = null; return; } if (!eau || eau.c !== c) { if (!on) return; const s = c.createBufferSource(), f = c.createBiquadFilter(), h = c.createBiquadFilter(), g = c.createGain(); s.buffer = audio.noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 900; h.type = 'highpass'; h.frequency.value = 220; g.gain.value = 0; s.connect(f).connect(h).connect(g).connect(audio.sfx); s.start(); eau = { c, f, g }; } eau.g.gain.setTargetAtTime(on ? .05 : 0, c.currentTime, .12); eau.f.frequency.setTargetAtTime(touche ? 1700 : 850, c.currentTime, .08); },
+  fin(record) { (record ? [0, 4, 7, 12, 7, 12, 16, 19] : [12, 9, 7, 4, 0]).forEach((n, i) => { marimba(ton + n, .2, i * (record ? .12 : .17)); if (record) cloche(ton + n + 12, .06, i * .12); }); },
+};

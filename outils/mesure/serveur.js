@@ -1,6 +1,6 @@
 // Mesure anonyme et publique de La Récré. Ni cookie, ni adresse IP, ni identifiant : seulement ce qui est listé dans schema.sql.
 // POST /partie reçoit un événement ; GET /accueil et GET /stats?jours=30 rendent les chiffres, ouverts à tous.
-const SITE = 'https://alexdreano.github.io', PAGE = SITE + '/la-recre/chiffres/', TYPES = ['ouvert', 'pret', 'debut', 'fin', 'quitte', 'erreur'];
+const PUBLIE = 'https://alexdreano.github.io', PAGE = PUBLIE + '/la-recre/chiffres/', TYPES = ['ouvert', 'pret', 'debut', 'fin', 'quitte', 'erreur'];
 const RAME = 28; // images par seconde ; 30 est la limite d'un téléphone en économie d'énergie
 const FRAIS = 60; // secondes entre deux mises à jour du résumé
 const TRANCHES = [10, 30, 60, 120, 300]; // durées de partie, en secondes
@@ -14,7 +14,8 @@ const SOURCES = [['Moteur de recherche', /(^|\.)(google|bing|duckduckgo|qwant|ec
 const source = h => typeof h !== 'string' || !h ? 'Lien direct' : (SOURCES.find(([, r]) => r.test(h.slice(0, 100))) || ['Autre site'])[0];
 
 async function recevoir(req, env) {
-  if (req.headers.get('origin') !== SITE) return new Response(null, { status: 403 });
+  const site = env.SITE || PUBLIE; // SITE : donné par outils/cloudflare/serveur.js, quand le site et la mesure sont à la même adresse
+  if (req.headers.get('origin') !== site) return new Response(null, { status: 403 });
   const texte = await req.text(), ua = req.headers.get('user-agent') || ''; if (texte.length > 600) return new Response(null, { status: 413 });
   if (/bot|crawl|spider|headless|preview/i.test(ua)) return new Response(null, { status: 204 });
   // l'adresse ne sert qu'à freiner les envois en rafale, en mémoire ; elle n'est jamais enregistrée
@@ -25,7 +26,7 @@ async function recevoir(req, env) {
   await env.DB.prepare('INSERT INTO parties (quand, jeu, type, choix, score, duree, gagne, pays, tactile, debout, rang, attente, ips, entree, source, systeme, navigateur) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .bind(Math.floor(Date.now() / 1000), e.jeu, e.type, choix, nombre(e.score, -1e7, 1e7), nombre(e.duree, 0, 7200), typeof e.gagne === 'boolean' ? +e.gagne : null, req.cf?.country || '', +!!e.tactile, +!!e.debout, nombre(e.rang, 1, 1000), nombre(e.attente, 0, 120), nombre(e.ips, 1, 60),
       +entree, entree ? source(e.source) : null, entree ? systeme(ua, e.tactile) : null, entree ? navigateur(ua) : null).run();
-  return new Response(null, { status: 204, headers: { 'access-control-allow-origin': SITE } });
+  return new Response(null, { status: 204, headers: { 'access-control-allow-origin': site } });
 }
 
 /* ── Résumé : chaque ligne n'est lue qu'une fois, puis ajoutée au résumé de son jour (heure de Paris) ── */

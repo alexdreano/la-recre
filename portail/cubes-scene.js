@@ -7,7 +7,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const HEURES = {
   jour: { soleil: '#fff0d0', force: 4.3, dou: [-16, 19, -10], env: .62, ciel: '#cfe8ff', sol: '#e8a878', hemi: .55, lune: 0, mode: 0, expo: 1.02, pieces: ['#ffe9c8', '#9fd0e8', '#fff6e0'] },
   soir: { soleil: '#ffbd86', force: 4.5, dou: [-18, 14.5, -7], env: .5, ciel: '#a99cff', sol: '#f08a8a', hemi: 1.35, lune: .75, mode: 0, expo: 1.06, pieces: ['#ff9d86', '#8f7fd8', '#ffc890'] },
-  nuit: { soleil: '#ffcf96', force: 5, dou: [-18, 16, -3], env: .24, ciel: '#3f62ff', sol: '#4a3a90', hemi: 1.05, lune: 1.25, mode: 1, expo: 1.05, pieces: ['#ffb870', '#31408f', '#ffdca0'] },
+  nuit: { soleil: '#ffcf96', force: 3.6, dou: [-18, 16, -3], env: .24, ciel: '#3f62ff', sol: '#4a3a90', hemi: 1.05, lune: 1.25, mode: 1, expo: .98, pieces: ['#ffb870', '#31408f', '#ffdca0'] },
 };
 
 export function creerScene(canvas, tactile) {
