@@ -22,18 +22,18 @@ const jeuxDe = (site, l) => !l || l === 'tout' ? readdirSync(join(site, 'games')
 async function ouvre(port, jeu, format, densite, n = nav) {
   const F = FORMATS[format], page = await n.newPage({ ...F, deviceScaleFactor: densite || F.deviceScaleFactor }), dits = []; page.on('pageerror', e => dits.push('' + e)); page.on('console', m => m.type() === 'error' && dits.push(m.text().slice(0, 300)));
   await page.addInitScript({ path: join(ici, 'horloge.js') }); await page.goto(`http://127.0.0.1:${port}/games/${jeu}/index.html?test&finesse=1${F.isMobile ? '&tactile' : ''}`);
-  for (let i = 0, ok = 0; ok < 3; i++) { if (i > 1500 || i > 200 && dits.length) throw new Error('ne se charge pas ' + (dits[0] || '')); await page.evaluate(() => banc.pas(.5)); await dors(40); if (await page.evaluate(() => banc.pret())) ok++; } return { page, dits };
+  for (let i = 0; ; i++) { if (i > 1500 || i > 200 && dits.length) throw new Error('ne se charge pas ' + (dits[0] || '')); if (await page.evaluate(() => { if (banc.pret()) { banc.depart(777); return true; } banc.pas(0); return false; })) break; await dors(30); } return { page, dits };
 }
 const pas = (page, n, dt) => page.evaluate(([n, dt]) => { for (let i = 0; i < n; i++) banc.pas(dt); }, [n, dt]);
 async function joue(page, jeu) {
-  if (jeu === 'froufrou') return; for (let i = 0; i < 5 && await page.evaluate(() => banc.etat() !== 'play'); i++) { await page.evaluate(() => banc.touche('Space')); await dors(300); await pas(page, 2, 16); }
+  if (jeu === 'froufrou') return; for (let i = 0; i < 5 && await page.evaluate(() => banc.etat() !== 'play'); i++) { await page.evaluate(() => banc.touche('Space')); await dors(1500); /* la musique se décode sans suivre l'horloge figée */ await pas(page, 2, 16); }
 }
 
 if (ordre === 'photos') {
   const [site, sortie, l, format = 'pc'] = A, s = await sert(site), file = jeuxDe(site, l); mkdirSync(sortie, { recursive: true });
   const un = async (jeu, n) => { const t = Date.now(); let o; try {
     o = await ouvre(s.port, jeu, format, 1, n); const { page } = o, garde = async nom => { const r = await page.evaluate(() => { banc.pas(); return banc.photo(); }); writeFileSync(join(sortie, `${jeu}-${format}-${nom}.png`), Buffer.from(r.url.split(',')[1], 'base64')); return `${r.st} ${r.l}×${r.h}`; };
-    await page.evaluate(() => banc.seme(777)); await pas(page, 6, 50); const dit = [await garde('accueil')];
+    await pas(page, 6, 50); const dit = [await garde('accueil')];
     if (jeu === 'froufrou') for (const [i, v] of [{ m: 'f', decor: 'noel', vitrine: 1 }, { m: 'h', decor: 'balroyal', vitrine: 1, ry: .5 }].entries()) { await page.evaluate(v => { banc.seme(9); jeu.dbg.vue(v); }, v); await pas(page, 4, 50); dit.push(await garde('jeu' + (i + 1))); }
     else { await joue(page, jeu); await page.evaluate(() => banc.seme(999)); for (const [i, n] of [12, 40].entries()) { for (let k = 0; k < n; k += 4) await pas(page, 4, 50); dit.push(await garde('jeu' + (i + 1))); } }
     console.log(`${jeu.padEnd(9)} ${dit.join(' | ')} | ${(Date.now() - t) / 1000 | 0} s${o.dits.length ? ' | ✗ ' + o.dits[0] : ''}`);
