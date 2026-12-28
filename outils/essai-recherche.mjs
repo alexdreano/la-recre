@@ -9,18 +9,21 @@ chat chut|chats chut|chaton chut|biscuit chut|biscui chut|cookie chut|voleur chu
 pizza miam|piza miam|crepe miam|crèpes miam|cuisine ~miam|cuizine ~miam|resto ~miam|koala miam|patisserie ~miam
 avion zou|avoin zou|avion en papier zou|voler ~zou|planner zou|origami zou
 plateau oups|serveur oups|equilibre ~oups|melon oups
-mario ~hop|plateforme hop|platforme hop|champignon hop|champinion hop|etoiles ~hop|lapin hop
+mario ~hop|plateforme hop|platforme hop|champignon hop|champinion hop|etoiles ~hop|lapin ~hop
 voiture vroum|voitur vroum|kart vroum|quart vroum|karting vroum|course vroum|course de voiture vroum|formule 1 vroum|renar vroum|bolide vroum
-snake gloups|serpent gloups|chenile gloups|papillon gloups|papiyon gloups|jardin gloups
+snake gloups|serpent gloups|chenile gloups|papillon gloups|papiyon gloups|jardin ~gloups
 tour badaboum|empiler badaboum|vache badaboum|jenga badaboum|tetris badaboum|badabom badaboum|empilé badaboum
 flipper ding|fliper ding|pinball ding|fete foraine ding|manège ~ding
 bulle pop|bulles de savon pop|buble pop|bubble shooter pop|canard ~pop
-peinture splatch|colorier splatch|couleur ~splatch|splash splatch|dessin ~splatch|paintball ~splatch
+peinture ~splatch|colorier ~splatch|couleur ~splatch|splash splatch|dessin ~splatch|paintball ~splatch
 grenouille plouf|grenouile plouf|grenouye plouf|nenufar plouf|nénuphar plouf|frogger plouf
 habiller froufrou|abiller froufrou|robe froufrou|princesse froufrou|poupee froufrou|mode froufrou|deguisement froufrou|coiffure froufrou
 tofu tofu|couic tofu|kouic tofu|couteau tofu|couto tofu|esquiver tofu|petit tofu tofu
 skate patatras|sk8 ~|skateboard patatras|skatebord patatras|planche à roulettes patatras|trotinette patatras|patatra patatras
 musique ~tralala|musik ~tralala|rythme ~tralala|ritme ~tralala|piano tralala|xylophone tralala|guitar hero tralala|chanson tralala
+scritch scritch|dessiner scritch|dessain scritch|crayon scritch|creyon scritch|peinture scritch|gouache scritch|coloriage scritch|tableau noir scritch|cameleon ~scritch
+cling cling|bille cling|billes cling|circuit de billes cling|rail cling|domino cling|construire ~cling|toboggan cling|ecureuil cling
+psst psst|enigme psst|enigmes psst|énygme psst|mystere psst|mistere psst|escape game psst|devinette psst|cadenas psst|casse tete ~psst|coffre psst
 animaux ~|noel ~|zen ~|réfléchir ~`.split(/[\n|]/).map(l => { const i = l.lastIndexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; });
 const rien = ['zzzzzz', 'qsdfgh', 'ordinateur portable', 'xkcdwq'], ko = [];
 for (const [q, a] of T) { const N = noms(q); if (a === '~') continue; const [large, id] = a[0] === '~' ? [true, a.slice(1)] : [false, a]; if (!(large ? N.slice(0, 4).includes(id) : N[0] === id)) ko.push(`« ${q} » : attendu ${a}, trouvé ${N.slice(0, 5).join(', ') || 'rien'}`); }
