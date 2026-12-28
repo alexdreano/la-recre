@@ -26,7 +26,7 @@ export function creerImage(R, leger) {
   return {
     taille(w, h) { W = w; H = h; A.setSize(w, h); for (const [t, k] of [[loin, 2], [flou, 2], [q1, 4], [q2, 4], [h1, 10], [h2, 10]]) t.setSize(Math.max(2, w / k | 0), Math.max(2, h / k | 0)); },
     rendre(Sc, c, d, o = {}) {
-      R.setRenderTarget(A); R.clear(); R.render(Sc, c); const net = [d + (o.net || 9), d + 40, d + 150];
+      R.setRenderTarget(A); R.clear(); R.render(Sc, c); const net = [d + (o.net || 9), d + (o.loin || 40), d + (o.fond || 150)];
       for (const m of [p.loin, p.fin]) { m.uniforms.net.value.set(...net); m.uniforms.cz.value.set(c.near, c.far); m.uniforms.inv.value.multiplyMatrices(c.matrixWorld, c.projectionMatrixInverse); m.uniforms.bas.value = o.bas || 0; }
       p.loin.uniforms.tC.value = A.texture; tirer(p.loin, loin);
       p.flou.uniforms.tC.value = loin.texture; p.flou.uniforms.px.value.set(1 / loin.width, 1 / loin.height); p.flou.uniforms.r.value = (o.flou ?? 3.2) * loin.height / 400; tirer(p.flou, flou);

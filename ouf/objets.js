@@ -1,7 +1,6 @@
 // Ce qu'on sauve, ce qui tombe et ce qui gêne : poussins, étoiles, ballons, meubles, linge, abeilles, pigeons, nuages…
-import { THREE, U, PI, P3, C, F, unir, pave, boule, tour, tube, rouleau, tore, nappe, maille, greffe, LISERE, VERNIS, MAT, BOIS, ACIER, eclat, rnd, borne, lueur, Feuilles } from './formes.js';
-import { matieres, TONS } from './flore.js';
-import { ETOILE, COEUR } from './effets.js';
+import { THREE, PI, C, F, unir, pave, boule, tour, tube, rouleau, tore, nappe, maille, greffe, LISERE, VERNIS, MAT, BOIS, eclat, rnd, borne, lueur } from './formes.js';
+import { ETOILE } from './effets.js';
 export const DUVET = greffe(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, envMapIntensity: .5 }), { couleur: 'diffuseColor.rgb*=.86+.2*bn(vM.xy*46.+vM.z*40.)+.08*bn(vM.xy*110.);', sortie: LISERE + 'outgoingLight+=mix(uSol,vec3(1.),.4)*fz*fz*.28*diffuseColor.rgb;' });
 const VERRE = new THREE.MeshPhysicalMaterial({ color: '#d8f2ff', transparent: true, opacity: .34, roughness: .04, clearcoat: 1, envMapIntensity: 1.6, side: 2, depthWrite: false });
 const LINGE = greffe(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: 2, envMapIntensity: .5 }), { sommet: 'transformed.z+=.09*sin(uT*7.+position.y*5.+position.x*3.); transformed.x+=.04*sin(uT*5.+position.y*4.);', couleur: 'diffuseColor.rgb*=.93+.07*sin(vM.x*160.)*sin(vM.y*160.);', sortie: 'outgoingLight+=diffuseColor.rgb*uSol*.08;' });

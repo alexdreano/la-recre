@@ -1,7 +1,7 @@
 // Les quinze situations : le décor de chacune, et ceux qui attendent le pompier. Les places viennent de secours.js : ici on les habille.
-import { THREE, U, PI, P3, C, F, rnd, borne, tire, unir, boule, tour, tube, rouleau, pave, tore, nappe, maille, VERNIS, MAT, BOIS, Feuilles, eclat, peint, pose, vers } from './formes.js';
+import { THREE, U, PI, P3, C, F, rnd, tire, unir, boule, tour, tube, rouleau, pave, tore, nappe, maille, MAT, peint, pose, vers } from './formes.js';
 import { arbre, buisson, TONS } from './flore.js';
-import { chantier, finir, maison, fenetre, toit, cheminee, porte, pot, banc, PIERRE, MUR } from './ville.js';
+import { chantier, finir, maison, fenetre, toit, cheminee, porte, pot, banc } from './ville.js';
 import { creerBete } from './betes.js';
 import { SECOURS } from './secours.js';
 import { FAIRE, creerFleur } from './objets.js';

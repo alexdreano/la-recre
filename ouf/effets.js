@@ -1,5 +1,5 @@
 // Ce qui brûle, fume, brille et vole : flammes à petits yeux, fumée, étincelles, cœurs et confettis.
-import { THREE, U, PI, P3, C, F, unir, boule, rnd, borne, lueur, tire } from './formes.js';
+import { THREE, U, PI, C, rnd, lueur, tire } from './formes.js';
 
 /* ── Les flammes : de petits lutins de feu, plus surpris que méchants ── */
 const VS = 'varying vec2 v; uniform float uE; void main(){ v=uv; vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.); vec2 s=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz)); m.xy+=(position.xy+vec2(0.,.42))*s; gl_Position=projectionMatrix*m; }';

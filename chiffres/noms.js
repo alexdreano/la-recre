@@ -2,7 +2,7 @@
 // unite : ce que mesure le score ; mieux: 'bas' quand le plus petit gagne ; choix : les réglages connus, par groupe (les autres ne sont pas montrés).
 const liste = (...l) => Object.fromEntries(l.map(x => [x, x]));
 export const JEUX = {
-  chut: { unite: 'biscuits' }, tofu: { unite: 'temps' }, badaboum: { unite: 'mètres' }, splatch: { unite: 'mondes' },
+  chut: { unite: 'biscuits' }, ouf: { unite: 'sauvetages' }, tofu: { unite: 'temps' }, badaboum: { unite: 'mètres' }, splatch: { unite: 'mondes' },
   paf: { unite: 'jeux', choix: { Niveaux: liste('Facile', 'Moyen', 'Difficile') } },
   scritch: { choix: { Supports: liste('Papier', 'Carton', 'Toile', 'Tableau noir', 'Vitre embuée', 'Galet') } },
   cling: { unite: 'étoiles', choix: { Lieux: liste('La chambre', 'La cuisine', "L'atelier", 'Le jardin', 'Bac libre'), 'Difficulté': liste('Facile', 'Moyen', 'Difficile') } },

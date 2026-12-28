@@ -1,8 +1,8 @@
 // « Ouf » : un pompier, une ville, et toutes les petites catastrophes du jour. Les règles sont dans secours.js ; ici, la mise en scène, le son et les commandes.
 import { audio } from './son.js';
 import { E, bouton } from './cadre.js';
-import { creerTournee, COEURS, BASE, LANCE, TAPIS, TEMPS, TOILE_Y, SECOURS, NOMS } from './secours.js';
-import { THREE, U, PI, C, P3, rnd, borne, tire, vers } from './formes.js';
+import { creerTournee, COEURS, LANCE, TAPIS, TEMPS, TOILE_Y, NOMS } from './secours.js';
+import { THREE, U, PI, P3, rnd, borne, tire, vers } from './formes.js';
 import { creerImage } from './image.js';
 import { creerVille, PAS } from './ville.js';
 import { creerLieux } from './lieux.js';
@@ -100,7 +100,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   function dessine(dt) {
     T += dt; U.uT.value = T; const k = v => 1 - Math.exp(-dt * v), M = G.M, ph = G.phase, me = M?.me, fiche = st === 'intro', debout = cam.aspect < 1, clos = st === 'end' || st === 'dying' && fin > .5;
     // le camion et la caméra avancent d'un secours à l'autre
-    let u = 1, av = 0; if (ph === 'route') u = borne(G.t / TEMPS.route); const e = doux(u); av = Math.sin(e * PI); const ncx = xp + (x0 - xp) * e, vit = (ncx - cx) / Math.max(dt, .001); cx = ncx; const route = ph === 'route' && u < .93; const tx = fiche ? cx + 3.3 : cx + CX + av * 3.6 + (recul = vers(recul, M?.outil === 'lance' && av < .01 ? -1.45 : 0, 3, dt)); const av0 = camion.position.x; camion.position.x += fiche || st === 'load' ? tx - camion.position.x : (tx - camion.position.x) * (G.t < .8 && G.n === 0 && ph === 'route' ? k(5) : 1); tour += ((fiche ? -.95 : 0) - tour) * (st === 'load' || fiche ? 1 : k(4)); camion.rotation.y = tour; camion.position.z = vers(camion.position.z, fiche ? -.2 : 1.95, 5, dt); if (fiche) camion.position.z = -.2;
+    let u = 1, av = 0; if (ph === 'route') u = borne(G.t / TEMPS.route); const e = doux(u); av = Math.sin(e * PI); const ncx = xp + (x0 - xp) * e, vit = (ncx - cx) / Math.max(dt, .001); cx = ncx; const route = ph === 'route' && u < .93; const tx = fiche ? cx + 3.3 : cx + CX + av * 3.6 + (recul = vers(recul, av < .01 ? { lance: -1.45, toile: -1.05 }[M?.outil] || 0 : 0, 3, dt)); const av0 = camion.position.x; camion.position.x += fiche || st === 'load' ? tx - camion.position.x : (tx - camion.position.x) * (G.t < .8 && G.n === 0 && ph === 'route' ? k(5) : 1); tour += ((fiche ? -.95 : 0) - tour) * (st === 'load' || fiche ? 1 : k(4)); camion.rotation.y = tour; camion.position.z = vers(camion.position.z, fiche ? -.2 : 1.95, 5, dt); if (fiche) camion.position.z = -.2;
     camion.position.y = route ? Math.abs(Math.sin(T * 17)) * .025 : 0; camion.rotation.z = borne(-vit * .002 + (av0 - camion.position.x) * .02, -.03, .03); camion.vie(T, (camion.position.x - av0) / .4, ph === 'route' || ph === 'arrive' ? 1 : .35);
     // l'échelle et sa nacelle
     const enHaut = M?.outil === 'echelle' && ['arrive', 'agit', 'bravo', 'perdu'].includes(ph), base = v1.set(camion.position.x + Math.cos(tour) * .75, 2.12 + camion.position.y, camion.position.z - Math.sin(tour) * .75); let bx = camion.position.x - 1.75 * Math.cos(tour), by = 2.55, bz = camion.position.z + 1.75 * Math.sin(tour); if (enHaut) { const q = ph === 'arrive' ? doux(borne((G.t - .35) / 1.3)) : 1; bx += (x0 + me.x - bx) * q; by += (me.y + Math.sin(q * PI) * .8 - by) * q; bz += (.5 - bz) * q; bout.set(bx, by, bz); } else if (su >= 1 || ph !== 'route') bout.lerp(v2.set(bx, by, bz), ph === 'route' && u < .25 ? k(9) : 1); else bout.lerp(v2.set(bx, by, bz), k(9));
@@ -148,7 +148,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   }
   const x0c = s => s.x0 ??= x0;
   let tr = 0; const tracer = () => { const A = ville.image; if (tactile) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = !(tr++ & 1); } // sur téléphone, les ombres sont refaites une image sur deux
-    img.rendre(S, cam, cam.position.distanceTo(vu), { net: proche ? 3.4 : 10, flou: proche ? 3.6 : 2.6, bas: 0, ...A }); cam.position.copy(aRemettre); };
+    img.rendre(S, cam, cam.position.distanceTo(vu), { net: proche ? 3.4 : 10, flou: proche ? 3.6 : 2.6, loin: proche ? 15 : 36, fond: proche ? 60 : 130, bas: 0, ...A }); cam.position.copy(aRemettre); };
 
   /* ── Commandes : la souris montre, le doigt entraîne, les flèches poussent ── */
   const rayon = new THREE.Raycaster(), plan = new THREE.Plane(P3(0, 0, 1), -.3), pt = new THREE.Vector2(), sol = P3();
@@ -171,7 +171,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   return {
     bilan: () => ({ score: G?.sauves ?? 0 }), etat: () => st, pause, reprendre, sonNeuf() { mus.neuf(); },
     destroy() { dead = true; cancelAnimationFrame(raf); mus.arreter(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('resize', taille); img.destroy(); ville?.destroy(); R.dispose(); },
-    dbg: { vis, doigt, begin, tracer, habiller, mus, get G() { return G; }, get st() { return st; }, get sc() { return { S, cam, R, vu, ville, lieux, camion, P, toile, nacelle, img, conf, fumee, reserve, sauves, acteurs }; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
+    dbg: { vis, doigt, begin, tracer, habiller, mus, get G() { return G; }, get st() { return st; }, get sc() { return { S, cam, R, vu, ville, lieux, camion, P, toile, nacelle, echelle, tapis, img, conf, fumee, reserve, sauves, acteurs }; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       // ouvre une situation précise : secours('dragon', 6) ; n règle la difficulté et l'heure
       secours(id, n = 0) { if (st !== 'play') begin(); ranger(true); G.n = n - 1; x0 = (n - 1) * PAS; idM = null; G.forcer(id, n); evenement('route'); ville.vers(id === 'etoile' ? 3 : [0, 0, 1, 1, 2, 2, 3, 3][n % 8]); xp = x0; ranger(true); evenement('arrive'); },
       sim(s, adresse) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; if (adresse != null) vis.auto = adresse; for (let i = 0; i < s * 60 && st !== 'end'; i++) { avance(1 / 60); suite(1 / 60); cam.position.copy(aRemettre); } vis.auto = null; audio.ctx = cx; dessine(1 / 60); tracer(); const M = G.M; return { st, n: G.n, id: M?.id, phase: G.phase, fait: M && `${M.fait}/${M.total}`, calme: M && +M.calme.toFixed(2), coeurs: G.coeurs, sauves: G.sauves }; } },

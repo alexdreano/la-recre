@@ -1,5 +1,5 @@
 // La ville : ciel et heures du jour, rue pavée, maisons fleuries. La rue est faite de tronçons de 26 m qui se replacent devant le camion.
-import { THREE, U, BRUIT, PI, C, P3, F, rnd, borne, tire, unir, boule, tour, tube, rouleau, pave, tore, nappe, maille, greffe, LISERE, BOIS, MAT, VERNIS, ACIER, Feuilles, eclat, peint, pose } from './formes.js';
+import { THREE, U, BRUIT, PI, C, P3, F, rnd, borne, tire, unir, boule, tour, rouleau, pave, tore, nappe, maille, greffe, LISERE, BOIS, MAT, VERNIS, ACIER, Feuilles, eclat } from './formes.js';
 import { arbre, buisson, matieres, poser, semer, TONS } from './flore.js';
 export const PAS = 26; // d'un secours au suivant
 
