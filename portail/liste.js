@@ -1,7 +1,7 @@
 // Les cartes et la liste des jeux (recherche, tris, filtres, favoris), pour le site simple et pour l'application.
 import { chercher } from './recherche.js';
 import { idDe, joues, favoris, basculerFavori } from './carnet.js';
-import { TRIS, FILTRES, trier, filtrer, nombre } from './tris.js';
+import { TRIS, FILTRES, trier, filtrer, nombre, nouveautes } from './tris.js';
 export const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
 export const E = (t, c, ...d) => { const e = document.createElement(t); if (c) e.className = c; e.append(...d.filter(x => x != null && x !== '')); return e; };
 export const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = t => (t || '').replace(/ ([!?:;…])/g, '\u00a0$1');
@@ -20,7 +20,7 @@ export function cartes(P, chiffres, racine) {
     const c = E('li', 'carte', v, E('h3', '', a), E('p', '', fine(p.texte)), E('div', 'infos')); c.dataset.id = idDe(p); c.style.setProperty('--c', p.couleur); return c;
   }
   function informer(d = document) {
-    const J = joues(), N = new Set(trier(P, 'nouveaux').slice(0, 3).map(idDe)), C = chiffres();
+    const J = joues(), N = new Set(nouveautes(P).map(idDe)), C = chiffres();
     for (const c of $$('.carte[data-id]', d)) { const p = P.find(p => idDe(p) === c.dataset.id); if (!p) continue; if (!$('.coeur', c)) c.append(coeur(p)); $('.infos', c).replaceChildren(...[nombre(C, p), J.has(c.dataset.id) && 'Déjà exploré'].filter(Boolean).map(t => E('span', '', t))); const v = $('.vue', c); if (N.has(c.dataset.id) && !$('.badge, .rang', v)) v.append(E('span', 'badge', 'Nouveau')); }
   }
   return { carte, informer };

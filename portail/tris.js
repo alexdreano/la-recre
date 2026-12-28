@@ -15,12 +15,10 @@ export function trier(P, cle, C) {
   const F = favoris(); return [...P.filter(p => F.has(idDe(p))), ...P.filter(p => !F.has(idDe(p)))]; // d'origine, les favoris passent devant
 }
 export function filtrer(P, f) { if (f === 'favoris') { const F = favoris(); return P.filter(p => F.has(idDe(p))); } if (f !== 'deja' && f !== 'pas') return P; const J = joues(); return P.filter(p => J.has(idDe(p)) === (f === 'deja')); }
-// Les trois plus joués (null tant que les chiffres ne disent rien de sûr) et les trois derniers arrivés, sans doublon
-export function vitrine(P, C) {
-  const T = trier(P, 'joues', C).slice(0, 3), sur = T.every(p => parties(C, p) >= ASSEZ || (semaine(C, p).parties || 0) >= ASSEZ), haut = sur ? T : P.slice(0, 3);
-  return { sur, haut, nouveaux: trier(P, 'nouveaux').filter(p => !haut.includes(p)).slice(0, 3) };
-}
-export function jeuDuJour(P) { const j = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5); return P[(j * 7) % P.length]; } // le même pour tout le monde, un nouveau chaque jour
+// Les cinq derniers arrivés, d'après la date « ajoute » de projets.json : un jeu publié prend la première place et le plus ancien sort.
+export const NEUFS = 5, nouveautes = P => trier(P, 'nouveaux').slice(0, NEUFS);
+// Notre sélection : l'ordre de projets.json, sans répéter les nouveautés
+export function vitrine(P, n = 6) { const nouveaux = nouveautes(P); return { nouveaux, haut: P.filter(p => !nouveaux.includes(p)).slice(0, n) }; }
 // Les chiffres, gardés le temps de la visite : la page suivante s'affiche sans attendre
 let enCours = null;
 export function chiffresGardes() { try { return JSON.parse(sessionStorage.getItem('recre:chiffres')); } catch { return null; } }

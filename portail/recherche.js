@@ -53,6 +53,7 @@ const permis = n => n < 4 ? 0 : n < 6 ? 1 : 2;
 function proche(q, m, dernier) {
   if (q === m) return 1; const a = singulier(q), b = singulier(m); if (a === b) return .97;
   if (m.startsWith(q) && (q.length > 1 || dernier)) return q.length > 2 ? .9 : dernier ? .72 : 0; // mot en cours de frappe
+  if (a.length > 4 && a.replace(/(.)\1+/g, '$1') === b.replace(/(.)\1+/g, '$1')) return .92; // lettre doublée ou oubliée : « planner », « balon »
   if (a.length > 3 && oreille(a).length > 1 && oreille(a) === oreille(b)) return .86;
   if (b.length > 3 && a.length > 4 && a.startsWith(b) && a.length - b.length < 4) return .78;
   if (a.length > 3 && b.length > 5 && b.includes(a)) return .66;
