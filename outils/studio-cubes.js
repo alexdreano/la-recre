@@ -1,0 +1,140 @@
+// Le studio des cubes : chaque héros est modelé par son propre jeu, puis photographié ici, tous de la même façon
+// (même lumière chaude en haut à gauche, même fond : un aplat franc, un grand rond clair, une ombre douce).
+import * as TROIS from 'three';
+
+export const L = 780, H = 450; // la fenêtre du bloc, voir `dessus` dans portail/cubes-objets.js
+const PI = Math.PI, FIN = 3; // FIN : on dessine trois fois trop grand, puis on réduit
+
+/* ── Les poses ──
+   Chaque recette renvoie { o : l'objet, az, el : d'où on le regarde (degrés), fond, rond : les deux couleurs }
+   Facultatif : haut (part de la hauteur occupée), larg (part maximale de la largeur), coupe (part du héros visible, le bas sort du cadre),
+   dx, dy (décalage), ombre (0 : aucune), focale, expo, R (le rendu a déjà servi) */
+const cale = (f, n = 90, dt = 1 / 30) => { for (let i = 0; i < n; i++) f(dt, i * dt); }; // laisse l'animation du jeu prendre sa pose
+const groupe = (T, ...l) => { const g = new T.Group(); g.add(...l); return g; };
+
+const POSES = {
+  async chut(T, R) {
+    const { creerChat } = await import('../chut/chat.js'), c = creerChat(0); c.cache(false); cale(dt => c.pose(dt, { v: 0, saut: -1, assis: 1, regard: .2, haut: .1, peur: .35 }));
+    return { o: c.g, az: 14, el: 5, coupe: .68, fond: '#3a69c2', rond: '#cfe4ff', larg: .9, haut: .88, dx: .04 };
+  },
+  async miam(T) {
+    const { Plat } = await import('../miam/plat.js'), m = new T.MeshPhysicalMaterial({ vertexColors: true, side: 2, roughness: .32, clearcoat: .75, clearcoatRoughness: .14 }), p = new Plat('pizza', '#e02b12', m);
+    p.finiJoli(.8); p.remplis(0); p.remplis(1, .62);
+    for (const [k, x, z, s] of [['tomate', -.5, -.35, 1.25], ['tomate', .45, .42, 1.25], ['olive', .1, -.62, 1.5], ['olive', -.62, .3, 1.5], ['olive', .68, -.2, 1.5], ['champignon', .3, -.12, 1.3], ['champignon', -.2, .6, 1.3], ['basilic', -.12, .08, 1.5], ['basilic', .5, -.55, 1.2]]) { const q = p.pose(k, x, z, x * 3 + z, s); q.userData.s = 0; }
+    p.g.rotation.x = .1; return { o: p.g, az: 0, el: 58, fond: '#df5236', rond: '#ffdcc4', haut: .86 };
+  },
+  async zou(T) {
+    const { creerAvion } = await import('../zou/avion.js'), a = creerAvion(['#f0509a', '#ffcfe4']); a.tick(0, .5, 0); a.g.rotation.set(.1, 0, .3);
+    return { o: a.g, az: 52, el: 38, fond: '#1fa583', rond: '#a9ecd2', ombre: .35, larg: .84 };
+  },
+  async oups(T) {
+    const { creerBete } = await import('../oups/betes.js'), { creerPlateau3D, creerPlat } = await import('../oups/plats.js'), b = creerBete('pingouin', false, true), p = creerPlateau3D(), g = creerPlat('gateau'), m = creerPlat('melon');
+    b.hum = 'surpris'; b.regard.set(-.4, 2.6, 1); cale(b.tick, 60); for (const x of [g, m]) x.halo.visible = false; for (const q of b.bras) q.scale.y = .92; b.tete.scale.setScalar(1.12); p.scale.set(3, 3, 3); p.position.set(0, 2.52, 0); p.rotation.z = -.12; g.position.set(-.28, .01, 0); g.scale.set(1.15, .62, 1.15); m.position.set(.4, .02, .05); m.scale.setScalar(1.35); p.add(g, m);
+    return { o: groupe(T, b.g, p), az: 10, el: 3, coupe: .64, fond: '#e58432', rond: '#ffe6cd', haut: .93, larg: .9 };
+  },
+  async hop(T) {
+    const { creerGerboise } = await import('../hop/perso.js'), F = await import('../hop/formes.js'), p = creerGerboise(), g = new T.Group(); p.monter(g);
+    cale((dt, t) => p.anime(dt, t, { x: 0, y: 0, vx: 1, vy: 3, sol: false, dir: 1, face: .35, inv: 0 }), 60); p.E.clin = 2; p.anime(.03, 2, { x: 0, y: 0, vx: 1, vy: 3, sol: false, dir: 1, face: .35, inv: 0 }); p.g.traverse(o => { if (o.material?.color?.getHexString() === '8f2f4f') o.scale.set(.06, .045, .03); }); { const e = [.7, 1, -.15, .46, -.2]; const m = new T.Mesh(F.etoile(.62, .26), new T.MeshPhysicalMaterial({ color: '#ffc21f', roughness: .3, clearcoat: .8 })); m.castShadow = true; m.position.set(e[0], e[1], e[2]); m.scale.setScalar(e[3]); m.rotation.z = e[4]; g.add(m); }
+    return { o: g, az: 0, el: 3, coupe: .8, fond: '#36a046', rond: '#d3f5c4', haut: .93 };
+  },
+  async vroum(T) {
+    const { creerKart, PILOTES } = await import('../vroum/kart.js'), k = creerKart(PILOTES[0], 1); k.ecoule(1, .8, .1); for (const r of k.roues) if (r.avant) r.pivot.rotation.y = .35; k.tete.rotation.y = .1;
+    return { o: k.g, az: 32, el: 13, fond: '#2f8fd6', rond: '#cdeeff', haut: .88 };
+  },
+  async gloups(T) {
+    const { creerChenille, PALETTES } = await import('../gloups/chenille.js'), c = creerChenille(); c.peint(PALETTES[0]); c.tete.face('ok');
+    const P = s => [-Math.sin(s * .75) * 1.15 * Math.min(1, s), -s * .62]; cale((dt, t) => c.maj(dt, 1.8 + t * .001, { P, L: 3.6, dist: .4, bosses: [], dec: [0, 0], cap: .35, vers: .1, bouche: .7 }), 30);
+    return { o: c.g, az: 14, el: 14, fond: '#7fae1e', rond: '#f0f8b8', haut: .86 };
+  },
+  async badaboum(T) {
+    const { fabriquer } = await import('../badaboum/objets.js'), v = fabriquer('vache'), g = fabriquer('gateau'); g.g.position.y = 1.68; g.g.scale.set(.6, .5, .6); v.tete.scale.setScalar(1.55);
+    return { o: groupe(T, v.g, g.g), az: 24, el: 8, fond: '#c0793c', rond: '#ffecd0', haut: .92 };
+  },
+  async ding(T) {
+    const F = await import('../ding/formes.js'), { creerAttractions } = await import('../ding/attractions.js'), A = creerAttractions(new T.Scene()), bat = A.bat[0].g;
+    const peau = F.toile(1024, 512, (g, w, h) => { const b = (c, a, z) => { g.fillStyle = c; g.fillRect(0, h * a, w, h * (z - a)); }; b('#1d4fe0', 0, 1); b('#fffaf0', .41, .59); b('#ffc94a', .37, .41); b('#ffc94a', .59, .63); b('#fffaf0', 0, .13); b('#fffaf0', .87, 1); }), m = new T.Mesh(new T.SphereGeometry(1, 64, 48), new T.MeshPhysicalMaterial({ map: peau, roughness: .2, clearcoat: 1, clearcoatRoughness: .06 }));
+    m.rotation.set(.75, .3, -.55); m.castShadow = true; m.position.y = .98; const plan = groupe(T, A.bat[0].g, A.bat[1].g); // la bille au-dessus des deux batteurs, comme on les voit en jouant
+    A.bat.forEach(({ g }, i) => { const s = i ? 1 : -1; g.position.set(s * 2.05, 0, 0); g.rotation.set(0, i ? PI + .32 : -.32, 0); g.scale.setScalar(1.12); }); plan.rotation.x = 1.15; plan.position.set(0, -.12, .3);
+    return { o: groupe(T, m, plan), az: 0, el: 4, fond: '#7c49cc', rond: '#ecdcff', haut: .86 };
+  },
+  async pop(T) {
+    const { creerDecor } = await import('../pop/decor.js'), { creerBulles } = await import('../pop/bulles.js'), d = document.createElement('div'); d.style.cssText = 'width:300px;height:200px'; document.body.append(d);
+    const D = await creerDecor(d), c = D.canard; c.removeFromParent(); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.visible = true; d.remove();
+    const B = creerBulles(9); const A = .96, bulle = (x, y, z, ...q) => B.bulle(Math.cos(A) * x + Math.sin(A) * z, y, Math.cos(A) * z - Math.sin(A) * x, ...q); B.debut(); bulle(1.38, .62, .5, .98, 0, .2); bulle(-1.4, 1.08, .3, .8, 4, .5); B.fin(1); c.traverse(q => { if (q.material?.emissiveIntensity !== undefined) q.material.emissiveIntensity = .12; });
+    return { o: groupe(T, c, B.m), boite: c, az: 55, el: 5, fond: '#dc4f88', rond: '#ffe0ec', haut: .84 };
+  },
+  async splatch(T, R) {
+    const { Element, V, COUL } = await import('../splatch/formes.js'), { elephant } = await import('../splatch/objets.js'), { creerPeinture } = await import('../splatch/peinture.js'), P = creerPeinture(R), S = new T.Scene(), e = new Element('elephant'); elephant(e); e.finir(P, S); e.eveille = true; e.k = 1; for (const o of e.yeux) o.r *= 1.45; e.habille(); e.anim(1, .35, 0, null); S.updateMatrixWorld(true); P.preparer(S, e.meshes, 3, V(0, 1.2, 0));
+    const C = COUL.map(c => new T.Color().setStyle(c, T.LinearSRGBColorSpace)), ray = new T.Raycaster(), tache = (x, y, i, r) => { ray.set(V(x, y, 6), V(0, 0, -1)); const h = ray.intersectObjects(e.meshes)[0]; if (h) P.tache(h.point, h.face.normal.clone().transformDirection(h.object.matrixWorld), r, C[i]); };
+    for (const [x, y, i, r] of [[-.95, 1.75, 0, .42], [.95, 1.5, 4, .4], [.1, 2.35, 5, .34], [-.45, .5, 3, .32], [.5, .45, 1, .3], [.7, 2.1, 2, .22], [-.75, .95, 6, .3], [.75, 1.05, 0, .34], [-1.15, 1.35, 2, .25], [-.2, 1.95, 1, .17]]) tache(x, y, i, r); P.tick();
+    return { o: e.g, az: 22, el: 8, fond: '#0f9fb0', rond: '#a4eef4', haut: .9 };
+  },
+  async plouf(T) {
+    const { creerGrenouille } = await import('../plouf/perso.js'), g = creerGrenouille(false); g.face('ok'); g.poser({ n: 0 });
+    return { o: g.g, az: 16, el: 4, fond: '#3f8f2c', rond: '#e9f9b0', haut: .86 };
+  },
+  async tofu(T) {
+    const { creerTofu } = await import('../tofu/tofu.js'), { creerCuisinier } = await import('../tofu/cuisinier.js'), t = creerTofu(), k = creerCuisinier().arms[0].bl.parent; t.F.g.scale.setScalar(1.3); t.face('ok'); cale((dt, x) => t.vivre(dt, x * .1, { v: 0, choc: 0, regard: .5 }), 40);
+    k.removeFromParent(); k.visible = true; k.position.set(1.22, 1.62, -.8); k.rotation.set(1.25, .0, .0); k.rotation.order = 'YXZ'; k.scale.setScalar(.66); k.rotation.set(PI / 2 - .35, -PI / 2, 0);
+    return { o: groupe(T, t.g, k), az: 16, el: 8, fond: '#d2403f', rond: '#ffb5a1', haut: .88 };
+  },
+  async paf(T) {
+    const { Joueur } = await import('../paf/perso.js'), j = new Joueur({ espece: 'panda', accent: '#ff9f1c', tenue: 'bandeau' }), b = (await import('./vignettes.js')).balle(); cale(dt => j.anime(dt, { vx: 0, vz: 0, arme: 0, coup: 0, joie: 0, pose: 1, regard: [0, 1.15, 3] }), 70); j.cl = 2; j.bouche.scale.set(1.1, 1, 1); j.tete.scale.multiplyScalar(1.15);
+    b.scale.setScalar(.2); b.position.set(.68, 1.35, .15); return { o: groupe(T, j.g, b), az: -4, el: 3, coupe: .72, fond: '#465ed6', rond: '#dbe2ff', haut: .9 };
+  },
+  async patatras(T) {
+    const { Animal } = await import('../patatras/perso.js'), { creerPlanche } = await import('../patatras/planche.js'), g = new T.Group(), a = new Animal('raton', g), b = creerPlanche(), V = (x, y, z) => new T.Vector3(x, y, z); g.add(a.g, b.g);
+    b.g.rotation.x = -.18; a.tete.scale.setScalar(1.5); b.g.scale.setScalar(1.45); const feet = { F: V(0, .15 + .05, .27), B: V(0, .15 - .05, -.31), px: -.18, rF: 0, rB: 0 }; cale(dt => { a.pose(dt, { hip: .25, twist: 0, pen: 0, aF: V(-.02, .02, .3), aB: V(-.02, .14, -.3), look: -1.2, nod: .02, humeur: 'surpris' }, feet, 14); a.suivre(dt); }, 60); a.traine.rotation.x = -1; a.traine.position.set(0, .4 - .4 * Math.cos(1), .4 * Math.sin(1)); // la queue passe sur le côté
+    return { o: g, az: -66, el: 6, fond: '#de6420', rond: '#ffe2c2', haut: .93, larg: .9, ombre: .7 };
+  },
+  async tralala(T) {
+    const { creerBete } = await import('../tralala/betes.js'), { creerMarimba } = await import('../tralala/marimba.js'), b = creerBete('roux', false), m = creerMarimba(7.7); m.tick(.016, 0, 0); b.g.scale.setScalar(2.5); b.g.position.set(0, 3.7, -2.2); b.rire(99);
+    cale(dt => b.anime(dt, .5, .4, [{ x: -.95, y: -.1, z: 1.25, h: .75 }, { x: .95, y: -.1, z: 1.25, h: .35 }], false), 40);
+    return { o: groupe(T, b.g, m.g), az: 0, el: 24, coupe: .84, fond: '#e0a21a', rond: '#fff3c4', larg: 1.1, haut: .92 };
+  },
+  async froufrou() {
+    const T = await import('../froufrou/vendor/three.min.js'), { Doll } = await import('../froufrou/js/doll.js'), { byKey } = await import('../froufrou/js/catalog.js'), d = new Doll('f'), O = {};
+    d.setLook({ skin: '#f0bf9c', eyes: '#3f9a6b', lips: '#d9486a', hair: 'ondule', fringe: 'sans', hairColor: '#7e4a28', hairTip: '#c8945a', height: .5, girth: .25 });
+    for (const [c, id, c1, c2] of [['ensemble', 'bal', '#2fb5e8', '#ffffff'], ['tete', 'couronne', '#ffc93a', '#ff5f9a']]) { const it = byKey[c + ':' + id]; if (!it) { console.warn('absent', c, id); continue; } O[c] = { id, c1, c2, pat: it.pat }; } d.setOutfit(O);
+    d.pose = 'douce'; d.setMood('joie'); d.envie = null; cale(dt => { d.blink = 2; d.update(dt); }, 64, .05);
+    return { T, o: d.root, az: 10, el: 3, coupe: .3, fond: '#d63c96', rond: '#ffe3f4', haut: .94, larg: 9 };
+  },
+};
+
+/* ── La prise de vue ── */
+const toile = (l, h) => { const c = document.createElement('canvas'); c.width = l; c.height = h; return c; };
+
+function eclairage(T, R, S) { // une boîte à lumière maison : ciel clair, sol chaud, deux grandes fenêtres douces
+  const e = new T.Scene(), b = (c, k, x, y, z, l, h) => { const m = new T.Mesh(new T.PlaneGeometry(l, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); };
+  e.background = new T.Color('#a59a94'); b('#fff4e2', 7, -5, 6, 5, 5, 4); b('#dfeaff', 3, 7, 3, 2, 3, 6); b('#ffffff', 2.4, 0, 9, 0, 9, 9); b('#ffd2a6', .9, 0, -7, 0, 14, 14);
+  const p = new T.PMREMGenerator(R); S.environment = p.fromScene(e, .04).texture; S.environmentIntensity = .55; p.dispose();
+}
+
+export async function photo(jeu, reglage = {}) {
+  let T = TROIS; const froufrou = jeu === 'froufrou'; if (froufrou) T = await import('../froufrou/vendor/three.min.js');
+  const cv = toile(16, 16), R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(L * FIN, H * FIN, false); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NeutralToneMapping ?? T.NoToneMapping;
+  const p = { haut: .86, larg: .86, coupe: 1, dx: 0, dy: 0, ombre: 1, focale: 22, expo: 1, ...await POSES[jeu](T, R), ...reglage }, S = new T.Scene(); S.add(p.o); R.toneMappingExposure = p.expo; eclairage(T, R, S);
+
+  // caméra : loin et serrée, pour que le héros reste bien dessiné
+  S.updateMatrixWorld(true); const bo = new T.Box3().setFromObject(p.boite || p.o), c = bo.getCenter(new T.Vector3()), r = bo.getSize(new T.Vector3()).length() / 2, a = p.az * PI / 180, el = p.el * PI / 180, d = r / Math.sin(p.focale * PI / 360) * 1.25, dir = new T.Vector3(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)), cam = new T.PerspectiveCamera(p.focale, L / H, d * .2, d * 3); cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld();
+  const vers = (x, y, z) => new T.Vector3(x, y, z).applyQuaternion(cam.quaternion).multiplyScalar(r * 4).add(c);
+  const cle = new T.DirectionalLight('#fff0dc', 2.9), contre = new T.DirectionalLight('#fff6e8', 2.2); cle.position.copy(vers(-.62, .75, .72)); cle.target.position.copy(c); contre.position.copy(vers(.75, .5, -.8)); contre.target.position.copy(c); cle.castShadow = true; cle.shadow.mapSize.set(4096, 4096); Object.assign(cle.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: r, far: r * 8 }); cle.shadow.bias = -.0004; cle.shadow.normalBias = r * .008; cle.shadow.radius = 5;
+  S.add(cle, cle.target, contre, contre.target, new T.HemisphereLight('#ffffff', '#ffdcc4', .95)); R.shadowMap.needsUpdate = true; if (froufrou) for (const l of [cle, contre]) l.layers.enableAll?.();
+
+  // sur fond noir puis blanc : la différence donne une transparence exacte, même pour la fourrure et les bulles
+  const n = L * FIN, m = H * FIN, tire = fond => { R.setClearColor(fond, 1); R.clear(); R.render(S, cam); const t = toile(n, m), x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0); return x.getImageData(0, 0, n, m); };
+  const detoure = () => { tire(0); const A = tire(0x000000), B = tire(0xffffff); for (let i = 0; i < A.data.length; i += 4) { const k = 255 - Math.max(0, Math.min(255, ((B.data[i] - A.data[i]) + (B.data[i + 1] - A.data[i + 1]) + (B.data[i + 2] - A.data[i + 2])) / 3)); if (k > 2) for (let j = 0; j < 3; j++) A.data[i + j] = Math.min(255, A.data[i + j] * 255 / k); A.data[i + 3] = k <= 2 ? 0 : k; } return A; };
+  const bords = D => { let x0 = n, y0 = m, x1 = 0, y1 = 0; for (let y = 0; y < m; y += 2) for (let x = 0; x < n; x += 2) if (D.data[(y * n + x) * 4 + 3] > 90) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x: x0, y: y0, l: x1 - x0, h: y1 - y0 }; };
+  let D = detoure(); const b = bords(D), hv = b.h * p.coupe; let e = Math.min(p.haut * m / hv, p.larg * n / b.l);
+  const cx = b.x + b.l / 2, haut = (m - hv * e) / 2, y0 = p.coupe < 1 ? m - hv * e : haut + m * .005; // le haut du héros dans l'image finale
+  cam.setViewOffset(n, m, cx - n / 2 / e - p.dx * n / e, b.y - y0 / e - p.dy * m / e, n / e, m / e); D = detoure(); const f = bords(D), heros = toile(n, m); heros.getContext('2d').putImageData(D, 0, 0);
+
+  /* Le tirage : aplat, rond, ombre, halo clair, héros */
+  const t = toile(n, m), x = t.getContext('2d'), u = m / 100; x.fillStyle = p.fond; x.fillRect(0, 0, n, m);
+  x.fillStyle = p.rond; x.beginPath(); x.arc(n / 2, m * .5, m * .455, 0, 7); x.fill();
+  if (p.ombre && p.coupe === 1) { x.save(); x.globalAlpha = .34 * p.ombre; x.filter = `blur(${u * 2.2}px)`; x.fillStyle = '#4a1430'; x.beginPath(); x.ellipse(f.x + f.l / 2, Math.min(m * .955, f.y + f.h - u * (p.ombre < 1 ? -2 : 1.5)), f.l * .4, u * 4.2, 0, 0, 7); x.fill(); x.restore(); }
+  const blanc = toile(n, m), w = blanc.getContext('2d'); w.drawImage(heros, 0, 0); w.globalCompositeOperation = 'source-in'; w.fillStyle = '#fffaf0'; w.fillRect(0, 0, n, m);
+  for (let i = 0; i < 40; i++) { const q = i / 40 * 2 * PI; x.drawImage(blanc, Math.cos(q) * u * 1.7, Math.sin(q) * u * 1.7); } x.drawImage(heros, 0, 0);
+  const s = toile(L, H), y = s.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(t, 0, 0, L, H); R.dispose(); R.forceContextLoss?.();
+  return { png: s.toDataURL('image/png'), cadre: [f.x / n, f.y / m, f.l / n, f.h / m].map(v => +v.toFixed(3)) };
+}
