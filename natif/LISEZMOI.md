@@ -13,3 +13,12 @@ npx cap open ios          # ou : npx cap open android
 - Le nom affiché est dans `Info.plist` (`CFBundleDisplayName`), `strings.xml` et `capacitor.config.json`. L'identifiant `com.appmoi.larecre` ne change plus après la première publication.
 - Icône Android : `ic_launcher_foreground.xml`, d'après `portail/img/icone.svg`. Icône iOS : `icone-1024.png`, sans transparence.
 - Le dépôt est public : ni clé, ni certificat, ni identifiant de compte ici.
+
+## Game Center
+
+`Records.swift` parle à Game Center, `pont.js` décide quoi envoyer, au passage par l'accueil. Les identifiants à créer dans App Store Connect :
+
+- classements : `com.appmoi.larecre.record.<jeu>`, un par jeu de la table `CLASSEMENTS` de `pont.js` ; Badaboum est en dixièmes de mètre, Couic (`tofu`) en centièmes de seconde ; Vroum, Froufrou et Scritch n'en ont pas ;
+- succès : `com.appmoi.larecre.succes.decouvertes.5`, `.10` et `.20` (jeux ouverts), `com.appmoi.larecre.succes.records.5` et `.10` (jeux avec un record).
+
+Sans compte Game Center, ou si le contrôle parental le refuse, rien ne change dans les jeux.
