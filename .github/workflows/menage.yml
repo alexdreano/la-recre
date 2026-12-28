@@ -1,0 +1,28 @@
+# Supprime la branche d'une pull request fusionnée. main et dev ne sont jamais supprimées, même quand dev est fusionnée dans main.
+name: Supprimer la branche fusionnée
+on:
+  pull_request: { types: [closed] }
+permissions: { contents: write, pull-requests: read }
+jobs:
+  supprimer:
+    if: >-
+      github.event.pull_request.merged
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && !contains(fromJSON('["main", "dev"]'), github.event.pull_request.head.ref)
+      && contains(fromJSON('["main", "dev"]'), github.event.pull_request.base.ref)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DEPOT: ${{ github.repository }}
+          BRANCHE: ${{ github.event.pull_request.head.ref }}
+          FUSIONNE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # gardée si une autre pull request s'en sert encore, ou si elle a reçu du travail depuis la fusion
+          autres=$(gh pr list -R "$DEPOT" --state open --limit 200 --json headRefName,baseRefName --jq "[.[] | select(.headRefName == env.BRANCHE or .baseRefName == env.BRANCHE)] | length")
+          if [ "$autres" != 0 ]; then echo "« $BRANCHE » sert encore à une pull request ouverte : gardée"; exit 0; fi
+          tete=$(git ls-remote "https://github.com/$DEPOT.git" "refs/heads/$BRANCHE" | cut -f1)
+          if [ -z "$tete" ]; then echo "« $BRANCHE » est déjà supprimée"; exit 0; fi
+          if [ "$tete" != "$FUSIONNE" ]; then echo "« $BRANCHE » a de nouveaux commits : gardée"; exit 0; fi
+          gh api -X DELETE "repos/$DEPOT/git/refs/heads/$BRANCHE" && echo "« $BRANCHE » supprimée"
