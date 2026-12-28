@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Test de Paf</title>
+<style>body{margin:0;min-height:100dvh;display:grid;place-content:center;gap:16px;padding:24px;box-sizing:border-box;font:17px/1.45 system-ui;background:#23225e;color:#fff;text-align:center}h1{margin:0;font-size:30px}p{margin:0;max-width:34ch}button{font:700 18px system-ui;border:0;border-radius:16px;padding:16px 22px;background:#ff5a36;color:#fff}button+button{background:#4a49a8}small{opacity:.8}</style></head>
+<body><h1 id="t">Test de Paf</h1><p id="p">Le jeu joue tout seul, il n'y a rien à faire. Garde cette page ouverte et l'écran allumé.</p>
+<button data-d="60" data-e="actuel,leger,actuel,leger">Lancer (5 minutes)</button><button data-d="600" data-e="actuel,leger">Test long (21 minutes)</button>
+<small>Réglages, Luminosité et affichage, Verrouillage auto : Jamais.<br>Économie d'énergie coupée.</small>
+<script>if (new URLSearchParams(location.search).has('fini')) { t.textContent = 'Terminé, merci !'; p.textContent = 'Les mesures sont enregistrées. Tu peux fermer cette page.'; }
+for (const b of document.querySelectorAll('button')) b.onclick = () => { location.href = `/games/paf/index.html?test&tactile&decor=mer&finesse=1&essai=${b.dataset.e}&duree=${b.dataset.d}&serie=${Date.now()}`; };</script></body></html>

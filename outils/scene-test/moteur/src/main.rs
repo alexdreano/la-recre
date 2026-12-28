@@ -1,0 +1,1 @@
+fn main() { let i = wgpu::Instance::default(); println!("{}", pollster::block_on(i.enumerate_adapters(wgpu::Backends::METAL)).iter().map(|a| format!("{:?} {:?}", a.get_info(), a.features())).collect::<Vec<_>>().join("\n")); }

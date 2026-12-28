@@ -1,0 +1,9 @@
+// Paf d'aujourd'hui et Paf allégé, au même instant : photos et millisecondes par image. node compare.mjs [couche|debout] [dossier des photos]
+import { serveur, chrome, ouvrirPaf, MESHOPT } from './commun.mjs'; import { writeFileSync, mkdirSync } from 'node:fs';
+const [, , format = 'couche', sortie = '.'] = process.argv; mkdirSync(sortie, { recursive: true }); const s = await serveur({ '/meshopt/': MESHOPT }), nav = await chrome();
+const P = await Promise.all([0, 1].map(() => ouvrirPaf(nav, s.port, { format }))), [A, B] = P;
+const photo = async (p, n) => { const u = await p.page.evaluate(() => { banc.pas(0); return banc.photo().url; }); writeFileSync(`${sortie}/${n}-${format}.png`, Buffer.from(u.split(',')[1], 'base64')); }; await photo(A, 'avant');
+const bilan = await B.page.evaluate(async () => { const { alleger } = await import('/outils/scene-test/leger.js'), { MeshoptSimplifier } = await import('/meshopt/meshopt_simplifier.js'), t = banc.vrai(); window.L = await alleger(jeu.dbg, MeshoptSimplifier); jeu.dbg.sc.rendre = L.rendre; return { ...L.bilan, ms: Math.round(banc.vrai() - t), lots: Object.fromEntries(Object.entries(L.rendus).map(([k, o]) => [k, o.geometry.index.count / 3 | 0])) }; }).catch(e => ({ erreur: String(e).slice(0, 900) }));
+console.log(JSON.stringify(bilan), B.dits.slice(0, 2)); await photo(B, 'leger');
+const m = [[], []]; for (let t = 0; t < 6; t++) for (const i of t % 2 ? [1, 0] : [0, 1]) m[i].push(await P[i].page.evaluate(() => { banc.raz(); const ms = banc.mesure(20, 2); return [ms, banc.js / 40, banc.c.dessins / 40, banc.c.triangles / 40]; }));
+for (const i of [0, 1]) { const x = m[i].sort((a, b) => a[0] - b[0])[0], med = m[i][3][0]; console.log(['actuel', 'allégé'][i], 'ms', x[0].toFixed(2), 'médiane', med.toFixed(2), 'processeur', x[1].toFixed(2), 'dessins', x[2] | 0, 'triangles', (x[3] / 1000 | 0) + 'k'); } console.log(A.dits.slice(0, 2), B.dits.slice(0, 3)); await nav.close(); s.fin();

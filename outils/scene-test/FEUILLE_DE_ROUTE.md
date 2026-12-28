@@ -1,0 +1,77 @@
+# Paf, premier jeu : la meilleure image, fluide sur téléphone
+
+But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené jusqu'au bout **sans attendre de validation**. **Seuil fixé d'avance : 60 images par seconde stables après 10 minutes sur téléphone, avec une image au moins aussi belle.** Deux voies, dans cet ordre :
+
+- **Voie A, JavaScript allégé.** Utile dans tous les cas : c'est aussi d'elle que Rust reçoit sa scène.
+- **Voie B, moteur Rust (`wgpu`), avec et sans MetalFX.** Seulement si la voie A n'atteint pas le seuil sur le téléphone, ou si aucune mesure n'est encore arrivée une fois la voie A finie.
+
+## Règles
+
+- Travailler sur la branche `claude/scene-test-wgpu` seulement. **Jamais de push sur `main` ni `dev`** : elles publient le site et les applications. Pas de pull request, pas de fusion, pas d'envoi TestFlight ni Play Store, pas de crédit payant.
+- Sur cette branche, on peut modifier `games/paf/`, `commun/rendu/` et `outils/scene-test/`. Les autres jeux gardent exactement leur image. Le dépôt est public : aucune clé, aucun nom, aucun chemin personnel.
+- Suivre `CLAUDE.md` : textes, code et commits en français ; `node outils/hors-ligne.mjs` puis `node outils/verifier.mjs` après un changement de fichier du site.
+- **Ne rien attendre de l'utilisateur.** Devant un choix, prendre le plus prudent, l'écrire dans « Décisions », continuer. Si une étape bloque après deux passages, noter pourquoi et passer à une autre qui peut avancer.
+- Une étape, ou un morceau d'étape, par passage. Finir par : essais, case cochée ici, « État » mis à jour, commit, push sur cette branche. Enregistrer aussi en cours de route, pour ne rien perdre si le passage est coupé.
+- Au début d'un passage, écrire « Passage en cours depuis (heure UTC) » dans « État » et pousser ; le retirer à la fin. Si un autre passage est marqué depuis moins de 3 heures et a poussé depuis moins d'une heure, s'arrêter là.
+- Une machine du cloud n'a pas de vraie carte graphique : y vérifier que l'image est juste, **jamais y mesurer la vitesse**. Ne jamais inventer un chiffre, ni dire qu'un essai a été fait s'il ne l'a pas été.
+- Tout fini, ou plus rien à avancer sans appareil : l'écrire en tête d'« État », et ne plus rien changer aux passages suivants.
+
+## État
+
+Prêt pour l'étape A1. Test sur téléphone : prêt (`telephone/`), aucune mesure reçue pour l'instant.
+
+## Décisions
+
+- Paf allégé vise d'abord le téléphone. Sur ordinateur, garder l'image actuelle là où l'allègement se voit.
+
+## Étapes
+
+- [x] **Mesurer Paf** : `couts.mjs`.
+- [x] **Maquette allégée**, lieu « mer » : `leger.js`, comparée par `compare.mjs`. Image presque identique, debout comme couché ; les rayures des pots restent un peu effacées.
+- [x] **Test sur téléphone** : `telephone/serveur.mjs`, essayé dans un téléphone simulé.
+
+### Voie A : Paf complet en JavaScript allégé
+
+- [ ] **A1. Essais dans le cloud.** `commun.mjs` et `compare.mjs` marchent aussi sans carte graphique (Chromium et SwiftShader). Fini quand les deux photos du lieu « mer » sortent.
+- [ ] **A2. Les quatre lieux.** `leger.js` accepte `mer`, `serre`, `aurore` et `ocean`, debout et couché. Fini quand les huit paires de photos ont été regardées et que chaque écart visible est corrigé ou expliqué.
+- [ ] **A3. Moins de dessins.** Réunir les pièces fixes des animaux, retirer l'ombre des plus petites. Mêmes photos, moins d'appels.
+- [ ] **A4. Dans le vrai jeu.** Porter l'allègement dans `games/paf/` pour les téléphones : simplificateur hébergé dans `commun/` avec sa licence, ou formes calculées d'avance si le chargement devient trop long ; retour à l'image actuelle si la préparation échoue. La préparation ne doit pas figer l'écran.
+- [ ] **A5. Partie complète.** Des robots jouent des matchs entiers aux trois niveaux dans les quatre lieux : aucune erreur, mêmes règles, pause, reprise, rotation de l'écran, record et son. `hors-ligne.mjs` et `verifier.mjs` passent.
+- [ ] **A6. Bilan.** Avec les mesures du téléphone s'il y en a : seuil atteint, on s'arrête ici ; sinon, voie B.
+
+### Voie B : moteur Rust
+
+`moteur/` ne contient qu'un essai qui liste les cartes graphiques. Tout le code Rust compile ; la liaison finale sur le Mac a été interrompue, donc rien n'a encore tourné avec `wgpu`.
+
+- [ ] **B1. Exporter la scène allégée** (`exporter.mjs`) : `scene.json` + `scene.bin`, 120 images d'une partie. Fini quand un relecteur retrouve le même nombre d'objets et de triangles que Three.js. Garder les gros fichiers hors du dépôt : ils se refont.
+- [ ] **B2. Objets opaques** : décor cuit, feuilles, sol, animaux, fourrure, ombre des animaux. Fini quand `moteur/` écrit un PNG sans fenêtre, comparé à la photo de Three.js.
+- [ ] **B3. Le reste de l'image** : ciel, mer et miroir, verre, grillages, halos, particules, repère et sillage, image finale. Fini quand l'écart moyen avec Three.js est petit et expliqué.
+- [ ] **B4. MetalFX** : image calculée à 50 et 67 %, agrandie par le mode spatial, activable au lancement. Ne se vérifie que sur un appareil Apple.
+- [ ] **B5. Le jeu en Rust** : règles, balle, adversaires et animation portés de `jeu.js` et `perso.js`. Fini quand une partie rejouée avec les mêmes commandes donne la même trajectoire et le même score qu'en JavaScript.
+- [ ] **B6. Jeu complet** : quatre lieux, commandes, son, tableau de bord, pause, record, rotation de l'écran.
+- [ ] **B7. iPhone et Android** : bibliothèque native et plugin Capacitor en plein écran. Compilée par un workflow séparé, déclenché par un push sur cette seule branche (GitHub n'offre le lancement à la main que pour un workflow déjà présent sur `main`), sans toucher à `applications.yml` ni aux clés, et sans envoi.
+- [ ] **B8. Mesures sur téléphone**, même définition, 10 minutes chacun, puis conclusion. Demande l'utilisateur : ne pas l'attendre pour finir le reste.
+
+## Mesures déjà faites
+
+MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique comprise. Meilleure série ; aucune mesure sur téléphone.
+
+| | Paf actuel | Paf allégé |
+|---|---|---|
+| couché, 1477 × 682 | 6,64 ms | 3,87 ms |
+| debout | 5,00 ms | 3,45 ms |
+| processeur (couché) | 3,48 ms | 3,17 ms |
+| dessins / triangles (couché) | 228 / 693 000 | 215 / 420 000 |
+
+- Dans Paf actuel, le plus cher est le feuillage découpé (1,5 ms sur 7,6), puis l'image finale (environ 1,6 ms). La fourrure coûte peu.
+- Une fois allégé, **c'est le processeur qui limite sur ce Mac** : environ 45 objets par animal, dessinés aussi dans l'ombre. Regrouper les pièces fixes de la tête profiterait autant au JavaScript qu'à Rust : le faire des deux côtés, ou d'aucun.
+
+## Ce qu'il faut savoir
+
+- **Équité** : les deux moteurs reçoivent la même géométrie, les mêmes textures, la même définition, les mêmes effets. `L.rendus`, `L.uV` (ombre du décor sur le sol), `L.sols` et `L.image` de `leger.js` servent à l'export. Rust rejoue des images enregistrées : ne pas lui compter le calcul du jeu (0,6 ms côté JavaScript), et le dire.
+- `cuit` : rgb = lumière / 4 sur 16 bits, a = force du vent. `ZONE` place l'image d'ombre sur le sol. Le miroir n'est refait qu'une image sur huit. Couches Three.js : le bit 2 désigne ce qui se voit dans le miroir.
+- Animaux : tubes dont positions et normales changent à chaque image, plus des pièces rigides. Aucun squelette. Fourrure : 9 couches de près, 5 de loin.
+- À porter en WGSL : l'éclairage standard de Three.js r170 (GGX, diffus / π, multi-diffusion), sa lecture d'environnement `textureCubeUV`, le liseré `LISERE`, le bruit `bn` et `bf` répété tous les 289 carreaux, la courbe de couleurs « Neutral ».
+- wgpu 31 : `buffers`, `targets` et `bind_group_layouts` prennent des `Option` ; `TRANSIENT_ATTACHMENT` évite d'écrire la profondeur en mémoire ; `as_hal`, `as_hal_mut` et `raw_command_buffer` donnent accès à Metal pour MetalFX (`objc2-metal-fx`). Le crate `bevy_metalfx` est un exemple à lire.
+- Sous Linux, remplacer la fonction `metal` de wgpu par `vulkan` selon la cible, et dessiner avec un pilote logiciel (Mesa lavapipe) si l'on peut l'installer.
+- `node compare.mjs couche dossier` demande `playwright-core` et `meshoptimizer` (`PW=` leur dossier). `commun.mjs` lance Chrome avec Metal : prévoir SwiftShader hors du Mac, comme `../banc/banc.mjs`.
