@@ -78,7 +78,7 @@ export const bouts = p => (PIECES[p.k].bouts || []).map(([u, v]) => { const a = 
 /* ── Un essai : le panneau, les objets posés, les billes lâchées une par une ── */
 export class Essai {
   constructor(N, poses) {
-    const M = this.M = new Monde(); this.N = N; this.n = N.n || 1; this.faut = N.faut || this.n; this.lachees = 0; this.rentrees = 0; this.cloche = false; this.fin = null; this.fixes = (N.fixes || []).map(p => ({ ...p })); this.poses = poses.map(p => ({ m: 1, a: 0, ...p }));
+    const M = this.M = new Monde(); this.N = N; this.n = N.n || 1; this.lachees = 0; this.rentrees = 0; this.cloche = false; this.fin = null; this.fixes = (N.fixes || []).map(p => ({ ...p })); this.poses = poses.map(p => ({ m: 1, a: 0, ...p }));
     const W = LARG / 2, mur = (w, h, x, y, mat, o) => M.fixes.push(corps(x, y, 0, [boite(w, h, mat)], { cadre: 1, ...o })); mur(LARG + 2, 1, 0, -.5, 'feutre', { sol: 1 }); mur(1, HAUT + 2, -W - .5, HAUT / 2, 'peint'); mur(1, HAUT + 2, W + .5, HAUT / 2, 'peint'); mur(LARG + 2, 1, 0, HAUT + .5, 'peint');
     const [bx, by] = N.but, l = N.large || .7, i = rad(9); M.fixes.push(corps(bx, by, 0, [boite(2 * l - .1, .14, 'feutre', 0, .07), boite(.1, .95, 'feutre', -l + .02, .52, i), boite(.1, .95, 'feutre', l - .02, .52, -i)], { but: 1 })); this.l = l;
     for (const p of this.fixes) ajouter(M, p); for (const p of this.poses) ajouter(M, p);
@@ -91,7 +91,7 @@ export class Essai {
       if (N.cloche && !this.cloche && (b.x - N.cloche[0]) ** 2 + (b.y - N.cloche[1]) ** 2 < .4) { this.cloche = true; M.dire('cloche', { b, x: N.cloche[0], y: N.cloche[1], v: b.vit }); }
       if (abs(b.x - bx) < this.l && b.y > by && b.y < by + .78) { b.but = (b.but || 0) + DT; if (b.but > .3 && !b.gagne) { b.gagne = true; b.finie = true; this.rentrees++; M.dire('but', { b, n: this.rentrees }); } } else if (!b.gagne) b.but = 0;
       if (!b.finie && (b.calme > 1.1 || b.sol > .25 && b.vit < .8 || b.sol > 1.6)) { b.finie = true; b.perdue = true; M.dire('perdue', { b }); } }
-    if (!this.fin && !N.libre) { if (this.rentrees >= this.faut) { this.fin = 'gagne'; M.dire('gagne', {}); } else if (this.lachees >= this.n && M.billes.every(b => b.dort || b.finie) && !this.remue() || M.t > (N.temps || 30)) { this.fin = 'perdu'; M.dire('perdu', {}); } }
+    if (!this.fin && !N.libre) { if (this.rentrees) { this.fin = 'gagne'; M.dire('gagne', {}); } else if (this.lachees >= this.n && M.billes.every(b => b.dort || b.finie) && !this.remue() || M.t > (N.temps || 30)) { this.fin = 'perdu'; M.dire('perdu', {}); } }
   }
   // un domino tombe encore, une bascule bouge : on attend avant de dire que c'est raté
   remue() { return this.M.mobiles.some(b => !b.dort && (b.im ? abs(b.w) > .25 || b.vx * b.vx + b.vy * b.vy > .05 : b.piece?.k === 'cuillere' && b.etat === 1)); }
