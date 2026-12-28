@@ -5,6 +5,9 @@
   const appeler = (greffon, action, options = {}) => C.nativePromise(greffon, action, options);
   document.documentElement.dataset.natif = C.getPlatform(); // « ios » ou « android »
 
+  /* ── La musique sur iPhone : Capacitor livre les fichiers audio sans code de réponse (0 au lieu de 200), et les jeux les croient absents ── */
+  if (C.getPlatform() === 'ios') { const demander = window.fetch.bind(window); window.fetch = async (...a) => { const r = await demander(...a); return r.status === 0 && r.type !== 'opaque' ? new Response(await r.arrayBuffer(), { status: 200, headers: r.headers }) : r; }; }
+
   /* ── L'écran de lancement s'efface quand la page est prête ── */
   const effacer = () => appeler('SplashScreen', 'hide', { fadeOutDuration: 300 }).catch(() => {}), h = document.documentElement;
   if ('pret' in h.dataset) effacer(); else { const o = new MutationObserver(() => { if ('pret' in h.dataset) { o.disconnect(); effacer(); } }); o.observe(h, { attributes: true, attributeFilter: ['data-pret'] }); }
