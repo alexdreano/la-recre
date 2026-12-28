@@ -52,7 +52,7 @@ export async function creerScene(root, leger) {
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .1, 160); S.background = C('#141a5e'); S.fog = new THREE.Fog('#1a2378', 30, 62);
   const pm = new THREE.PMREMGenerator(R), env = pm.fromScene(new RoomEnvironment(), .04); S.environment = env.texture; S.environmentIntensity = .2; pm.dispose();
   // un halo doux autour des lumières, sur ordinateur seulement ; abandonné si l'image ralentit
-  let halos = null; const ratio0 = R.getPixelRatio(), fin0 = () => Math.min(1.25, R.getPixelRatio()); if (!leger) {
+  let halos = null; const ratio0 = R.getPixelRatio(), fin0 = () => Math.min(1.6, R.getPixelRatio()); if (!leger) {
     // ombres de contact dans les coins et sous les meubles ; la lumière et les effets transparents n'en font pas
     const ombres = new GTAOPass(S, cam, 4, 4); ombres.updateGtaoMaterial({ radius: .38, distanceExponent: 1.6, thickness: 1.2, scale: 1.25, samples: 8 }); ombres.updatePdMaterial({ radius: 5, samples: 8 }); ombres.blendIntensity = .95; const cacher = ombres.overrideVisibility.bind(ombres); ombres.overrideVisibility = () => { cacher(); S.traverse(o => { if (o.isSprite || o.userData.poil || o.material?.transparent || o === ciel) o.visible = false; }); }; { const f = ombres.setSize.bind(ombres); ombres.setSize = (w, h) => f(Math.ceil(w * .5), Math.ceil(h * .5)); }
     halos = creerLueurs(R, S, cam, { force: .2, rayon: .6, seuil: 1, part: 2, ombres });

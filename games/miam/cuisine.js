@@ -5,7 +5,7 @@ import { THREE, PI, V, C, F, BRUIT, unir, boule, tour, tube, rouleau, pave, napp
 export const FOUR = V(6.9, .2, -1.55), PLAFOND = 7.3;
 
 export async function creerCuisine(root, tactile) {
-  const Rr = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); Rr.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.6 : 1.75)); Rr.shadowMap.enabled = true; Rr.shadowMap.type = THREE.PCFSoftShadowMap; Rr.toneMapping = THREE.NeutralToneMapping; Rr.toneMappingExposure = .92;
+  const Rr = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); Rr.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.6 : 2)); Rr.shadowMap.enabled = true; Rr.shadowMap.type = THREE.PCFSoftShadowMap; Rr.toneMapping = THREE.NeutralToneMapping; Rr.toneMappingExposure = .92;
   Rr.setClearColor('#4a1530', 1); root.prepend(Rr.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(48, 1, .2, 140); const mortel = []; const uT = { value: 0 };
 

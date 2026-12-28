@@ -14,7 +14,7 @@ export const HEURES = {
 export function creerScene(canvas, tactile) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
-  let dpr = Math.min(devicePixelRatio || 1, tactile ? 1.9 : 2, Math.max(1, Math.sqrt(2.7e6 / (innerWidth * innerHeight)))); const dpr0 = dpr; R.setPixelRatio(dpr);
+  let dpr = Math.min(devicePixelRatio || 1, tactile ? 1.9 : 2, Math.max(1, Math.sqrt((tactile ? 2.7e6 : 4e6) / (innerWidth * innerHeight)))); const dpr0 = dpr; R.setPixelRatio(dpr);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 1, 120); S.background = new THREE.Color('#8a4c30');
 
   // Table : planches de noyer miel, relief et vernis inégal

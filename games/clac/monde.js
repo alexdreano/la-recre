@@ -28,7 +28,7 @@ export function creerMonde(root, leger) {
     U.uHaut.value.set(D.haut); U.uBas.value.set(D.bas); U.uSol.value.set(D.sol[0]); U.uAstre.value.set(...D.astre).normalize(); U.uTrans.value = D.trans ?? 1; R.toneMappingExposure = D.expo ?? 1; S.fog.color.set(D.brume[0]); S.fog.near = D.brume[1]; S.fog.far = D.brume[2];
     hemi.color.set(D.haut); hemi.groundColor.set(D.terre); hemi.intensity = D.cielF; sol.color.set(D.sol[0]); sol.intensity = D.sol[1]; contre.color.set(D.contre[0]); contre.intensity = D.contre[1]; face.color.set(D.face[0]); face.intensity = D.face[1];
   }
-  const size = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.15e6 : 2.3e6) / (w * h))) * q; W = w; H = h; R.setPixelRatio(r); R.setSize(w, h, false); img.taille(Math.floor(w * r), Math.floor(h * r)); }; size(); addEventListener('resize', size);
+  const size = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.15e6 : 3.6e6) / (w * h))) * q; W = w; H = h; R.setPixelRatio(r); R.setSize(w, h, false); img.taille(Math.floor(w * r), Math.floor(h * r)); }; size(); addEventListener('resize', size);
   const v1 = V(), u1 = V();
   return {
     R, S, cams: [cam], lueur, leger, U, eau: (l, ...a) => outils(l, l.g).eau(...a),

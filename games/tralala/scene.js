@@ -12,7 +12,7 @@ export const X = v => (v - 1.5) * LARGE;
 const CREME = '#fff6e4', FINS = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 export function creerScene(root, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, leger ? 1.6 : 1.75, Math.max(1, Math.sqrt((leger ? 1.2e6 : 2.4e6) / (innerWidth * innerHeight || 1))))); R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, leger ? 1.6 : 1.75, Math.max(1, Math.sqrt((leger ? 1.2e6 : 3.6e6) / (innerWidth * innerHeight || 1))))); R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .3, 900), image = creerImage(R, leger); S.fog = new THREE.Fog(0xffffff, 34, 175);
   const U = { uT: { value: 0 }, uHaut: { value: C(0) }, uMil: { value: C(0) }, uHor: { value: C(0) }, uAstre: { value: C(0) }, uClair: { value: C(0) }, uOmbre: { value: C(0) }, uPiste: { value: C(0) }, uChaud: { value: C(0) }, uVoile: { value: C(0) }, uSol: { value: C(0) }, uPos: { value: new THREE.Vector2() }, uNuit: { value: 0 }, uAur: { value: 0 }, uRay: { value: .2 }, uCoup: { value: 0 }, uF: { value: [0, 0, 0, 0] }, uK: { value: PISTES.map(C) }, uBt: { value: 0 }, uEner: { value: 0 }, uEc: { value: 3 } };
 
