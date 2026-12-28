@@ -28,7 +28,7 @@
 
   /* ── Game Center, sur iPhone et iPad : à l'accueil, on envoie ce qui a changé depuis la dernière fois ── */
   // record(jeu) part dans le classement « …record.hop » ; Vroum n'en a pas, ses circuits ne se comparent pas entre eux
-  const CLASSEMENTS = { badaboum: 10, chut: 1, cling: 1, ding: 1, gloups: 1, hop: 1, miam: 1, ouf: 1, oups: 1, paf: 1, patatras: 1, plouf: 1, pop: 1, psst: 1, splatch: 1, tofu: 100, tralala: 1, zou: 1 }; // ce par quoi multiplier : un classement ne prend que des entiers
+  const CLASSEMENTS = { badaboum: 10, chut: 1, clac: 1, cling: 1, ding: 1, gloups: 1, hop: 1, miam: 1, ouf: 1, oups: 1, paf: 1, patatras: 1, plouf: 1, pop: 1, psst: 1, splatch: 1, tofu: 100, tralala: 1, zou: 1 }; // ce par quoi multiplier : un classement ne prend que des entiers
   const ANCIENS = { paf: 'padel', patatras: 'skate' }, PAQUET = 'com.appmoi.larecre.', PALIERS = [5, 10, 20];
   const accueil = () => /\/app\/(index\.html)?$/.test(location.pathname), lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   async function envoyerRecords() {
