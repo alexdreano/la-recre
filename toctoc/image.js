@@ -24,7 +24,7 @@ export function creerImage(R, leger) {
   };
   let W = 4, H = 4; const tirer = (m, t) => { ecran.material = m; R.setRenderTarget(t); R.render(S, cam); };
   return {
-    taille(w, h) { W = w; H = h; A.setSize(w, h); for (const [t, k] of [[loin, 2], [flou, 2], [q1, 4], [q2, 4], [h1, 10], [h2, 10]]) t.setSize(Math.max(2, w / k | 0), Math.max(2, h / k | 0)); },
+    taille(w, h) { W = w; H = h; A.setSize(w, h); for (const [t, k] of [[loin, 3], [flou, 3], [q1, 4], [q2, 4], [h1, 10], [h2, 10]]) t.setSize(Math.max(2, w / k | 0), Math.max(2, h / k | 0)); },
     rendre(Sc, c, d, o = {}) {
       R.setRenderTarget(A); R.render(Sc, c); const net = [d + (o.net ?? 9), d + (o.net ?? 9) + 16, d + 70, d - (o.pres ?? 10)];
       for (const m of [p.loin, p.fin]) { m.uniforms.net.value.set(...net); m.uniforms.cz.value.set(c.near, c.far); }
