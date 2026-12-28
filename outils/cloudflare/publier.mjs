@@ -1,6 +1,7 @@
 // Publie le site et sa mesure sur Cloudflare : voir LISEZMOI.md, dans ce dossier.
 //   node outils/cloudflare/publier.mjs --preparer   écrit seulement la copie du site dans .publication/, sans compte ni réseau
 //   node outils/cloudflare/publier.mjs              prépare, crée la base si elle manque, puis met en ligne
+// Avec --dev, tout se fait sur le site de développement : son propre Worker, sa propre base, sa propre adresse.
 // Le dépôt n'est jamais modifié : les adresses de GitHub Pages sont remplacées dans la copie, et le site publié sur GitHub reste tel quel.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -9,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '../..'));
 const R = JSON.parse(readFileSync('outils/cloudflare/reglages.json', 'utf8')), E = process.env, preparer = process.argv.includes('--preparer');
+const DEV = process.argv.includes('--dev'); if (DEV) { R.worker += '-dev'; R.base += '-dev'; }
 const DOSSIER = '.publication', SITE = DOSSIER + '/site', CONFIG = DOSSIER + '/wrangler.json';
 const GITHUB = 'https://alexdreano.github.io/la-recre/', HOTE = 'alexdreano.github.io', MESURE = 'https://recre-mesure.la-recre.workers.dev';
 const arreter = m => { console.error('✗ ' + m); process.exit(1); };
@@ -42,6 +44,8 @@ function copier(base) {
     if (/github\.io\/|cb599e74e04e4cffa384b8e5fe0692e4|recre-mesure\./.test(t) || f === 'vie-privee/index.html' && !t.includes('Cloudflare, Inc.')) arreter(`${f} garde une adresse de GitHub Pages : adapter copier() dans outils/cloudflare/publier.mjs`);
     writeFileSync(vers, t);
   }
+  // installée à côté de la vraie, l'application de développement se reconnaît à son nom
+  if (DEV) { const f = SITE + '/manifest.webmanifest', m = JSON.parse(readFileSync(f, 'utf8')); m.name += ' (dev)'; m.short_name += ' (dev)'; writeFileSync(f, JSON.stringify(m, null, 2) + '\n'); }
   // les fichiers changés n'ont plus la même empreinte : la liste de l'application se refait dans la copie
   mkdirSync(SITE + '/outils'); cpSync('outils/hors-ligne.mjs', SITE + '/outils/hors-ligne.mjs');
   execFileSync(process.execPath, [SITE + '/outils/hors-ligne.mjs'], { stdio: 'inherit' }); rmSync(SITE + '/outils', { recursive: true });
@@ -51,7 +55,7 @@ const configurer = (base, id) => writeFileSync(CONFIG, JSON.stringify({
   assets: { directory: './site', not_found_handling: '404-page', run_worker_first: ['/mesure/*'] },
   ...(/^http:|\.workers\.dev$/.test(base) ? { workers_dev: true } : { workers_dev: false, routes: [{ pattern: new URL(base).hostname, custom_domain: true }] }),
   preview_urls: false, observability: { enabled: false },
-  ratelimits: [{ name: 'FREIN', namespace_id: '8140', simple: { limit: 60, period: 60 } }],
+  ratelimits: [{ name: 'FREIN', namespace_id: DEV ? '8141' : '8140', simple: { limit: 60, period: 60 } }],
   d1_databases: [{ binding: 'DB', database_name: R.base, database_id: id }]
 }, null, 2) + '\n');
 

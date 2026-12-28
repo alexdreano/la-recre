@@ -2,6 +2,13 @@
 
 Le site et sa mesure partent ensemble dans un seul Worker, à une seule adresse : les fichiers sont servis directement, `/mesure/` reçoit les parties et rend les chiffres. GitHub Pages continue de marcher à côté, sans changement.
 
+| Branche | Site | Worker et base | Adresse sans domaine |
+|---|---|---|---|
+| `dev` | de développement | `portail-dev`, `mesure-dev` | `https://portail-dev.<sous-domaine>.workers.dev` |
+| `main` | public | `portail`, `mesure` | `https://portail.<sous-domaine>.workers.dev` |
+
+On travaille sur `dev`, on regarde le site de développement, puis une pull request de `dev` vers `main` publie. Les deux sites ne partagent ni adresse, ni parties, ni records. Seul `main` publie aussi GitHub Pages.
+
 ## Une seule fois
 
 1. **Le compte.** Un compte Cloudflare qui ne contient que ce site : [créer un compte](https://developers.cloudflare.com/fundamentals/account/create-account/). Y ouvrir une fois « Workers & Pages » pour choisir le sous-domaine `workers.dev`.
@@ -14,9 +21,10 @@ Le site et sa mesure partent ensemble dans un seul Worker, à une seule adresse 
 | `CLOUDFLARE_API_TOKEN` | secret | le jeton |
 | `CLOUDFLARE_ACCOUNT_ID` | variable | l'identifiant du compte dédié. Tant qu'elle manque, rien n'est publié |
 | `ADRESSE` | variable, facultative | `https://exemple.fr`. Sans elle, l'adresse est `https://portail.<sous-domaine>.workers.dev` |
-| `BALISE_AUDIENCE` | variable, facultative | le jeton du site dans Cloudflare Web Analytics. Sans elle, pas de mesure d'audience |
+| `ADRESSE_DEV` | variable, facultative | la même chose pour `dev`, par exemple `https://dev.exemple.fr` |
+| `BALISE_AUDIENCE` | variable, facultative | le jeton du site dans Cloudflare Web Analytics. Sans elle, pas de mesure d'audience. Jamais sur `dev` |
 
-Ensuite, pousser sur `main` publie ; « Actions », « Publier sur Cloudflare », « Run workflow » le fait à la main. La base est créée au premier passage, dans l'Union européenne.
+Ensuite, pousser sur `dev` ou sur `main` publie le site qui correspond ; « Actions », « Publier sur Cloudflare », « Run workflow » le fait à la main. Chaque base est créée au premier passage, dans l'Union européenne.
 
 ## Essayer
 
@@ -26,7 +34,7 @@ npx wrangler d1 execute mesure --local --config .publication/wrangler.json --fil
 npx wrangler dev --config .publication/wrangler.json
 ```
 
-Pour publier depuis un poste : mêmes noms, en variables d'environnement, puis `node outils/cloudflare/publier.mjs`.
+Pour publier depuis un poste : mêmes noms, en variables d'environnement, puis `node outils/cloudflare/publier.mjs --dev`, ou sans `--dev` pour le site public.
 
 ## Ce qui se change mal
 
