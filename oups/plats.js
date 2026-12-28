@@ -20,12 +20,12 @@ const etage = (r, h, c, gl, i) => { const l = [F(rouleau(r, r, h, 40), c, [0, h 
   l.push(F(rouleau(r * 1.03, r * 1.045, .035, 40), gl, [0, h, 0])); for (let k = 0; k < n; k++) { const a = k / n * 2 * PI, d = .035 + .05 * Math.abs(Math.sin(k * 2.3 + i)); l.push(F(boule(.021, 10), gl, [Math.cos(a) * r * 1.02, h - d * .55, Math.sin(a) * r * 1.02], { s: [1, d / .021 * .62, .8], r: [0, -a, 0] })); const b = a + .1; l.push(F(boule(.024, 10), i % 2 ? '#fff6ee' : '#ffc3d5', [Math.cos(b) * r * 1.05, .014, Math.sin(b) * r * 1.05])); }
   if (i < 3) for (let k = 0; k < 6; k++) { const a = k * 1.047 + i; const R = (r + ETAGES[i + 1][0]) / 2; l.push(...fraise(Math.cos(a) * R, h + .045, Math.sin(a) * R, .62)); } else l.push(F(boule(.045, 16), '#fffaf2', [0, h + .025, 0], { s: [1, .7, 1] }), ...fraise(0, h + .1, 0, 1.25)); return unir(l); };
 
-export function creerPlat(k) {
+let mPot; export function creerPlat(k) {
   const g = new THREE.Group(); g.k = k;
-  if (k === 'soupe') { g.add(maille(forme('bol'), GLACE)); g.eau = new THREE.Group(); const d = maille(new THREE.CircleGeometry(.236, 40).rotateX(-PI / 2), new THREE.MeshPhysicalMaterial({ map: potage(), roughness: .2, clearcoat: .6, envMapIntensity: .7 })); d.castShadow = false; g.eau.add(d, maille(forme('garni'), CREME)); g.add(g.eau); g.fumee = [0, 1, 2].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: lueur(), color: '#fff', transparent: true, opacity: 0, depthWrite: false })); s.userData.p = i / 3; g.add(s); return s; }); }
+  if (k === 'soupe') { g.add(maille(forme('bol'), GLACE)); g.eau = new THREE.Group(); const d = maille(G.rond ||= new THREE.CircleGeometry(.236, 40).rotateX(-PI / 2), mPot ||= new THREE.MeshPhysicalMaterial({ map: potage(), roughness: .2, clearcoat: .6, envMapIntensity: .7 })); d.castShadow = false; g.eau.add(d, maille(forme('garni'), CREME)); g.add(g.eau); g.fumee = [0, 1, 2].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: lueur(), color: '#fff', transparent: true, opacity: 0, depthWrite: false })); s.userData.p = i / 3; g.add(s); return s; }); }
   else if (k === 'gateau') { g.add(maille(forme('assiette'), GLACE)); let y = .025; g.etages = ETAGES.map((e, i) => { const q = maille(G['e' + i] ||= etage(...e, i), CREME); q.y0 = q.position.y = y; y += e[1] + .012; g.add(q); return q; }); }
   else { g.boule = maille(forme('melon'), VERNIS); g.boule.position.y = .17; g.add(g.boule); }
-  g.halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), halo()); g.halo.position.y = .02; g.halo.renderOrder = 3; g.add(g.halo); return g;
+  g.halo = new THREE.Mesh(G.halo ||= new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), halo()); g.halo.position.y = .02; g.halo.renderOrder = 3; g.add(g.halo); return g;
 }
 // p : l'état du plat dans plateau.js
 export function animer(m, p, T, dt) {

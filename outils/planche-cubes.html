@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Planche des cubes · La Récré</title>
+<style>
+  body { margin: 0; padding: 28px clamp(14px, 4vw, 48px) 60px; background: #ecd9ba; color: #43182a; font: 16px/1.4 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 28px; } h2 { margin: 34px 0 12px; font-size: 20px; } p { margin: 6px 0 0; }
+  img { display: block; aspect-ratio: 780 / 450; object-fit: cover; object-position: 50% 55%; background: #d8c09a; }
+  .mur { display: flex; flex-wrap: wrap; gap: 14px 12px; } .mur img { width: var(--l); border-radius: 7px; }
+  .jeu { display: grid; grid-template-columns: 110px 130px 80px minmax(0, 1fr) 130px 80px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid #43182a2e; }
+  .jeu b { font-size: 18px; } .jeu small { display: block; font-weight: 400; } .g { border-radius: 16px; width: 100%; } .m { width: 130px; border-radius: 7px; } .p { width: 80px; border-radius: 5px; }
+  .tete { font-size: 14px; border: 0; padding: 0; } .tete span:nth-child(2), .tete span:nth-child(3) { grid-column: span 3; } .absent { opacity: .25; }
+  @media (max-width: 820px) { .jeu { grid-template-columns: 130px 80px 1fr; } .jeu b { grid-column: 1 / -1; } .tete { display: none; } }
+</style>
+</head>
+<body>
+<h1>Les images des cubes</h1>
+<p>À gauche l'image d'avant, à droite celle dessinée pour le cube. 130 px : ordinateur ; 80 px : téléphone.</p>
+<h2>Nouvelles, taille ordinateur</h2><div class="mur" id="n130" style="--l:130px"></div>
+<h2>Nouvelles, taille téléphone</h2><div class="mur" id="n80" style="--l:80px"></div>
+<h2>Avant, taille ordinateur</h2><div class="mur" id="a130" style="--l:130px"></div>
+<h2>Jeu par jeu</h2>
+<div class="jeu tete"><span></span><span>Avant</span><span>Nouvelle</span></div>
+<div id="jeux"></div>
+<script type="module">
+const projets = await (await fetch('../projets.json')).json(), chemin = (p, d) => '../' + p.image.replace(/\/img\/([\w-]+)\.jpg$/, `/img/${d}/$1.webp`);
+const image = (p, d, c) => { const i = new Image(); i.src = chemin(p, d); i.className = c || ''; i.alt = i.title = p.titre; i.onerror = () => { i.onerror = null; i.classList.add('absent'); i.src = '../' + p.image; }; return i; }; // pas encore d'image dédiée : la vignette, pâlie
+for (const p of projets) {
+  n130.append(image(p, 'cubes')); n80.append(image(p, 'cubes')); a130.append(image(p, 'mini'));
+  const l = document.createElement('div'), t = document.createElement('b'); l.className = 'jeu'; t.textContent = p.titre; l.append(t, ...['mini', 'cubes'].flatMap(d => [image(p, d, 'm'), image(p, d, 'p'), image(p, d, 'g')])); jeux.append(l);
+}
+</script>
+</body>
+</html>

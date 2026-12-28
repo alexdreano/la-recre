@@ -45,7 +45,8 @@ export function creerObjets(R, hetre, tactile) {
     haut.emissive = new THREE.Color('#fff'); haut.emissiveMap = t; haut.emissiveIntensity = .1;
     const m = new THREE.Mesh(gB, [cote, cote, haut, bas, cote, cote]); m.castShadow = m.receiveShadow = true;
     const img = new Image(), pose = () => { dessus(p, img, c); t.needsUpdate = true; m.userData.pret = true; }; img.onload = () => (img.decode?.() ?? Promise.resolve()).catch(() => { }).then(() => imprimer(pose));
-    img.onerror = () => { img.onerror = null; img.src = p.image; }; img.src = p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp');
+    const essais = ['cubes', 'mini'].map(d => p.image.replace(/\/img\/([\w-]+)\.jpg$/, `/img/${d}/$1.webp`)).concat(p.image); // l'image dessinée pour le cube, sinon la miniature, sinon la vignette
+    const suivant = () => { const u = essais.shift(); if (u) img.src = u; }; img.onerror = suivant; suivant();
     return { type: 'bloc', p, mesh: m, haut, dim: [BL, BH, BP], forme: P => P.ColliderDesc.roundCuboid(BL / 2 - .08, BH / 2 - .08, BP / 2 - .08, .08), dens: .55, frot: .55, reb: .12, son: 'bois', ton: 0 };
   }
 

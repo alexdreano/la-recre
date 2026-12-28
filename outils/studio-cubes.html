@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Studio des images de cubes</title>
+<style>body { margin: 20px; background: #e9d5b5; font: 16px system-ui } img { width: 780px; max-width: 100%; border-radius: 24px }</style>
+<!-- Photographie les héros des jeux pour les cubes de l'accueil. Utilisé par outils/cubes.mjs ; à la main : ?jeu=chut -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import { photo } from './studio-cubes.js';
+window.photo = photo;
+const jeu = new URLSearchParams(location.search).get('jeu');
+if (jeu) { const i = new Image(); i.src = (await photo(jeu)).png; document.body.append(i); }
+</script>
+</html>

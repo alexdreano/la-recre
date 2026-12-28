@@ -13,3 +13,5 @@ for (const { image } of JSON.parse(readFileSync('projets.json', 'utf8'))) {
   execFileSync('cwebp', ['-quiet', '-q', '80', '-resize', '760', '475', image, '-o', mini]); console.log('✓ ' + mini);
 }
 writeFileSync(S, JSON.stringify(apres, null, 1) + '\n');
+const sans = Object.keys(apres).filter(i => !existsSync(i.replace('/img/', '/img/cubes/').replace(/\.jpg$/, '.webp')));
+if (sans.length) console.log(`- sans image de cube, la miniature servira : ${sans.join(', ')} (node outils/cubes.mjs)`);
