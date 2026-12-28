@@ -2,11 +2,17 @@
 // unite : ce que mesure le score ; mieux: 'bas' quand le plus petit gagne ; choix : les réglages connus, par groupe (les autres ne sont pas montrés).
 const liste = (...l) => Object.fromEntries(l.map(x => [x, x]));
 export const JEUX = {
+  toctoc: { unite: 'habitants', choix: { 'Îles': liste('Les Prés', 'Le Lagon', "L'Automne", 'La Neige') } },
   chut: { unite: 'biscuits' }, ouf: { unite: 'sauvetages' }, tofu: { unite: 'temps' }, badaboum: { unite: 'mètres' }, splatch: { unite: 'mondes' },
   paf: { unite: 'jeux', choix: { Niveaux: liste('Facile', 'Moyen', 'Difficile') } },
   scritch: { choix: { Supports: liste('Papier', 'Carton', 'Toile', 'Tableau noir', 'Vitre embuée', 'Galet') } },
   cling: { unite: 'étoiles', choix: { Lieux: liste('La chambre', 'La cuisine', "L'atelier", 'Le jardin', 'Bac libre'), 'Difficulté': liste('Facile', 'Moyen', 'Difficile') } },
   psst: { unite: 'énigmes' },
+  dring: { unite: 'clients ravis', choix: { Boutiques: { village: 'Le village', port: 'Le port', montagne: 'La montagne', marche: 'Le marché de nuit' } } },
+  fonce: { unite: 'mètres', choix: { Départs: liste('Le marché', 'Le port', 'Les vignes', 'Le village sous la neige', 'La fête de nuit') } },
+  dodo: { unite: 'bébés endormis' },
+  but: { unite: 'points', choix: { Modes: { coupe: 'La coupe', defis: 'Les défis' } } },
+  bim: { unite: 'victoires', choix: { Adversaire: { deux: 'À deux', ...liste('Facile', 'Moyen', 'Difficile') } } },
   hop: { unite: 'étoiles', choix: { Mondes: liste('La clairière', 'Le grand vent', 'Le lac gelé', 'La grotte', 'La fête') } },
   vroum: { unite: 'temps', mieux: 'bas', choix: { Circuits: liste('Prairie', 'Lagon', 'Banquise', 'Cosmos', 'Ville'), Vitesses: liste('Doux', 'Rapide', 'Turbo') } },
   tralala: { choix: { Morceaux: { ode: 'Hymne à la joie', cancan: 'Cancan', roi: 'Le roi de la montagne', lune: 'Au clair de la lune', huit: 'Grand Huit' } } },

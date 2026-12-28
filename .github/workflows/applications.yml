@@ -1,5 +1,6 @@
 # Publie les applications iOS et Android : dev les envoie en test, main met en ligne les builds déjà testés.
 # Voir « Publier » dans natif/LISEZMOI.md. Rien ne part tant que la variable de dépôt APPLICATIONS ne vaut pas « oui » ;
+# depuis main, il faut en plus APPLICATIONS_EN_LIGNE à « oui », sauf pour un essai sans envoi.
 # APPLICATIONS_IOS ou APPLICATIONS_ANDROID à « non » coupe un seul des deux.
 # Jamais sur une pull request : elle ne doit pas pouvoir lire les clés.
 name: Publier les applications
@@ -20,7 +21,7 @@ defaults:
   run: { working-directory: natif, shell: bash }
 jobs:
   ios:
-    if: vars.APPLICATIONS == 'oui' && vars.APPLICATIONS_IOS != 'non' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    if: vars.APPLICATIONS == 'oui' && vars.APPLICATIONS_IOS != 'non' && (github.ref == 'refs/heads/dev' || (github.ref == 'refs/heads/main' && (vars.APPLICATIONS_EN_LIGNE == 'oui' || inputs.sec)))
     runs-on: xcode-27
     environment: applications
     timeout-minutes: 90
@@ -51,7 +52,7 @@ jobs:
         run: rm -rf "$RUNNER_TEMP/recre"
 
   android:
-    if: vars.APPLICATIONS == 'oui' && vars.APPLICATIONS_ANDROID != 'non' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    if: vars.APPLICATIONS == 'oui' && vars.APPLICATIONS_ANDROID != 'non' && (github.ref == 'refs/heads/dev' || (github.ref == 'refs/heads/main' && (vars.APPLICATIONS_EN_LIGNE == 'oui' || inputs.sec)))
     runs-on: ubuntu-latest
     environment: applications
     timeout-minutes: 60
