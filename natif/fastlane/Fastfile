@@ -1,0 +1,256 @@
+# Publication de La Récré : voir « Publier » dans natif/LISEZMOI.md.
+# Aucune clé ici : tout vient des variables RECRE_…, que scripts/fastlane.sh charge depuis
+# ~/.config/recre/cles.env sur un Mac et que GitHub Actions fournit. Le dépôt et ses journaux sont publics.
+# Les voies s'enchaînent dans scripts/publie.sh, qui fait tous les contrôles avant le premier envoi.
+require "json"
+require "tmpdir"
+require File.expand_path("publication", __dir__)
+
+default_platform(:ios)
+
+ID = "com.appmoi.larecre"
+NATIF = File.expand_path("..", __dir__)
+SORTIE = File.join(NATIF, "construction")
+TEXTES = File.join(NATIF, "fastlane/metadata")
+
+# La version affichée n'est écrite que dans natif/package.json.
+def version
+  JSON.parse(File.read(File.join(NATIF, "package.json"))).fetch("version")
+end
+
+def cle(nom)
+  valeur = ENV[nom].to_s
+  UI.user_error!("Variable #{nom} absente (voir natif/LISEZMOI.md)") if valeur.empty?
+  valeur
+end
+
+def fichier(nom)
+  chemin = File.expand_path(cle(nom))
+  UI.user_error!("Le fichier désigné par #{nom} est introuvable") unless File.file?(chemin)
+  chemin
+end
+
+# numero:N à la main ; sinon, celui que rend le bloc, d'après le store.
+def numero(options)
+  n = options[:numero] ? Integer(options[:numero].to_s, 10) : yield
+  UI.user_error!("Le numéro de build doit être positif") unless n.positive?
+  UI.message("Version #{version}, build #{n}")
+  n
+end
+
+# Annonce une décision, et la rend à scripts/publie.sh dans le dossier PUBLIE_ETAT.
+def decide(plateforme, decision, message)
+  UI.user_error!(message) if decision == :refus
+  decision == :faire ? UI.success(message) : UI.important(message)
+  File.write(File.join(ENV["PUBLIE_ETAT"], plateforme), decision.to_s) if ENV["PUBLIE_ETAT"]
+  decision
+end
+
+platform :ios do
+  def cle_apple
+    app_store_connect_api_key(key_id: cle("RECRE_ASC_KEY_ID"), issuer_id: cle("RECRE_ASC_ISSUER_ID"), key_filepath: fichier("RECRE_ASC_KEY_PATH"))
+  end
+
+  def fiche_apple(acces)
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from(hash: acces)
+    app = Spaceship::ConnectAPI::App.find(ID)
+    UI.user_error!("#{ID} introuvable dans App Store Connect : créer d'abord la fiche de l'application") unless app
+    app
+  end
+
+  def decision_apple(app, remplace)
+    versions = app.get_app_store_versions(filter: { platform: Spaceship::ConnectAPI::Platform::IOS })
+    Publication.apple(version, versions.to_h { |v| [v.version_string, v.app_version_state || v.app_store_state] }, remplace)
+  end
+
+  # Le dernier build TestFlight de la version, qui doit être traité.
+  def build_teste(app)
+    builds = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: version, sort: "-uploadedDate", platform: Spaceship::ConnectAPI::Platform::IOS)
+    decision, message, n = Publication.build_apple(version, builds.map { |b| [b.version, b.processing_state] })
+    UI.user_error!(message) if decision == :refus
+    UI.message(message)
+    n
+  end
+
+  # Retire de la revue la version qui y attend, et attend qu'Apple ait fini : d'ici là, un nouveau build est refusé.
+  def retire_de_la_revue(app)
+    ios = Spaceship::ConnectAPI::Platform::IOS
+    soumission = app.get_in_progress_review_submission(platform: ios)
+    return UI.message("Aucune soumission en cours") unless soumission
+    soumission.cancel_submission
+    limite = Time.now + 15 * 60
+    loop do
+      en_cours = app.get_review_submissions(filter: { platform: ios, state: "CANCELING" }).any?
+      etat = app.get_edit_app_store_version(platform: ios)&.app_store_state
+      break if !en_cours && etat != "WAITING_FOR_REVIEW"
+      UI.user_error!("Retrait demandé, pas encore fini chez Apple après 15 minutes : relancer plus tard") if Time.now > limite
+      UI.message("Retrait de la revue en cours chez Apple…")
+      sleep(20)
+    end
+  end
+
+  # Sans ce droit, les records ne partiraient plus, sans aucune erreur.
+  def verifie_droits(app)
+    droits = sh("codesign", "-d", "--entitlements", "-", "--xml", app, log: false)
+    UI.user_error!("Le droit Game Center a disparu à la signature : rien n'est envoyé") unless droits.include?("com.apple.developer.game-center")
+  end
+
+  desc "Lit App Store Connect et dit s'il y a quelque chose à envoyer. production:true juge la mise en ligne"
+  lane :verifie do |options|
+    app = fiche_apple(cle_apple)
+    if options[:production].to_s == "true"
+      decision, message = decision_apple(app, options[:remplace].to_s == "true")
+      build_teste(app) if decision == :faire
+    else
+      decision, message = Publication.test_apple(version, app.get_live_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)&.version_string)
+    end
+    decide("ios", decision, message)
+  end
+
+  desc "Construit l'application signée, sans l'envoyer. numero:N ; archive:true s'arrête avant la signature d'Apple, sans clé"
+  lane :construit do |options|
+    archive = options[:archive].to_s == "true"
+    acces = archive ? nil : cle_apple
+    n = numero(options) { latest_testflight_build_number(api_key: acces, app_identifier: ID, initial_build_number: 0).to_i + 1 }
+    # Archiver avec un certificat en créerait un nouveau sur chaque machine neuve, jusqu'à la limite d'Apple.
+    # L'archive est donc faite sans, puis reçoit une signature locale qui porte ses droits (Game Center) :
+    # l'export les reprend et signe pour la distribution, chez Apple, avec la clé d'API de rôle Admin.
+    projet = { project: File.join(NATIF, "ios/App/App.xcodeproj"), scheme: "App", configuration: "Release", archive_path: File.join(SORTIE, "ios/LaRecre.xcarchive"), skip_profile_detection: true, disable_package_automatic_updates: true }
+    build_app(**projet, clean: true, skip_package_ipa: true, xcargs: "CURRENT_PROJECT_VERSION=#{n} CODE_SIGNING_ALLOWED=NO")
+    app = File.join(projet[:archive_path], "Products/Applications/App.app")
+    Dir[File.join(app, "Frameworks/*")].each { |f| sh("codesign", "--force", "--sign", "-", f) }
+    sh("codesign", "--force", "--sign", "-", "--entitlements", File.join(NATIF, "ios/App/App/App.entitlements"), app)
+    verifie_droits(app)
+    next if archive
+    ipa = build_app(
+      **projet, skip_build_archive: true, export_method: "app-store-connect",
+      output_directory: File.join(SORTIE, "ios"), output_name: "LaRecre.ipa",
+      export_options: { signingStyle: "automatic", teamID: cle("RECRE_APPLE_TEAM_ID"), manageAppVersionAndBuildNumber: false },
+      export_xcargs: "-allowProvisioningUpdates -authenticationKeyPath #{fichier('RECRE_ASC_KEY_PATH').shellescape} -authenticationKeyID #{cle('RECRE_ASC_KEY_ID')} -authenticationKeyIssuerID #{cle('RECRE_ASC_ISSUER_ID')}"
+    )
+    Dir.mktmpdir do |d|
+      sh("unzip", "-q", ipa, "-d", d, log: false)
+      verifie_droits(Dir[File.join(d, "Payload/*.app")].first)
+    end
+    ipa
+  end
+
+  desc "Construit l'application et l'envoie sur TestFlight, aux testeurs internes"
+  lane :beta do |options|
+    ipa = construit(options)
+    upload_to_testflight(
+      api_key: cle_apple, app_identifier: ID, ipa: ipa, skip_waiting_for_build_processing: true,
+      changelog: File.read(File.join(TEXTES, "ios/fr-FR/release_notes.txt")).strip
+    )
+  end
+
+  desc "Soumet à Apple le dernier build TestFlight de la version, sans reconstruire ; en ligne dès sa validation"
+  lane :production do |options|
+    remplace = options[:remplace].to_s == "true"
+    acces = cle_apple
+    app = fiche_apple(acces)
+    decision, message = decision_apple(app, remplace)
+    next if decide("ios", decision, message) == :sauter
+    build = build_teste(app)
+    retire_de_la_revue(app) if remplace
+    # Seules les nouveautés partent : le reste de la fiche est repris de la version précédente.
+    Dir.mktmpdir do |d|
+      FileUtils.mkdir_p(File.join(d, "fr-FR"))
+      FileUtils.cp(File.join(TEXTES, "ios/fr-FR/release_notes.txt"), File.join(d, "fr-FR"))
+      upload_to_app_store(
+        api_key: acces, app_identifier: ID, app_version: version, build_number: build, metadata_path: d,
+        skip_binary_upload: true, skip_screenshots: true, submit_for_review: true, automatic_release: true,
+        phased_release: false, force: true, run_precheck_before_submit: false,
+        submission_information: { add_id_info_uses_idfa: false }
+      )
+    end
+  end
+
+  desc "Envoie les textes de fastlane/metadata/ios sur la fiche App Store, sans rien soumettre (à la main)"
+  lane :fiche do
+    upload_to_app_store(
+      api_key: cle_apple, app_identifier: ID, app_version: version, metadata_path: File.join(TEXTES, "ios"),
+      skip_binary_upload: true, skip_screenshots: true, submit_for_review: false, force: true, run_precheck_before_submit: false
+    )
+  end
+end
+
+platform :android do
+  SANS_FICHE = { skip_upload_apk: true, skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true }.freeze
+
+  # Le contenu de la clé, que fastlane masque dans ses résumés, plutôt que son chemin.
+  def acces_play
+    { json_key_data: File.read(fichier("RECRE_PLAY_JSON_PATH")), package_name: ID }
+  end
+
+  def noms_en_production
+    google_play_track_release_names(**acces_play, track: "production")
+  end
+
+  # Versions de la piste interne, avec leurs builds. Lecture seule : la modification ouverte pour lire est abandonnée.
+  def piste_interne
+    require "supply"
+    client = Supply::Client.make_from_config(params: { json_key_data: acces_play[:json_key_data], timeout: 300 })
+    client.begin_edit(package_name: ID)
+    begin
+      client.track_releases("internal").map { |v| [v.name.to_s, v.version_codes || []] }
+    ensure
+      client.abort_current_edit
+    end
+  end
+
+  desc "Lit Google Play et dit s'il y a quelque chose à envoyer. production:true juge la mise en ligne"
+  lane :verifie do |options|
+    if options[:production].to_s == "true"
+      decision, message = Publication.play(version, noms_en_production, piste_interne)
+    else
+      decision, message = Publication.test_play(version, noms_en_production)
+    end
+    decide("android", decision, message)
+  end
+
+  desc "Construit l'AAB signé, sans l'envoyer. numero:N évite de lire Google Play"
+  lane :construit do |options|
+    fichier("RECRE_ANDROID_KEYSTORE_PATH")
+    %w[RECRE_ANDROID_KEYSTORE_PASSWORD RECRE_ANDROID_KEY_ALIAS RECRE_ANDROID_KEY_PASSWORD].each { |nom| cle(nom) }
+    # Une erreur d'accès arrête la construction : elle ne doit pas passer pour une piste vide.
+    n = numero(options) do
+      %w[internal alpha beta production].flat_map { |piste| google_play_track_version_codes(**acces_play, track: piste) }.map(&:to_i).max.to_i + 1
+    end
+    gradle(project_dir: File.join(NATIF, "android"), task: "bundle", build_type: "Release", properties: { "recreNumero" => n })
+    aab = lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH]
+    UI.user_error!("L'AAB n'est pas signé") unless sh("jarsigner", "-verify", aab, log: false).include?("jar verified")
+    aab
+  end
+
+  desc "Construit l'AAB et l'envoie sur la piste de test interne, avec les nouveautés"
+  lane :interne do |options|
+    aab = construit(options)
+    # Le nom de la version permet à la voie production de retrouver ce build.
+    upload_to_play_store(
+      **acces_play, **SANS_FICHE, track: "internal", aab: aab, version_name: version,
+      release_status: ENV["RECRE_PLAY_BROUILLON"] == "oui" ? "draft" : "completed",
+      metadata_path: File.join(TEXTES, "android"), skip_upload_changelogs: false
+    )
+  end
+
+  desc "Promeut en production, pour tout le monde, le build de la piste interne, sans reconstruire"
+  lane :production do
+    decision, message, code = Publication.play(version, noms_en_production, piste_interne)
+    next if decide("android", decision, message) == :sauter
+    upload_to_play_store(
+      **acces_play, **SANS_FICHE, track: "internal", track_promote_to: "production", version_code: code,
+      track_promote_release_status: "completed", skip_upload_aab: true, skip_upload_changelogs: true
+    )
+  end
+
+  desc "Envoie les textes de fastlane/metadata/android sur la fiche Google Play, sans rien publier d'autre (à la main)"
+  lane :fiche do
+    code = google_play_track_version_codes(**acces_play, track: "internal").map(&:to_i).max
+    UI.user_error!("Aucune version sur la piste interne : en envoyer une d'abord") unless code
+    upload_to_play_store(
+      **acces_play, **SANS_FICHE, track: "internal", version_code: code, metadata_path: File.join(TEXTES, "android"),
+      skip_upload_metadata: false, skip_upload_aab: true, skip_upload_changelogs: true
+    )
+  end
+end

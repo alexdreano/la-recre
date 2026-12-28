@@ -23,14 +23,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);
 (h => { let t; try { t = localStorage.getItem('recre:theme'); } catch { /* stockage indisponible */ } h.dataset.choix = t === 'clair' || t === 'sombre' ? t : 'systeme'; h.dataset.theme = t === 'sombre' || t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'; if (h.dataset.theme === 'sombre') document.querySelector('meta[name=theme-color]').content = '#10262d'; })(document.documentElement);</script>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
+<link rel="stylesheet" href="commun/polices/site.css">
 <link rel="stylesheet" href="portail/site.css">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+  "three": "./commun/three-0.170.0/build/three.module.min.js",
+  "three/addons/": "./commun/three-0.170.0/jsm/",
+  "rapier": "./commun/rapier-0.14.0/rapier.es.js"
 } }
 </script>
 <!-- /commun:tete -->

@@ -36,8 +36,8 @@ export function preparer(scene) {
   // un téléphone n'envoie pas de « click » pour un deuxième doigt : sans ceci, la pause ne répond pas quand le pouce est sur le joystick
   addEventListener('touchend', e => { for (const t of e.changedTouches) { const b = t.target.closest?.('button, a'); if (!b) continue; e.preventDefault(); // pas de second « click »
     const r = b.getBoundingClientRect(), m = 16; if (t.clientX > r.left - m && t.clientX < r.right + m && t.clientY > r.top - m && t.clientY < r.bottom + m) b.click(); } }, { passive: false });
-  // Android : plein écran au premier appui (l'iPhone ne le permet pas aux sites)
-  scene.addEventListener('click', () => { if (!document.fullscreenElement && racine.requestFullscreen) racine.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); });
+  // Android : plein écran au premier appui (l'iPhone ne le permet pas aux sites ; l'application des magasins l'est déjà)
+  if (!('natif' in racine.dataset)) scene.addEventListener('click', () => { if (!document.fullscreenElement && racine.requestFullscreen) racine.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); });
   const pad = E('t-pad off'); pad.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   document.body.append(pad);
 

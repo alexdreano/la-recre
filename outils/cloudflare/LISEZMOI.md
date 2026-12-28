@@ -7,7 +7,7 @@ Le site et sa mesure partent ensemble dans un seul Worker, à une seule adresse 
 | `dev` | de développement | `portail-dev`, `mesure-dev` | `https://portail-dev.<sous-domaine>.workers.dev` |
 | `main` | public | `portail`, `mesure` | `https://portail.<sous-domaine>.workers.dev` |
 
-On travaille sur `dev`, on regarde le site de développement, puis une pull request de `dev` vers `main` publie. Les deux sites ne partagent ni adresse, ni parties, ni records. Seul `main` publie aussi GitHub Pages.
+On travaille sur `dev`, on regarde le site de développement, puis une pull request de `dev` vers `main` publie. Les deux sites ne partagent ni adresse, ni parties, ni records. Seul `main` publie aussi GitHub Pages. Une branche fusionnée dans `dev` ou `main` est supprimée toute seule (`.github/workflows/menage.yml`) ; `dev` et `main` restent.
 
 ## Une seule fois
 

@@ -9,12 +9,13 @@ HTML, CSS et modules JavaScript, sans build ni dépendance à installer. Textes 
 python3 -m http.server 8140     # puis http://localhost:8140/
 node outils/hors-ligne.mjs      # après un changement : la liste des fichiers de l'application
 node outils/pages.mjs           # après un changement de projets.json : les pages du site
+node outils/embarquer.mjs       # facultatif : le paquet des applications Android et iOS, dans natif/www/
 node outils/verifier.mjs        # syntaxe, imports, fichiers communs, projets.json, pages, recherche
 ```
 
 Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 
-**Pousser sur `main` publie le site** (GitHub Pages, une minute environ). Vérifier avant, et ne pousser que si on te l'a demandé. Le travail passe d'abord par la branche `dev`, qui publie le site de développement sur Cloudflare (`outils/cloudflare/LISEZMOI.md`).
+**Pousser sur `main` publie le site** (GitHub Pages, une minute environ). Vérifier avant, et ne pousser que si on te l'a demandé. Le travail passe d'abord par la branche `dev`, qui publie le site de développement sur Cloudflare (`outils/cloudflare/LISEZMOI.md`). Branches et CI en deux schémas : `outils/livraison/LISEZMOI.md`.
 
 ## Plan du dépôt
 
@@ -52,7 +53,9 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `dodo/` | « Dodo », coucher un bébé animal, du bain à la berceuse : la soirée, ses envies et ses imprévus, sans affichage (`soirees.js`) ; déroulement, main du joueur, clavier, bêtises, album (`jeu.js`), chaque geste (`gestes.js`), dix bébés (`betes.js`), leur peau, leur fourrure et la mousse, qui se salissent, moussent, se mouillent et gonflent point par point (`pelage.js`), chambre et lampes (`chambre.js`), lits et couette (`lit.js`), baignoire (`bain.js`), ciel et météo (`dehors.js`), théâtre d'ombres (`theatre.js`), objets, doudous et pyjamas (`objets.js`), gouttes et bulles (`eclats.js`), lumière (`scene.js`), flou, lueurs et nuit (`image.js`), bruitages et voix (`bruits.js`), lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
 | `but/` | « But », tirs au but contre huit animaux, puis gardien à son tour : ballon, poteaux, filet et tir (`physique.js`), gardiens, leurs tirs et tes gants (`gardiens.js`), coupe et défis sans fin (`defis.js`), tous trois sans affichage ; gestes, caméra, ralenti et déroulement (`jeu.js`), bêtes dessinées sur leurs volumes de choc (`betes.js`) et leurs façons de tirer (`tireurs.js`), terrain et herbe (`terrain.js`), quatre lieux (`decor-*.js`, `communs.js`), cage et filet souple (`cage.js`), ballons (`ballon.js`), cibles, seaux, mur, gants et coupe (`objets.js`), mottes, étincelles et vent (`effets.js`), végétation (`flore.js`), flou et lueurs (`image.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
-| `outils/` | vérification, objets 3D pour les vignettes, photos des cubes (`cubes.mjs`, `studio-cubes.js`) et leur planche (`planche-cubes.html`) ; rien n'est utilisé par le site |
+| `commun/` | ce qui vient d'ailleurs, hébergé avec le site : Three.js, Rapier et les lettres, chacun avec sa licence. Le numéro de version est dans le nom du dossier |
+| `natif/` | les projets Android et iOS, voir « Le paquet Android et iOS » |
+| `outils/` | paquet des applications (`embarquer.mjs`), vérification, objets 3D pour les vignettes, photos des cubes (`cubes.mjs`, `studio-cubes.js`) et leur planche (`planche-cubes.html`) ; rien n'est utilisé par le site |
 
 Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles) → `cadre.js` (`lancer`) → `jeu.js` (`start`) → décor et personnages.
 
@@ -132,7 +135,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 
 - Les boutons des fiches et du tactile envoient de vraies touches (`data-touche="Space"`) : un jeu n'écoute que le clavier.
 - Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Les clés `recre:` sont celles du portail ; un jeu ne lit que `recre:muet`, `recre:moi` et `recre:retour`, Froufrou compris.
-- Three.js 0.170 vient de jsDelivr par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois.
+- Three.js 0.170 vient de `commun/` par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois. Rien ne se charge depuis un autre site, le vérificateur le refuse ; un module de Three.js qui manque s'ajoute dans `commun/three-0.170.0/jsm/`.
 - `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
 
 - Les fiches sont des `.carte` dans un `.panneau`, le chargement un `.charge` : leur style vient de `cadre.css`. Le `style.css` d'un jeu règle `--ink` (couleur foncée) et `--vif` (la `couleur` de sa carte dans `projets.json`), puis son propre tableau de bord, caché hors partie.
@@ -163,6 +166,15 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `outils/hors-ligne.mjs` écrit `hors-ligne.json` : chaque fichier avec son empreinte et sa taille. **À relancer après tout changement**, sinon l'application ne le verra pas ; le vérificateur le contrôle.
 - `app/hors-ligne.js` télécharge, vérifie la taille, puis bascule d'un coup sur la nouvelle version ; seuls les fichiers changés sont repris. `sw.js` ne fait que servir ces fichiers à l'application et aux jeux ; le site passe toujours par le réseau.
 - Une fois l'application ouverte sur un appareil, ses jeux viennent de cette réserve : en développant, travailler dans un navigateur où elle n'a pas été téléchargée, ou effacer les données du site.
+
+## Le paquet Android et iOS
+
+- `outils/embarquer.mjs` assemble `natif/www/` (hors du dépôt) à partir de `hors-ligne.json` : l'application et les jeux, sans le site, ni chiffres ni mesure d'audience. Le lancer après `outils/hors-ligne.mjs`. Il échoue si un fichier, un import ou un lien manque, ou si une adresse extérieure reste.
+- Il pose `data-natif` sur `<html>`. Le code partagé s'en sert (`natif` et `page()` dans `portail/liste.js`, `cadre.js`, `tactile.js`) : pas de réserve à télécharger, pas de service worker, pas de plein écran du navigateur.
+- Dans ce paquet, un lien vers un dossier (`hop/`) ouvre l'accueil : toujours écrire `hop/index.html`, ce que fait `page()`.
+
+- `natif/` contient les deux projets Capacitor ; mode d'emploi dans `natif/LISEZMOI.md`. `natif/pont.js`, chargé en tête de chaque page du paquet, fait le partage d'image, le bouton retour d'Android et l'écran de lancement. Il ne sert pas au site.
+- **`dev` envoie les applications en test, `main` les met en ligne** (`.github/workflows/applications.yml`), dès que la variable de dépôt `APPLICATIONS` vaut `oui` ; depuis `main`, il faut en plus `APPLICATIONS_EN_LIGNE` à `oui`. La version affichée n'est écrite que dans `natif/package.json`. Voir « Publier » dans `natif/LISEZMOI.md`. Aucune clé dans le dépôt, qui est public.
 
 ## Le thème
 
