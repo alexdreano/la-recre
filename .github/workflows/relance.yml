@@ -1,0 +1,49 @@
+# GitHub manque parfois de Mac : après 15 minutes d'attente, il abandonne l'envoi iOS sans l'avoir commencé.
+# Ce programme le relance alors, de plus en plus tard, six fois au plus. Il ne relance ni un envoi qui a vraiment
+# échoué, ni un envoi arrêté à la main, ni un envoi dépassé par un plus récent.
+# GitHub ne lit ce fichier que sur main, y compris pour les envois de dev.
+name: Relancer un envoi resté sans Mac
+on:
+  workflow_run:
+    workflows: ["Publier les applications"]
+    types: [completed]
+permissions: { actions: write, checks: read, contents: read }
+jobs:
+  relancer:
+    # Une tâche restée sans machine est « cancelled », mais l'exécution entière peut être « failure ».
+    # Premier essai seulement : la boucle suit elle-même les suivants.
+    if: >-
+      contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
+      && github.event.workflow_run.event == 'push' && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          D: repos/${{ github.repository }}
+          ENVOI: ${{ github.event.workflow_run.id }}
+          BRANCHE: ${{ github.event.workflow_run.head_branch }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          etat() { gh api "$D/actions/runs/$ENVOI" --jq .status; }
+          # Vrai si une tâche du dernier essai n'a jamais reçu de machine, et qu'aucune n'a échoué pour de bon.
+          sans_mac() {
+            local taches t
+            taches=$(gh api "$D/actions/runs/$ENVOI/jobs?filter=latest" --jq '.jobs[] | "\(.conclusion) \(.id)"') || return 1
+            if grep -q '^failure ' <<< "$taches"; then return 1; fi
+            for t in $(sed -n 's/^cancelled //p' <<< "$taches"); do
+              if gh api "$D/check-runs/$t/annotations" --jq '.[].message' | grep -q "not acquired by Runner"; then return 0; fi
+            done
+            return 1
+          }
+          for minutes in 5 15 30 45 60 60; do
+            sans_mac || { echo "Rien à relancer."; exit 0; }
+            echo "Aucun Mac : nouvel essai dans $minutes minutes."
+            sleep $((minutes * 60))
+            [ "$(gh api "$D/commits/$BRANCHE" --jq .sha)" = "$COMMIT" ] || { echo "Un envoi plus récent existe."; exit 0; }
+            [ "$(etat)" = completed ] && sans_mac || { echo "Déjà relancé."; exit 0; }
+            gh api -X POST "$D/actions/runs/$ENVOI/rerun-failed-jobs"
+            sleep 60
+            until [ "$(etat || true)" = completed ]; do sleep 60; done
+          done
+          if sans_mac; then echo "::error::Toujours aucun Mac après six essais : relancer l'envoi plus tard."; exit 1; fi
