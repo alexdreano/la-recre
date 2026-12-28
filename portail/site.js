@@ -5,9 +5,10 @@ import { trier, vitrine, jeuDuJour, chiffres, chiffresGardes } from './tris.js';
 import { $, $$, E, mini, fine, calme, lireJeux, cartes, monterListe } from './liste.js';
 import { creerFiche } from './fiche.js';
 import { creerTirage } from './tirage.js';
+import { monterInstaller } from './installer.js';
 
 const H = document.documentElement, racine = H.dataset.racine = new URL(H.dataset.racine || './', document.baseURI).pathname, page = H.dataset.page, P = await lireJeux(racine);
-let C = chiffresGardes(); const { carte, informer } = cartes(P, () => C, racine), fiche = creerFiche({ P, racine, chiffres: () => C }); creerTirage({ P, racine, fiche });
+let C = chiffresGardes(); const { carte, informer } = cartes(P, () => C, racine), fiche = creerFiche({ P, racine, chiffres: () => C }); creerTirage({ P, racine, fiche }); monterInstaller(racine);
 $$('link[href]').forEach(l => { l.href = l.href; }); // adresses entières : elles restent justes quand la table de cubes change de page
 
 /* ── En-tête : menu, recherche, cubes ── */

@@ -7,7 +7,9 @@ HTML, CSS et modules JavaScript, sans build ni dépendance à installer. Textes 
 
 ```bash
 python3 -m http.server 8140     # puis http://localhost:8140/
-node outils/verifier.mjs        # syntaxe, imports, fichiers communs, projets.json
+node outils/hors-ligne.mjs      # après un changement : la liste des fichiers de l'application
+node outils/pages.mjs           # après un changement de projets.json : les pages du site
+node outils/verifier.mjs        # syntaxe, imports, fichiers communs, projets.json, pages, recherche
 ```
 
 Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
@@ -18,7 +20,9 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 
 | Chemin | Rôle |
 |---|---|
-| `index.html`, `projets.json`, `portail/` | l'accueil, une table de jeu en 3D : un cube en bois par jeu, à toucher, lancer ou empiler (`cubes.js`) ; table et lumières (`cubes-scene.js`), jouets (`cubes-objets.js`), bois (`cubes-bois.js`), sons (`cubes-sons.js`) ; la liste des jeux, ses images, leurs miniatures (`img/mini/`) et les images des cubes (`img/cubes/`), la lecture des chiffres (`donnees.js`). `cubes.html` redirige vers l'accueil |
+| `index.html`, `jeux/`, `concept/`, `carnet/`, `aide/`, `installer/`, `vie-privee/`, `404.html` | le site simple, celui qu'on voit par défaut. En-tête, pied et listes sont recopiés par `outils/pages.mjs` entre des marqueurs `<!-- commun:… -->` : ne pas les modifier à la main |
+| `portail/` | ce que partagent le site, la table de cubes et l'application : voir « Le portail » |
+| `app/`, `sw.js`, `hors-ligne.json`, `manifest.webmanifest` | l'application à installer : une seule page, tout sans réseau ; voir « L'application » |
 | `chiffres/` | « Les chiffres », les statistiques du site, publiques ; voir « Mesure des parties » |
 | `patatras/` | « Patatras », un animal tiré au hasard en planche dans un parc fleuri, au matin, au couchant ou le soir : figures, grinds et règles (`jeu.js`), relief et obstacles sans dessin (`plan.js`), chutes (`chute.js`), modules (`parc.js`), sol peint (`sol.js`), massifs, fresque et lampions (`jardin.js`), ciel, ville et heures (`ciel.js`), lumière (`scene.js`), flou et lueurs (`image.js`), poussière, étoiles et pétales (`effets.js`), animaux (`perso.js`), planches (`planche.js`), matières et outils (`formes.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
 | `paf/` | « Paf », padel entre animaux tirés au hasard : un match, 3 niveaux ; règles et balle (`jeu.js`), court et rendu (`terrain.js`), quatre lieux tirés au hasard (`decor-*.js`), animaux en fourrure et raquettes (`perso.js`), végétation et lanternes (`flore.js`), matières, fourrure et outils (`formes.js`), flou et lueurs (`image.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, un morceau par lieu, enregistrés avec `orchestre.js`) |
@@ -114,13 +118,38 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 ```
 
 - Les boutons des fiches et du tactile envoient de vraies touches (`data-touche="Space"`) : un jeu n'écoute que le clavier.
-- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Seules `recre:muet` et `recre:moi` sont communes, Froufrou compris.
+- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Les clés `recre:` sont celles du portail ; un jeu ne lit que `recre:muet`, `recre:moi` et `recre:retour`, Froufrou compris.
 - Three.js 0.170 vient de jsDelivr par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois.
 - `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
 
 - Les fiches sont des `.carte` dans un `.panneau`, le chargement un `.charge` : leur style vient de `cadre.css`. Le `style.css` d'un jeu règle `--ink` (couleur foncée) et `--vif` (la `couleur` de sa carte dans `projets.json`), puis son propre tableau de bord, caché hors partie.
 - `data-st` sur `.jeu` (`load`, `intro` ou `choix`, `play`, `pause`, `end`) décide des boutons visibles. Échap en pause ou à la fin doit garder le record puis appeler `done`.
 - Le coin haut droit (122 px) est réservé à la pause et au son.
+
+## Le portail
+
+| Fichier de `portail/` | Contenu |
+|---|---|
+| `site.js`, `site.css` | le site simple : recherche rapide (`/`), accueil, carnet, surprises |
+| `liste.js`, `tris.js`, `recherche.js` | cartes, tris et filtres ; recherche tolérante, sans serveur (fautes, sons proches, mots voisins) |
+| `fiche.js` | la fiche d'un jeu, passage obligé avant de jouer ; tout lien vers un jeu l'ouvre. Adresse `?jeu=hop` |
+| `tirage.js` | le tirage au sort, avec « Relancer » |
+| `carnet.js` | ce que le navigateur retient : jeux explorés, favoris, records, secrets (`SECRETS`), version préférée |
+| `cubes.js` | la table de cubes : physique, gestes, passage d'une page à l'autre sans rechargement |
+| `cubes-pages.js`, `cubes-pieces.js` | ce que chaque page pose sur la table ; plaques, petits cubes, jetons, cœurs |
+| `cubes-scene.js`, `cubes-objets.js`, `cubes-bois.js`, `cubes-sons.js` | lumière et caméra, objets, bois, sons |
+| `installer.js` | bouton d'installation, et marche à suivre selon l'appareil |
+
+- La version (`data-mode` sur `<html>` : `simple` ou `cubes`) se change à tout moment ; `?mode=cubes` la force. Sans WebGL ou en cas d'erreur, le site simple reprend la main.
+- Une nouvelle fonction du site se fait **dans les deux versions**, et dans l'application si elle concerne la liste des jeux.
+- `recre:retour` (stockage de session) note d'où l'on est parti : « La Récré », dans un jeu, y ramène (`cadre.js`).
+- Essayer : `node outils/servir.mjs 8140` (page 404 comprise), `?test` expose `window.cubes`, `node outils/essai-recherche.mjs` vérifie la recherche.
+
+## L'application
+
+- `outils/hors-ligne.mjs` écrit `hors-ligne.json` : chaque fichier avec son empreinte et sa taille. **À relancer après tout changement**, sinon l'application ne le verra pas ; le vérificateur le contrôle.
+- `app/hors-ligne.js` télécharge, vérifie la taille, puis bascule d'un coup sur la nouvelle version ; seuls les fichiers changés sont repris. `sw.js` ne fait que servir ces fichiers à l'application et aux jeux ; le site passe toujours par le réseau.
+- Une fois l'application ouverte sur un appareil, ses jeux viennent de cette réserve : en développant, travailler dans un navigateur où elle n'a pas été téléchargée, ou effacer les données du site.
 
 ## Mesure des parties, ouverte à tous
 
@@ -188,7 +217,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 
 1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les cinq fichiers communs. `hop/` est le modèle, pour la structure, l'image et la musique ; suivre « Le standard » de bout en bout.
 2. Mettre sa vignette dans `portail/img/`.
-3. L'ajouter à `projets.json` (`texte` : une ou deux phrases courtes adressées aux enfants ; `couleur` : fond clair de la carte, le texte est foncé ; `type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
+3. L'ajouter à `projets.json` : `texte` (une ou deux phrases courtes pour les enfants), `detail` (la fiche, trois phrases), `tags` (3 ou 4), `mots` (tout ce qu'on pourrait taper pour le chercher), `ajoute` (date et heure, pour les nouveautés), `scenes` (textes alternatifs de trois images de parties, `portail/img/scenes/mon-jeu-1.webp` à `-3.webp`, 1100 × 688, sans interface), `couleur` (fond clair de la carte), `type` ; `"bientot": true` pour une carte sans lien.
 4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.
 5. Décrire son score et ses choix dans `chiffres/noms.js`.
 6. L'ajouter au tableau ci-dessus, puis lancer `node outils/minis.mjs` (miniatures de l'accueil, à relancer aussi quand une vignette change) et le vérificateur.

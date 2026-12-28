@@ -2,7 +2,7 @@
   "name": "La Récré",
   "short_name": "La Récré",
   "lang": "fr",
-  "start_url": "./",
+  "start_url": "./app/",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -16,8 +16,19 @@
     {
       "src": "portail/img/icone-512.png",
       "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "portail/img/icone-masque.png",
+      "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
+  ],
+  "id": "./app/",
+  "description": "Des petits jeux gratuits, même sans réseau.",
+  "categories": [
+    "games",
+    "kids"
   ]
 }
