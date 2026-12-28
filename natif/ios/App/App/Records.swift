@@ -62,7 +62,17 @@ class RecordsPlugin: CAPPlugin, CAPBridgedPlugin {
 }
 
 class RecreViewController: CAPBridgeViewController {
+    private var chargement: NSKeyValueObservation?
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(RecordsPlugin())
+        // Au lancement, l'accueil s'affiche souvent avant de connaître les marges de l'écran et passe sous l'encoche.
+        // Les changer d'un point, le temps que WebKit les transmette, puis les remettre : la page reçoit les bonnes.
+        chargement = webView?.observe(\.isLoading) { [weak self] vue, _ in
+            guard let self, !vue.isLoading, vue.url?.path.hasPrefix("/app/") == true else { return }
+            self.chargement = nil
+            self.additionalSafeAreaInsets.top = 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.additionalSafeAreaInsets.top = 0 }
+        }
     }
 }
