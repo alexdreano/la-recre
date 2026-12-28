@@ -25,6 +25,7 @@ musique ~tralala|musik ~tralala|rythme ~tralala|ritme ~tralala|piano tralala|xyl
 scritch scritch|dessiner scritch|dessain scritch|crayon scritch|creyon scritch|peinture scritch|gouache scritch|coloriage scritch|tableau noir scritch|cameleon ~scritch
 cling cling|bille cling|billes cling|circuit de billes cling|rail cling|domino cling|construire ~cling|toboggan cling|ecureuil cling
 psst psst|enigme psst|enigmes psst|énygme psst|mystere psst|mistere psst|escape game psst|devinette psst|cadenas psst|casse tete ~psst|coffre psst
+fonce fonce|autruche fonce|otruche fonce|courir ~fonce|marche ~fonce|lama fonce|pasteque ~fonce|sans fin ~fonce
 dodo dodo|dormir ~dodo|berceuse dodo|bebe dodo|doudou dodo|pyjama ~dodo|bain dodo|nounou dodo
 animaux ~|noel ~|zen ~|réfléchir ~`.split(/[\n|]/).map(l => { const i = l.lastIndexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; });
 const rien = ['zzzzzz', 'qsdfgh', 'ordinateur portable', 'xkcdwq'], ko = [];
