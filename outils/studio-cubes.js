@@ -27,10 +27,24 @@ const POSES = {
     const { creerAvion } = await import('../zou/avion.js'), a = creerAvion(['#f0509a', '#ffcfe4']); a.tick(0, .5, 0); a.g.rotation.set(.1, 0, .3);
     return { o: a.g, az: 52, el: 38, fond: '#1fa583', rond: '#a9ecd2', ombre: .35, larg: .84 };
   },
+  async toctoc(T) {
+    const { creerBete } = await import('../toctoc/betes.js'), b = creerBete('renard', false); b.geste = 'salue'; b.regard[0] = .1; cale((dt, t) => { b.S.clin = 9; b.pose(dt, t); }, 46);
+    return { o: b.g, az: 10, el: 4, coupe: .84, fond: '#1f9d8b', rond: '#c4f5e8', haut: .92, larg: .9 };
+  },
   async ouf(T) {
     const { creerBete } = await import('../ouf/betes.js'), b = creerBete('dalmatien', { tenue: 'pompier' }), c = creerBete('chat', { petit: true });
     b.hum = 'attend'; b.bras2 = 0; b.regard.set(-.2, 2.2, 1); b.clin = 9; cale(b.tick, 60); for (const q of b.bras) q.scale.y = 1.2; b.tete.scale.setScalar(1.14); c.hum = 'content'; c.bras2 = 0; cale(c.tick, 60); c.g.scale.setScalar(.6); c.g.position.set(0, 3.5, -.05); c.g.rotation.z = -.07;
     return { o: groupe(T, b.g, c.g), az: 14, el: 3, coupe: .72, fond: '#2f7fd0', rond: '#d3ecff', haut: .94, larg: .9 };
+  },
+  async bim(T) {
+    const { Bete, Oiseau } = await import('../bim/betes.js'), b = new Bete('panda', 0), o = new Oiseau(0); cale(dt => o.anime(dt, {}), 60); o.ailes.forEach(w => { w.rotation.z = w.userData.s * 1.25; });
+    cale(dt => b.anime(dt, { h: .16, pieds: [[-.36, -.16, .2, .2], [.36, -.16, .2, .2]], mains: [[-.42, 1.0, .1], [.42, 1.0, .1]], humeur: 'joie', calme: 1, tete: [0, 0, 0], vite: 22 }), 60); b.g.position.set(0, .98, -.02);
+    return { o: groupe(T, o.g, b.g), az: 12, el: 4, fond: '#1a9fb4', rond: '#c9f4f6', haut: .93, larg: .9 };
+  },
+  async dring(T) {
+    const { creerPeuple } = await import('../dring/peuple.js'), { CLIENTS } = await import('../dring/betes.js'), { modele } = await import('../dring/biens.js'), g = new T.Group(), p = creerPeuple(g, false, 0), i = CLIENTS.indexOf('koala'), cam = new T.PerspectiveCamera(); p.monter(i); cam.position.set(0, 1, 4); cam.updateMatrixWorld();
+    const k = { espece: 'koala', x: 0, z: 0, cap: 0, va: 0, t: 1.2, chapeau: 8, tenue: 4, teinte: '#e8604c', geste: 'porte', joie: 1 }; cale((dt, t) => p.vivre([k], dt, t, cam), 60); let y = .5; for (const [b, h, r] of [['pain', .17, .2], ['fromage', .2, 0], ['tomate', .2, .1]]) { const m = modele(b); m.position.set(.0, y, .6); m.rotation.y = r; g.add(m); y += h; }
+    return { o: g, az: 16, el: 4, coupe: .8, fond: '#2f9f7a', rond: '#c8f2da', haut: .94, larg: .9 };
   },
   async oups(T) {
     const { creerBete } = await import('../oups/betes.js'), { creerPlateau3D, creerPlat } = await import('../oups/plats.js'), b = creerBete('pingouin', false, true), p = creerPlateau3D(), g = creerPlat('gateau'), m = creerPlat('melon');
@@ -110,6 +124,11 @@ const POSES = {
   async psst(T, R) {
     const { preparer } = await import('../psst/formes.js'); preparer(R, false); const { creerCoffre } = await import('../psst/objets.js'), c = creerCoffre(); c.remplir(5, true); cale((dt, t) => c.tick(dt, t, new T.Vector3(2, 3, 9)), 40);
     return { o: c.g, az: 20, el: 14, fond: '#6a45c4', rond: '#e9dcff', haut: .9, larg: .8, R: true };
+  },
+  async fonce(T) {
+    const { creerCoureur } = await import('../fonce/coureurs.js'), S = new T.Scene(), c = creerCoureur(S, 'autruche'); c.G.removeFromParent(); c.pose(3);
+    cale(dt => c.tick(dt, { x: 0, y: 0, vy: 3, v: 15, sol: false, gl: 0, vol: 0, melon: 0, mode: 'court', f: 0, dur: false, regard: 0, grace: 0, joie: true }), 40); c.G.rotation.y = PI; c.tete.scale.setScalar(1.35);
+    return { o: groupe(T, c.G), az: 20, el: 4, coupe: .8, fond: '#e2557f', rond: '#ffe0ea', haut: .93, larg: .9 };
   },
   async froufrou() {
     const T = await import('../froufrou/vendor/three.min.js'), { Doll } = await import('../froufrou/js/doll.js'), { byKey } = await import('../froufrou/js/catalog.js'), d = new Doll('f'), O = {};
