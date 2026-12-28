@@ -4,22 +4,37 @@ def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 
+// La version affichée n'est écrite que dans natif/package.json ; fastlane donne le numéro (dernier de Google Play + 1).
+def paquet = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+// La clé d'envoi ne vient que de l'environnement. Sans elle, l'AAB sort non signé, et Google Play le refuserait.
+def cle = ['KEYSTORE_PATH', 'KEYSTORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD'].collectEntries { [it, System.getenv("RECRE_ANDROID_$it")] }
+def signer = cle.values().every { it }
+
 android {
     namespace = "com.appmoi.larecre"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.appmoi.larecre"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode((project.findProperty('recreNumero') ?: '1') as Integer)
+        versionName paquet.version
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (signer) envoi {
+            storeFile file(cle.KEYSTORE_PATH)
+            storePassword cle.KEYSTORE_PASSWORD
+            keyAlias cle.KEY_ALIAS
+            keyPassword cle.KEY_PASSWORD
+        }
+    }
     buildTypes {
         release {
+            if (signer) signingConfig signingConfigs.envoi
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

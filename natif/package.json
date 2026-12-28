@@ -5,7 +5,10 @@
   "type": "module",
   "description": "Les applications Android et iOS de La Récré",
   "scripts": {
-    "preparer": "node ../outils/embarquer.mjs && cap sync"
+    "preparer": "node scripts/version.mjs && node ../outils/embarquer.mjs && cap sync",
+    "publie": "bash scripts/publie.sh",
+    "fastlane": "bash scripts/fastlane.sh",
+    "test": "node --test scripts/"
   },
   "dependencies": {
     "@capacitor/android": "9.2.1",
