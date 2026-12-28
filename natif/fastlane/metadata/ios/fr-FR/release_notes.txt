@@ -1,0 +1,1 @@
+Première version : tous les jeux de La Récré, à jouer même sans réseau.

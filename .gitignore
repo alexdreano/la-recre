@@ -10,6 +10,12 @@ CLAUDE.local.md
 natif/www/
 natif/node_modules/
 
+# Publication des applications : fastlane installé, paquets construits
+natif/vendor/
+natif/.bundle/
+natif/construction/
+natif/fastlane/report.xml
+
 # Copie du site préparée pour Cloudflare
 .publication/
 
