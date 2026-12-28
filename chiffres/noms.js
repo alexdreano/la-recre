@@ -8,6 +8,7 @@ export const JEUX = {
   scritch: { choix: { Supports: liste('Papier', 'Carton', 'Toile', 'Tableau noir', 'Vitre embuée', 'Galet') } },
   cling: { unite: 'étoiles', choix: { Lieux: liste('La chambre', 'La cuisine', "L'atelier", 'Le jardin', 'Bac libre'), 'Difficulté': liste('Facile', 'Moyen', 'Difficile') } },
   psst: { unite: 'énigmes' },
+  dring: { unite: 'clients ravis', choix: { Boutiques: { village: 'Le village', port: 'Le port', montagne: 'La montagne', marche: 'Le marché de nuit' } } },
   bim: { unite: 'victoires', choix: { Adversaire: { deux: 'À deux', ...liste('Facile', 'Moyen', 'Difficile') } } },
   hop: { unite: 'étoiles', choix: { Mondes: liste('La clairière', 'Le grand vent', 'Le lac gelé', 'La grotte', 'La fête') } },
   vroum: { unite: 'temps', mieux: 'bas', choix: { Circuits: liste('Prairie', 'Lagon', 'Banquise', 'Cosmos', 'Ville'), Vitesses: liste('Doux', 'Rapide', 'Turbo') } },
