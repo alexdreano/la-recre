@@ -178,6 +178,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `portail/donnees.js` lit les chiffres, pour cette page et pour l'accueil (étoile du jeu du moment, parties jouées dans l'étiquette). Le site doit rester parfait sans eux : compteurs vides ou serveur en panne.
 - `outils/mesure/` est le programme Cloudflare gratuit : `serveur.js` reçoit les parties et rend `GET /accueil` et `GET /stats?jours=30`, sans clé ; `schema.sql` décrit la base D1. Les nouvelles lignes de `parties` sont ajoutées toutes les minutes au plus à `resume` (un total par jour), à la demande : il n'y a rien à lancer. Il se publie à part, depuis ce dossier : `npx wrangler deploy`. Une nouvelle colonne s'ajoute dans `schema.sql` et, avant de publier, par un `ALTER TABLE` sur la base en ligne. Repartir de zéro : vider les deux tables.
 - Essai en local : `npx wrangler dev --port 8799`, puis `?serveur=http://localhost:8799` sur l'accueil ou `chiffres/`.
+- Sur Cloudflare, le site et la mesure partagent une adresse (`/mesure/`) : `outils/cloudflare/publier.mjs` remplace les adresses de GitHub Pages dans une copie, `.publication/`. Voir `outils/cloudflare/LISEZMOI.md`. Un nouveau fichier qui cite l'adresse du site l'écrit en entier, comme les autres, pour être remplacé.
 - `?moi=1` sur un jeu publié : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule.
 
 ## Froufrou
@@ -240,7 +241,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 
 1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les cinq fichiers communs. `hop/` est le modèle, pour la structure, l'image et la musique ; suivre « Le standard » de bout en bout.
 2. Mettre sa vignette dans `portail/img/`.
-3. L'ajouter à `projets.json` : `texte` (une ou deux phrases courtes pour les enfants), `detail` (la fiche, trois phrases), `tags` (3 ou 4), `mots` (tout ce qu'on pourrait taper pour le chercher), `ajoute` (date et heure : les cinq plus récents forment l'éventail en haut de l'accueil, tout seuls), `scenes` (textes alternatifs de trois images de parties, `portail/img/scenes/mon-jeu-1.webp` à `-3.webp`, 1100 × 688, sans interface), `couleur` (fond clair de la carte), `type` ; `"bientot": true` pour une carte sans lien.
+3. L'ajouter à `projets.json` : `texte` (une ou deux phrases courtes pour les enfants), `detail` (la fiche, trois phrases), `tags` (3 ou 4), `mots` (tout ce qu'on pourrait taper pour le chercher), `ajoute` (date et heure avec le fuseau, `2026-12-28T08:06+01:00`, sinon l'ordre dépend de l'ordinateur : les cinq plus récents forment l'éventail en haut de l'accueil, tout seuls), `scenes` (textes alternatifs de trois images de parties, `portail/img/scenes/mon-jeu-1.webp` à `-3.webp`, 1100 × 688, sans interface), `couleur` (fond clair de la carte), `type` ; `"bientot": true` pour une carte sans lien.
 4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.
 5. Décrire son score et ses choix dans `chiffres/noms.js`.
 6. L'ajouter au tableau ci-dessus, puis lancer `node outils/minis.mjs` (miniatures de l'accueil, à relancer aussi quand une vignette change) et le vérificateur.
