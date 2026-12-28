@@ -1,21 +1,29 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-page="accueil" data-racine="">
 <head>
+<!-- commun:tete -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#2f7f86">
-<title>La Récré</title>
-<meta name="description" content="Des petits jeux à ouvrir et à jouer.">
-<meta property="og:title" content="La Récré">
-<meta property="og:description" content="Des petits jeux à ouvrir et à jouer.">
+<meta name="theme-color" content="#ffffff">
+<title>La Récré : des petits jeux à ouvrir et à jouer</title>
+<meta name="description" content="Des petits jeux gratuits et sans publicité, à jouer tout de suite sur ordinateur ou téléphone.">
+<link rel="canonical" href="https://alexdreano.github.io/la-recre/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="La Récré">
+<meta property="og:title" content="La Récré : des petits jeux à ouvrir et à jouer">
+<meta property="og:description" content="Des petits jeux gratuits et sans publicité, à jouer tout de suite sur ordinateur ou téléphone.">
 <meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/accueil.jpg">
 <meta property="og:url" content="https://alexdreano.github.io/la-recre/">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23f2c48c'/><rect x='5' y='5' width='22' height='22' rx='5' fill='none' stroke='%23e2553f' stroke-width='3'/><path d='M12 10v12h9' fill='none' stroke='%23e2553f' stroke-width='4'/></svg>">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="portail/img/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="portail/img/icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Paytone+One&display=swap">
-<link rel="stylesheet" href="portail/cubes.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
+<link rel="stylesheet" href="portail/site.css">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
@@ -23,24 +31,82 @@
   "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
 } }
 </script>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<!-- /commun:tete -->
 </head>
-<body data-st="load">
-<canvas id="table" aria-hidden="true"></canvas>
-<h1>La Récré</h1>
-<nav id="liste" aria-label="Les jeux"></nav>
-<div id="bulle" aria-hidden="true"><b></b><span></span><small></small></div>
-<div id="outils">
-  <a id="chiffres" href="chiffres/" aria-label="Les chiffres de La Récré"><svg viewBox="0 0 32 32"><rect x="4" y="17" width="7" height="11" rx="2.500" fill="#e87a9b"/><rect x="12.500" y="10" width="7" height="18" rx="2.500" fill="#f3b04a"/><rect x="21" y="4" width="7" height="24" rx="2.500" fill="#3f9fb0"/></svg></a>
-  <button type="button" id="hasard" aria-label="Un jeu au hasard"><svg viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="6.500" fill="#e2553f"/><path d="M7 11q1-4 5-4h8" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><g fill="#fff"><circle cx="11" cy="11.500" r="2.300"/><circle cx="21" cy="11.500" r="2.300"/><circle cx="16" cy="16" r="2.300"/><circle cx="11" cy="20.500" r="2.300"/><circle cx="21" cy="20.500" r="2.300"/></g></svg></button>
-  <button type="button" id="ranger" aria-label="Tout ranger (R)"><svg viewBox="0 0 32 32"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg></button>
-  <button type="button" id="lumiere" aria-label="Changer la lumière"><svg viewBox="0 0 32 32"><g class="i-jour"><circle cx="16" cy="16" r="6.500" fill="#ffb52e"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.800 6.800l2.800 2.800M22.400 22.400l2.800 2.800M25.200 6.800l-2.800 2.800M9.600 22.400l-2.800 2.800" stroke="#ff9a2e" stroke-width="3" stroke-linecap="round"/></g><g class="i-soir"><path d="M7 21a9 9 0 0 1 18 0z" fill="#ff7a4d"/><path d="M3 21h26M8 26h16M16 5v4M5.500 11l3 2.500M26.500 11l-3 2.500" stroke="#e0567a" stroke-width="3" stroke-linecap="round"/></g><path class="i-nuit" d="M21 4.500A12 12 0 1 0 28 21 10.500 10.500 0 0 1 21 4.500z" fill="#5b62c9"/></svg></button>
-  <button type="button" id="son" aria-label="Couper le son"><svg viewBox="0 0 32 32"><path d="M5 12.500v7h5l7 6v-19l-7 6z" fill="#2f7f86"/><path class="onde" d="M21 11.500q3.500 4.500 0 9M24.500 8q6 8 0 16" fill="none" stroke="#2f7f86" stroke-width="3" stroke-linecap="round"/><path class="croix" d="M22 12.500l7 7M29 12.500l-7 7" stroke="#e2553f" stroke-width="3.200" stroke-linecap="round"/></svg></button>
+<body>
+<div id="site">
+<!-- commun:haut -->
+<a class="evite" href="#contenu">Aller au contenu</a>
+<header class="haut"><div class="cadre">
+  <a class="logo" href="./" aria-label="La Récré, accueil"><span aria-hidden="true"><i style="--k:#dd4b3a">L</i><i style="--k:#2f7fb5">A</i></span><span aria-hidden="true"><i style="--k:#2f9468">R</i><i style="--k:#d2487f">É</i><i style="--k:#b9680f">C</i><i style="--k:#7a57c4">R</i><i style="--k:#1c7f8a">É</i></span></a>
+  <nav class="menu" id="menu" aria-label="Menu"><a href="jeux/">Les jeux</a><a href="concept/">Le concept</a><a href="chiffres/">Les chiffres</a><a href="carnet/">Mon carnet</a></nav>
+  <button type="button" class="outil ouvre-recherche" aria-label="Chercher un jeu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><span>Chercher</span><kbd aria-hidden="true">/</kbd></button>
+  <button type="button" class="outil vers-cubes" aria-label="Passer à la table de cubes"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg><span>Version cubes</span></button>
+  <button type="button" class="outil ouvre-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></header>
+<!-- /commun:haut -->
+<main id="contenu">
+<section class="une"><div class="cadre">
+  <div>
+    <h1>À quoi on joue&nbsp;?</h1>
+    <p class="dit"><!-- commun:nombre -->17<!-- /commun:nombre --> petits jeux gratuits, sans publicité et sans inscription. On ouvre, on joue.</p>
+    <form class="champ" action="jeux/" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" name="q" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></form>
+    <div class="envies"><a class="puce" href="jeux/?q=sport">Sport</a><a class="puce" href="jeux/?q=musique">Musique</a><a class="puce" href="jeux/?q=cuisine">Cuisine</a><a class="puce" href="jeux/?q=calme">Calme</a><button type="button" class="puce" id="tirage">Au hasard</button></div>
+  </div>
+  <a class="vedette" href="jeux/"><img alt="" width="1100" height="688"><span class="bas-v"><span><small>Le jeu du jour</small><b>La Récré</b></span><span class="bouton">Découvrir</span></span></a>
+</div></section>
+<section class="bloc cadre" id="aimes" hidden>
+  <div class="titre-bloc"><h2>Tes favoris</h2><a class="lien" href="jeux/?voir=favoris">Tous tes favoris</a></div>
+  <ul class="grille trois"></ul>
+</section>
+<section class="bloc cadre" id="plus">
+  <div class="titre-bloc"><div><h2>À essayer en premier</h2><p>Trois jeux pour commencer.</p></div><a class="lien" href="jeux/?tri=joues">Tout le classement</a></div>
+  <ol class="grille trois">
+<!-- commun:preferes -->
+  <li class="carte" data-id="chut" style="--c:#9fc0e8"><div class="vue"><img src="portail/img/mini/chut.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="chut/">Chut</a></h3><p>La maison dort… Vole les biscuits à pas de loup, sans réveiller le chien&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="miam" style="--c:#ffb08f"><div class="vue"><img src="portail/img/mini/miam.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="miam/">Miam</a></h3><p>Crêpe au chocolat, pizza au canard… Cuisine vite, ton client a faim&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="zou" style="--c:#9af0cf"><div class="vue"><img src="portail/img/mini/zou.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="zou/">Zou</a></h3><p>Un avion en papier s'échappe par la fenêtre&nbsp;! Suis les courants d'air jusqu'à la mer.</p><div class="infos"></div></li>
+<!-- /commun:preferes -->
+  </ol>
+</section>
+<section class="bloc cadre" id="neufs">
+  <div class="titre-bloc"><div><h2>Les nouveaux</h2><p>Tout juste arrivés dans la cour.</p></div><a class="lien" href="jeux/?tri=nouveaux">Voir les nouveautés</a></div>
+  <ul class="grille trois">
+<!-- commun:nouveaux -->
+  <li class="carte" data-id="oups" style="--c:#ffc9a3"><div class="vue"><img src="portail/img/mini/oups.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="oups/">Oups</a></h3><p>Un gâteau qui penche, un melon qui roule… Porte le plateau sans rien faire tomber&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="hop" style="--c:#8fe08a"><div class="vue"><img src="portail/img/mini/hop.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="hop/">Hop</a></h3><p>Cours et rebondis sur les champignons&nbsp;! Trouveras-tu toutes les étoiles cachées&nbsp;?</p><div class="infos"></div></li>
+  <li class="carte" data-id="gloups" style="--c:#d5e86a"><div class="vue"><img src="portail/img/mini/gloups.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="gloups/">Gloups</a></h3><p>Une chenille gourmande dans le jardin&nbsp;! Mange, grandis… et deviens papillon.</p><div class="infos"></div></li>
+<!-- /commun:nouveaux -->
+  </ul>
+</section>
+<section class="bande"><div class="cadre">
+  <img src="portail/img/accueil.jpg" alt="La table en bois, couverte de cubes à lancer et à empiler" width="1200" height="630" loading="lazy">
+  <div><h2>Et si on renversait tout&nbsp;?</h2><p>Le même site, en cubes de bois sur une grande table. On les lance, on les empile, on dessine à côté… et on cherche les secrets.</p><button type="button" class="bouton vers-cubes">Ouvrir la table</button></div>
+</div></section>
+<section class="bloc cadre">
+  <div class="titre-bloc"><h2>Comment ça marche</h2><a class="lien" href="concept/">Le concept</a></div>
+  <ul class="atouts">
+    <li style="--k:#dd4b3a"><h3>Tout de suite</h3><p>Rien à installer, aucun compte à créer.</p></li>
+    <li style="--k:#2f7fb5"><h3>Partout</h3><p>Au clavier, à la souris ou au doigt, sur tous les écrans.</p></li>
+    <li style="--k:#e08a26"><h3>Facile, puis corsé</h3><p>Cinq secondes pour comprendre, longtemps pour battre son record.</p></li>
+    <li style="--k:#2f9468"><h3>Sans piège</h3><p>Ni publicité, ni achat, ni compte à rebours pour revenir.</p></li>
+  </ul>
+</section>
+</main>
+<!-- commun:bas -->
+<footer class="bas"><div class="cadre">
+  <p><button type="button" id="phrase">C'est la récré !</button></p>
+  <ul><li><a href="jeux/">Les jeux</a></li><li><a href="concept/">Le concept</a></li><li><a href="chiffres/">Les chiffres</a></li><li><a href="carnet/">Mon carnet</a></li><li><a href="aide/">Aide</a></li><li><a href="vie-privee/">Vie privée</a></li></ul>
+</div></footer>
+<dialog id="recherche" aria-label="Chercher un jeu">
+  <div class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="trouves"><button type="button" class="vide fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="trouves" id="trouves" role="listbox" aria-label="Jeux trouvés"></div><p class="lu" aria-live="polite"></p>
+</dialog>
+<!-- /commun:bas -->
 </div>
-<div id="voile" aria-hidden="true"></div>
-<noscript><p class="note">Active JavaScript pour voir les jeux.</p></noscript>
+<!-- commun:scripts -->
 <script type="module" src="portail/mesure.js"></script>
-<script type="module" src="portail/cubes.js"></script>
+<script type="module" src="portail/site.js"></script>
 <!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->
 <script type="module">
 let moi; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
@@ -51,5 +117,6 @@ if (location.hostname === 'alexdreano.github.io' && !moi) {
   document.body.append(s);
 }
 </script>
+<!-- /commun:scripts -->
 </body>
 </html>

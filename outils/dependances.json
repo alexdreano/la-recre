@@ -1,0 +1,128 @@
+{
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js": {
+  "taille": 691648,
+  "vers": []
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js": {
+  "taille": 31768,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js": {
+  "taille": 4625,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js": {
+  "taille": 3606,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js": {
+  "taille": 4651,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js": {
+  "taille": 571,
+  "vers": []
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js": {
+  "taille": 1576,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js": {
+  "taille": 1706,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js": {
+  "taille": 2231,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js": {
+  "taille": 1941,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js": {
+  "taille": 12410,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js": {
+  "taille": 1147,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/GTAOPass.js": {
+  "taille": 16582,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/GTAOShader.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/PoissonDenoiseShader.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/math/SimplexNoise.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/GTAOShader.js": {
+  "taille": 12990,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/PoissonDenoiseShader.js": {
+  "taille": 6614,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/math/SimplexNoise.js": {
+  "taille": 14351,
+  "vers": []
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js": {
+  "taille": 2524,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js",
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js"
+  ]
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js": {
+  "taille": 1490,
+  "vers": []
+ },
+ "https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800;900&display=swap": {
+  "taille": 30000,
+  "vers": []
+ },
+ "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/objects/Reflector.js": {
+  "taille": 7043,
+  "vers": [
+   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+  ]
+ }
+}

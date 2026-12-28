@@ -2,7 +2,7 @@
 import { SERVEUR, lireChiffres } from '../portail/donnees.js';
 import { JEUX } from './noms.js';
 
-const $ = s => document.querySelector(s), tout = $('#tout'), bulle = $('#bulle'), BLEU = '#2b50d8', CORAIL = '#f4694f';
+const $ = s => document.querySelector(s), tout = $('#tout'), bulle = $('#bulle'), BLEU = '#1f6d76', CORAIL = '#e07a3c';
 const E = (t, c, ...d) => { const e = document.createElement(t); if (c) e.className = c; e.append(...d.filter(x => x != null && x !== '')); return e; };
 const nf = n => Math.round(n).toLocaleString('fr-FR'), un = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 }), s = (n, mot) => `${nf(n)} ${mot}${Math.round(n) > 1 ? 's' : ''}`, pc = (a, b) => b ? Math.min(100, Math.round(100 * a / b)) + ' %' : '–';
 const duree = t => t >= 36000 ? nf(t / 3600) + ' h' : t >= 3600 ? `${Math.floor(t / 3600)} h ${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}` : t >= 60 ? `${Math.floor(t / 60)} min${t < 600 ? ' ' + String(Math.floor(t % 60)).padStart(2, '0') : ''}` : `${Math.round(t)} s`;
@@ -13,7 +13,7 @@ let jours = 30, D = null, projets = [], tri = 'parties', dejaVu = '';
 /* ── Additionner les jours ── */
 function verser(a, b) { for (const [k, v] of Object.entries(b)) if (Array.isArray(v)) { a[k] ||= v.map(() => 0); v.forEach((x, i) => { a[k][i] += x; }); } else if (v && typeof v === 'object') verser(a[k] ||= {}, v); else a[k] = k === 'haut' ? Math.max(a[k] ?? v, v) : k === 'bas' ? Math.min(a[k] ?? v, v) : (a[k] || 0) + v; return a; }
 const somme = l => l.reduce((a, j) => verser(a, D.jours[j] || {}), {});
-const idDe = p => p.lien.replace(/\/$/, ''), leJeu = id => projets.find(p => idDe(p) === id);
+const mini = p => '../' + p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp'), idDe = p => p.lien.replace(/\/$/, ''), leJeu = id => projets.find(p => idDe(p) === id);
 const clos = g => (g.fins || 0) + (g.abandons || 0), parVisite = g => g.premieres ? g.suivies / g.premieres : 0;
 
 /* ── Petits outils d'affichage ── */
@@ -28,7 +28,7 @@ function colonnes(L, noms) { // [nom, valeur(s), texte]
 }
 function lignes(L, n = 8) { L = L.filter(l => l[1]).sort((a, b) => b[1] - a[1]); if (!L.length) return rien(); const t = L.reduce((a, l) => a + l[1], 0), max = L[0][1], d = E('div'); if (L.length > n) L = [...L.slice(0, n - 1), ['Autres', L.slice(n - 1).reduce((a, l) => a + l[1], 0)]]; for (const [nom, v] of L) { const b = E('i', 'barre'); b.style.width = 100 * v / Math.max(max, v) + '%'; const x = E('div', 'ligne', E('span', '', nom), E('div', '', b), E('b', '', pc(v, t))); x.title = `${nom} : ${nf(v)}`; d.append(x); } return d; }
 const objet = o => Object.entries(o || {}), nomme = (o, N) => objet(o).filter(([k]) => N[k]).map(([k, v]) => [N[k], v]);
-const cases = L => { const K = ['#d73a27', '#5a45e0', '#2b50d8', '#c9287a']; return E('div', 'marelle', ...L.map(([v, t, p], i) => { const c = E('div', 'case', E('b', '', v), E('span', '', t), p ? E('small', '', p) : ''); c.style.setProperty('--k', K[i % 4]); return c; })); };
+const cases = L => { const K = ['#ffd1a8', '#a9dff0', '#f7bcd3', '#bfe8b8']; return E('div', 'marelle', ...L.map(([v, t, p], i) => { const c = E('div', 'case', E('b', '', v), E('span', '', t), p ? E('small', '', p) : ''); c.style.setProperty('--k', K[i % 4]); return c; })); };
 const pilules = (L, actif, faire, classe = '') => E('nav', classe, ...L.map(([k, t]) => { const b = E('button', 'pilule', t); b.type = 'button'; b.setAttribute('aria-pressed', k === actif); b.onclick = () => faire(k); return b; }));
 function table(tetes, L) { const t = E('table', '', E('tr', '', ...tetes.map(x => E('th', '', x))), ...L.map(l => E('tr', '', ...l.map(x => E('td', '', x))))); return E('div', 'defile', t); }
 
@@ -51,26 +51,26 @@ function parcours(g) {
 }
 function semaine(L) {
   const M = Array.from({ length: 7 }, () => Array(24).fill(0)), N = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'], P = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']; for (const j of L) for (const g of Object.values(D.jours[j]?.jeux || {})) g.heures?.forEach((n, h) => { M[(new Date(j).getUTCDay() + 6) % 7][h] += n; });
-  const max = Math.max(1, ...M.flat()), d = E('div', 'chaud'); M.forEach((l, i) => { d.append(E('span', '', N[i])); l.forEach((n, h) => { const c = E('i'); c.style.background = n ? `color-mix(in oklab, ${BLEU} ${Math.round(14 + 86 * n / max)}%, #fff)` : '#f1f1f8'; d.append(dire(c, `${P[i]}, ${h} h : ${s(n, 'partie')}`)); }); });
+  const max = Math.max(1, ...M.flat()), d = E('div', 'chaud'); M.forEach((l, i) => { d.append(E('span', '', N[i])); l.forEach((n, h) => { const c = E('i'); c.style.background = n ? `color-mix(in oklab, ${BLEU} ${Math.round(14 + 86 * n / max)}%, #fff)` : '#eff5f5'; d.append(dire(c, `${P[i]}, ${h} h : ${s(n, 'partie')}`)); }); });
   d.append(E('span'), ...[0, 6, 12, 18].map(h => E('span', 'h', h + ' h'))); return d;
 }
 const appareils = A => table(['', 'Chargement', 'Images par seconde', 'Parties qui rament'], [['tactile', 'Téléphone, tablette'], ['ordinateur', 'Ordinateur']].filter(([k]) => A?.[k]).map(([k, t]) => { const a = A[k]; return [t, a.attentes ? un(a.attente / a.attentes) + ' s' : '–', a.mesurees ? nf(a.ips / a.mesurees) : '–', pc(a.rament || 0, a.mesurees)]; }));
 
 function retenir(R, T) {
-  const L = projets.map(p => ({ p, g: R[idDe(p)] || {} })), idees = [], ajoute = (titre, valeur, x) => { const i = E('img'); i.src = '../' + x.p.image; i.alt = ''; i.loading = 'lazy'; const b = E('button', 'idee', i, E('div', '', E('span', '', titre), E('b', '', x.p.titre), E('span', '', valeur))); b.type = 'button'; b.style.setProperty('--c', x.p.couleur); b.onclick = () => { location.hash = idDe(x.p); }; idees.push(b); };
+  const L = projets.map(p => ({ p, g: R[idDe(p)] || {} })), idees = [], ajoute = (titre, valeur, x) => { const i = E('img'); i.src = mini(x.p); i.alt = ''; i.loading = 'lazy'; const b = E('button', 'idee', i, E('div', '', E('span', '', titre), E('b', '', x.p.titre), E('span', '', valeur))); b.type = 'button'; b.style.setProperty('--c', x.p.couleur); b.onclick = () => { location.hash = idDe(x.p); }; idees.push(b); };
   const haut = (f, min) => L.filter(min).sort((a, b) => f(b) - f(a))[0]; let x;
   if (x = haut(l => l.g.parties, l => l.g.parties >= 5)) ajoute('Le plus joué', s(x.g.parties, 'partie'), x);
   if (x = haut(l => parVisite(l.g), l => l.g.premieres >= 5)) ajoute('Celui qu\'on relance', `${un(parVisite(x.g))} parties d'affilée`, x);
   if (x = haut(l => l.g.duree / clos(l.g), l => clos(l.g) >= 5)) ajoute('Les plus longues parties', duree(x.g.duree / clos(x.g)) + ' en moyenne', x);
   if (x = haut(l => l.g.fins / clos(l.g), l => l.g.fins >= 5 && idDe(l.p) !== 'patatras')) ajoute('Le plus souvent fini', pc(x.g.fins, clos(x.g)) + ' des parties', x);
   const H = Array(24).fill(0); for (const { g } of L) g.heures?.forEach((n, i) => { H[i] += n; }); const m = H.indexOf(Math.max(...H));
-  if (T.parties >= 20) { const r = E('div', 'rond'); r.innerHTML = '<svg viewBox="0 0 40 40" fill="none" stroke="#1a1450" stroke-width="4" stroke-linecap="round"><circle cx="20" cy="20" r="16"/><path d="M20 11v9l6 4"/></svg>'; idees.push(E('div', 'idee', r, E('div', '', E('span', '', 'L\'heure de la récré'), E('b', '', `${m} h`), E('span', '', 'on y joue le plus')))); }
+  if (T.parties >= 20) { const r = E('div', 'rond'); r.innerHTML = '<svg viewBox="0 0 40 40" fill="none" stroke="#15323a" stroke-width="4" stroke-linecap="round"><circle cx="20" cy="20" r="16"/><path d="M20 11v9l6 4"/></svg>'; idees.push(E('div', 'idee', r, E('div', '', E('span', '', 'L\'heure de la récré'), E('b', '', `${m} h`), E('span', '', 'on y joue le plus')))); }
   return idees.length ? fiche('À retenir', '', 'large', E('div', 'idees', ...idees)) : '';
 }
 const TRIS = { parties: ['Les plus joués', g => g.parties || 0, g => s(g.parties, 'partie')], duree: ['Temps joué', g => g.duree || 0, g => duree(g.duree)], relance: ['Les plus relancés', g => g.premieres >= 3 ? parVisite(g) : 0, g => un(parVisite(g)) + ' de suite'], fini: ['Les plus finis', g => clos(g) >= 3 ? (g.fins || 0) / clos(g) : 0, g => pc(g.fins || 0, clos(g))] };
 function palmares(R) {
   const [, f, dit] = TRIS[tri], L = projets.map(p => [p, R[idDe(p)] || {}]).filter(([, g]) => f(g) > 0).sort((a, b) => f(b[1]) - f(a[1])), max = L.length ? f(L[0][1]) : 1;
-  return fiche('Le palmarès', 'Touche un jeu pour voir tous ses chiffres.', 'large', pilules(Object.entries(TRIS).map(([k, t]) => [k, t[0]]), tri, k => { tri = k; const y = scrollY; montrer(); scrollTo(0, y); }), L.length ? E('ol', 'rangs', ...L.map(([p, g], i) => { const im = E('img'), b = E('i', 'barre'); im.src = '../' + p.image; im.alt = ''; im.loading = 'lazy'; b.style.width = 100 * f(g) / max + '%'; const r = E('button', 'rang', E('em', '', String(i + 1)), im, E('span', '', p.titre), b, E('b', '', dit(g))); r.type = 'button'; r.onclick = () => { location.hash = idDe(p); }; return E('li', '', r); })) : rien());
+  return fiche('Le palmarès', 'Touche un jeu pour voir tous ses chiffres.', 'large', pilules(Object.entries(TRIS).map(([k, t]) => [k, t[0]]), tri, k => { tri = k; const y = scrollY; montrer(); scrollTo(0, y); }), L.length ? E('ol', 'rangs', ...L.map(([p, g], i) => { const im = E('img'), b = E('i', 'barre'); im.src = mini(p); im.alt = ''; im.loading = 'lazy'; b.style.width = 100 * f(g) / max + '%'; const r = E('button', 'rang', E('em', '', String(i + 1)), im, E('span', '', p.titre), b, E('b', '', dit(g))); r.type = 'button'; r.onclick = () => { location.hash = idDe(p); }; return E('li', '', r); })) : rien());
 }
 function coulisses() {
   let moi = null; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
@@ -91,14 +91,14 @@ function general(L) {
   const region = new Intl.DisplayNames('fr', { type: 'region' }), pays = c => { try { return /^[A-Z]{2}$/.test(c) && c !== 'XX' ? region.of(c) : 'Inconnu'; } catch { return 'Inconnu'; } };
   return [cases([[nf(T.parties || 0), T.parties > 1 ? 'parties jouées' : 'partie jouée', ecart(T.parties, TA?.parties)], [duree(T.duree || 0), 'de jeu', ecart(T.duree, TA?.duree)], [nf(S.visites || 0), S.visites > 1 ? 'visites' : 'visite', ecart(S.visites, av?.visites)], [clos(T) ? duree(T.duree / clos(T)) : '–', 'par partie', clos(T) ? pc(T.fins || 0, clos(T)) + ' vont au bout' : '']]),
     retenir(R, T), palmares(R), evolution(L),
-    fiche('L\'heure de la récré', 'Plus c\'est bleu, plus on joue.', 'large', T.parties ? semaine(L) : rien()),
+    fiche('L\'heure de la récré', 'Plus c\'est foncé, plus on joue.', 'large', T.parties ? semaine(L) : rien()),
     fiche('De la porte au jeu', 'Sur 100 jeux ouverts, combien…', '', parcours(T)), fiche('Combien de temps ça dure', 'Les parties, de la plus courte à la plus longue.', '', clos(T) ? longueurs(T) : rien()),
     fiche('Les pays', 'D\'où l\'on vient jouer.', 'tiers', lignes(objet(S.pays).map(([c, n]) => [pays(c), n]))), fiche('Le chemin', 'Comment on arrive ici.', 'tiers', lignes(objet(S.sources))), fiche('Les écrans', 'Sur quoi on joue.', 'tiers', lignes(nomme(S.ecrans, { debout: 'Téléphone debout', couche: 'Téléphone couché', ordinateur: 'Ordinateur' })), E('h3', '', 'Appareils'), lignes(objet(S.systemes), 6)),
     fiche('Est-ce que ça marche bien ?', 'Une partie rame en dessous de 28 images par seconde ; 60 est parfait.', 'deux', S.appareils ? appareils(S.appareils) : rien()), fiche('Les navigateurs', '', 'tiers', lignes(objet(S.navigateurs), 6)),
     fiche('Tout, jeu par jeu', '', 'large', (() => { const d = E('details', '', E('summary', '', 'Ouvrir le grand tableau'), table(['Jeu', 'Parties', 'Temps joué', 'Durée moyenne', 'Terminées', 'De suite', 'Ouvertures', 'Partis sans jouer', 'Chargement', 'Images / s', 'Rament', 'Erreurs'], projets.map(p => [p, R[idDe(p)] || {}]).sort((a, b) => (b[1].parties || 0) - (a[1].parties || 0)).map(([p, g]) => [p.titre, nf(g.parties || 0), duree(g.duree || 0), clos(g) ? duree(g.duree / clos(g)) : '–', pc(g.fins || 0, clos(g)), g.premieres ? un(parVisite(g)) : '–', nf(g.ouvertures || 0), pc(Math.max(0, (g.ouvertures || 0) - (g.premieres || 0)), g.ouvertures), g.attentes ? un(g.attente / g.attentes) + ' s' : '–', g.mesurees ? nf(g.ips / g.mesurees) : '–', pc(g.rament || 0, g.mesurees), nf(g.erreurs || 0)]))); d.open = general.ouvert; d.ontoggle = () => { general.ouvert = d.open; }; return d; })()), coulisses()];
 }
 function detail(p, L) {
-  const id = idDe(p), g = somme(L).jeux?.[id] || {}, im = E('img'), j = E('a', 'jouer', 'Jouer'), t = E('div', 'tete', im, E('div', '', E('h2', '', p.titre), E('p', '', p.texte), j)), retour = E('button', 'pilule tous', '← Tous les jeux'); im.src = '../' + p.image; im.alt = ''; j.href = '../' + p.lien; t.style.setProperty('--c', p.couleur); retour.type = 'button'; retour.style.justifySelf = 'start'; retour.onclick = () => { location.hash = ''; };
+  const id = idDe(p), g = somme(L).jeux?.[id] || {}, im = E('img'), j = E('a', 'jouer', 'Jouer'), t = E('div', 'tete', im, E('div', '', E('h2', '', p.titre), E('p', '', p.texte), j)), retour = E('button', 'pilule tous', '← Tous les jeux'); im.src = mini(p); im.alt = ''; j.href = '../' + p.lien; t.style.setProperty('--c', p.couleur); retour.type = 'button'; retour.style.justifySelf = 'start'; retour.onclick = () => { location.hash = ''; };
   const groupes = Object.entries(JEUX[id]?.choix || {}).map(([titre, N]) => { const o = {}; for (const [c, x] of objet(g.choix)) for (const m of c.split(', ')) if (N[m]) verser(o[m] ||= {}, x); return [titre, N, o]; }).filter(x => objet(x[2]).length);
   return [retour, t, cases([[nf(g.parties || 0), g.parties > 1 ? 'parties jouées' : 'partie jouée', duree(g.duree || 0) + ' de jeu'], [clos(g) ? duree(g.duree / clos(g)) : '–', 'par partie', id !== 'patatras' && clos(g) ? pc(g.fins || 0, clos(g)) + ' vont au bout' : ''], [g.scores ? score(id, g.score / g.scores) : '–', 'en moyenne', g.jugees ? pc(g.gagnees || 0, g.jugees) + ' de victoires' : ''], [score(id, record(id, g)), 'le record', 'tous joueurs confondus']]),
     evolution(L, id), fiche('De la porte au jeu', 'Sur 100 ouvertures, combien…', '', parcours(g)), fiche('Combien de temps ça dure', id === 'patatras' ? 'Ici, on s\'arrête quand on veut.' : 'Parties terminées et abandonnées.', '', clos(g) ? longueurs(g) : rien()),

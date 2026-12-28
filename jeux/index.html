@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr" data-page="jeux" data-racine="../">
+<head>
+<!-- commun:tete -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>Tous les jeux · La Récré</title>
+<meta name="description" content="Les 17 jeux de La Récré : cherche, trie, et choisis à quoi jouer.">
+<link rel="canonical" href="https://alexdreano.github.io/la-recre/jeux/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="La Récré">
+<meta property="og:title" content="Tous les jeux · La Récré">
+<meta property="og:description" content="Les 17 jeux de La Récré : cherche, trie, et choisis à quoi jouer.">
+<meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/accueil.jpg">
+<meta property="og:url" content="https://alexdreano.github.io/la-recre/jeux/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../portail/img/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../portail/img/icone-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
+<link rel="stylesheet" href="../portail/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+} }
+</script>
+<!-- /commun:tete -->
+</head>
+<body>
+<div id="site">
+<!-- commun:haut -->
+<a class="evite" href="#contenu">Aller au contenu</a>
+<header class="haut"><div class="cadre">
+  <a class="logo" href="../" aria-label="La Récré, accueil"><span aria-hidden="true"><i style="--k:#dd4b3a">L</i><i style="--k:#2f7fb5">A</i></span><span aria-hidden="true"><i style="--k:#2f9468">R</i><i style="--k:#d2487f">É</i><i style="--k:#b9680f">C</i><i style="--k:#7a57c4">R</i><i style="--k:#1c7f8a">É</i></span></a>
+  <nav class="menu" id="menu" aria-label="Menu"><a href="../jeux/" aria-current="page">Les jeux</a><a href="../concept/">Le concept</a><a href="../chiffres/">Les chiffres</a><a href="../carnet/">Mon carnet</a></nav>
+  <button type="button" class="outil ouvre-recherche" aria-label="Chercher un jeu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><span>Chercher</span><kbd aria-hidden="true">/</kbd></button>
+  <button type="button" class="outil vers-cubes" aria-label="Passer à la table de cubes"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg><span>Version cubes</span></button>
+  <button type="button" class="outil ouvre-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></header>
+<!-- /commun:haut -->
+<main id="contenu">
+<div class="cadre bloc" style="padding-top:0">
+  <div class="ouverture"><h1>Tous les jeux</h1></div>
+  <div class="reglages">
+    <form class="champ" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" name="q" id="champ" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="vide" aria-label="Effacer" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+    <div class="rangee" id="tris" role="group" aria-label="Trier"><span>Trier</span></div>
+    <div class="rangee" id="filtres" role="group" aria-label="Montrer"><span>Montrer</span></div>
+    <p class="compte" id="compte" role="status"><!-- commun:nombre -->17<!-- /commun:nombre --> jeux</p>
+  </div>
+  <div class="rien" hidden><h2></h2><p></p><button type="button" class="bouton">Revoir tous les jeux</button></div>
+  <ul class="grille">
+<!-- commun:jeux -->
+  <li class="carte" data-id="chut" style="--c:#9fc0e8"><div class="vue"><img src="../portail/img/mini/chut.webp" alt="" width="760" height="475"></div><h3><a href="../chut/">Chut</a></h3><p>La maison dort… Vole les biscuits à pas de loup, sans réveiller le chien&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="miam" style="--c:#ffb08f"><div class="vue"><img src="../portail/img/mini/miam.webp" alt="" width="760" height="475"></div><h3><a href="../miam/">Miam</a></h3><p>Crêpe au chocolat, pizza au canard… Cuisine vite, ton client a faim&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="zou" style="--c:#9af0cf"><div class="vue"><img src="../portail/img/mini/zou.webp" alt="" width="760" height="475"></div><h3><a href="../zou/">Zou</a></h3><p>Un avion en papier s'échappe par la fenêtre&nbsp;! Suis les courants d'air jusqu'à la mer.</p><div class="infos"></div></li>
+  <li class="carte" data-id="oups" style="--c:#ffc9a3"><div class="vue"><img src="../portail/img/mini/oups.webp" alt="" width="760" height="475"></div><h3><a href="../oups/">Oups</a></h3><p>Un gâteau qui penche, un melon qui roule… Porte le plateau sans rien faire tomber&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="hop" style="--c:#8fe08a"><div class="vue"><img src="../portail/img/mini/hop.webp" alt="" width="760" height="475"></div><h3><a href="../hop/">Hop</a></h3><p>Cours et rebondis sur les champignons&nbsp;! Trouveras-tu toutes les étoiles cachées&nbsp;?</p><div class="infos"></div></li>
+  <li class="carte" data-id="vroum" style="--c:#7fd0ff"><div class="vue"><img src="../portail/img/mini/vroum.webp" alt="" width="760" height="475"></div><h3><a href="../vroum/">Vroum</a></h3><p>Trois tours en kart&nbsp;! Dérape, attrape des surprises et file vers l'arrivée.</p><div class="infos"></div></li>
+  <li class="carte" data-id="gloups" style="--c:#d5e86a"><div class="vue"><img src="../portail/img/mini/gloups.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../gloups/">Gloups</a></h3><p>Une chenille gourmande dans le jardin&nbsp;! Mange, grandis… et deviens papillon.</p><div class="infos"></div></li>
+  <li class="carte" data-id="badaboum" style="--c:#e8c39e"><div class="vue"><img src="../portail/img/mini/badaboum.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../badaboum/">Badaboum</a></h3><p>Une vache sur un canapé, un gâteau sur la vache… Jusqu'où montera ta tour&nbsp;?</p><div class="infos"></div></li>
+  <li class="carte" data-id="ding" style="--c:#d3a6ff"><div class="vue"><img src="../portail/img/mini/ding.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../ding/">Ding</a></h3><p>Une fête foraine dans un flipper&nbsp;! Allume les attractions et monte dans la grande roue.</p><div class="infos"></div></li>
+  <li class="carte" data-id="pop" style="--c:#f7a6c4"><div class="vue"><img src="../portail/img/mini/pop.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../pop/">Pop</a></h3><p>Vise et lance tes bulles de savon. Trois pareilles, et tout éclate&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="splatch" style="--c:#5fe0e6"><div class="vue"><img src="../portail/img/mini/splatch.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../splatch/">Splatch</a></h3><p>Un monde tout blanc et plein de peinture&nbsp;! Vise, lance, et tout s'éveille.</p><div class="infos"></div></li>
+  <li class="carte" data-id="plouf" style="--c:#b9ee5c"><div class="vue"><img src="../portail/img/mini/plouf.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../plouf/">Plouf</a></h3><p>Saute de nénuphar en nénuphar. Chaque bond joue une note&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="froufrou" style="--c:#ffb5e0"><div class="vue"><img src="../portail/img/mini/froufrou.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../froufrou/">Froufrou</a></h3><p>Coiffures, robes, costumes, chapeaux… Invente la plus belle des tenues&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="tofu" style="--c:#ff9d9d"><div class="vue"><img src="../portail/img/mini/tofu.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../tofu/">Couic</a></h3><p>Attention, le grand couteau arrive&nbsp;! Glisse vite pour lui échapper.</p><div class="infos"></div></li>
+  <li class="carte" data-id="paf" style="--c:#a9b8ff"><div class="vue"><img src="../portail/img/mini/padel.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../paf/">Paf</a></h3><p>Attrape ta raquette et renvoie la balle. Qui va gagner le match&nbsp;?</p><div class="infos"></div></li>
+  <li class="carte" data-id="patatras" style="--c:#ff9a5c"><div class="vue"><img src="../portail/img/mini/skate.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../patatras/">Patatras</a></h3><p>À toi les sauts et les figures&nbsp;! Tu tombes&nbsp;? Hop, tu remontes.</p><div class="infos"></div></li>
+  <li class="carte" data-id="tralala" style="--c:#ffd65c"><div class="vue"><img src="../portail/img/mini/tralala.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="../tralala/">Tralala</a></h3><p>Joue du marimba dans les nuages&nbsp;! Touche la bonne couleur quand la note arrive.</p><div class="infos"></div></li>
+<!-- /commun:jeux -->
+  </ul>
+</div>
+</main>
+<!-- commun:bas -->
+<footer class="bas"><div class="cadre">
+  <p><button type="button" id="phrase">C'est la récré !</button></p>
+  <ul><li><a href="../jeux/">Les jeux</a></li><li><a href="../concept/">Le concept</a></li><li><a href="../chiffres/">Les chiffres</a></li><li><a href="../carnet/">Mon carnet</a></li><li><a href="../aide/">Aide</a></li><li><a href="../vie-privee/">Vie privée</a></li></ul>
+</div></footer>
+<dialog id="recherche" aria-label="Chercher un jeu">
+  <div class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="trouves"><button type="button" class="vide fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="trouves" id="trouves" role="listbox" aria-label="Jeux trouvés"></div><p class="lu" aria-live="polite"></p>
+</dialog>
+<!-- /commun:bas -->
+</div>
+<!-- commun:scripts -->
+<script type="module" src="../portail/mesure.js"></script>
+<script type="module" src="../portail/site.js"></script>
+<!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->
+<script type="module">
+let moi; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
+if (location.hostname === 'alexdreano.github.io' && !moi) {
+  const s = document.createElement('script');
+  s.type = 'module'; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.dataset.cfBeacon = '{"token": "cb599e74e04e4cffa384b8e5fe0692e4"}';
+  document.body.append(s);
+}
+</script>
+<!-- /commun:scripts -->
+</body>
+</html>
