@@ -14,7 +14,7 @@ export const ESPECES = {
 };
 
 // Le poil : la même forme redessinée en couches de plus en plus hautes, où il ne reste que des brins.
-const pelage = (n, long, visage = true) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.onBeforeCompile = s => { s.uniforms.uL = { value: long };
+const pelage = (n, long, visage = true) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, depthFunc: THREE.LessDepth, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.onBeforeCompile = s => { s.uniforms.uL = { value: long };
   s.vertexShader = 'uniform float uL; varying vec3 vR; varying float vH,vN;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     vH=(${(n - 1).toFixed(1)}-float(gl_InstanceID))/${(n - 1).toFixed(1)}; vR=position; float nu=${visage ? 'smoothstep(.24,.72,length((position-vec3(0.,-.2,.98))*vec3(.72,1.,.72)))' : '1.'}; vN=nu;
     vec3 pe=vec3(sin(position.y*7.+position.z*3.),-1.5+.5*sin(position.x*6.),.7*sin(position.x*5.+position.y*4.)); transformed+=normalize(normal+pe*.42*vH)*uL*(.06+.94*nu)*vH;`);
