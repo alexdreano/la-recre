@@ -1,11 +1,7 @@
 // Le décor de « Badaboum » : un jardin, les toits de la ville, les nuages, puis les étoiles. Tout est en place dès le départ ; c'est la caméra qui monte.
 import { enZones } from '../../commun/rendu/zones.js';
 import { auFond } from '../../commun/rendu/ciel.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { creerLueurs } from '../../commun/rendu/lueurs.js';
 import { THREE, PI, rnd, C, V, borne, doux, graine, toile, boule, rouleau, tourne, tuyau, anneau, decoupe, pave, Etabli, MAT, LUEUR, peint, mergeGeometries, planche, Feuilles } from './formes.js';
 import '../../commun/rendu/lumieres.js';
 
@@ -21,7 +17,7 @@ const NUA = [['#ffffff', '#a9c8ec'], ['#fff3e2', '#d2a9c6'], ['#ffe9dc', '#b67fd
 const bloc = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
 export async function creerScene(root, leger = false) {
-  const R = new THREE.WebGLRenderer({ antialias: leger /* sinon c'est le composeur qui lisse */, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: leger /* sinon c'est l'image finale qui lisse */, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 900); S.fog = new THREE.Fog(0xffffff, 34, 150);
   const U = { uH: { value: C('#fff') }, uM: { value: C('#fff') }, uB: { value: C('#fff') }, uS: { value: C('#fff') }, uE: { value: 0 }, uT: { value: 0 }, uAstre: { value: V(-.34, .3, -1).normalize() }, uNC: { value: C('#fff') }, uNO: { value: C('#fff') }, uBr: { value: 0 } };
   const hemi = new THREE.HemisphereLight(), sol = new THREE.DirectionalLight(); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 70 }); sol.shadow.normalBias = .04; sol.shadow.bias = -.0004; sol.shadow.radius = 4; const contre = new THREE.DirectionalLight(); S.add(hemi, sol, sol.target, contre, contre.target); // « contre » : le soleil derrière, qui ourle les objets
@@ -147,11 +143,11 @@ export async function creerScene(root, leger = false) {
   const env = n => { if (envs[n]) return envs[n]; const es = new THREE.Scene(), g = [A[1], A[2], A[3], A[4]].map(c => c.clone()), e = U.uE.value; [1, 2, 3, 4].forEach(i => A[i].copy(AMB[n][i])); U.uE.value = 0; U.uNC.value.copy(NUA[n][0]); U.uNO.value.copy(NUA[n][1]); const s = new THREE.Mesh(new THREE.CircleGeometry(400, 24), new THREE.MeshBasicMaterial({ color: AMB[n][6] })); s.rotation.x = -PI / 2; s.position.y = -20; es.add(new THREE.Mesh(ciel.geometry, ciel.material), s); const cl = new THREE.Mesh(new THREE.BoxGeometry(60, 40, 2), new THREE.MeshBasicMaterial({ color: '#ffffff' })); cl.material.color.multiplyScalar(2.2); cl.position.set(-50, 70, 60); cl.lookAt(0, 0, 0); es.add(cl); const pm = new THREE.PMREMGenerator(R); envs[n] = pm.fromScene(es, .02, .1, 900).texture; pm.dispose(); [1, 2, 3, 4].forEach((i, k) => A[i].copy(g[k])); U.uE.value = e; return envs[n]; };
   U.uH.value = A[1]; U.uM.value = A[2]; U.uB.value = A[3]; U.uS.value = A[4]; env(0);
   // sur ordinateur : lumières qui débordent un peu, couleurs réchauffées au soleil, coins adoucis
-  let comp = null, flou; if (!leger) { comp = new EffectComposer(R, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); comp.addPass(new RenderPass(S, cam)); flou = new UnrealBloomPass(new THREE.Vector2(256, 256), .22, .75, .92); comp.addPass(flou); comp.addPass(new OutputPass()); comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u; uniform sampler2D tDiffuse; void main(){ vec3 c=texture2D(tDiffuse,u).rgb; float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.08); c=mix(c,c*c*(3.-2.*c),.22); c+=vec3(.018,.006,-.014)*(l-.35); vec2 d=u-.5; c*=1.-.16*smoothstep(.35,.85,length(d*vec2(1.05,.95))); gl_FragColor=vec4(c,1.); }' })); }
-  const taille = () => { const w = root.clientWidth || innerWidth, hh = root.clientHeight || innerHeight; R.setSize(w, hh); comp?.setPixelRatio(R.getPixelRatio()); comp?.setSize(w, hh); cam.aspect = w / hh; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille); const dpr0 = R.getPixelRatio();
+  const comp = leger ? null : creerLueurs(R, S, cam, { force: .22, rayon: .75, seuil: .92, teinter: 'float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.08); c=mix(c,c*c*(3.-2.*c),.22); c+=vec3(.018,.006,-.014)*(l-.35); vec2 d=u-.5; c*=1.-.16*smoothstep(.35,.85,length(d*vec2(1.05,.95)));' });
+  const taille = () => { const w = root.clientWidth || innerWidth, hh = root.clientHeight || innerHeight; R.setSize(w, hh); comp?.taille(w * R.getPixelRatio(), hh * R.getPixelRatio()); cam.aspect = w / hh; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille); const dpr0 = R.getPixelRatio();
   return {
     R, S, cam, U, sol, env, taille,
-    rendu() { comp ? comp.render() : R.render(S, cam); }, affiner(k) { R.setPixelRatio(dpr0 * k); taille(); },
+    rendu() { comp ? comp.rendre() : R.render(S, cam); }, affiner(k) { R.setPixelRatio(dpr0 * k); taille(); },
     poussiere(x, y, n, f = 1, c = '#fff4e6') { for (let i = 0; i < n; i++) { pi = (pi + 1) % NP; const a = rnd(0, 7), v = rnd(.5, 2.6) * f; Object.assign(P[pi], { x: x + rnd(-.2, .2), y, z: rnd(-.5, .9), vx: Math.cos(a) * v, vy: rnd(.2, 1.5) * f, vz: Math.sin(a) * v * .6, t: 1, d: rnd(.5, 1), s: rnd(.1, .26) * Math.sqrt(f), g: 0 }); pou.setColorAt(pi, C(c)); } pou.instanceColor.needsUpdate = true; },
     etoiles(x, y, n, f = 1, cs = ['#ffd23e', '#ff5f8f', '#43c7ff', '#7be0a4', '#ffffff']) { for (let i = 0; i < n; i++) { qi = (qi + 1) % NP; const a = i / n * 2 * PI + rnd(-.2, .2), v = rnd(2, 4.6) * f; Object.assign(Q[qi], { x, y, z: .8, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .8 + 2.2 * f, vz: rnd(-.5, 1.5), t: 1, d: rnd(.7, 1.2), s: rnd(.09, .19) * Math.sqrt(f), g: 9, r: rnd(0, 6), w: rnd(-6, 6) }); con.setColorAt(qi, C(cs[i % cs.length])); } con.instanceColor.needsUpdate = true; },
     // y : hauteur regardée ; l'ambiance en découle
@@ -169,6 +165,6 @@ export async function creerScene(root, leger = false) {
       tfu -= dt; if (tfu < 0 && y > 4 && y < 26) { tfu = .22; const f = fumees[Math.random() * fumees.length | 0]; pi = (pi + 1) % NP; Object.assign(P[pi], { x: f[0], y: f[1], z: f[2], vx: .35, vy: 1.1, vz: 0, t: 1, d: 3, s: .5, g: 0 }); pou.setColorAt(pi, bl); pou.instanceColor.needsUpdate = true; }
       for (const [L, M, tourner] of [[P, pou, 0], [Q, con, 1]]) { L.forEach((p, j) => { if (p.t > 0) { p.t -= dt / p.d; p.vy -= p.g * dt; const fr = Math.exp(-dt * (p.g ? .8 : p.d > 2 ? 0 : 2.6)); p.vx *= fr; p.vz *= fr; if (!p.g && p.d < 2) p.vy *= fr; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; O.position.set(p.x, p.y, p.z); if (tourner) { p.r += p.w * dt; O.rotation.set(p.r * .6, p.r, p.r); } else O.rotation.set(0, 0, 0); O.scale.setScalar(Math.max(0, p.s * (tourner ? Math.min(1, p.t * 3) : Math.sin(Math.min(1, (1 - p.t) * 3 + .25) * PI / 2) * Math.min(1, p.t * 1.6)))); } else O.scale.setScalar(0); O.updateMatrix(); M.setMatrixAt(j, O.matrix); }); M.instanceMatrix.needsUpdate = true; }
     },
-    destroy() { removeEventListener('resize', taille); R.dispose(); R.forceContextLoss(); R.domElement.remove(); },
+    destroy() { removeEventListener('resize', taille); comp?.destroy(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); },
   };
 }
