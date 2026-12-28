@@ -62,7 +62,7 @@ Jamais dans le dépôt, ni dans une capture : le dépôt et les journaux de GitH
 | `RECRE_ANDROID_KEY_PASSWORD` | le même | mot de passe de la clé |
 | `RECRE_PLAY_JSON_PATH` : chemin | `RECRE_PLAY_JSON` : son texte | compte de service Google |
 
-Variables GitHub, qui ne sont pas secrètes : `APPLICATIONS` à `oui` met la publication en marche ; `APPLICATIONS_IOS` ou `APPLICATIONS_ANDROID` à `non` coupe un store ; `RECRE_PLAY_BROUILLON` à `oui` tant que Google Play présente l'application comme un brouillon.
+Variables GitHub, qui ne sont pas secrètes : `APPLICATIONS` à `oui` met en marche les envois en test depuis `dev` ; `APPLICATIONS_EN_LIGNE` à `oui`, en plus, autorise `main` à mettre en ligne (à ne poser qu'une fois le nom et les fiches décidés) ; `APPLICATIONS_IOS` ou `APPLICATIONS_ANDROID` à `non` coupe un store ; `RECRE_PLAY_BROUILLON` à `oui` tant que Google Play présente l'application comme un brouillon.
 
 ### À faire une fois, à la main
 

@@ -133,5 +133,5 @@ export function creerPeuple(S, leger, lieu = 0) {
         O.position.set(g.x, .655 * g.t * (g.e ?? 1) + a[3] * s + (g.y || 0), g.z); O.rotation.set(0, d.cap + d.tour, 0); O.scale.setScalar(s); O.updateMatrix(); m.setMatrixAt(i, O.matrix); q.iT.array.set([a[0], a[1], a[2], 0], w); q.iG.array.set([a[4], a[5], a[6], a[7]], w); q.iV.array.set([a[8], a[9], a[10], d.pas], w); q.iO.array.set([d.ch, d.main, d.te, d.am], w); d.c.toArray(q.iC.array, i * 3); }
       E.forEach((p, e) => p.forEach((m, l) => { m.count = N[e][l]; m.visible = m.count > 0; if (m.ombre) { m.ombre.count = m.count; m.ombre.visible = m.visible; } if (!m.count) return; m.instanceMatrix.needsUpdate = true; for (const k of [...I, 'iC']) m.geometry.attributes[k].needsUpdate = true; }));
     },
-    jeter() { for (const p of E) for (const m of p || []) { m.removeFromParent(); m.ombre?.removeFromParent(); m.geometry.dispose(); m.dispose(); } } };
+    jeter() { for (const p of E) for (const m of p || []) { m.removeFromParent(); if (m.ombre) { m.ombre.removeFromParent(); m.ombre.geometry.dispose(); m.ombre.dispose(); } m.geometry.dispose(); m.dispose(); } } };
 }

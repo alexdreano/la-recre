@@ -10,7 +10,7 @@ process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const erreurs = [], dire = m => erreurs.push(m), COMMUNS = ['cadre.js', 'son.js', 'tactile.js', 'mesure.js', 'cadre.css'];
 const avecCadre = ou => readdirSync(ou, { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(join(ou, d.name, 'cadre.js'))).map(d => d.name), jeux = avecCadre('games').map(j => 'games/' + j);
 for (const j of avecCadre('.')) dire(`${j}/ est à la racine : ranger le jeu dans games/${j}/, et mettre ../../ devant commun/ et app/`);
-const APART = ['jeux/froufrou']; // jeu sans les fichiers communs : il a sa propre interface, ses scripts sont dans js/
+const APART = ['games/froufrou']; // jeu sans les fichiers communs : il a sa propre interface, ses scripts sont dans js/
 
 // 1. chaque script se lit sans erreur (copié en .mjs pour être lu comme un module)
 const tmp = mkdtempSync(join(tmpdir(), 'recre-'));

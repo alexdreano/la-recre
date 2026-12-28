@@ -31,6 +31,11 @@ const POSES = {
     const { creerBete } = await import('../games/toctoc/betes.js'), b = creerBete('renard', false); b.geste = 'salue'; b.regard[0] = .1; cale((dt, t) => { b.S.clin = 9; b.pose(dt, t); }, 46);
     return { o: b.g, az: 10, el: 4, coupe: .84, fond: '#1f9d8b', rond: '#c4f5e8', haut: .92, larg: .9 };
   },
+  async dodo(T, R) {
+    const { preparer } = await import('../games/dodo/formes.js'); preparer(R, false); const { Bebe } = await import('../games/dodo/betes.js'), { creerObjet } = await import('../games/dodo/objets.js'), b = new Bebe('agneau', { detail: 40 }), d = creerObjet('doudou:lune');
+    b.nettoyer(); b.vetir('lunes', '#6a4fb0'); b.humeur = 'content'; b.regard.set(.4, 1.6, 6); d.scale.setScalar(.62); d.position.set(.4, .98, .66); d.rotation.z = -.15; b.corps.add(d); cale(dt => { b.clin = 9; b.bras.forEach(o => { o.force = new T.Vector3(o.s * .34 + .16, .82, .66); }); b.tick(dt); }, 60);
+    return { o: b.g, az: 14, el: 4, coupe: .8, fond: '#e8704f', rond: '#ffe0c4', haut: .93, larg: .92 };
+  },
   async ouf(T) {
     const { creerBete } = await import('../games/ouf/betes.js'), b = creerBete('dalmatien', { tenue: 'pompier' }), c = creerBete('chat', { petit: true });
     b.hum = 'attend'; b.bras2 = 0; b.regard.set(-.2, 2.2, 1); b.clin = 9; cale(b.tick, 60); for (const q of b.bras) q.scale.y = 1.2; b.tete.scale.setScalar(1.14); c.hum = 'content'; c.bras2 = 0; cale(c.tick, 60); c.g.scale.setScalar(.6); c.g.position.set(0, 3.5, -.05); c.g.rotation.z = -.07;
@@ -45,6 +50,11 @@ const POSES = {
     const { creerPeuple } = await import('../games/dring/peuple.js'), { CLIENTS } = await import('../games/dring/betes.js'), { modele } = await import('../games/dring/biens.js'), g = new T.Group(), p = creerPeuple(g, false, 0), i = CLIENTS.indexOf('koala'), cam = new T.PerspectiveCamera(); p.monter(i); cam.position.set(0, 1, 4); cam.updateMatrixWorld();
     const k = { espece: 'koala', x: 0, z: 0, cap: 0, va: 0, t: 1.2, chapeau: 8, tenue: 4, teinte: '#e8604c', geste: 'porte', joie: 1 }; cale((dt, t) => p.vivre([k], dt, t, cam), 60); let y = .5; for (const [b, h, r] of [['pain', .17, .2], ['fromage', .2, 0], ['tomate', .2, .1]]) { const m = modele(b); m.position.set(.0, y, .6); m.rotation.y = r; g.add(m); y += h; }
     return { o: g, az: 16, el: 4, coupe: .8, fond: '#2f9f7a', rond: '#c8f2da', haut: .94, larg: .9 };
+  },
+  async but(T) {
+    const { creerBete } = await import('../games/but/betes.js'), { creerGardien } = await import('../games/but/gardiens.js'), { creerBallon } = await import('../games/but/ballon.js'), m = creerBete('pieuvre'), s = creerGardien('pieuvre', 0, 7).s, A = [[1, .5], [1.05, .98], [.86, 1.5], [.4, 1.78]]; s.x = 0;
+    s.B.forEach((b, i) => { const k = A[i < 4 ? i : 7 - i]; b.x = k[0] * (i < 4 ? .86 : -.86); b.y = k[1]; }); cale((dt, t) => m.maj(s, dt, t, { b: { p: [.2, 1.1, 5] }, joie: 0 }), 60);
+    const b = creerBallon(new T.Scene(), null, false); b.choisir('ballon'); b.couleur('#e8503a'); b.corps.removeFromParent(); b.corps.position.set(-.5, .3, 1.15); b.corps.scale.setScalar(1.15); return { o: groupe(T, m.g, b.corps), az: -6, el: 4, fond: '#4f9a2c', rond: '#e6f8c4', haut: .93, larg: .92 };
   },
   async oups(T) {
     const { creerBete } = await import('../games/oups/betes.js'), { creerPlateau3D, creerPlat } = await import('../games/oups/plats.js'), b = creerBete('pingouin', false, true), p = creerPlateau3D(), g = creerPlat('gateau'), m = creerPlat('melon');
