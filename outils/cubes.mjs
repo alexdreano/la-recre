@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', DOSSIER = 'portail/img/cubes';
-const jeux = JSON.parse(readFileSync('projets.json', 'utf8')).map(p => ({ jeu: p.lien.replace(/\/$/, ''), sortie: p.image.replace('/img/', '/img/cubes/').replace(/\.jpg$/, '.webp') }));
+const jeux = JSON.parse(readFileSync('projets.json', 'utf8')).map(p => ({ jeu: p.lien.replace(/^games\/|\/$/g, ''), sortie: p.image.replace('/img/', '/img/cubes/').replace(/\.jpg$/, '.webp') }));
 const source = readFileSync('outils/studio-cubes.js', 'utf8'), voulus = process.argv.slice(2), liste = jeux.filter(j => voulus.includes('tout') || (voulus.length ? voulus.includes(j.jeu) : !existsSync(j.sortie))).filter(j => new RegExp(`async ${j.jeu}\\(`).test(source) || (console.log(`- ${j.jeu} : pas de pose dans studio-cubes.js, sa miniature servira`), false));
 if (!liste.length) { console.log('✓ rien à photographier'); process.exit(); }
 
