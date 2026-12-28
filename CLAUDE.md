@@ -7,7 +7,9 @@ HTML, CSS et modules JavaScript, sans build ni dépendance à installer. Textes 
 
 ```bash
 python3 -m http.server 8140     # puis http://localhost:8140/
-node outils/verifier.mjs        # syntaxe, imports, fichiers communs, projets.json
+node outils/hors-ligne.mjs      # après un changement : la liste des fichiers de l'application
+node outils/pages.mjs           # après un changement de projets.json : les pages du site
+node outils/verifier.mjs        # syntaxe, imports, fichiers communs, projets.json, pages, recherche
 ```
 
 Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
@@ -18,7 +20,9 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 
 | Chemin | Rôle |
 |---|---|
-| `index.html`, `projets.json`, `portail/` | l'accueil, une table de jeu en 3D : un cube en bois par jeu, à toucher, lancer ou empiler (`cubes.js`) ; table et lumières (`cubes-scene.js`), jouets (`cubes-objets.js`), bois (`cubes-bois.js`), sons (`cubes-sons.js`) ; la liste des jeux, ses images et leurs miniatures (`img/mini/`), la lecture des chiffres (`donnees.js`). `cubes.html` redirige vers l'accueil |
+| `index.html`, `jeux/`, `concept/`, `carnet/`, `aide/`, `installer/`, `vie-privee/`, `404.html` | le site simple, celui qu'on voit par défaut. En-tête, pied et listes sont recopiés par `outils/pages.mjs` entre des marqueurs `<!-- commun:… -->` : ne pas les modifier à la main |
+| `portail/` | ce que partagent le site, la table de cubes et l'application : voir « Le portail » |
+| `app/`, `sw.js`, `hors-ligne.json`, `manifest.webmanifest` | l'application à installer : une seule page, tout sans réseau ; voir « L'application » |
 | `chiffres/` | « Les chiffres », les statistiques du site, publiques ; voir « Mesure des parties » |
 | `patatras/` | « Patatras », un animal tiré au hasard en planche dans un parc fleuri, au matin, au couchant ou le soir : figures, grinds et règles (`jeu.js`), relief et obstacles sans dessin (`plan.js`), chutes (`chute.js`), modules (`parc.js`), sol peint (`sol.js`), massifs, fresque et lampions (`jardin.js`), ciel, ville et heures (`ciel.js`), lumière (`scene.js`), flou et lueurs (`image.js`), poussière, étoiles et pétales (`effets.js`), animaux (`perso.js`), planches (`planche.js`), matières et outils (`formes.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
 | `paf/` | « Paf », padel entre animaux tirés au hasard : un match, 3 niveaux ; règles et balle (`jeu.js`), court et rendu (`terrain.js`), quatre lieux tirés au hasard (`decor-*.js`), animaux en fourrure et raquettes (`perso.js`), végétation et lanternes (`flore.js`), matières, fourrure et outils (`formes.js`), flou et lueurs (`image.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, un morceau par lieu, enregistrés avec `orchestre.js`) |
@@ -33,13 +37,15 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `chut/` | « Chut », Squatteur Black, gros chat noir, vole des biscuits la nuit sans faire de bruit : plan des nuits, chemins et difficulté (`nuits.js`, sans affichage), maison et effets au sol (`scene.js`), meubles (`meubles.js`), chat (`chat.js`), chien, robot et perroquet (`gardiens.js`), bruitages et musique (`musique.js`) |
 | `miam/` | « Miam », crêpes et pizzas de plus en plus folles : les gestes (`gestes.js`), les commandes (`recettes.js`), la surface des plats (`plat.js`), les garnitures (`garnitures.js`), les animaux gourmands (`betes.js`), la cuisine et le four (`cuisine.js`), le paysage et le kiosque (`decor.js`), musique et bruits (`musique.js`) |
 | `ding/` | « Ding », flipper-fête foraine : trois billes, quatre attractions à allumer puis trois billes à la fois ; tracé (`plateau.js`), bille et batteurs (`physique.js`, sans dessin), table en bois et pelouse (`decor.js`), jardin autour (`flore.js`), manège, roue, rails (`attractions.js`), étincelles (`effets.js`), flou et lueurs (`image.js`), bruits et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
-| `cling/` | « Cling », circuit de billes à construire : poser des objets, lâcher la bille, viser la tasse ; 24 niveaux et leurs montages enregistrés (`niveaux.js`), objets et déroulement d'un essai (`pieces.js`), moteur physique maison (`physique.js`), tous trois sans affichage ; construction à la souris, au doigt et au clavier (`atelier.js`), circuit de l'accueil et du bac libre (`vitrine.js`), objets modelés (`modeles.js`), billes de verre calculées (`billes.js`), quatre lieux (`lieux.js`), animal gourmand (`bete.js`), lumière, caméra, loupe et trace (`scene.js`), bois (`bois.js`), flou et lueurs (`image.js`), roulement, chocs et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
 | `badaboum/` | « Badaboum », la tour à empiler : une grue balance 18 objets, trois par terre et tout s'écroule ; formes d'appui, poids et hauteurs des décors (`catalogue.js`), moteur physique maison (`physique.js`), objets modelés (`objets.js`), grue et planchers à ballons (`grue.js`), jardin, toits, nuages, étoiles (`decor.js`), sons (`bruits.js`) |
 | `froufrou/` | « Froufrou », la poupée à habiller, femme ou homme : 26 thèmes, plus de 200 articles pour chacun ; voir plus bas |
 | `gloups/` | « Gloups », le serpent en chenille : règles sur grille sans affichage (`grille.js`), chenille, cocon et papillon (`chenille.js`), fruits et obstacles (`fruits.js`), jardin (`jardin.js`), lumière et caméra (`scene.js`), musique (`musique.js`) |
-| `oups/` | « Oups », un serveur porte un plateau de plus en plus chargé : ce que font les plats sur le plateau (`plateau.js`) et la salle, ses obstacles et la difficulté (`salle.js`), tous deux sans affichage ; trois lieux (`lieux.js`), obstacles et tables (`meubles.js`), plats (`plats.js`), serveurs et clients (`betes.js`), feuillages (`flore.js`), flou et lueurs (`image.js`), musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
+| `oups/` | « Oups », un serveur traverse une longue salle en plein air avec un plateau de plus en plus chargé, au milieu de dizaines d'animaux attablés : ce que font les plats (`plateau.js`) et le parcours, les convives, ceux qui se lèvent et la difficulté (`salle.js`), tous deux sans affichage ; trois lieux qui s'enchaînent à pied, sans coupure (`lieux.js`), convives dessinés par espèce et leurs gestes (`peuple.js`), tables et obstacles (`meubles.js`), plats (`plats.js`), espèces et serveur (`betes.js`), feuillages (`flore.js`), flou et lueurs (`image.js`), musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
+| `scritch/` | « Scritch », l'atelier de dessin sans fin, avec un caméléon : mise en place, gestes et surprises (`jeu.js`), moteur de peinture sur la carte graphique, eau et retours en arrière (`encre.js`), du doigt au trait (`trait.js`), six supports (`supports.js`), dix outils, palette et bocal (`outils.js`), table et lumières (`atelier.js`), bois (`bois.js`), objets à attraper (`physique.js`), caméléon (`cameleon.js`), poussière et éclats (`effets.js`), dessins gardés et image à emporter (`memoire.js`), envies de dessin (`idees.js`), dessin de l'accueil (`demo.js`), bruits (`sons.js`) et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
+| `cling/` | « Cling », circuit de billes à construire : poser des objets, lâcher la bille, viser la tasse ; 24 niveaux et leurs montages enregistrés (`niveaux.js`), objets et déroulement d'un essai (`pieces.js`), moteur physique maison (`physique.js`), tous trois sans affichage ; construction à la souris, au doigt et au clavier (`atelier.js`), circuit de l'accueil et du bac libre (`vitrine.js`), objets modelés (`modeles.js`), billes de verre calculées (`billes.js`), quatre lieux (`lieux.js`), animal gourmand (`bete.js`), lumière, caméra, loupe et trace (`scene.js`), bois (`bois.js`), flou et lueurs (`image.js`), roulement, chocs et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
+| `psst/` | « Psst », vingt énigmes à manipuler, tirées au hasard, cinq par coffre, dans un grenier la nuit : règles, tirages, solution et indices de chaque énigme, sans affichage (`regles.js`), mise en scène des énigmes (`enigmes-1.js` à `enigmes-4.js`), gestes à la souris, au doigt et au clavier (`mains.js`), déroulement, indices et coffre (`jeu.js`), grenier et caméra (`scene.js`), coffre, lueurs et dormeurs (`objets.js`), animaux et accessoires (`jouets.js`), matières et outils (`formes.js`), flou et lueurs (`image.js`), bruits (`bruits.js`) et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
-| `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
+| `outils/` | vérification, objets 3D pour les vignettes, photos des cubes (`cubes.mjs`, `studio-cubes.js`) et leur planche (`planche-cubes.html`) ; rien n'est utilisé par le site |
 
 Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles) → `cadre.js` (`lancer`) → `jeu.js` (`start`) → décor et personnages.
 
@@ -50,7 +56,7 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 - **Clavier et doigt**, ordinateur et téléphone, pour chaque jeu et chaque nouvelle action. Sur téléphone, un jeu se joue debout comme couché : la caméra s'adapte quand `cam.aspect < 1`.
 - **Même expérience partout** : « La Récré » en haut à gauche hors partie, pause et son en haut à droite. Boutons « Jouer », « Reprendre » (Espace), « Recommencer » (R), « Rejouer », « La Récré » (Échap). Le record est rappelé au départ et à la fin.
 - **Neutre** : aucun vrai prénom (un surnom inventé et drôle est permis, comme Squatteur Black), aucune allusion à des proches, à une marque ou à un autre projet, aucun cliché sur un pays.
-- **Personnages tirés au hasard**, jamais de choix homme / femme (seule exception : Froufrou, où on choisit au départ). Pas de spectateurs ni de figurants.
+- **Personnages tirés au hasard**, jamais de choix homme / femme (seule exception : Froufrou, où on choisit au départ). Pas de spectateurs ni de figurants (sauf les clients d'Oups).
 - **Peu de texte.** Simple, clair, pas d'âge conseillé.
 - **Beau d'abord** : suivre le standard ci-dessous, pas de jaune partout ni de style générique.
 - **Pas de mur invisible** : une limite se voit, et on ne traverse pas les éléments.
@@ -91,6 +97,11 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - Ni texte, ni interface, ni humain (sauf la poupée de Froufrou). La dominante s'accorde à la `couleur` de la carte.
 - La juger en petit (300 px de large), au milieu des autres, sur ordinateur et sur téléphone.
 
+**Images des cubes** (`portail/img/cubes/`, WebP de 780 × 450, moins de 60 Ko) : sur l'accueil, un cube fait 80 à 130 px de large ; la vignette y serait illisible.
+- Un seul héros, le vrai objet 3D du jeu, à 75–93 % de la hauteur, liseré crème, disque clair derrière, fond uni vif accordé à la `couleur`. Pas de décor, un accessoire au plus. Une grosse tête se lit mieux qu'un corps entier (`coupe`).
+- La pose se décrit dans `POSES` de `outils/studio-cubes.js`, puis `node outils/cubes.mjs mon-jeu` prend la photo (`tout` : toutes ; sans nom : celles qui manquent). Juger sur `outils/planche-cubes.html` et sur l'accueil, `?heure=jour`, `soir` et `nuit`.
+- Facultative : sans elle, le cube montre la miniature, puis la vignette.
+
 **Avant de montrer un jeu**
 1. Comparer ses captures à celles de `chut/`, `miam/` et `hop/` : s'il paraît plus pauvre à côté, il n'est pas fini.
 2. Le regarder en pleine partie, pas seulement sur la vignette : ordinateur, 844 × 390 et 390 × 844.
@@ -110,13 +121,38 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 ```
 
 - Les boutons des fiches et du tactile envoient de vraies touches (`data-touche="Space"`) : un jeu n'écoute que le clavier.
-- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Seules `recre:muet` et `recre:moi` sont communes, Froufrou compris.
+- Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Les clés `recre:` sont celles du portail ; un jeu ne lit que `recre:muet`, `recre:moi` et `recre:retour`, Froufrou compris.
 - Three.js 0.170 vient de jsDelivr par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois.
 - `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
 
 - Les fiches sont des `.carte` dans un `.panneau`, le chargement un `.charge` : leur style vient de `cadre.css`. Le `style.css` d'un jeu règle `--ink` (couleur foncée) et `--vif` (la `couleur` de sa carte dans `projets.json`), puis son propre tableau de bord, caché hors partie.
 - `data-st` sur `.jeu` (`load`, `intro` ou `choix`, `play`, `pause`, `end`) décide des boutons visibles. Échap en pause ou à la fin doit garder le record puis appeler `done`.
 - Le coin haut droit (122 px) est réservé à la pause et au son.
+
+## Le portail
+
+| Fichier de `portail/` | Contenu |
+|---|---|
+| `site.js`, `site.css` | le site simple : recherche rapide (`/`), accueil, carnet, surprises |
+| `liste.js`, `tris.js`, `recherche.js` | cartes, tris et filtres ; recherche tolérante, sans serveur (fautes, sons proches, mots voisins) |
+| `fiche.js` | la fiche d'un jeu, passage obligé avant de jouer ; tout lien vers un jeu l'ouvre. Adresse `?jeu=hop` |
+| `tirage.js` | le tirage au sort, avec « Relancer » |
+| `carnet.js` | ce que le navigateur retient : jeux explorés, favoris, records, secrets (`SECRETS`), version préférée |
+| `cubes.js` | la table de cubes : physique, gestes, passage d'une page à l'autre sans rechargement |
+| `cubes-pages.js`, `cubes-pieces.js` | ce que chaque page pose sur la table ; plaques, petits cubes, jetons, cœurs |
+| `cubes-scene.js`, `cubes-objets.js`, `cubes-bois.js`, `cubes-sons.js` | lumière et caméra, objets, bois, sons |
+| `installer.js` | bouton d'installation, et marche à suivre selon l'appareil |
+
+- La version (`data-mode` sur `<html>` : `simple` ou `cubes`) se change à tout moment ; `?mode=cubes` la force. Sans WebGL ou en cas d'erreur, le site simple reprend la main.
+- Une nouvelle fonction du site se fait **dans les deux versions**, et dans l'application si elle concerne la liste des jeux.
+- `recre:retour` (stockage de session) note d'où l'on est parti : « La Récré », dans un jeu, y ramène (`cadre.js`).
+- Essayer : `node outils/servir.mjs 8140` (page 404 comprise), `?test` expose `window.cubes`, `node outils/essai-recherche.mjs` vérifie la recherche.
+
+## L'application
+
+- `outils/hors-ligne.mjs` écrit `hors-ligne.json` : chaque fichier avec son empreinte et sa taille. **À relancer après tout changement**, sinon l'application ne le verra pas ; le vérificateur le contrôle.
+- `app/hors-ligne.js` télécharge, vérifie la taille, puis bascule d'un coup sur la nouvelle version ; seuls les fichiers changés sont repris. `sw.js` ne fait que servir ces fichiers à l'application et aux jeux ; le site passe toujours par le réseau.
+- Une fois l'application ouverte sur un appareil, ses jeux viennent de cette réserve : en développant, travailler dans un navigateur où elle n'a pas été téléchargée, ou effacer les données du site.
 
 ## Mesure des parties, ouverte à tous
 
@@ -126,7 +162,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `portail/donnees.js` lit les chiffres, pour cette page et pour l'accueil (étoile du jeu du moment, parties jouées dans l'étiquette). Le site doit rester parfait sans eux : compteurs vides ou serveur en panne.
 - `outils/mesure/` est le programme Cloudflare gratuit : `serveur.js` reçoit les parties et rend `GET /accueil` et `GET /stats?jours=30`, sans clé ; `schema.sql` décrit la base D1. Les nouvelles lignes de `parties` sont ajoutées toutes les minutes au plus à `resume` (un total par jour), à la demande : il n'y a rien à lancer. Il se publie à part, depuis ce dossier : `npx wrangler deploy`. Une nouvelle colonne s'ajoute dans `schema.sql` et, avant de publier, par un `ALTER TABLE` sur la base en ligne. Repartir de zéro : vider les deux tables.
 - Essai en local : `npx wrangler dev --port 8799`, puis `?serveur=http://localhost:8799` sur l'accueil ou `chiffres/`.
-- `?moi=1` sur un jeu publié, ou le bouton en bas de `chiffres/` : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule.
+- `?moi=1` sur un jeu publié : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule.
 
 ## Froufrou
 
@@ -174,10 +210,12 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 - Chut : `jeu.dbg.begin(nuit, graine)` ouvre une nuit précise, `jeu.dbg.sim(secondes, true)` laisse le joueur automatique la jouer. La difficulté est la liste `NUITS` de `nuits.js` ; chaque plan est refait tant qu'il n'est pas faisable.
 - Miam : `jeu.dbg.aller('garnit')` joue tout seul jusqu'au début d'un geste (`pate`, `roule`, `saute`, `sauce`, `secoue`, `garnit`, `creme`, `four`, `coupe`, `sert`) ; `jeu.dbg.vis.rate = 1` rate exprès. Une garniture s'ajoute dans `G` de `garnitures.js`, un enchaînement de gestes dans `recettes.js`.
 - Ding : `jeu.dbg.sim(secondes, adresse)` joue tout seul (`adresse` de 0 à 1) et rend score, billes coincées et sorties, qui doivent rester à 0. Tout ce que la bille touche est dans `plateau.js` : le dessin le suit pour les parois simples, pas pour les attractions. `jeu.dbg.heure(0 à 1)` va du jour au soir, qui tombe pendant les trois billes.
-- Oups : `jeu.dbg.sim(secondes, adresse)` joue tout seul (`adresse` de 0 à 1) ; `jeu.dbg.lieu(0 à 2)` ouvre la terrasse, le bateau ou la neige. L'équilibre se règle dans `REG` et `PLATS` (`plateau.js`), validés en jouant : ne pas y toucher sans raison. On change de lieu toutes les trois tournées.
-- Cling : après tout changement de `physique.js`, `pieces.js` ou `niveaux.js`, lancer `node cling/parcours.mjs` : il rejoue les montages enregistrés et contrôle stock, place, étoiles et déterminisme. La physique n'emploie que + − × ÷ √ (ses `sin` et `cos` sont maison) pour donner le même résultat sur tous les appareils : ne pas y mettre de `Math.sin`. `jeu.dbg.begin(0 à 23)`, `montage(j)` pose la solution j, `lancer()`, `sim(secondes)`, puis `go()` ; `bac()` ouvre le bac libre, `regler(0 à 2)` la difficulté : facile montre où poser, difficile limite au minimum d'objets (`peu` ; le premier montage de chaque niveau y tient toujours). Tous les niveaux sont ouverts dès le départ. La première bille dans la tasse termine la partie et propose la suite, bac libre compris. Un objet s'ajoute dans `PIECES` (`pieces.js`), avec son dessin aux mêmes mesures dans `modeles.js`. Sauvegardes : `cling:etoiles`, `cling:mode`, `cling:record`, `cling:bac`, `cling:teinte`.
+- Oups : `jeu.dbg.sim(secondes, adresse)` joue tout seul (`adresse` de 0 à 1) ; `jeu.dbg.lieu(0 à 2, mètres)` part de la terrasse, du bateau ou de la neige, à cette distance du départ (un passage vers le lieu suivant commence à 192 m, puis tous les 224). Tout est construit au chargement et posé 122 m devant, dans la brume : ne rien faire naître plus près. L'équilibre (`REG`, `PLATS` dans `plateau.js` ; `exigence`, `DEBUT`, `APPARAIT` dans `salle.js`) a été adouci à la demande : un plat qui bascule laisse un répit, s'arrêter le sauve, une tournée sans casse rend une cloche. `salle.js` s'importe seul dans Node pour mesurer la difficulté avec `G.robot(adresse)`. Ici, et ici seulement, les figurants sont voulus : ce sont les clients, et certains deviennent des obstacles, toujours annoncés par un geste.
 - Badaboum : `jeu.dbg.sim(secondes, écart)` joue tout seul en visant le sommet à cet écart près (0.05 monte jusqu'aux étoiles, 9 fait tout rater). Un objet se décrit deux fois, avec les mêmes mesures : ses « formes » dans `catalogue.js`, son dessin dans `objets.js`. Le record est une hauteur en mètres.
 - Accueil : `?test` expose `window.cubes` (`off = true` fige l'affichage, `sim(secondes)` avance, `sansOuvrir = true` empêche d'ouvrir un jeu) ; `?heure=jour`, `soir` ou `nuit` force la lumière. La grille se range seule quel que soit le nombre de jeux. Physique : Rapier, chargé en arrière-plan ; sans 3D, l'accueil devient une simple liste.
+- Scritch : `jeu.dbg.changer('papier')` (`carton`, `toile`, `tableau`, `vitre`, `galet`) ouvre un support ; `prendre('pinceau', true)`, `colorier(0 à 11, true)` puis `trait([[x, y], …], vitesse)` dessinent sans souris, en unités de la feuille (8,8 × 6,6 couchée, 6,1 × 7,4 debout). La matière d'un outil est dans `TRACES` (`encre.js`), sa taille et son mélange avec le support dans `trait.js`. Un support s'ajoute dans `SUPPORTS` (`supports.js`) et dans `chiffres/noms.js`. Le calque des boutons laisse passer la souris : essayer avec de vrais clics, pas seulement avec `trait()`. Chaque support garde son dernier dessin (base `scritch` du navigateur).
+- Cling : après tout changement de `physique.js`, `pieces.js` ou `niveaux.js`, lancer `node cling/parcours.mjs` : il rejoue les montages enregistrés et contrôle stock, place, étoiles et déterminisme. La physique n'emploie que + − × ÷ √ (ses `sin` et `cos` sont maison) pour donner le même résultat sur tous les appareils : ne pas y mettre de `Math.sin`. `jeu.dbg.begin(0 à 23)`, `montage(j)` pose la solution j, `lancer()`, `sim(secondes)`, puis `go()` ; `bac()` ouvre le bac libre, `regler(0 à 2)` la difficulté : facile montre où poser, difficile limite au minimum d'objets (`peu` ; le premier montage de chaque niveau y tient toujours). Tous les niveaux sont ouverts dès le départ. La première bille dans la tasse termine la partie et propose la suite, bac libre compris. Un objet s'ajoute dans `PIECES` (`pieces.js`), avec son dessin aux mêmes mesures dans `modeles.js`. Sauvegardes : `cling:etoiles`, `cling:mode`, `cling:record`, `cling:bac`, `cling:teinte`.
+- Psst : après tout changement de `regles.js`, lancer `node psst/resoudre.mjs` : il résout chaque énigme dans toutes ses variantes, même après des gestes au hasard. `?enigme=ombre` (les noms sont les clés de `REGLES`) force une énigme, `&graine=3` son tirage ; `jeu.dbg.charger('ombre')` l'ouvre, `sim(secondes, cadence)` la joue avec les bons gestes. Une énigme est décrite deux fois : ses règles dans `regles.js` (`conseil` donne le prochain bon geste depuis n'importe quel état, donc aussi le dernier indice), son décor dans un `enigmes-N.js`. Essayer aussi avec de vrais clics : `sim` ne passe pas par `mains.js`. Sauvegardes : `psst:carnet` et `psst:record`.
 - Un navigateur piloté tourne au ralenti et met les jeux en pause : faire `jeu.dbg.vis.off = true`, puis `sim()`. Éviter les longues simulations en un seul appel.
 - Regarder une capture avant de dire qu'un décor est réussi, et vérifier la console.
 
@@ -185,9 +223,10 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 
 1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les cinq fichiers communs. `hop/` est le modèle, pour la structure, l'image et la musique ; suivre « Le standard » de bout en bout.
 2. Mettre sa vignette dans `portail/img/`.
-3. L'ajouter à `projets.json` (`texte` : une ou deux phrases courtes adressées aux enfants ; `couleur` : fond clair de la carte, le texte est foncé ; `type` : `jeu`, `outil` ou `autre` ; `"bientot": true` pour une carte sans lien).
+3. L'ajouter à `projets.json` : `texte` (une ou deux phrases courtes pour les enfants), `detail` (la fiche, trois phrases), `tags` (3 ou 4), `mots` (tout ce qu'on pourrait taper pour le chercher), `ajoute` (date et heure, pour les nouveautés), `scenes` (textes alternatifs de trois images de parties, `portail/img/scenes/mon-jeu-1.webp` à `-3.webp`, 1100 × 688, sans interface), `couleur` (fond clair de la carte), `type` ; `"bientot": true` pour une carte sans lien.
 4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.
 5. Décrire son score et ses choix dans `chiffres/noms.js`.
 6. L'ajouter au tableau ci-dessus, puis lancer `node outils/minis.mjs` (miniatures de l'accueil, à relancer aussi quand une vignette change) et le vérificateur.
+7. Dessiner son image de cube, voir « Images des cubes » dans le standard.
 
 Pour une vignette, ouvrir un jeu avec `?test`, placer l'objet et la caméra depuis la console (`await import('/outils/vignettes.js')` fournit `skate()`, `balle()` et `cache()`, qui masque l'interface), puis capturer en 1280 × 800.

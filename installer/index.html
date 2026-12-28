@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr" data-page="installer" data-racine="../">
+<head>
+<!-- commun:tete -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>Installer La Récré</title>
+<meta name="description" content="Mettre La Récré dans son téléphone ou son ordinateur, et jouer sans réseau.">
+<link rel="canonical" href="https://alexdreano.github.io/la-recre/installer/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="La Récré">
+<meta property="og:title" content="Installer La Récré">
+<meta property="og:description" content="Mettre La Récré dans son téléphone ou son ordinateur, et jouer sans réseau.">
+<meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/accueil.jpg">
+<meta property="og:url" content="https://alexdreano.github.io/la-recre/installer/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../portail/img/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../portail/img/icone-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
+<link rel="stylesheet" href="../portail/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+} }
+</script>
+<!-- /commun:tete -->
+</head>
+<body>
+<div id="site">
+<!-- commun:haut -->
+<a class="evite" href="#contenu">Aller au contenu</a>
+<header class="haut"><div class="cadre">
+  <a class="logo" href="../" aria-label="La Récré, accueil"><span aria-hidden="true"><i style="--k:#dd4b3a">L</i><i style="--k:#2f7fb5">A</i></span><span aria-hidden="true"><i style="--k:#2f9468">R</i><i style="--k:#d2487f">É</i><i style="--k:#b9680f">C</i><i style="--k:#7a57c4">R</i><i style="--k:#1c7f8a">É</i></span></a>
+  <nav class="menu" id="menu" aria-label="Menu"><a href="../jeux/">Les jeux</a><a href="../concept/">Le concept</a><a href="../chiffres/">Les chiffres</a><a href="../carnet/">Mon carnet</a></nav>
+  <button type="button" class="outil ouvre-recherche" aria-label="Chercher un jeu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><span>Chercher</span><kbd aria-hidden="true">/</kbd></button>
+  <button type="button" class="outil vers-cubes" aria-label="Passer à la table de cubes"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg><span>Version cubes</span></button>
+  <button type="button" class="outil ouvre-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></header>
+<!-- /commun:haut -->
+<main id="contenu">
+<div class="cadre"><div class="texte poser">
+  <div class="ouverture" style="padding-inline:0"><h1>Mets La Récré dans ton appareil</h1><p class="dit">Tous les jeux, même sans réseau&nbsp;: en voiture, en avion, à la campagne.</p></div>
+  <div class="direct" hidden><button type="button" class="bouton installer">Installer La Récré</button></div>
+  <div class="facons">
+<details data-pour="iphone"><summary>iPhone et iPad</summary><ol class="pas"><li>Touche <b>Partager</b> <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Partager"><path d="M12 15V3M7.500 7 12 2.800 16.500 7M7 11H5v10h14V11h-2"/></svg> en bas ou en haut de l'écran. Il se cache parfois sous le bouton «&nbsp;…&nbsp;».</li><li>Choisis <b>Sur l'écran d'accueil</b> <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" role="img" aria-label="un plus dans un carré"><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li><li>Touche <b>Ajouter</b>. C'est tout&nbsp;!</li></ol></details>
+<details data-pour="android"><summary>Téléphone ou tablette Android</summary><ol class="pas"><li>Touche les trois points <svg class="ico" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="trois points"><circle cx="12" cy="5" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="12" cy="19" r="2.200"/></svg> en haut à droite.</li><li>Choisis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>.</li><li>Touche <b>Installer</b>. C'est tout&nbsp;!</li></ol></details>
+<details data-pour="ordi"><summary>Ordinateur, avec Chrome ou Edge</summary><ol class="pas"><li>Regarde au bout de la barre d'adresse&nbsp;: clique sur <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="un écran avec une flèche"><path d="M13 4H4v13h16v-5M8 21h8M17.500 2.500v8M14 7.500l3.500 3.500L21 7.500"/></svg></li><li>Clique sur <b>Installer</b>. C'est tout&nbsp;!</li></ol></details>
+<details data-pour="mac"><summary>Mac, avec Safari</summary><ol class="pas"><li>Clique sur <b>Partager</b> <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Partager"><path d="M12 15V3M7.500 7 12 2.800 16.500 7M7 11H5v10h14V11h-2"/></svg> en haut à droite.</li><li>Choisis <b>Ajouter au Dock</b>, puis <b>Ajouter</b>. C'est tout&nbsp;!</li></ol></details>
+<details data-pour="autre"><summary>Un autre navigateur</summary><ol class="pas"><li>Ouvre La Récré dans Safari sur iPhone, ou dans Chrome partout ailleurs.</li><li>Reviens sur cette page et suis les étapes.</li></ol></details>
+  </div>
+  <p class="apres">Ouvre ensuite La Récré depuis sa nouvelle icône. La première fois, laisse-la charger les jeux avec du Wi-Fi&nbsp;: environ <!-- commun:poids -->80&nbsp;Mo<!-- /commun:poids -->. Tes records du navigateur ne suivent pas toujours dans l'application.</p>
+</div></div>
+</main>
+<!-- commun:bas -->
+<footer class="bas"><div class="cadre">
+  <p><button type="button" id="phrase">C'est la récré !</button></p>
+  <ul><li><a href="../jeux/">Les jeux</a></li><li><a href="../concept/">Le concept</a></li><li><a href="../chiffres/">Les chiffres</a></li><li><a href="../carnet/">Mon carnet</a></li><li><a href="../aide/">Aide</a></li><li><a href="../installer/">Installer</a></li><li><a href="../vie-privee/">Vie privée</a></li></ul>
+</div></footer>
+<dialog id="recherche" aria-label="Chercher un jeu">
+  <div class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="trouves"><button type="button" class="vide fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="trouves" id="trouves" role="listbox" aria-label="Jeux trouvés"></div><p class="lu" aria-live="polite"></p>
+</dialog>
+<!-- /commun:bas -->
+</div>
+<!-- commun:scripts -->
+<script type="module" src="../portail/mesure.js"></script>
+<script type="module" src="../portail/site.js"></script>
+<!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->
+<script type="module">
+let moi; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
+if (location.hostname === 'alexdreano.github.io' && !moi) {
+  const s = document.createElement('script');
+  s.type = 'module'; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.dataset.cfBeacon = '{"token": "cb599e74e04e4cffa384b8e5fe0692e4"}';
+  document.body.append(s);
+}
+</script>
+<!-- /commun:scripts -->
+</body>
+</html>

@@ -67,11 +67,11 @@ export function creerScene(canvas, tactile) {
   }
 
   // Cadrage : la table remplit toujours l'écran, le rebord suit exactement ses bords
-  let rayon = 9; const inc = .4, ray = new THREE.Raycaster(), plan = new THREE.Plane(V(0, 1, 0), 0);
+  let rayon = 9, wA = 0, hA = 0; const inc = .4, ray = new THREE.Raycaster(), plan = new THREE.Plane(V(0, 1, 0), 0);
   const base = V(), cible = V();
   function sur(nx, ny, y = 0) { ray.setFromCamera({ x: nx, y: ny }, cam); plan.constant = -y; return ray.ray.intersectPlane(plan, V()) || V(); }
   function cadrer(w, h, L, H2) { // L × H2 : ce qui doit tenir à l'écran, en unités
-    R.setSize(w, h, false); cam.aspect = w / h; const e = Math.max(L / cam.aspect, H2), d = e / 2 / Math.tan(cam.fov * Math.PI / 360);
+    if (w !== wA || h !== hA) { R.setSize(w, h, false); wA = w; hA = h; } cam.aspect = w / h; const e = Math.max(L / cam.aspect, H2), d = e / 2 / Math.tan(cam.fov * Math.PI / 360);
     base.set(0, Math.cos(inc) * d, Math.sin(inc) * d); cam.position.copy(base); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const e1 = w < h ? .5 : .7, hr = .62, coins = [sur(-1, 1, hr), sur(1, 1, hr), sur(1, -1, hr), sur(-1, -1, hr)], murs = [];
     rayon = Math.max(...coins.map(c => Math.hypot(c.x, c.z))) + .4;

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr" data-page="aide" data-racine="../">
+<head>
+<!-- commun:tete -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>Aide · La Récré</title>
+<meta name="description" content="Les touches, le son, le téléphone : les réponses aux petits soucis.">
+<link rel="canonical" href="https://alexdreano.github.io/la-recre/aide/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="La Récré">
+<meta property="og:title" content="Aide · La Récré">
+<meta property="og:description" content="Les touches, le son, le téléphone : les réponses aux petits soucis.">
+<meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/accueil.jpg">
+<meta property="og:url" content="https://alexdreano.github.io/la-recre/aide/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../portail/img/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../portail/img/icone-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
+<link rel="stylesheet" href="../portail/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+} }
+</script>
+<!-- /commun:tete -->
+</head>
+<body>
+<div id="site">
+<!-- commun:haut -->
+<a class="evite" href="#contenu">Aller au contenu</a>
+<header class="haut"><div class="cadre">
+  <a class="logo" href="../" aria-label="La Récré, accueil"><span aria-hidden="true"><i style="--k:#dd4b3a">L</i><i style="--k:#2f7fb5">A</i></span><span aria-hidden="true"><i style="--k:#2f9468">R</i><i style="--k:#d2487f">É</i><i style="--k:#b9680f">C</i><i style="--k:#7a57c4">R</i><i style="--k:#1c7f8a">É</i></span></a>
+  <nav class="menu" id="menu" aria-label="Menu"><a href="../jeux/">Les jeux</a><a href="../concept/">Le concept</a><a href="../chiffres/">Les chiffres</a><a href="../carnet/">Mon carnet</a></nav>
+  <button type="button" class="outil ouvre-recherche" aria-label="Chercher un jeu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><span>Chercher</span><kbd aria-hidden="true">/</kbd></button>
+  <button type="button" class="outil vers-cubes" aria-label="Passer à la table de cubes"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg><span>Version cubes</span></button>
+  <button type="button" class="outil ouvre-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></header>
+<!-- /commun:haut -->
+<main id="contenu">
+<div class="cadre"><div class="texte">
+  <div class="ouverture" style="padding-inline:0"><h1>Un petit souci&nbsp;?</h1></div>
+<details><summary>Quelles sont les touches&nbsp;?</summary><div><p>Chaque jeu montre les siennes au départ. Trois sont les mêmes partout&nbsp;:</p><ul><li><b>Espace</b> reprend la partie en pause</li><li><b>R</b> recommence</li><li><b>Échap</b> met en pause, puis ramène à La Récré</li></ul><p>Sur le site, la touche <b>/</b> ouvre la recherche.</p></div></details>
+<details><summary>Je n'entends rien</summary><div><p>Regarde le bouton du son, en haut à droite&nbsp;: une fois coupé dans un jeu, il le reste dans tous les autres. Sur iPhone, vérifie aussi que le mode silencieux n'est pas activé.</p></div></details>
+<details><summary>Un jeu rame ou chauffe</summary><div><p>Ferme les autres onglets, et désactive l'économie d'énergie. Les jeux réduisent déjà leurs effets sur téléphone. Les plus légers sont <a href="../tofu/">Couic</a> et <a href="../gloups/">Gloups</a>.</p></div></details>
+<details><summary>L'écran reste vide</summary><div><p>Recharge la page une fois. Les jeux ont besoin de la 3D du navigateur (WebGL)&nbsp;: une version récente de Safari, Chrome, Firefox ou Edge convient. Sur un réseau d'école ou de bureau, il arrive que certains fichiers soient bloqués.</p></div></details>
+<details><summary>Où sont passés mes records&nbsp;?</summary><div><p>Ils sont gardés dans le navigateur, sur cet appareil seulement. Ils disparaissent si l'on efface ses données ou en navigation privée, et ne suivent pas d'un appareil à l'autre.</p></div></details>
+<details><summary>Peut-on jouer sans réseau&nbsp;?</summary><div><p>Oui, avec l'application&nbsp;: elle garde tous les jeux dans ton appareil. <a href="../installer/">Voici comment la mettre</a>, c'est gratuit et rapide.</p></div></details>
+<details><summary>Comment quitter la table de cubes&nbsp;?</summary><div><p>Touche le bouton «&nbsp;Site simple&nbsp;», en haut de la table. Le site retient ton choix pour la prochaine fois.</p></div></details>
+<details><summary>J'ai trouvé une erreur</summary><div><p>Tu peux la signaler sur <a href="https://github.com/alexdreano/la-recre/issues">la page du projet</a>, en disant quel jeu et sur quel appareil.</p></div></details>
+</div></div>
+</main>
+<!-- commun:bas -->
+<footer class="bas"><div class="cadre">
+  <p><button type="button" id="phrase">C'est la récré !</button></p>
+  <ul><li><a href="../jeux/">Les jeux</a></li><li><a href="../concept/">Le concept</a></li><li><a href="../chiffres/">Les chiffres</a></li><li><a href="../carnet/">Mon carnet</a></li><li><a href="../aide/">Aide</a></li><li><a href="../installer/">Installer</a></li><li><a href="../vie-privee/">Vie privée</a></li></ul>
+</div></footer>
+<dialog id="recherche" aria-label="Chercher un jeu">
+  <div class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="trouves"><button type="button" class="vide fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="trouves" id="trouves" role="listbox" aria-label="Jeux trouvés"></div><p class="lu" aria-live="polite"></p>
+</dialog>
+<!-- /commun:bas -->
+</div>
+<!-- commun:scripts -->
+<script type="module" src="../portail/mesure.js"></script>
+<script type="module" src="../portail/site.js"></script>
+<!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->
+<script type="module">
+let moi; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
+if (location.hostname === 'alexdreano.github.io' && !moi) {
+  const s = document.createElement('script');
+  s.type = 'module'; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.dataset.cfBeacon = '{"token": "cb599e74e04e4cffa384b8e5fe0692e4"}';
+  document.body.append(s);
+}
+</script>
+<!-- /commun:scripts -->
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr" data-page="vie-privee" data-racine="../">
+<head>
+<!-- commun:tete -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>Vie privée · La Récré</title>
+<meta name="description" content="Ce que le site garde, ce qu'il compte, et qui l'héberge.">
+<link rel="canonical" href="https://alexdreano.github.io/la-recre/vie-privee/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="La Récré">
+<meta property="og:title" content="Vie privée · La Récré">
+<meta property="og:description" content="Ce que le site garde, ce qu'il compte, et qui l'héberge.">
+<meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/accueil.jpg">
+<meta property="og:url" content="https://alexdreano.github.io/la-recre/vie-privee/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../portail/img/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../portail/img/icone-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
+<link rel="stylesheet" href="../portail/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+} }
+</script>
+<!-- /commun:tete -->
+</head>
+<body>
+<div id="site">
+<!-- commun:haut -->
+<a class="evite" href="#contenu">Aller au contenu</a>
+<header class="haut"><div class="cadre">
+  <a class="logo" href="../" aria-label="La Récré, accueil"><span aria-hidden="true"><i style="--k:#dd4b3a">L</i><i style="--k:#2f7fb5">A</i></span><span aria-hidden="true"><i style="--k:#2f9468">R</i><i style="--k:#d2487f">É</i><i style="--k:#b9680f">C</i><i style="--k:#7a57c4">R</i><i style="--k:#1c7f8a">É</i></span></a>
+  <nav class="menu" id="menu" aria-label="Menu"><a href="../jeux/">Les jeux</a><a href="../concept/">Le concept</a><a href="../chiffres/">Les chiffres</a><a href="../carnet/">Mon carnet</a></nav>
+  <button type="button" class="outil ouvre-recherche" aria-label="Chercher un jeu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><span>Chercher</span><kbd aria-hidden="true">/</kbd></button>
+  <button type="button" class="outil vers-cubes" aria-label="Passer à la table de cubes"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg><span>Version cubes</span></button>
+  <button type="button" class="outil ouvre-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></header>
+<!-- /commun:haut -->
+<main id="contenu">
+<div class="cadre"><div class="texte">
+  <div class="ouverture" style="padding-inline:0"><h1>Vie privée</h1><p class="dit">Le site ne demande rien et ne reconnaît personne. Voici tout, en clair.</p></div>
+  <section><h2>Ce qui reste dans ton appareil</h2><p>Tes records, tes favoris, tes réglages, les jeux ouverts, les secrets trouvés et la version du site que tu préfères. Rien de tout cela n'est envoyé.</p><p>Si tu installes l'application, elle garde aussi une copie des jeux pour marcher sans réseau. La désinstaller efface cette copie.</p><button type="button" class="bouton clair" id="effacer">Tout effacer de cet appareil</button></section>
+  <section><h2>Ce qui est compté</h2><p>Le nombre de visites et de parties, leur durée, les scores, le type d'appareil et le pays. Sans cookie, sans identifiant et sans adresse IP enregistrée. Tout est montré sur <a href="../chiffres/">la page des chiffres</a>.</p></section>
+  <section><h2>Les services utilisés</h2><ul><li>GitHub Pages héberge le site.</li><li>Cloudflare tient le compteur de parties et de visites, sans cookie.</li><li>Google Fonts fournit les lettres, et jsDelivr le moteur 3D.</li></ul><p>Comme pour tout site, ces services voient passer l'adresse IP de l'appareil quand ils envoient leurs fichiers.</p></section>
+  <section><h2>Mentions</h2><p>La Récré est un site personnel, gratuit et sans but commercial. Hébergeur&nbsp;: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Pour écrire&nbsp;: <a href="https://github.com/alexdreano/la-recre/issues">la page du projet</a>.</p></section>
+</div></div>
+</main>
+<!-- commun:bas -->
+<footer class="bas"><div class="cadre">
+  <p><button type="button" id="phrase">C'est la récré !</button></p>
+  <ul><li><a href="../jeux/">Les jeux</a></li><li><a href="../concept/">Le concept</a></li><li><a href="../chiffres/">Les chiffres</a></li><li><a href="../carnet/">Mon carnet</a></li><li><a href="../aide/">Aide</a></li><li><a href="../installer/">Installer</a></li><li><a href="../vie-privee/">Vie privée</a></li></ul>
+</div></footer>
+<dialog id="recherche" aria-label="Chercher un jeu">
+  <div class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="trouves"><button type="button" class="vide fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="trouves" id="trouves" role="listbox" aria-label="Jeux trouvés"></div><p class="lu" aria-live="polite"></p>
+</dialog>
+<!-- /commun:bas -->
+</div>
+<!-- commun:scripts -->
+<script type="module" src="../portail/mesure.js"></script>
+<script type="module" src="../portail/site.js"></script>
+<!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->
+<script type="module">
+let moi; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
+if (location.hostname === 'alexdreano.github.io' && !moi) {
+  const s = document.createElement('script');
+  s.type = 'module'; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.dataset.cfBeacon = '{"token": "cb599e74e04e4cffa384b8e5fe0692e4"}';
+  document.body.append(s);
+}
+</script>
+<!-- /commun:scripts -->
+</body>
+</html>

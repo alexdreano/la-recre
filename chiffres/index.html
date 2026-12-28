@@ -1,34 +1,74 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-page="chiffres" data-racine="../">
 <head>
+<!-- commun:tete -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#0a9484">
+<meta name="theme-color" content="#ffffff">
 <title>Les chiffres · La Récré</title>
 <meta name="description" content="Tout ce qui se joue à La Récré, en direct et ouvert à tous.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23111318'/><circle cx='16' cy='16' r='8.5' fill='%23ff5a36'/></svg>">
+<link rel="canonical" href="https://alexdreano.github.io/la-recre/chiffres/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="La Récré">
+<meta property="og:title" content="Les chiffres · La Récré">
+<meta property="og:description" content="Tout ce qui se joue à La Récré, en direct et ouvert à tous.">
+<meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/accueil.jpg">
+<meta property="og:url" content="https://alexdreano.github.io/la-recre/chiffres/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../portail/img/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../portail/img/icone-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
+<link rel="stylesheet" href="../portail/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+} }
+</script>
+<!-- /commun:tete -->
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="sol" aria-hidden="true">
-  <svg class="arcs" viewBox="0 0 600 600"><circle cx="300" cy="300" r="300" fill="#5a45e0"/><circle cx="300" cy="300" r="232" fill="#ff6b4f"/><circle cx="300" cy="300" r="164" fill="#ffa6d3"/><circle cx="300" cy="300" r="96" fill="#2b50d8"/></svg>
-  <svg class="ruban" viewBox="0 0 700 900" fill="none" stroke-width="74"><path stroke="#ff6b4f" d="M-60 60C240 60 120 380 330 430S640 640 470 960"/><path stroke="#ffa6d3" d="M-60 134C170 134 50 440 290 498S560 650 396 960"/><path stroke="#5a45e0" d="M-60 208C100 208-20 500 250 566S480 660 322 960"/></svg>
-</div>
-<header>
-  <a class="retour" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg>La Récré</a>
-  <h1>Les chiffres</h1>
-  <p id="intro">Tout ce qui se joue ici, ouvert à tout le monde.</p>
+<div id="site">
+<!-- commun:haut -->
+<a class="evite" href="#contenu">Aller au contenu</a>
+<header class="haut"><div class="cadre">
+  <a class="logo" href="../" aria-label="La Récré, accueil"><span aria-hidden="true"><i style="--k:#dd4b3a">L</i><i style="--k:#2f7fb5">A</i></span><span aria-hidden="true"><i style="--k:#2f9468">R</i><i style="--k:#d2487f">É</i><i style="--k:#b9680f">C</i><i style="--k:#7a57c4">R</i><i style="--k:#1c7f8a">É</i></span></a>
+  <nav class="menu" id="menu" aria-label="Menu"><a href="../jeux/">Les jeux</a><a href="../concept/">Le concept</a><a href="../chiffres/" aria-current="page">Les chiffres</a><a href="../carnet/">Mon carnet</a></nav>
+  <button type="button" class="outil ouvre-recherche" aria-label="Chercher un jeu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><span>Chercher</span><kbd aria-hidden="true">/</kbd></button>
+  <button type="button" class="outil vers-cubes" aria-label="Passer à la table de cubes"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg><span>Version cubes</span></button>
+  <button type="button" class="outil ouvre-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></header>
+<!-- /commun:haut -->
+<main id="contenu">
+<div class="cadre">
+  <div class="ouverture"><h1>Les chiffres</h1><p class="dit" id="intro">Tout ce qui se joue ici, ouvert à tous.</p></div>
   <nav id="periodes" aria-label="Période"></nav>
-</header>
-<main id="tout" aria-live="polite"><p class="note">On compte…</p></main>
+  <div id="tout" aria-live="polite"><p class="note">On compte…</p></div>
+</div>
 <div id="bulle" role="status" hidden></div>
-<noscript><p class="note">Active JavaScript pour voir les chiffres.</p></noscript>
+<noscript><p class="cadre">Active JavaScript pour voir les chiffres.</p></noscript>
+</main>
+<!-- commun:bas -->
+<footer class="bas"><div class="cadre">
+  <p><button type="button" id="phrase">C'est la récré !</button></p>
+  <ul><li><a href="../jeux/">Les jeux</a></li><li><a href="../concept/">Le concept</a></li><li><a href="../chiffres/">Les chiffres</a></li><li><a href="../carnet/">Mon carnet</a></li><li><a href="../aide/">Aide</a></li><li><a href="../installer/">Installer</a></li><li><a href="../vie-privee/">Vie privée</a></li></ul>
+</div></footer>
+<dialog id="recherche" aria-label="Chercher un jeu">
+  <div class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="trouves"><button type="button" class="vide fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="trouves" id="trouves" role="listbox" aria-label="Jeux trouvés"></div><p class="lu" aria-live="polite"></p>
+</dialog>
+<!-- /commun:bas -->
+</div>
+<!-- commun:scripts -->
 <script type="module" src="../portail/mesure.js"></script>
-<script type="module" src="chiffres.js"></script>
+<script type="module" src="../portail/site.js"></script>
 <!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->
 <script type="module">
 let moi; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
@@ -39,5 +79,7 @@ if (location.hostname === 'alexdreano.github.io' && !moi) {
   document.body.append(s);
 }
 </script>
+<!-- /commun:scripts -->
+<script type="module" src="chiffres.js"></script>
 </body>
 </html>

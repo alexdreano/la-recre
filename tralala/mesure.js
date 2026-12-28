@@ -2,7 +2,7 @@
 const SERVEUR = 'https://recre-mesure.la-recre.workers.dev/', Q = new URLSearchParams(location.search), PUBLIC = location.hostname === 'alexdreano.github.io' && !Q.has('test');
 const JEU = (location.pathname.match(/([a-z0-9-]+)\/[^/]*$/)?.[1] || 'la-recre').replace(/^la-recre$/, 'accueil');
 
-// ?moi=1 : cet appareil n'est plus compté ; ?moi=0 : il l'est à nouveau. Le même réglage se trouve en bas de la page des chiffres.
+// ?moi=1 : cet appareil n'est plus compté ; ?moi=0 : il l'est à nouveau.
 let exclu = false; try { if (Q.has('moi')) { if (Q.get('moi') === '0') localStorage.removeItem('recre:moi'); else localStorage.setItem('recre:moi', '1'); } exclu = !!localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
 
 export function envoyer(type, plus = {}) {
