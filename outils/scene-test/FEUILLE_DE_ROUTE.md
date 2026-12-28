@@ -22,6 +22,7 @@ Prêt pour l'étape A1. Test sur téléphone : prêt (`telephone/`), aucune mesu
 
 ## Décisions
 
+- **Un seul lieu pour commencer : le bord de mer (`mer`)**, choisi par l'utilisateur. Les trois autres (`serre`, `aurore`, `ocean`) attendent la fin de ce premier jeu et gardent leur image actuelle.
 - Paf allégé vise d'abord le téléphone. Sur ordinateur, garder l'image actuelle là où l'allègement se voit.
 
 ## Étapes
@@ -33,10 +34,10 @@ Prêt pour l'étape A1. Test sur téléphone : prêt (`telephone/`), aucune mesu
 ### Voie A : Paf complet en JavaScript allégé
 
 - [ ] **A1. Essais dans le cloud.** `commun.mjs` et `compare.mjs` marchent aussi sans carte graphique (Chromium et SwiftShader). Fini quand les deux photos du lieu « mer » sortent.
-- [ ] **A2. Les quatre lieux.** `leger.js` accepte `mer`, `serre`, `aurore` et `ocean`, debout et couché. Fini quand les huit paires de photos ont été regardées et que chaque écart visible est corrigé ou expliqué.
+- [ ] **A2. Le bord de mer, irréprochable.** Debout, couché et sur tablette, à plusieurs moments d'un match. Fini quand toutes les paires de photos ont été regardées et que chaque écart visible, rayures des pots comprises, est corrigé ou expliqué.
 - [ ] **A3. Moins de dessins.** Réunir les pièces fixes des animaux, retirer l'ombre des plus petites. Mêmes photos, moins d'appels.
-- [ ] **A4. Dans le vrai jeu.** Porter l'allègement dans `games/paf/` pour les téléphones : simplificateur hébergé dans `commun/` avec sa licence, ou formes calculées d'avance si le chargement devient trop long ; retour à l'image actuelle si la préparation échoue. La préparation ne doit pas figer l'écran.
-- [ ] **A5. Partie complète.** Des robots jouent des matchs entiers aux trois niveaux dans les quatre lieux : aucune erreur, mêmes règles, pause, reprise, rotation de l'écran, record et son. `hors-ligne.mjs` et `verifier.mjs` passent.
+- [ ] **A4. Dans le vrai jeu.** Porter l'allègement dans `games/paf/` pour les téléphones, dans le lieu « mer » seulement : simplificateur hébergé dans `commun/` avec sa licence, ou formes calculées d'avance si le chargement devient trop long ; retour à l'image actuelle si la préparation échoue. La préparation ne doit pas figer l'écran.
+- [ ] **A5. Partie complète.** Des robots jouent des matchs entiers aux trois niveaux, au bord de mer, et un match court dans chacun des trois autres lieux pour vérifier que rien n'y a changé : aucune erreur, mêmes règles, pause, reprise, rotation de l'écran, record et son. `hors-ligne.mjs` et `verifier.mjs` passent.
 - [ ] **A6. Bilan.** Avec les mesures du téléphone s'il y en a : seuil atteint, on s'arrête ici ; sinon, voie B.
 
 ### Voie B : moteur Rust
@@ -48,7 +49,7 @@ Prêt pour l'étape A1. Test sur téléphone : prêt (`telephone/`), aucune mesu
 - [ ] **B3. Le reste de l'image** : ciel, mer et miroir, verre, grillages, halos, particules, repère et sillage, image finale. Fini quand l'écart moyen avec Three.js est petit et expliqué.
 - [ ] **B4. MetalFX** : image calculée à 50 et 67 %, agrandie par le mode spatial, activable au lancement. Ne se vérifie que sur un appareil Apple.
 - [ ] **B5. Le jeu en Rust** : règles, balle, adversaires et animation portés de `jeu.js` et `perso.js`. Fini quand une partie rejouée avec les mêmes commandes donne la même trajectoire et le même score qu'en JavaScript.
-- [ ] **B6. Jeu complet** : quatre lieux, commandes, son, tableau de bord, pause, record, rotation de l'écran.
+- [ ] **B6. Jeu complet**, au bord de mer : commandes, son, tableau de bord, pause, record, rotation de l'écran.
 - [ ] **B7. iPhone et Android** : bibliothèque native et plugin Capacitor en plein écran. Compilée par un workflow séparé, déclenché par un push sur cette seule branche (GitHub n'offre le lancement à la main que pour un workflow déjà présent sur `main`), sans toucher à `applications.yml` ni aux clés, et sans envoi.
 - [ ] **B8. Mesures sur téléphone**, même définition, 10 minutes chacun, puis conclusion. Demande l'utilisateur : ne pas l'attendre pour finir le reste.
 
