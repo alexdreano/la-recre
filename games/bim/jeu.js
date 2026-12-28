@@ -6,6 +6,7 @@ import { creerMonde } from './monde.js';
 import { creerTheatre } from './theatre.js';
 import { creerMusique } from './musique.js';
 import { TOUCHES, NOMS, lireTouches } from './commandes.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 const IDS = Object.keys(DUELS), NIVEAUX = ['Facile', 'Moyen', 'Difficile'], ANIMAUX = { renard: 'Le renard', lapin: 'Le lapin', tamia: 'Le tamia', panda: 'Le panda', raton: 'Le raton laveur', neige: 'La panthère', koala: 'Le koala', roux: 'Le panda roux', ours: 'L’ours', chat: 'Le chat', souris: 'La souris', cochon: 'Le cochon' };
 // tableau de bord : m manches à gagner, p points, c course, t temps
@@ -86,9 +87,9 @@ export function start(root, { best, garder, tactile, done }) {
   }
   // où regarder : la fiche prend un côté de l'écran hors partie ; les pastilles et le tableau de bord ont leur place pendant le duel
   function cadrage() { const hautE = M.h > M.w, o = {}; if (st === 'play' || st === 'pause') { const d = o.duo = face(); ui.classList.toggle('face', d); document.body.classList.toggle('face', d); if (d) { o.bas = .17; o.haut = .13; } else if (tactile) { if (hautE) o.zoom = .94; o.bas = hautE ? .2 : .06; o.haut = hautE ? .12 : .12; } else { o.haut = .1; o.bas = .02; } if (ph === 'regle' || ph === 'coupe' && !d) { if (ph === 'regle') o.haut = d ? .4 : hautE ? .3 : tactile ? .44 : .3; } if (ph === 'coupe') o.haut = o.bas = .04; } else { ui.classList.remove('face'); document.body.classList.remove('face'); if (hautE) { o.bas = st === 'choix' ? .6 : .5; o.haut = .06; } else { o.dx = st === 'choix' ? .3 : .2; } } return o; }
-  let moy = 16, lent = 0; const pourvoir = (dt, brut) => { moy += (Math.min(brut, 80) - moy) * .04; if (vis.off || t < 3 || document.hidden) return; lent = moy > (leger ? 25 : 21) ? lent + dt : Math.max(0, lent - dt * 2); if (lent > 2.5) { lent = 0; moy = 16; T.finesse(M.moins()); } };
+  const finesse = creerFinesse(k => { M.affiner(k); T.finesse(k); });
   function dessiner(dt) { T.image(dt, t, cadrage()); }
-  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); pourvoir(dt, brut); }
+  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); finesse.image(x, t > 3 && st !== 'pause'); }
   const go = () => { cancelAnimationFrame(id); last = performance.now(); id = requestAnimationFrame(boucle); };
 
   const dbg = { vis, pret: false, T, M, son, R, get N() { return N; }, get ph() { return ph; }, tenues,

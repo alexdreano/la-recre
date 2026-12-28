@@ -8,6 +8,7 @@ import { creerChat } from './chat.js';
 import { creerChien, creerRobot, creerPerroquet } from './gardiens.js';
 import { Signes, V } from './formes.js';
 import { sons, creerMusique } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 /* ── Réglages faciles à retoucher ── */
 const VIES = 3, PAS_LOUP = 2.1, TROT = 4.5, BOND = { t: .5, v: 5.7, h: 1 }, CALME = .17; // vitesses, bond, baisse du bruit par seconde
@@ -21,7 +22,7 @@ const NB = 18, COULEURS = Array.from({ length: NB }, (_, i) => `hsl(${[190, 175,
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu chut', `<div class="ch-vu"></div><div class="ch-vies"></div><div class="ch-bis"></div><div class="ch-nuit"></div><div class="ch-bruit"><div class="lune">${LUNE}</div><div class="barres">${COULEURS.map(c => `<i style="--c:${c}"></i>`).join('')}</div></div><div class="ch-pop"></div><div class="ch-iris"></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.ch-pop'), jauge = $('.ch-bruit'), barres = [...$('.barres').children], irisEl = $('.ch-iris'), vuEl = $('.ch-vu');
-  let sc, chat, signes, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = -60, niveau = tactile ? 2 : 0, avant = 0, fige = false, G = null, kam = null, fleche, aura; const held = new Set(), vis = {}, manette = { x: 0, y: 0 }, musique = creerMusique();
+  let sc, chat, signes, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, G = null, kam = null, fleche, aura; const held = new Set(), vis = {}, manette = { x: 0, y: 0 }, musique = creerMusique();
   const setSt = s => { st = s; ui.dataset.st = s; };
   POIL.couches = tactile ? 8 : 16; creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; signes = new Signes(sc.S); aura = new THREE.Mesh(sc.aplat1, sc.lueur('#a9c0ff', .26)); aura.renderOrder = 3; aura.scale.setScalar(2.5); sc.S.add(aura); chat = creerChat(); sc.S.add(chat.g);
     const f = new THREE.Shape(); f.moveTo(0, .3); f.lineTo(.26, -.06); f.lineTo(.13, -.12); f.lineTo(0, .07); f.lineTo(-.13, -.12); f.lineTo(-.26, -.06); fleche = new THREE.Mesh(new THREE.ShapeGeometry(f).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd257', transparent: true, side: 2, depthWrite: false })); fleche.renderOrder = 8; fleche.visible = false; sc.S.add(fleche);
@@ -160,9 +161,10 @@ export function start(root, { best = 0, garder, tactile, done }) {
   function iris() { const r = G.tr; if (!r || st !== 'play') { irisEl.style.display = 'none'; return; } const u = r.ouvre ? borne((r.t - .1) / .55) : 1 - borne(r.t / .5), W = innerWidth, H = innerHeight, p = MARRON.set(G.c.x, .5, G.c.z).project(sc.cam), x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H, R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) * u * u; irisEl.style.display = 'block'; irisEl.style.background = `radial-gradient(circle at ${x.toFixed(0)}px ${y.toFixed(0)}px,transparent ${R.toFixed(0)}px,#1b1a52 ${(R + 2).toFixed(0)}px)`; }
 
   function step(dt) { if (st === 'pause') return; if (st === 'play') update(dt); animate(dt); }
+  const finesse = creerFinesse((k, n) => sc.affiner(k, n), tactile ? {} : { crans: [1, 1, 1, .75, .55] });
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t; if (raw) step(raw); sc.rendre();
     // trop lent : on allège par étapes ; si alléger n'y change rien (écran limité à 30 images par seconde), on remet la belle image
-    if (raw > .005 && raw < .04 && !fige) { avg += (raw - avg) * .03; if (++lent > 110) { lent = 0; if (avant && avg > avant * .9) { sc.qualite(tactile ? 2 : 0); fige = true; } else if (avg > .028 && niveau < 4) { avant = avg; sc.qualite(++niveau); } else if (avant) fige = true; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   /* ── Clavier ── */
   const MAP = { ArrowLeft: 'L', KeyA: 'L', KeyQ: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', KeyZ: 'U', ArrowDown: 'D', KeyS: 'D' }, quitter = () => { if (over) return; over = true; done({ score: Math.max(record, G?.score || 0) }); };
@@ -183,7 +185,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   return {
     bilan: () => ({ score: G.score }), etat: () => st, pause, reprendre, sonNeuf() { musique.taire(); if (st === 'play') musique.jouer(); },
     destroy() { dead = true; cancelAnimationFrame(raf); musique.taire(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
-    dbg: { vis, held, manette, begin, bondir, placer, pilote, get G() { return G; }, get st() { return st; }, get sc() { return sc; }, get chat() { return chat; }, set chat(v) { sc.S.remove(chat.g); chat = v; sc.S.add(v.g); }, creerChat, get rendu() { return { niveau, fige, avg, avant }; }, get kam() { return kam; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
+    dbg: { vis, held, manette, begin, bondir, placer, pilote, get G() { return G; }, get st() { return st; }, get sc() { return sc; }, get chat() { return chat; }, set chat(v) { sc.S.remove(chat.g); chat = v; sc.S.add(v.g); }, creerChat, get rendu() { return finesse; }, get kam() { return kam; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; try { for (let i = 0; i < s * 60 && st === 'play'; i++) { if (bot) (bot === true ? pilote : bot)(G); step(1 / 60); } } finally { manette.x = manette.y = 0; audio.ctx = cx; } sc.rendre(); return { st, t: +G.t.toFixed(1), nuit: G.n, score: G.score, vies: G.vies, bruit: +G.bruit.toFixed(2), chien: G.ch.etat }; } },
   };
 }

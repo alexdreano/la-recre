@@ -8,6 +8,7 @@ import { fabriquer, preparer } from './objets.js';
 import { OBJETS, NOMS, SOCLE, PALIER, SEUILS, boite } from './catalogue.js';
 import { Corps, Monde, REG } from './physique.js';
 import * as bruit from './bruits.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 /* ── Réglages faciles à retoucher ── */
 const COEURS = 3, CHUTE = 2.1; // hauteur de lâcher, au-dessus de la tour
@@ -18,7 +19,7 @@ const COEUR = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu badaboum', '<div class="ba-score"><b></b><span></span></div><div class="ba-vie"></div><div class="ba-pop"></div><div class="panneau"></div><div class="charge">Un instant…</div>'); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.ba-pop'), scoreEl = $('.ba-score b'), recEl = $('.ba-score span'), vieEl = $('.ba-vie');
-  let sc, grue, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = 0, M, G = {}, guir = null; const vis = {}, vue = {};
+  let sc, grue, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, M, G = {}, guir = null; const vis = {}, vue = {};
   const setSt = s => { st = s; ui.dataset.st = s; };
   creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; grue = creerGrue(sc.S); sc.S.add(estrade()); reset(true); intro(); step(.001); for (const n of [1, 2, 3]) sc.env(n); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); const L = NOMS.slice(), suite = () => { if (dead || !L.length) return; preparer(L.pop()); setTimeout(suite, 60); }; setTimeout(suite, 300); })
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
@@ -116,8 +117,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
   }
   const R0 = () => sc.R.domElement;
   function step(dt) { if (st === 'pause') return; if (st === 'play' || st === 'dying') update(dt); animate(dt); }
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; step(raw); sc.rendu();
-    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.resolution(Math.max(.75, sc.R.getPixelRatio() * .75)); lent = 0; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   const quitter = () => { if (over) return; over = true; bruit.musique(false); done({ score: Math.max(metres(record), metres(G.m)) }); };
   const kd = e => {

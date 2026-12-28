@@ -52,9 +52,10 @@ export function creerScene(root, leger) {
 
   // reflets des surfaces brillantes : une image du ciel par heure
   const envs = HEURES.map((h, n) => { const garde = A.slice(0, 5).map(c => c.clone()), nu = U.uNuit.value, as = U.uAstre.value.clone(), es = new THREE.Scene(), s = new THREE.Mesh(new THREE.CircleGeometry(700, 24), new THREE.MeshBasicMaterial({ color: h[6].clone().multiplyScalar(.75) })); s.rotation.x = -PI / 2; s.position.y = -12; es.add(new THREE.Mesh(ciel.geometry, ciel.material), s); for (let i = 0; i < 5; i++) A[i].copy(HEURES[n][i]); U.uNuit.value = h[9]; astre(h[10], h[11], U.uAstre.value); const pm = new THREE.PMREMGenerator(R), t = pm.fromScene(es, .03, .1, 1200).texture; pm.dispose(); garde.forEach((c, i) => A[i].copy(c)); U.uNuit.value = nu; U.uAstre.value.copy(as); return t; });
-  let env = 0, fondu = 1, dedans = 1; const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille);
+  let env = 0, fondu = 1, dedans = 1; const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille); const dpr0 = R.getPixelRatio();
   const creme = C(0), X = V(), Y = V(), Zz = V(), P = V();
   return {
+    affiner(k) { R.setPixelRatio(dpr0 * k); taille(); },
     R, S, cam, mats, U, uCote, HEURES,
     heure(n, net) { but = n % HEURES.length; if (net) { HEURES[but].forEach((v, i) => v.isColor ? A[i].copy(v) : A[i] = v); env = but; S.environment = envs[but]; } },
     // p : ce que suit la lumière ; ded : 1 dans la maison, 0 dehors ; monts : relief lointain

@@ -78,10 +78,10 @@ export function creerScene(root, leger) {
     const k = direct ? 1 : 1 - Math.exp(-dt * 2.6); champs.forEach(c => U[c].value.lerp(cible[c], k)); for (const [u, a] of [['uNuit', 'nuit'], ['uAur', 'aurore'], ['uRay', 'r']]) U[u].value += (A[a] - U[u].value) * k; U.uPos.value.x += (A.x - U.uPos.value.x) * k; U.uPos.value.y += (A.y - U.uPos.value.y) * k; const n = U.uNuit.value;
     S.fog.color.copy(U.uHor.value).lerp(U.uMil.value, .3); jupe.material.color.copy(U.uSol.value).lerp(qc.set('#ffffff'), .25); cle.color.lerp(cible.lum, k); cle.intensity += (A.force - cle.intensity) * k; dos.color.copy(U.uAstre.value).lerp(U.uChaud.value, .3); dos.intensity = 2.2; hemi.color.copy(U.uMil.value).lerp(qc.set('#ffffff'), .5); hemi.groundColor.copy(U.uClair.value).lerp(U.uOmbre.value, .35); hemi.intensity = .62; S.environmentIntensity = .5; rampe.color.copy(U.uChaud.value).lerp(qc.set('#fff0d8'), .5);
   }
-  const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, p = R.getPixelRatio(); R.setSize(w, h, false); image.taille(w * p | 0, h * p | 0); cam.aspect = w / h; cam.updateProjectionMatrix(); uE.h.value = h * p / (2 * Math.tan(cam.fov * PI / 360)); }; addEventListener('resize', taille); taille();
+  const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, p = R.getPixelRatio(); R.setSize(w, h, false); image.taille(w * p | 0, h * p | 0); cam.aspect = w / h; cam.updateProjectionMatrix(); uE.h.value = h * p / (2 * Math.tan(cam.fov * PI / 360)); }; addEventListener('resize', taille); taille(); const dpr0 = R.getPixelRatio();
   const ressort = (u, k, a, but, dt) => { const n = Math.ceil(dt * 120) || 1, h = dt / n; for (let j = 0; j < n; j++) { u.v += ((but - u.p) * k - u.v * a) * h; u.p += u.v * h; } };
   const api = {
-    R, S, cam, U, cibles, marimba, nuages, image, ambiance, note, rendre, onde, confetti, etincelle, taille, estrade: .42, zMus: -17.3, get dec() { return dec; },
+    affiner(k) { R.setPixelRatio(dpr0 * k); taille(); }, R, S, cam, U, cibles, marimba, nuages, image, ambiance, note, rendre, onde, confetti, etincelle, taille, estrade: .42, zMus: -17.3, get dec() { return dec; },
     rendu() { image.rendre(S, cam, 27, { net: 9, flou: 2.6, eclat: .72, sat: 1.1, ombre: A?.nuage[1] }); },
     appui(v, on) { cibles[v].userData.a = on ? 1 : 0; if (on) U.uF.value[v] = Math.max(U.uF.value[v], .3); },
     // une note réussie : la lame, la piste, le projecteur, le décor et les nuages répondent en même temps

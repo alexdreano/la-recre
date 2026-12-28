@@ -12,6 +12,7 @@ import { creerReserve } from './objets.js';
 import { creerFeux, creerFumee, creerConfettis } from './effets.js';
 import { creerMusique, bruit } from './musique.js';
 import '../../commun/rendu/lumieres.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 const SP = .34, CX = -5, FETE = ['#ff6f86', '#ffd04a', '#5fc0f0', '#8fdc6a', '#ffffff', '#b48cf0'], AME = ['#ff5f7a', '#ff8fa8', '#ffc3d0']; // SP : taille du pompier ; CX : place du camion à côté d'un secours
 const COEUR = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28C5 20 3 14 3 10.500A6.700 6.700 0 0 1 16 8a6.700 6.700 0 0 1 13 2.500C29 14 27 20 16 28z" fill="#ff4d5f"/><path d="M7 11a3.600 3.600 0 0 1 4-3.600" fill="none" stroke="#ffd0d6" stroke-width="2.600" stroke-linecap="round"/></svg>', CASQUE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 23c3-1 4-3 4-7a10 10 0 0 1 20 0c0 4 1 6 4 7-8 3-20 3-28 0z" fill="#f0393f"/><path d="M14 5.500q2-1.500 4 0V16h-4z" fill="#ffc53a"/><path d="M11.500 14h9v4q0 3.500-4.500 5.500-4.500-2-4.500-5.500z" fill="#ffd86a"/></svg>';
@@ -20,7 +21,7 @@ const FACE = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu ouf', `<div class="of-haut"><div class="capsule of-coeurs">${`<i>${COEUR}</i>`.repeat(COEURS)}</div><div class="capsule of-calme">${FACE}<span><i></i></span><b></b></div></div><div class="capsule of-score">${CASQUE}<b>0</b></div><div class="of-titre"></div><div class="of-pops"></div><div class="panneau"></div><div class="charge">Un instant…</div>`); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), coeurs = [...ui.querySelectorAll('.of-coeurs i')], jauge = $('.of-calme span i'), calme = $('.of-calme'), compte = $('.of-calme b'), bouche = $('.of-calme path'), scoreBox = $('.of-score'), scoreEl = $('.of-score b'), titre = $('.of-titre'), pops = $('.of-pops'), vis = {}, K = {};
-  let st = 'load', raf = 0, last = 0, over = false, dead = false, record = best, T = 0, fin = 0, avg = .016, lent = 0, clavier = false; const setSt = s => { st = s; ui.dataset.st = s; }, sonAt = {};
+  let st = 'load', raf = 0, last = 0, over = false, dead = false, record = best, T = 0, fin = 0, clavier = false; const setSt = s => { st = s; ui.dataset.st = s; }, sonAt = {};
 
   /* ── Scène ── */
   const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.35 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
@@ -159,8 +160,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const commande = () => { const M = G.M; if (!M || G.phase !== 'agit') return; const x = (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0), y = (K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0); if (x || y) clavier = true; if (!clavier) return; const l = Math.hypot(x, y) || 1, p = M.outil === 'lance' ? .55 : 1.5; G.but.x = M.me.x + x / l * p; G.but.y = M.me.y + y / l * p; };
   const avance = dt => { if (st === 'play') { vis.auto != null ? G.robot(vis.auto) : commande(); G.avance(dt); } }, suite = dt => { if (fin && (fin += dt) > 1.7 && st === 'dying') { fin = 0; bilan(); } dessine(dt); };
   function taille() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); img.taille(R.domElement.width, R.domElement.height); cam.aspect = w / h; cam.updateProjectionMatrix(); } addEventListener('resize', taille); taille();
+  const dpr0 = R.getPixelRatio(), finesse = creerFinesse(k => { R.setPixelRatio(dpr0 * k); taille(); });
   let reste = 0; function loop(t) { raf = requestAnimationFrame(loop); const raw = borne((t - last) / 1000, 0, .05); last = t; if (st !== 'pause') { reste += raw; for (let n = 0; reste >= 1 / 120 && n < 6; n++) { reste -= 1 / 120; avance(1 / 120); } suite(raw); } tracer();
-    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .023 && ++lent > 80 && R.getPixelRatio() > .8) { R.setPixelRatio(Math.max(.75, R.getPixelRatio() * .8)); taille(); lent = 0; } } } // image trop lente : un peu moins fine
+    finesse.image(t, st !== 'load' && st !== 'pause'); } // image trop lente : un peu moins fine
 
   const LETTRES = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' }, quitter = () => { if (over) return; over = true; done({ score: Math.max(record, G.sauves) }); };
   const kd = e => {

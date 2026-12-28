@@ -32,7 +32,7 @@ export async function creerScene(root, leger, W, H) {
   const NE = 260, eclats = new THREE.InstancedMesh(boule(1, 8, 6), mat({ roughness: .4 }), NE), E = Array.from({ length: NE }, () => ({ v: 0 })), O = new THREE.Object3D(); let ie = 0; eclats.castShadow = true; eclats.frustumCulled = false; eclats.setColorAt(0, C('#fff')); S.add(eclats);
   function gicler(x, y, z, n, coul, { f = 1, r = .07, haut = 1, plat = 1, vie = .8 } = {}) { for (let i = 0; i < n; i++) { const e = E[ie = (ie + 1) % NE], a = rnd(0, 2 * PI), v = rnd(.8, 2.6) * f; Object.assign(e, { x, y, z, vx: Math.sin(a) * v, vy: rnd(2, 4.6) * haut, vz: Math.cos(a) * v, r: r * rnd(.6, 1.3), v: vie * rnd(.7, 1.2), m: vie, plat, a: rnd(0, 6) }); eclats.setColorAt(ie, C(Array.isArray(coul) ? coul[i % coul.length] : coul)); } eclats.instanceColor.needsUpdate = true; }
 
-  function taille() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cache = null; } let cache = null; addEventListener('resize', taille); taille();
+  function taille() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cache = null; } let cache = null; addEventListener('resize', taille); taille(); const dpr0 = R.getPixelRatio();
   // Vue du jeu : on cherche la plus petite distance qui montre tout le potager et son muret entre les marges (en pixels).
   const V = new THREE.Vector3(), sonde = new THREE.PerspectiveCamera();
   function vueJeu() {
@@ -51,5 +51,5 @@ export async function creerScene(root, leger, W, H) {
     lucioles.material.opacity = A[8] > .3 ? A[8] : 0; lucioles.visible = A[8] > .3; if (lucioles.visible) { LU.forEach((l, i) => geoL.attributes.position.setXYZ(i, l.x + Math.sin(T * .5 + l.a) * 1.2, l.y + Math.sin(T * .9 + l.a * 3) * .5, l.z + Math.cos(T * .4 + l.a * 2) * 1.2)); geoL.attributes.position.needsUpdate = true; }
     E.forEach((e, i) => { if (e.v > 0) { e.v -= dt; e.vy -= dt * 11 * (e.plat < 1 ? .45 : 1); e.x += e.vx * dt; e.y = Math.max(e.r * .5, e.y + e.vy * dt); e.z += e.vz * dt; e.a += dt * 8; if (e.y <= e.r * .5) { e.vx *= .8; e.vz *= .8; } } const s = e.v > 0 ? e.r * Math.min(1, e.v * 4) : 0; O.position.set(e.x || 0, e.y || -5, e.z || 0); O.rotation.set(e.a || 0, e.a || 0, 0); O.scale.set(s, s * (e.plat || 1), s); O.updateMatrix(); eclats.setMatrixAt(i, O.matrix); }); eclats.instanceMatrix.needsUpdate = true;
   }
-  return { R, S, cam, A, soleil, vueJeu, camera, ambiance, tick, gicler, secoue, jardiner, get jardin() { return jardin; }, coupe() { q = null; }, destroy() { removeEventListener('resize', taille); R.dispose(); R.domElement.remove(); } };
+  return { affiner(k) { R.setPixelRatio(dpr0 * k); taille(); }, R, S, cam, A, soleil, vueJeu, camera, ambiance, tick, gicler, secoue, jardiner, get jardin() { return jardin; }, coupe() { q = null; }, destroy() { removeEventListener('resize', taille); R.dispose(); R.domElement.remove(); } };
 }

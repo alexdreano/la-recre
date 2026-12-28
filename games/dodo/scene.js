@@ -6,7 +6,7 @@ import '../../commun/rendu/lumieres.js';
 
 export function creerScene(root, tactile) {
   const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);
-  let dpr = Math.min(devicePixelRatio || 1, tactile ? 1.6 : 2); preparer(R, tactile); const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 1.5, 90), image = creerImage(R, tactile); S.background = C('#0c0a22'); S.add(cam);
+  let dpr = Math.min(devicePixelRatio || 1, tactile ? 1.6 : 2); const dpr0 = dpr; preparer(R, tactile); const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 1.5, 90), image = creerImage(R, tactile); S.background = C('#0c0a22'); S.add(cam);
 
   /* ── Lumières : leur nombre ne change jamais, elles suivent la caméra ── */
   const cle = new THREE.SpotLight('#fff', 1, 0, .6, .8, 0); cle.castShadow = true; { const sm = tactile ? 1024 : 2048; cle.shadow.mapSize.set(sm, sm); cle.shadow.radius = 6; cle.shadow.bias = -.0004; cle.shadow.normalBias = .035; cle.shadow.camera.near = 4; cle.shadow.camera.far = 26; }
@@ -28,7 +28,7 @@ export function creerScene(root, tactile) {
     // une chambre par soirée : son ambiance et un lit à la taille des bébés
     monter(i, nb) { ch?.jeter(); A = AMBIANCES[i]; ch = creerChambre(R, i, nb, tactile); S.add(ch.g); LUNE.value.set(A.lune); reflets(A); lune.color.set(A.lune); hemi.color.set(A.hemi); hemi.groundColor.set(A.sol); return ch; },
     lumiere(o = {}, vite) { Object.assign(but, { cle: 1, hemi: 1, lune: 1, env: 1, face: 1, nuit: 0 }, o); if (vite) Object.assign(niv, but); },
-    alleger() { if (dpr <= 1) return false; dpr = Math.max(1, dpr - .3); taille(); return true; }, get dpr() { return dpr; }, set dpr(v) { dpr = v; taille(); },
+    affiner(k) { dpr = dpr0 * k; taille(); }, bas: Math.min(1, 1 / dpr0), get dpr() { return dpr; }, set dpr(v) { dpr = v; taille(); },
     ecran(p) { pos.copy(p).project(cam); return { x: (pos.x + 1) / 2 * W, y: (1 - pos.y) / 2 * Hh, z: pos.z }; }, vers(x, y) { return { x: x / W * 2 - 1, y: 1 - y / Hh * 2 }; },
     rendre(dt, px = 0, py = 0) {
       t += dt; VENT.value = t; secousse = Math.max(0, secousse - dt); const kv = appr(dt, sc.lent ? 1.1 : 2.6), k2 = appr(dt, 3); for (const q in vue) vue[q] += (vb[q] - vue[q]) * kv; par.x += (px - par.x) * k2; par.y += (py - par.y) * k2; placer(); for (const q in niv) niv[q] += (but[q] - niv[q]) * appr(dt, 2.2);

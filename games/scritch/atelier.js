@@ -14,7 +14,7 @@ export const HEURES = {
 export function creerScene(canvas, tactile) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
-  let dpr = Math.min(devicePixelRatio || 1, tactile ? 1.9 : 2, Math.max(1, Math.sqrt(2.7e6 / (innerWidth * innerHeight)))); R.setPixelRatio(dpr);
+  let dpr = Math.min(devicePixelRatio || 1, tactile ? 1.9 : 2, Math.max(1, Math.sqrt(2.7e6 / (innerWidth * innerHeight)))); const dpr0 = dpr; R.setPixelRatio(dpr);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 1, 120); S.background = new THREE.Color('#8a4c30');
 
   // Table : planches de noyer miel, relief et vernis inégal
@@ -96,5 +96,5 @@ export function creerScene(canvas, tactile) {
     par.x += (px - par.x) * Math.min(1, dt * 3); par.y += (py - par.y) * Math.min(1, dt * 3); cam.position.set(base.x + par.x * .16, base.y, base.z - par.y * .16); cible.set(par.x * .1, 0, -par.y * .05); cam.lookAt(cible);
     if (bouge) R.shadowMap.needsUpdate = true; R.render(S, cam);
   }
-  return { R, S, cam, cadrer, sur, dedans, heure, rendre, sol, ray, table, get dpr() { return dpr; }, alleger() { if (dpr <= 1) return false; dpr = Math.max(1, dpr - .35); R.setPixelRatio(dpr); return true; } };
+  return { R, S, cam, cadrer, sur, dedans, heure, rendre, sol, ray, table, get dpr() { return dpr; }, affiner(k) { dpr = dpr0 * k; R.setPixelRatio(dpr); }, bas: Math.min(1, 1 / dpr0) };
 }

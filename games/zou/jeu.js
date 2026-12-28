@@ -7,6 +7,7 @@ import { creerMonde, LIEUX, BORDS } from './monde.js';
 import { creerAvion } from './avion.js';
 import { nuees, anneaux, confettis, sillage, COULEURS } from './air.js';
 import { creerMusique } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 /* ── Réglages du vol, faciles à retoucher ── */
 const REG = { depart: 12, pese: 10, frein: [.0062, .0043, .0043], plane: -.082, monte: .52, pique: .66, roulis: .98, vire: 1.3, vmin: 5, vmax: 23, courant: 22, anneau: 1.9, coup: 2, vies: 3 }; // frein : maison, village, mer
@@ -16,7 +17,7 @@ const PLI = '<svg viewBox="0 0 32 24"><path d="M1.500 12 30.500 1.500 21 22.500 
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu zou', `<div class="z-score"><b>0</b><span></span></div><div class="z-vie"></div><div class="z-serie"></div><div class="z-pop"></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.z-pop'), scoreEl = $('.z-score b'), recEl = $('.z-score span'), vieEl = $('.z-vie'), serEl = $('.z-serie');
-  let sc, monde, av, nu, ann, conf, sil, ombre, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = 0, G = {}; const held = new Set(), vis = {}, manche = { x: 0, y: 0 }, zic = creerMusique();
+  let sc, monde, av, nu, ann, conf, sil, ombre, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, G = {}; const held = new Set(), vis = {}, manche = { x: 0, y: 0 }, zic = creerMusique();
   const setSt = s => { st = s; ui.dataset.st = s; }, A = V(), B = V(), N = V(), D = V(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ'), O = new THREE.Object3D(), bouts = [V(), V()];
 
   const souffle = () => new Promise(r => setTimeout(r, 0));
@@ -114,8 +115,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
   }
   const teintes = {}, teinte = c => teintes[c] ||= new THREE.Color(c);
   function step(dt) { if (st === 'pause') return; if (st === 'play') update(dt); animate(dt); }
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; if (raw > .026) { step(raw / 2); step(raw / 2); } else step(raw); sc.R.render(sc.S, sc.cam);
-    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .023 && ++lent > 80 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(Math.max(.75, sc.R.getPixelRatio() * .78)); lent = 0; } else if (avg < .02) lent = Math.max(0, lent - 1); } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   const MAP = { ArrowLeft: 'L', KeyA: 'L', KeyQ: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', KeyZ: 'U', ArrowDown: 'D', KeyS: 'D' }, quitter = () => { if (over) return; over = true; done({ score: Math.max(record, st === 'pause' ? points() : 0) }); };
   const kd = e => {

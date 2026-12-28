@@ -7,6 +7,7 @@ import { creerPlanche } from './planche.js';
 import { Chute } from './chute.js';
 import { creerMusique, creerBruits } from './musique.js';
 import { E, bouton } from './cadre.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 /* ── Réglages faciles à retoucher ── */
 const G = 11, VMAX = 8.8;              // gravité, vitesse de pointe en poussant
@@ -25,7 +26,7 @@ const CIELS = { matin: ['Matin', '<circle cx="24" cy="25" r="8" fill="#fff3c4"/>
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu skate', `<div class="sk-tab"><div class="capsule sk-score">${PL}<b>0</b></div><div class="capsule sk-rec">${ET}<b></b></div></div><div class="sk-combo"><div class="sk-fig"></div><b class="capsule"></b></div><div class="sk-pop"></div><div class="sk-tip"></div><div class="panneau"></div><div class="charge">On sort la planche…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), scEl = $('.sk-score b'), recEl = $('.sk-rec'), comboEl = $('.sk-combo'), figEl = $('.sk-fig'), ptsEl = $('.sk-combo>b'), panel = $('.panneau'), popEl = $('.sk-pop'), tipEl = $('.sk-tip');
-  let sc, fx, st = 'load', raf = 0, last = 0, dead = false, T = 0, record = best, avg = .016, slowN = 0, lecon = lire('skate:lecon') ? 9 : 0, joie = 0, vu = 0, fin = 0;
+  let sc, fx, st = 'load', raf = 0, last = 0, dead = false, T = 0, record = best, lecon = lire('skate:lecon') ? 9 : 0, joie = 0, vu = 0, fin = 0;
   const keys = new Set(), mus = creerMusique(), bru = creerBruits(); let K, B, piv, perso, P, cam;
   let moment = MOMENTS[(1 + (+lire('skate:moment') || 0)) % 3]; ecrire('skate:moment', String(((+lire('skate:moment') || 0) + 1) % 3)); mus.air(moment); bru.ton(moment); // le couchant d'abord, puis chaque visite a son heure
 
@@ -207,7 +208,8 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (sol) { const pas = bois ? .9 : 3, d = Math.floor(P.p.x / pas) * 97 + Math.floor(P.p.z / pas); if (d !== dalle && s > .8) bru.joint(s, bois); dalle = d; if (s > 5 && Math.random() < dt * 2.2) fx.petales(P.p, P.V, 2); if (keys.has('D') && s > 2 && Math.random() < dt * 30) fx.poussiere(P.p, .5, 1, '#ffe9d8', P.V); }
     if (vu !== G0.score) { vu += (G0.score - vu) * damp(dt, 7); if (G0.score - vu < 1) vu = G0.score; scEl.textContent = nf(vu); }
   }
-  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.max(0, (t - last) / 1000); last = t; mus.vivre(st); if (st === 'pause' && !peindre) return; peindre = false; frame(raw); sc.rendre(); if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .021 && ++slowN > 70) { sc.alleger(); slowN = 0; avg = .017; } } }
+  const finesse = creerFinesse(k => sc.affiner(k));
+  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.max(0, (t - last) / 1000); last = t; mus.vivre(st); if (st === 'pause' && !peindre) return; peindre = false; frame(raw); sc.rendre(); finesse.image(t, st !== 'load' && st !== 'pause'); }
   let peindre = false; const repeindre = () => { peindre = true; }; addEventListener('resize', repeindre);
 
   /* ───────── Écrans ───────── */

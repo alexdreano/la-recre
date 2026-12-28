@@ -22,8 +22,9 @@ export async function creerScene(root, tactile) {
   const O = new THREE.Object3D(), inst = (g, m, n, ombre) => { const q = new THREE.InstancedMesh(g, m, n); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = ombre; q.count = 0; q.setColorAt(0, new THREE.Color(1, 1, 1)); S.add(q); return q; };
   const luit = new THREE.MeshStandardMaterial({ roughness: .18, envMapIntensity: 1.2 }), mB = inst(new THREE.SphereGeometry(1, 20, 14), luit, MB, true), mG = inst(new THREE.SphereGeometry(1, 9, 7), luit, MG, false), G = [], boules = [], c = new THREE.Color(), v = V();
   let mP = null, pousses = [], sale = true;
-  const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cu.uR.value.set(w, h); }; taille(); addEventListener('resize', taille);
+  const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cu.uR.value.set(w, h); }; taille(); addEventListener('resize', taille); const dpr0 = R.getPixelRatio();
   return {
+    affiner(k) { R.setPixelRatio(dpr0 * k); taille(); },
     R, S, cam, P, G, boules, taille,
     goutte(p, vit, coul, r = .07, vie = 1, g = -6, gros = 0) { if (G.length >= MG) G.shift(); G.push({ p: p.clone ? p.clone() : V(...p), v: V(...vit), c: coul, r, vie, t: 0, g, gros }); },
     pousser(p, n, coul) { if (!mP || pousses.length >= MP) return; for (const q of pousses) if (q.p.distanceToSquared(p) < .3) return; pousses.push({ p: p.clone(), n: n.clone(), a: rnd(0, 6), s: rnd(.8, 1.35), k: 0, v: 0 }); mP.setColorAt(pousses.length - 1, c.set(coul).lerp(new THREE.Color(1, 1, 1), .12)); mP.instanceColor.needsUpdate = true; mP.count = pousses.length; },

@@ -9,6 +9,7 @@ import { creerBete, ESPECES } from './betes.js';
 import { creerGestes } from './gestes.js';
 import { recette } from './recettes.js';
 import { creerMusique, B } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 const COEURS = 3, nf = v => Math.round(v).toLocaleString('fr-FR');
 const COEUR = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.3C21.500 12 19 15.500 12 21z"/><path class="b" d="M5.300 8.600a2.600 2.600 0 0 1 2.300-2.500"/></svg>', ETOILE = c => `<svg viewBox="0 0 24 24" class="${c}"><path d="M12 2l3 6.600 7.200.8-5.400 4.900 1.500 7.100L12 17.800l-6.300 3.600 1.500-7.100L1.800 9.400 9 8.600z"/></svg>`;
@@ -17,7 +18,7 @@ const MAIN = '<svg viewBox="0 0 48 56"><path d="M17 27V8a4.500 4.500 0 0 1 9 0v1
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu miam', `<svg class="mi-defs" width="0" height="0"><linearGradient id="mi-or" x2="0" y2="1"><stop stop-color="#fff3a8"/><stop offset=".5" stop-color="#ffd23e"/><stop offset="1" stop-color="#ff9a2e"/></linearGradient><linearGradient id="mi-coe" x2="0" y2="1"><stop stop-color="#ff8aa0"/><stop offset="1" stop-color="#f02a58"/></linearGradient></svg><div class="mi-score"><b>0</b><span></span></div><div class="mi-vie"></div><div class="mi-bulle non"></div><div class="mi-jauge"><u></u><u></u><i></i></div><div class="mi-main">${MAIN}</div><div class="mi-touches"></div><div class="mi-pop"></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), scoreEl = $('.mi-score b'), recEl = $('.mi-score span'), vieEl = $('.mi-vie'), bulle = $('.mi-bulle'), jaugeEl = $('.mi-jauge'), mainEl = $('.mi-main'), touchesEl = $('.mi-touches'), popEl = $('.mi-pop');
-  let sc, gestes, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = 0, G = {}, matPlat, matCru, uBrule = { value: 0 }, choc = 0, cam = null; const held = new Set(), vis = {}, vus = {}, musique = creerMusique(), photos = {};
+  let sc, gestes, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, G = {}, matPlat, matCru, uBrule = { value: 0 }, choc = 0, cam = null; const held = new Set(), vis = {}, vus = {}, musique = creerMusique(), photos = {};
   const setSt = s => { st = s; ui.dataset.st = s; };
   const doigt = { bas: false, id: null, X: 0, Z: 0, X0: 0, Z0: 0, dX: 0, dZ: 0, vX: 0, vZ: 0, x: 0, y: 0, x0: 0, y0: 0, trajet: 0, long: 0, souris: false, apres: 0, bougeA: 0, geste: false };
 
@@ -116,8 +117,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
   function reprendre() { if (st !== 'pause') return; setSt('play'); panel.replaceChildren(); musique.marche(); last = performance.now(); }
   function fin() { const rec = G.score > record; record = Math.max(record, G.score); garder(Math.round(record)); setSt('end'); musique.arrete(); const c = E('carte', `<h2>${nf(G.score)}</h2><p class="record">${rec ? 'Nouveau record !' : `Ton record : ${nf(record)}`}</p><p>${G.servis} plat${G.servis > 1 ? 's' : ''} servi${G.servis > 1 ? 's' : ''}</p><div class="mi-menu"></div>${boutons('Rejouer', QUITTER)}`); c.querySelector('.mi-menu').append(...G.menu.slice(-(innerWidth < innerHeight ? 5 : innerHeight < 620 ? 6 : 10)).map(m => m.c)); panel.replaceChildren(c); audio.badge(); x.support = null; const b = x.bete = creerBete(tire(Object.keys(ESPECES)), tactile); sc.S.add(b.g); b.but = 0; b.saut = 1; b.hum = 'content'; b.regard.set(0, 1.4, 0); }
   function step(dt) { if (st === 'pause') return; if (st === 'play') update(dt); animate(dt); }
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t; step(raw); sc.R.render(sc.S, sc.cam);
-    if (raw > .005 && raw < .04) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(Math.max(.75, sc.R.getPixelRatio() * .75)); lent = 0; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   /* ── Doigt et souris : gestes directs ── */
   const rayon = new THREE.Raycaster(), plan = new THREE.Plane(V(0, 1, 0), 0), nd = new THREE.Vector2(), I = V();

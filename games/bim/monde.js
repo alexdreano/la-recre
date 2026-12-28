@@ -45,7 +45,7 @@ export function creerMonde(root, leger) {
     },
     centrer(x, y, z, r = 9) { const D = L.D, [a, b, c] = D.sol[2]; sol.target.position.set(x, y, z); sol.position.set(x + a, y + b, z + c); contre.target.position.set(x, y, z); contre.position.set(x - a * .8, y + 8, z - 16); face.target.position.set(x, y, z); face.position.set(x + 5, y + 7, z + 16); const s = sol.shadow.camera; if (s.right !== r) { Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 70 }); s.updateProjectionMatrix(); } },
     rendre(T, dt, vues, dist) { U.uT.value = T; U.uH.value = H * R.getPixelRatio() * vues[0].h; net += (dist - net) * (1 - Math.exp(-dt * 4)); if (dt > .3) net = dist; L.ciel.position.copy(vues[0].cam.position); L.anime?.(T, dt); L.coin?.anime?.(T, dt); R.shadowMap.needsUpdate = !leger || (this.tic = !this.tic); img.rendre(S, vues, net, L.D.image); },
-    moins() { if (q > .62) { q *= .84; size(); } return q; }, taille: size, get finesse() { return q; },
+    affiner(k) { q = k; size(); }, taille: size, get finesse() { return q; },
     destroy() { removeEventListener('resize', size); S.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { m.map?.dispose?.(); m.dispose?.(); } }); oublier(); for (const k in lieux) lieux[k].env.dispose(); img.destroy(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); },
   };
 }

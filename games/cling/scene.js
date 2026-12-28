@@ -100,7 +100,7 @@ export function creerScene(racine, leger) {
   }
   return {
     R, S, cam, get A() { return A; }, get L() { return L; }, get fixes() { return fixes; }, get bete() { return bete; }, get clo() { return clo; }, billes, vue, par, rect, ouvrir, situer, objets, oublier, suivre, synchro, taille, viser, rendre, get dep() { return dep; }, get but() { return but; }, set teinte(v) { teinte = v; }, get teinte() { return teinte; }, versMonde, versEcran, vignette, ombres, gerbe, part, poserTrace, placerModele, angle, modeleDe: p => L.find(m => m.p === p), sol, monde, get base() { return base; },
-    set objectif(v) { objectif = v; }, set loupe(v) { loupe = v; }, alleger() { if (qual < .62) return; qual -= .12; taille(rect); }, get lieu() { return lieu; },
+    set objectif(v) { objectif = v; }, set loupe(v) { loupe = v; }, affiner(k) { qual = k; taille(rect); }, get lieu() { return lieu; },
     destroy() { img.destroy(); R.dispose(); R.domElement.remove(); },
   };
 }

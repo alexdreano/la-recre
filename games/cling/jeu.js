@@ -9,6 +9,7 @@ import { Essai, PIECES, GENRES, etoiles, gene, obstacles } from './pieces.js';
 import { DT, LARG } from './physique.js';
 import { VITRINE } from './vitrine.js';
 import { ESPECES } from './bete.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 const { min, max, abs, hypot, exp } = Math, borne = (v, a, b) => max(a, min(b, v)), copie = o => JSON.parse(JSON.stringify(o));
 const SV = d => `<svg viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
 const ET = [ // les trois étoiles : la tasse, la cloche, peu d'objets
@@ -25,7 +26,7 @@ export function start(scene, { garder, tactile, done }) {
   const ui = E('jeu cling', `<div class="c-zone"></div><svg class="c-trait"></svg><button type="button" class="c-poignee" aria-label="Tourner" tabindex="-1">${SV('<path d="M7 16a9 9 0 1 1 3 6.700M7 16V8.500M7 16h7.500" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>')}</button><div class="c-outils"></div>
   <div class="c-tab"><div class="capsule c-num"></div><div class="capsule c-et"></div></div><div class="c-coins"></div><div class="c-plateau"></div><button type="button" class="c-go" data-touche="Space"></button><div class="c-pop"></div><div class="panneau"></div><div class="charge">Cling…</div>`);
   ui.dataset.st = 'load'; ui.dataset.ph = 'pose'; scene.append(ui); const $ = s => ui.querySelector(s), panneau = $('.panneau'), num = $('.c-num'), etEl = $('.c-et'), coins = $('.c-coins'), plateau = $('.c-plateau'), go = $('.c-go'), popEl = $('.c-pop');
-  let st = 'load', ph = 'pose', sc = null, at = null, raf = 0, last = 0, dead = false, over = false, T = 0, avg = .016, lent = 0; const vis = {}, son = creerSons();
+  let st = 'load', ph = 'pose', sc = null, at = null, raf = 0, last = 0, dead = false, over = false, T = 0; const vis = {}, son = creerSons();
   const lu = (k, d) => { try { return JSON.parse(lire('cling:' + k)) ?? d; } catch { return d; } }, etoilesDe = lu('etoiles', []), total = () => NIVEAUX.reduce((s, _, i) => s + nb(etoilesDe[i]), 0), nb = m => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1), fait = i => (etoilesDe[i] & 1) === 1;
   let mode = [0, 1, 2].includes(lu('mode', 1)) ? lu('mode', 1) : 1;
   let choix = min(NIVEAUX.findIndex((_, i) => !fait(i)) + 24, 47) % 24, N = null, poses = [], libre = false, J = null, reste = 0, rate = 0, trace = [], ancien = null, futur = null, vus = new Set(), espece = '', tFin = 0, gain = 0, ralenti = 1, compteur = 0, tapes = 0, essais = 0, garde = {};
@@ -121,8 +122,9 @@ export function start(scene, { garder, tactile, done }) {
     const k = 1 - exp(-dt * 6); let bouge = 0; for (const q in but) { const d = but[q] - cadre[q]; if (abs(d) > .5) { cadre[q] += d * k; bouge = 1; } else cadre[q] = but[q]; } if (bouge) sc.viser(cadre); if (st === 'play' && ph === 'pose' && (bouge || abs(sc.vue.z - sc.vue.cz) > .001 || abs(sc.vue.y - sc.vue.cy) > .003 || abs(sc.vue.x - sc.vue.cx) > .003)) at.montrer();
   }
   let peur = 0, tour = 0;
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; step(raw); son.vivre(st === 'play' ? (ph === 'pose' ? 'pose' : 'essai') : st); sc.rendre(raw, st !== 'pause' && (ph !== 'pose' || st !== 'play' || ui.dataset.glisse || ++tour % 4 === 0));
-    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .022 && ++lent > 80) { sc.alleger(); lent = 0; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   /* ── Clavier ── */
   const quitter = () => { if (over) return; over = true; garder(total()); done({ score: total() }); };
@@ -144,7 +146,7 @@ export function start(scene, { garder, tactile, done }) {
     etat: () => st, bilan: () => ({ score: total(), choix: st === 'intro' || libre ? (libre ? 'Bac libre' : undefined) : `${LIEUX.find(l => l.id === N?.lieu)?.nom}, ${MODES[mode][0]}`, gagne: st === 'end', libre: libre || undefined }), pause, reprendre, sonNeuf() { son.air(N?.lieu || 'chambre'); },
     destroy() { dead = true; cancelAnimationFrame(raf); son.arreter(); at?.destroy(); removeEventListener('keydown', kd); removeEventListener('resize', taille); sc?.destroy(); },
     dbg: {
-      vis, begin, bac, accueil, lancer, get st() { return st; }, get ph() { return ph; }, get sc() { return sc; }, get at() { return at; }, get N() { return N; }, get J() { return J; }, get poses() { return poses; }, get essais() { return essais; }, set essais(v) { essais = v; dessinCoins(); }, get dpr() { return sc.R.getPixelRatio(); }, get ms() { return avg * 1000; }, NIVEAUX,
+      vis, begin, bac, accueil, lancer, get st() { return st; }, get ph() { return ph; }, get sc() { return sc; }, get at() { return at; }, get N() { return N; }, get J() { return J; }, get poses() { return poses; }, get essais() { return essais; }, set essais(v) { essais = v; dessinCoins(); }, get dpr() { return sc.R.getPixelRatio(); }, get ms() { return finesse.ms; }, NIVEAUX,
       stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       // pose le montage enregistré numéro j ; sim(secondes) avance sans attendre
       montage(j = 0) { poses.splice(0, poses.length, ...copie(N.sols[j])); atelierJeu.change(1); at.montrer(); }, sim(s) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; for (let i = 0; i < s * 60; i++) step(1 / 60, true); audio.ctx = cx; sc.vue.x = sc.vue.cx; sc.vue.y = sc.vue.cy; sc.vue.z = sc.vue.cz; sc.rendre(1 / 60, true); return { st, ph, fin: J?.fin, t: J?.M.t, billes: J?.M.billes.map(b => [b.x, b.y]) }; }, regler,

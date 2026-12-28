@@ -19,7 +19,7 @@ export async function creerScene(root, leger) {
   const lampe = new THREE.PointLight('#ffe2b0', 0, 15, 1.5), rel = [0, 1, 2].map(() => new THREE.PointLight('#fff', 0, 13, 1.6)); S.add(lampe, ...rel);
   const cl = ciel(); S.add(cl); const fx = creerEffets(S, leger), hero = creerGerboise(); hero.monter(S);
   const ombre = new THREE.Mesh(new THREE.CircleGeometry(.42, 24).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, uniforms: { o: { value: .4 } }, vertexShader: 'varying vec2 q; void main(){ q=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 q; uniform float o; void main(){ gl_FragColor=vec4(.08,.03,.2,o*smoothstep(.5,.12,length(q))); }' })); ombre.renderOrder = 4; S.add(ombre);
-  let m = null; const o = {}, taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; const r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.5e6 : 3.4e6) / (w * h))); R.setPixelRatio(r); R.setSize(w, h, false); img.taille(Math.floor(w * r), Math.floor(h * r)); cam.aspect = w / h; cam.updateProjectionMatrix(); U.uH.value = fx.u.uH.value = h * r; }; taille(); addEventListener('resize', taille);
+  let m = null, ech = 1; const o = {}, taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; const r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.5e6 : 3.4e6) / (w * h))) * ech; R.setPixelRatio(r); R.setSize(w, h, false); img.taille(Math.floor(w * r), Math.floor(h * r)); cam.aspect = w / h; cam.updateProjectionMatrix(); U.uH.value = fx.u.uH.value = h * r; }; taille(); addEventListener('resize', taille);
   const vider = g => g.traverse(q => { q.geometry?.dispose(); if (q.material) for (const t of [q.material].flat()) if (!t.map) t.dispose(); q.dispose?.(); });
 
   function monter(i) {
@@ -31,7 +31,7 @@ export async function creerScene(root, leger) {
   // appui sous le personnage : l'ombre aide à viser
   function dessous(J) { const { M } = m, c = Math.floor(J.x); let h = -99; for (let y = Math.floor(J.y + .3); y >= 0; y--) { const k = caseEn(M, c, y); if (k) { h = k === 1 ? y + 1 : y + PENTES[k][0] + (PENTES[k][1] - PENTES[k][0]) * (J.x - c); if (h <= J.y + .3) break; } } for (const p of M.plates) if (Math.abs(p.mx - J.x) < p.ex) { posPlate(p, J.t, J, o); if (o.ok && Math.abs(o.x - J.x) < p.w / 2 + .1 && o.y <= J.y + .15 && o.y > h) h = o.y; } return h; }
   return {
-    R, S, cam, fx, rendre() { img.rendre(S, cam, cam.position.z, m.A.image); }, hero, ombre, monter, get m() { return m; }, dessous,
+    R, S, cam, fx, rendre() { img.rendre(S, cam, cam.position.z, m.A.image); }, affiner(k) { ech = k; taille(); }, hero, ombre, monter, get m() { return m; }, dessous,
     tick(t, dt, J, cx, cy) {
       U.uT.value = t; m.obj.tick(t, dt, J, cx); m.bet.tick(t, dt, J, cx); for (const a of m.dec.anim) a(t); fx.tick(dt);
       for (const v of m.ter.voiles) { const de = J.x > v.x - .55 && J.x < v.x + v.w + .55 && J.y > v.y - .6 && J.y < v.y + v.h; v.vu = de; v.o += ((de ? 0 : 1) - v.o) * Math.min(1, dt * 9); v.mat.opacity = v.o; v.f.visible = v.o > .01; v.cotes.forEach(c => { c.visible = v.o > .01; }); }

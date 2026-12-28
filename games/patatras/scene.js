@@ -28,7 +28,7 @@ export async function creerScene(root, leger) {
   return {
     R, S, cam, fx, sun, U, get moment() { return E.a; },
     moment_(n, vite) { if (n === E.a) return; E.de = vite || !E.a ? n : E.a; E.a = n; E.k = vite ? 1 : 0; O.image = AMB[n].image; melange(E.de, n, E.k); },
-    alleger() { if (ech < .55) return false; ech *= .84; taille(); return true; },
+    affiner(k) { ech = k; taille(); },
     tick(t, dt, p) { U.uT.value = t; if (E.k < 1) { E.k = Math.min(1, E.k + dt / 1.6); melange(E.de, E.a, E.k * E.k * (3 - 2 * E.k)); } const u = 2 * DE / sm * 4; sun.target.position.set(Math.round(p.x / u) * u, 0, Math.round(p.z / u) * u); sun.position.copy(sun.target.position).addScaledVector(U.uAstre.value, 62); contre.target.position.copy(p); contre.position.copy(p).addScaledVector(U.uAstre.value, -10).setY(5); U.uPerso.value.set(p.x - .5, p.y + 1.3, p.z - .4); ciel.position.set(cam.position.x, 0, cam.position.z); nua.o.position.copy(ciel.position); fx.tick(dt); },
     rendre() { img.rendre(S, cam, 4, { net: 26, ...O.image }); },
     destroy() { removeEventListener('resize', taille); sol.destroy(); nua.t.dispose(); img.destroy(); S.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); for (const n in envs) envs[n].dispose(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); },

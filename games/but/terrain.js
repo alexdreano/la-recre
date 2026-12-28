@@ -58,7 +58,7 @@ export function creerScene(root, leger = false) {
   }
   return { R, S, cam, lueur, lieu, leger, size, get nom() { return nom; }, get D() { return D; },
     vers(garde) { if (arriere) arriere.visible = !garde; }, // quand on garde, la caméra recule derrière le but : ce qui la gênerait disparaît
-    moins() { if (q > .6) { q *= .84; size(); } return q; },
+    affiner(k) { q = k; size(); },
     anime(T, dt, d, saut) { U.uT.value = T; net += (d - net) * (1 - Math.exp(-dt * 3)); if (dt > .3 || saut) net = d; anime?.(T, dt); },
     rendre() { if (leger && tic++ % 2 === 0) R.shadowMap.needsUpdate = true; miroir?.voir(); img.rendre(S, cam, net, D?.image); },
     destroy() { removeEventListener('resize', size); jeter(S); S.environment?.dispose?.(); img.destroy(); miroir?.jeter(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); } };

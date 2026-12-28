@@ -12,6 +12,7 @@ import { BASE, COULEURS } from './batir.js';
 import { VIVES, FLEURS } from './plantes.js';
 import { HEURES } from './ambiances.js';
 import { F } from './effets.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 const { min, max, abs, hypot, sin, cos, atan2 } = Math, IDS = Object.keys(ILES), NN = N * N;
 const SV = (d, v = 32) => `<svg viewBox="0 0 ${v} ${v}" aria-hidden="true">${d}</svg>`, TR = 'fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"';
 const IC = {
@@ -27,7 +28,7 @@ export function start(scene, { garder, tactile, done }) {
   <div class="tt-outils"></div><div class="tt-bas"><div class="tt-teintes"></div><div class="tt-ligne"><div class="tt-familles"></div><div class="tt-objets"></div></div></div>
   <div class="tt-pop"></div><div class="tt-carnet" hidden></div><div class="panneau"></div><div class="charge">Toc toc…</div>`);
   ui.dataset.st = 'load'; scene.append(ui); const $ = s => ui.querySelector(s), panneau = $('.panneau'), zone = $('.tt-zone'), bullesEl = $('.tt-bulles'), gensEl = $('.tt-gens'), outilsEl = $('.tt-outils'), objetsEl = $('.tt-objets'), famEl = $('.tt-familles'), teintesEl = $('.tt-teintes'), popEl = $('.tt-pop'), carnetEl = $('.tt-carnet');
-  let st = 'load', sc = null, vie = null, I = null, id = IDS.includes(lire('toctoc:ici')) ? lire('toctoc:ici') : 'pre', raf = 0, last = 0, dead = false, over = false, T = 0, avg = .016, lent = 0, h = 1, tH = 0, fam = 0, el = 'maison', outil = 'poser', teinte = -1, cur = -1, clavier = false, survol = -1, pris = -1, fantome = null, anneau = null, sale = 0, avantNeuf = null, pas = 0, muet = false, premier = true, demarre = false; const vis = {}, son = creerSons(), fam_ = [0, 0, 0, 0].map((_, i) => i ? FAMILLES[i][1][0] : 'maison');
+  let st = 'load', sc = null, vie = null, I = null, id = IDS.includes(lire('toctoc:ici')) ? lire('toctoc:ici') : 'pre', raf = 0, last = 0, dead = false, over = false, T = 0, h = 1, tH = 0, fam = 0, el = 'maison', outil = 'poser', teinte = -1, cur = -1, clavier = false, survol = -1, pris = -1, fantome = null, anneau = null, sale = 0, avantNeuf = null, pas = 0, muet = false, premier = true, demarre = false; const vis = {}, son = creerSons(), fam_ = [0, 0, 0, 0].map((_, i) => i ? FAMILLES[i][1][0] : 'maison');
   const setSt = s => { st = s; ui.dataset.st = s; }, dire = (n, ...a) => { if (!muet) son[n]?.(...a); };
   const pop = (t, c = '', ms = 2600) => { const p = E('p ' + c, t); p.style.animationDuration = ms + 'ms'; popEl.replaceChildren(p); };
 
@@ -163,9 +164,10 @@ export function start(scene, { garder, tactile, done }) {
     vie.tick(dt); sc.tick(dt); apercu(dt);
   }
   const app = new Set(); function touches(dt) { if (app.has('KeyQ')) sc.vue.ca += dt * 1.7; if (app.has('KeyE')) sc.vue.ca -= dt * 1.7; if (app.has('plus')) zoomer(1 - dt * 1.3); if (app.has('moins')) zoomer(1 + dt * 1.3); }
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) {
     raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; step(raw); son.vivre(st); majBulles(); if (attentePhotos.length) { const i = attentePhotos.shift(); if (i.isConnected) { i.src = portrait(i.dataset.p); i.classList.add('ok'); } } if (st !== 'pause' || ++tour % 6 === 0) sc.rendre(debout() ? { net: 17, pres: 17 } : {});
-    if (raw > .005 && raw < .05 && st !== 'pause') { avg += (raw - avg) * .02; if (avg > .022 && ++lent > 90) { sc.alleger(); lent = 0; } }
+    finesse.image(t, st !== 'load' && st !== 'pause');
   } let tour = 0;
 
   /* ── Clavier ── */
@@ -192,7 +194,7 @@ export function start(scene, { garder, tactile, done }) {
     etat: () => st, bilan: () => ({ score: st === 'intro' ? undefined : I?.gens.length, choix: st === 'intro' || st === 'load' ? undefined : ILES[id].nom, gagne: st === 'end' || undefined, libre: true }), pause, reprendre, sonNeuf() { son.choisir(airDe()); },
     destroy() { dead = true; cancelAnimationFrame(raf); son.arreter(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', flou); removeEventListener('resize', taille); removeEventListener('pagehide', partir); document.removeEventListener('visibilitychange', cache); cacher(); vie?.destroy(); labo?.rt.dispose(); sc?.destroy(); },
     dbg: {
-      vis, begin, accueil, pause, carnet, choisir, regler, poser: (i, k, t = -1) => { if (k) choisir(k, true); teinte = t; return poser(i); }, enlever, annuler, sauver, feter, portrait, image, get st() { return st; }, get sc() { return sc; }, get vie() { return vie; }, get I() { return I; }, get id() { return id; }, get ms() { return avg * 1000; }, get cur() { return cur; }, get el() { return el; }, get outil() { return outil; },
+      vis, begin, accueil, pause, carnet, choisir, regler, poser: (i, k, t = -1) => { if (k) choisir(k, true); teinte = t; return poser(i); }, enlever, annuler, sauver, feter, portrait, image, get st() { return st; }, get sc() { return sc; }, get vie() { return vie; }, get I() { return I; }, get id() { return id; }, get ms() { return finesse.ms; }, get cur() { return cur; }, get el() { return el; }, get outil() { return outil; },
       // remplace l'île par le village de l'accueil ; peuple : nombre d'habitants déjà là
       village(i = id, peuple = 12) { demarre = false; begin(i); demarre = false; I = vitrine(i); for (const q of habitantsDe(i).slice(0, peuple)) I.accueillir(q); ouvrir(); },
       stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },

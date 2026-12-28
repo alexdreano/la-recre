@@ -13,6 +13,7 @@ import { creerObjets } from './objets.js';
 import { creerEffets } from './effets.js';
 import { elan, etatTireur } from './tireurs.js';
 import { creerMusique } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 const nb = v => Math.round(v).toLocaleString('fr-FR'), tire = l => l[Math.random() * l.length | 0], graine = () => 1 + (Math.random() * 2e9 | 0), hyp = Math.hypot;
 const BALLON = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#fff"/><path d="M16 9.500l6 4.400-2.300 7h-7.400l-2.300-7zM16 3v6M28 12l-6 2M23.500 26.500 19.700 21M8.500 26.500l3.800-5.500M4 12l6 2" fill="var(--ac,#ff5a4a)" stroke="var(--ac,#ff5a4a)" stroke-width="1.6" stroke-linejoin="round"/></svg>', FLAMME = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 2c1 6 8 9 8 17a9 9 0 0 1-18 0c0-4 2-6 4-9 0 3 1 4 2 5 1-5 0-9 4-13z" fill="#ff8a2a"/><path d="M16.500 14c.5 3.500 4 4.500 4 8.500a4.500 4.500 0 0 1-9 0c0-2.500 2-3.500 2.500-5 .5 1 1 1.500 1.500 2 .5-2 0-3.500 1-5.500z" fill="#ffe07a"/></svg>', GANT = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 27h14l1-9V8.500a2 2 0 0 0-4 0V6a2 2 0 0 0-4 0v-.500a2 2 0 0 0-4 0V8a2 2 0 0 0-4 0v8l-2-2a2.300 2.300 0 0 0-3.500 3z" fill="#3557e6" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.500 23.500h13" stroke="#fff" stroke-width="2.600"/></svg>';
@@ -194,8 +195,8 @@ export function start(scene, { best, garder, tactile: leger, done }) {
   const monTourDemo = () => { if (st !== 'intro' && st !== 'load') return; G?.neuf(); poser(); setPh('vise'); joie = 0; res = null; };
 
   /* ── Boucle ── */
-  let der = 0, req = 0, lourd = 0, vu = 0; function dessine(dt) { filme(dt); sc.anime(T + tour, dt, ph === 'trophee' ? 3.6 : garde ? cp.z * -1 + 13 : ph === 'ralenti' ? 9 : cp.distanceTo(V(0, 1, 0)) + 1.5, saut); sc.rendre(); }
-  function boucle(t) { req = requestAnimationFrame(boucle); const brut = (t - der) / 1000 || .016, dt = Math.min(.05, brut); der = t; if (vis.libre) return; if (st === 'pause') { tour += dt * .4; dessine(dt * .2); return; } if (!vis.fige) avance(dt); dessine(dt); if (brut < .2 && !vis.fige) { vu++; if (brut > 1 / 42) lourd++; if (vu > 90) { if (lourd > 45) sc.moins(); vu = lourd = 0; } } }
+  const finesse = creerFinesse(k => sc.affiner(k)); let der = 0, req = 0; function dessine(dt) { filme(dt); sc.anime(T + tour, dt, ph === 'trophee' ? 3.6 : garde ? cp.z * -1 + 13 : ph === 'ralenti' ? 9 : cp.distanceTo(V(0, 1, 0)) + 1.5, saut); sc.rendre(); }
+  function boucle(t) { req = requestAnimationFrame(boucle); const brut = (t - der) / 1000 || .016, dt = Math.min(.05, brut); der = t; if (vis.libre) return; if (st === 'pause') { tour += dt * .4; dessine(dt * .2); return; } if (!vis.fige) avance(dt); dessine(dt); finesse.image(t, !vis.fige && st !== 'load'); }
   const lieu0 = LIEUX.includes(Q.get('lieu')) ? Q.get('lieu') : tire(LIEUX), bete0 = NOMS.includes(Q.get('gardien')) ? Q.get('gardien') : tire(NOMS);
   const pret = (async () => { await sc.lieu(lieu0); cage.style(lieu0); ba.couleur(sc.D.acc); obj.lieu(lieu0); gardien(bete0, 1); mus.air(lieu0); poser(); setPh('vise'); avance(.016); sc.size(); dessine(0); ui.querySelector('.charge').remove(); accueil(); der = performance.now(); req = requestAnimationFrame(boucle); })().catch(e => { console.error(e); ui.querySelector('.charge').textContent = 'Le jeu n’a pas pu se lancer'; done.erreur; });
 

@@ -25,7 +25,7 @@ export async function creerScene(root, leger) {
 
   let qualite = 1; const taille = () => { const w = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.35e6 : 2.4e6) / (w * H))) * qualite; R.setPixelRatio(r); R.setSize(w, H, false); img.taille(Math.floor(w * r), Math.floor(H * r)); U.uH.value = fx.u.uH.value = H * r; cam.aspect = w / H; cam.fov = cam.aspect < 1.2 ? 60 : 46; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille);
   let T = 0; const api = {
-    R, S, cam, chef, tofu, burst, fx, lum, cui, qualite(k) { qualite = Math.max(.5, qualite * k); taille(); return qualite; },
+    R, S, cam, chef, tofu, burst, fx, lum, cui, affiner(k) { qualite = k; taille(); },
     ambiance(n, tout) { lum.aller(n, tout); }, entaille: cui.entaille, neuve: cui.neuve,
     ombre(x, w, vu) { pied.visible = vu; pied.position.x = x; pied.position.z = 4; const a = w + 1, b = 2.15; pied.scale.set(a, 1, b); pied.material.uniforms.t.value.set(a, b); },
     tick(dt) {
