@@ -12,6 +12,7 @@ export const JEUX = {
   fonce: { unite: 'mètres', choix: { Départs: liste('Le marché', 'Le port', 'Les vignes', 'Le village sous la neige', 'La fête de nuit') } },
   dodo: { unite: 'bébés endormis' },
   but: { unite: 'points', choix: { Modes: { coupe: 'La coupe', defis: 'Les défis' } } },
+  clac: { unite: 'victoires', choix: { Joueurs: { biscotte: 'Biscotte', cacahuete: 'Cacahuète', nougat: 'Nougat', tartine: 'Tartine', flocon: 'Flocon', reglisse: 'Réglisse', roupille: 'Roupille', paprika: 'Paprika', filou: 'Maître Filou' } } },
   bim: { unite: 'victoires', choix: { Adversaire: { deux: 'À deux', ...liste('Facile', 'Moyen', 'Difficile') } } },
   hop: { unite: 'étoiles', choix: { Mondes: liste('La clairière', 'Le grand vent', 'Le lac gelé', 'La grotte', 'La fête') } },
   vroum: { unite: 'temps', mieux: 'bas', choix: { Circuits: liste('Prairie', 'Lagon', 'Banquise', 'Cosmos', 'Ville'), Vitesses: liste('Doux', 'Rapide', 'Turbo') } },
