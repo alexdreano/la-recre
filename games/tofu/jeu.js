@@ -3,6 +3,7 @@ import { audio, lire, ecrire } from './son.js';
 import { E, bouton } from './cadre.js';
 import { creerScene, Slash, ORDRE } from './scene.js';
 import { creerMusique, bruit } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 /* ── Réglages faciles à retoucher ── */
 const EDGE = 5.35;          // demi-largeur jouable de la table
@@ -31,7 +32,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   root.append(ui); const $ = s => ui.querySelector(s), tEl = $('.tf-time b'), tour = $('.tf-tour'), wEl = $('.tf-weight b'), wBar = $('.tf-cube'), stageEl = $('.tf-coupe'), panel = $('.panneau'), popEl = $('.tf-pop'), Q = new URLSearchParams(location.search);
   let sc, tofu, st = 'load', raf = 0, last = 0, dead = false, T = 0;
   const held = new Set(), mus = creerMusique(); let G = {}, result = { score: 0 }, record = best;
-  let avg = .016, slowN = 0, shake = 0, hit = 0, slow = 1, chunks = [], slashes = [];
+  let shake = 0, hit = 0, slow = 1, chunks = [], slashes = [];
   // le moment du jour : il avance avec la partie, et change à chaque nouvelle partie
   let jour = ORDRE.includes(Q.get('ambiance')) ? ORDRE.indexOf(Q.get('ambiance')) : (+lire('tofu:moment') || 0) % 3, parties = 0; const fixe = Q.has('ambiance');
   const moment = (i, tout) => { const n = ORDRE[i % 3]; if (tout || n !== sc.lum.nom) sc.ambiance(n, tout); mus.air(n); };
@@ -153,9 +154,10 @@ export function start(root, { best = 0, garder, tactile, done }) {
     k.m.position.set(k.x, k.y - b, k.z); k.c.position.y = b * sq + (k.saut || 0); k.c.scale.set(1 + (1 - sq) * .6, sq, 1 + (1 - sq) * .6); k.c.rotation.set(0, k.ry, k.rz); k.u.value.set(0, .02 + .05 * Math.exp(-k.t * 5), T * 20); k.p.forEach((q, i) => { q.position.z = tofu.D / 2 - .16 + (k.e === 'fuit' ? Math.sin(k.ph + i * Math.PI) * .16 : 0); }); k.f.tick(dt, T);
   }
   function step(raw) { if (st === 'pause') return; let dt = raw; if (hit > 0) { hit -= raw; dt = 0; } slow += ((st === 'dying' ? .3 : 1) - slow) * (1 - Math.exp(-raw * 5)); dt *= slow; if (st === 'play') update(dt); animate(dt, raw); }
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t; step(raw); sc.rendre(); mus.vivre(st);
     // machine lente : on baisse la définition plutôt que la fluidité
-    if (raw > .005 && raw < .04) { avg += (raw - avg) * .02; if (avg > .0235 && ++slowN > 90 && sc.R.getPixelRatio() > .7) { sc.qualite(.82); slowN = 0; avg = .016; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   const map = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R' };
   const kd = e => {

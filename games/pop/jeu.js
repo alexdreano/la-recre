@@ -5,6 +5,8 @@ import { Grille, H, BORD, COULEURS, BOMBE, ETOILE, borner } from './grille.js';
 import { creerBulles, creerEclats, TEINTES } from './bulles.js';
 import { THREE, EAU, creerDecor } from './decor.js';
 import { creerMusique } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 const LIGNE = 1.55, SURSIS = 6, VITESSE = 27, PALIER = n => 40 * n + 5 * n * n; // hauteur à ne pas dépasser, secondes pour se rattraper, vitesse d'un tir, bulles à éclater pour finir le niveau n
@@ -14,10 +16,10 @@ const nf = v => Math.round(v).toLocaleString('fr-FR'), clamp = (v, a, b) => Math
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu pop', '<div class="pp-danger"></div><div class="pp-score"><b>0</b><span></span></div><div class="pp-plus"></div><div class="pp-mot"></div><div class="panneau"></div><div class="charge">Un instant…</div>');
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), motEl = $('.pp-mot'), plusEl = $('.pp-plus'), scoreEl = $('.pp-score b'), recEl = $('.pp-score span'), rouge = $('.pp-danger');
-  let D, B, F, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, avg = .016, lent = 0, G = null, haut = 10.71, rangs = 11; const held = new Set(), vis = {}, son = creerMusique();
+  let D, B, F, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, record = best, G = null, haut = 10.71, rangs = 11; const held = new Set(), vis = {}, son = creerMusique();
   const setSt = s => { st = s; ui.dataset.st = s; }, V = new THREE.Vector3(), debout = () => D.cam.aspect < 1;
 
-  setTimeout(() => { if (dead) return; try { D = creerDecor(root, tactile); B = creerBulles(); F = creerEclats(); D.S.add(B.m); D.dessus.add(F.m); reset(); garnir(); intro(); animate(0); D.rendre(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; } }, 30);
+  setTimeout(() => { if (dead) return; try { D = creerDecor(root, tactile); B = creerBulles(); F = creerEclats(); D.S.add(B.m); D.dessus.add(F.m); reset(); garnir(); intro(); animate(0); D.rendre(); preparerMatieres(D.R, D.S, D.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; } }, 30);
 
   /* ── Partie ── */
   function reset() {
@@ -117,8 +119,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
     const q = c.q ||= { ...b }; for (const n in b) q[n] += (b[n] - q[n]) * (vis.cam ? 0 : k(st === 'intro' ? 3 : 5)); if (vis.cam) return; c.position.set(q.x, q.y, q.z); c.lookAt(q.u, q.v, 0);
   }
   function step(dt) { if (st === 'pause') return; if (st === 'play') update(dt); animate(dt); }
+  const finesse = creerFinesse(k => D.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t; step(raw); D.rendre();
-    if (raw > .005 && raw < .04) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && D.R.getPixelRatio() > .9) { D.R.setPixelRatio(Math.max(.85, D.R.getPixelRatio() * .8)); D.taille(); lent = 0; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   /* ── Souris et doigt ── */
   const monde = (x, y) => { const r = ui.getBoundingClientRect(); V.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2, .5).unproject(D.cam).sub(D.cam.position); const t = -D.cam.position.z / V.z; return [D.cam.position.x + V.x * t, D.cam.position.y + V.y * t]; };

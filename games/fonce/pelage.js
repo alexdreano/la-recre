@@ -1,5 +1,6 @@
 // « Fonce » : plumes et poils en couches, membres souples, yeux. Tout ce qui sert à fabriquer les coureurs.
 import { THREE, mergeGeometries, PI, C, V, doux, borne, greffe, LISERE, boule, tour, tube, pave, cone, pose, peint, Tas, leger } from './formes.js';
+import { couches as hauteurs } from '../../commun/rendu/couches.js';
 
 export const PEAU = greffe(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, envMapIntensity: .6, side: 2 }), { sortie: LISERE, droit: true });
 export const LUIT = greffe(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .1, envMapIntensity: 1.3 }), { sortie: 'outgoingLight+=diffuseColor.rgb*.12;', droit: true });
@@ -15,7 +16,7 @@ export function pelote(p, r, c, fn, dru, rot = [0, 0, 0], n = 26) {
 const ENT = 'varying float vC; varying vec4 vG; uniform vec2 uP; vec3 hp(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453); }';
 export function poils(mesh, { long = .05, dens = 70, couches = leger ? 8 : 13, peigne = [0, -.5, .5] } = {}) {
   const src = mesh.geometry, g = new THREE.InstancedBufferGeometry(); g.index = src.index; for (const k of ['position', 'normal', 'color', 'grain']) g.setAttribute(k, src.attributes[k]);
-  g.setAttribute('couche', new THREE.InstancedBufferAttribute(new Float32Array(couches).map((_, i) => (i + 1) / couches), 1)); g.instanceCount = couches;
+  g.setAttribute('couche', new THREE.InstancedBufferAttribute(hauteurs(couches), 1)); g.instanceCount = couches;
   const m = greffe(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, envMapIntensity: .6, alphaToCoverage: true }), { droit: true, sortie: LISERE, uni: { uP: { value: new THREE.Vector2(long, dens) }, uG: { value: V(...peigne) } }, enteteV: 'attribute float couche; attribute vec4 grain; varying float vC; varying vec4 vG; uniform vec2 uP; uniform vec3 uG;', sommet: 'vC=couche; vG=grain; mo.xyz+=mat3(modelMatrix)*((normalize(normal+1e-5)+uG*couche*couche)*couche*uP.x*grain.w);', entete: ENT,
     couleur: 'vec3 w=vG.xyz*uP.y; w+=.55*sin(w.yzx*.37+1.7)+.3*sin(w.zxy*.83); vec3 h=hp(floor(w)); float d=length(fract(w)-.5-(h-.5)*.55), t=.3+.7*h.x, br=.6*(1.-vC/t)-d; diffuseColor.a=clamp(br/max(fwidth(br),.02)+.5,0.,1.)*step(.05,vG.w); if(diffuseColor.a<.08) discard; diffuseColor.rgb*=(.66+.5*vC)*(.9+.2*h.y);' });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; mesh.add(o); return o;

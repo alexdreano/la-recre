@@ -1,6 +1,7 @@
 // Les animaux de « Bim » : fourrure en couches, corps souple qu'on place comme une marionnette, écharpe et chapeau de fête à la couleur du joueur.
 // Repère : l'animal regarde vers +z ; sa main droite (0) est du côté -x, la gauche (1) du côté +x. Il mesure environ 1,2 m.
 import { THREE, PI, C, V, borne, mel, doux, rnd, tire, peint, pose, fusion, boule, tour, tuyau, tige, nappe, matiere, toile, Tube, fourrure, semer, pli } from './formes.js';
+import { garder } from '../../commun/rendu/couches.js';
 export const CAMPS = ['#ff5a4a', '#16b3c6']; // joueur 0 : corail ; joueur 1 : lagon
 
 /* ── Les espèces : c pelage, v ventre, b bout des pattes, o oreilles, n truffe, q queue, tete et dos : dessins du pelage ── */
@@ -83,7 +84,7 @@ export class Bete {
     this.p = { h: .42, lx: 0, lz: 0, tw: 0, ry: 0, rx: 0, rz: 0, assis: 0, f: rnd(0, 6), sq: 1, amp: 0, qx: 0, qz: 0, bo: .1, tour: 0, jo: 0, saut: 0, oeil: 1 }; this.m = [V(-.24, .5, .16), V(.24, .5, .16)]; this.T = rnd(0, 9); this.cl = 2; this.or = [0, 0]; this.mains = [V(), V()];
     this.fourrures = []; g.traverse(o => { if (o.userData.poil) this.fourrures.push(o); });
   }
-  finesse(k) { for (const f of this.fourrures) f.geometry.instanceCount = Math.max(4, Math.round(f.userData.poil * k)); }
+  finesse(k) { for (const f of this.fourrures) garder(f.geometry, Math.max(4, Math.round(f.userData.poil * k))); }
 
   /* d : { vx, vz : vitesse dans son repère ; saut ; assis, plie : 0 à 1 ; penche: [x, z] ; tw : torsion ; mains: [droite, gauche], chacune [x, y, z] ou rien ; vite : vivacité des mains ;
      pieds: [[x, y, z], …] ; regard: [x, y, z] ou tete: [rx, ry, rz] ; humeur : 'joie', 'triste', 'effort', 'peur', 'sonne' ; joues : 0 à 1 ; h : hauteur des hanches ; fige : il s'arrête net } */

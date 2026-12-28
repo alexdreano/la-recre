@@ -6,6 +6,8 @@ import { creerMonde } from './monde.js';
 import { creerTheatre } from './theatre.js';
 import { creerMusique } from './musique.js';
 import { TOUCHES, NOMS, lireTouches } from './commandes.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const IDS = Object.keys(DUELS), NIVEAUX = ['Facile', 'Moyen', 'Difficile'], ANIMAUX = { renard: 'Le renard', lapin: 'Le lapin', tamia: 'Le tamia', panda: 'Le panda', raton: 'Le raton laveur', neige: 'La panthère', koala: 'Le koala', roux: 'Le panda roux', ours: 'L’ours', chat: 'Le chat', souris: 'La souris', cochon: 'Le cochon' };
 // tableau de bord : m manches à gagner, p points, c course, t temps
@@ -86,9 +88,9 @@ export function start(root, { best, garder, tactile, done }) {
   }
   // où regarder : la fiche prend un côté de l'écran hors partie ; les pastilles et le tableau de bord ont leur place pendant le duel
   function cadrage() { const hautE = M.h > M.w, o = {}; if (st === 'play' || st === 'pause') { const d = o.duo = face(); ui.classList.toggle('face', d); document.body.classList.toggle('face', d); if (d) { o.bas = .17; o.haut = .13; } else if (tactile) { if (hautE) o.zoom = .94; o.bas = hautE ? .2 : .06; o.haut = hautE ? .12 : .12; } else { o.haut = .1; o.bas = .02; } if (ph === 'regle' || ph === 'coupe' && !d) { if (ph === 'regle') o.haut = d ? .4 : hautE ? .3 : tactile ? .44 : .3; } if (ph === 'coupe') o.haut = o.bas = .04; } else { ui.classList.remove('face'); document.body.classList.remove('face'); if (hautE) { o.bas = st === 'choix' ? .6 : .5; o.haut = .06; } else { o.dx = st === 'choix' ? .3 : .2; } } return o; }
-  let moy = 16, lent = 0; const pourvoir = (dt, brut) => { moy += (Math.min(brut, 80) - moy) * .04; if (vis.off || t < 3 || document.hidden) return; lent = moy > (leger ? 25 : 21) ? lent + dt : Math.max(0, lent - dt * 2); if (lent > 2.5) { lent = 0; moy = 16; T.finesse(M.moins()); } };
+  const finesse = creerFinesse(k => { M.affiner(k); T.finesse(k); });
   function dessiner(dt) { T.image(dt, t, cadrage()); }
-  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); pourvoir(dt, brut); }
+  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); finesse.image(x, t > 3 && st !== 'pause'); }
   const go = () => { cancelAnimationFrame(id); last = performance.now(); id = requestAnimationFrame(boucle); };
 
   const dbg = { vis, pret: false, T, M, son, R, get N() { return N; }, get ph() { return ph; }, tenues,
@@ -97,6 +99,6 @@ export function start(root, { best, garder, tactile, done }) {
     begin(d = null, o = {}) { Object.assign(R, o); commencer(d); this.sim(1.2); return T.id; }, prets() { pret = [true, true]; return this.sim(2.6); },
     sim(s, robots) { const b0 = T.robot, n = Math.round(s * 60); for (let i = 0; i < n; i++) { if (robots && ph === 'duel') { evts(T.avance(1 / 60, k => b0(k, robots[k])), 1); if (T.D.fini) phase('attend'); T.anime(1 / 60, t += 1 / 60); tp += 1 / 60; bord(); } else pas(1 / 60); } dessiner(9); return { st, ph, id: T.id, pts: T.D?.pts, t: T.D?.t, v: N.v }; },
     voir() { dessiner(9); }, go, sc: { S: M.S, cam: M.cams[0], R: M.R } };
-  (async () => { try { await Promise.race([document.fonts?.load?.('900 40px Grandstander'), new Promise(r => setTimeout(r, 1500))]); } catch { /* police de secours */ } await new Promise(r => setTimeout(r, 30)); T.equipe([P.get('animal'), P.get('autre')]); accueil(); dessiner(9); await new Promise(r => setTimeout(r, 0)); $('.charge').remove(); dbg.pret = true; go(); })().catch(e => { console.error(e); done({ error: e }); });
+  (async () => { try { await Promise.race([document.fonts?.load?.('900 40px Grandstander'), new Promise(r => setTimeout(r, 1500))]); } catch { /* police de secours */ } await new Promise(r => setTimeout(r, 30)); T.equipe([P.get('animal'), P.get('autre')]); accueil(); dessiner(9); await new Promise(r => setTimeout(r, 0)); preparerMatieres(M.R, M.S); $('.charge').remove(); dbg.pret = true; go(); })().catch(e => { console.error(e); done({ error: e }); });
   return { etat: () => st, bilan: () => ({ score: N.seul ? undefined : N.v[0], choix: (N.duo ? 'deux' : NIVEAUX[N.niv].toLowerCase()), gagne: st === 'end' && !N.duo ? N.gagnant === 0 : undefined }), pause, reprendre, sonNeuf: () => son.neuf(), dbg, destroy() { mort = true; cancelAnimationFrame(id); removeEventListener('keydown', bas); removeEventListener('keyup', haut); removeEventListener('blur', lacher); son.arret(); M.destroy(); ui.remove(); } };
 }

@@ -1,4 +1,5 @@
 // La table en bois, sa pelouse peinte, les bords, le ciel et les reflets.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, rnd, borne, TON, ARC, V, C, P3, U, BRUIT, toile, Tas, VERNIS, MAT, BOIS, ACIER, boule, fut, bloc, couche, monte, gelule, etoile, nappe, toit, ampoules, GR, lueur, Feuilles, peint, pose } from './formes.js';
 import { ARCHE, PAROIS, LETTRES, BUMPERS, ENTREES, COULOIR, TRAMPO } from './plateau.js';
 import { jardin, arbre, matieres, poser, semer, relief, TONS } from './flore.js';
@@ -11,9 +12,9 @@ export function ciel(S) {
       vec3 A=normalize(uAstre); float r=length(p-vec2(atan(A.x,-A.z),A.y/length(A.xz))); c+=uSol*(.5*exp(-r*9.)+.2*exp(-r*2.6))*(1.-uNuit*.5);
       if(uNuit>.02){ vec2 g=p*46.; float e=b1(floor(g)); vec2 f=fract(g)-.5+vec2(b1(floor(g)+3.),b1(floor(g)+7.))*.5-.25; c+=step(.88,e)*smoothstep(.12,.0,length(f))*uNuit*smoothstep(.08,.24,p.y)*(.55+.45*sin(uT*1.6+e*90.)); }
       c=mix(c,mix(uSol,vec3(1.),.45)*1.25,1.-smoothstep(.037,.039,r));
-      vec2 q=vec2(p.x*2.6+uT*.004,p.y*8.); float n=bf(q+bf(q*.7)*.8),n2=bf(q+vec2(.0,.28)+bf(q*.7)*.8); float k=smoothstep(.45,.72,n)*smoothstep(.05,.16,p.y)*(1.-smoothstep(.5,1.4,p.y)*.6); vec3 w=mix(mix(uClair,uHaut,.35),mix(uSol,vec3(1.),.6),clamp((n-n2)*4.+.55,0.,1.)); c=mix(c,w,k*mix(.85,.35,uNuit)*(1.-.7*(1.-smoothstep(.03,.09,r))));
-      for(int i=0;i<3;i++){ float o=float(i),x=p.x*(3.4+o*2.)+o*11.; float t=.12-o*.028+(.13-o*.03)*(bf(vec2(x,o*5.))-.42); float m=smoothstep(t+.002,t-.002,p.y); vec3 g=mix(uBas,uMont,.4+o*.17); g+=uSol*.1*smoothstep(.4,.8,bn(vec2(x*5.+p.y*60.,p.y*34.)))*(1.-uNuit*.6); g=mix(uBas,g,.35+.65*smoothstep(-.02,t,p.y)); c=mix(c,g,m); }
-      gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; m.renderOrder = -5; m.uMont = uMont; S.add(m); return m;
+      vec2 q=vec2(p.x*2.6+uT*.004,p.y*8.); if(p.y>.05){ float pli=bf(q*.7)*.8,n=bf(q+pli),k=smoothstep(.45,.72,n)*smoothstep(.05,.16,p.y)*(1.-smoothstep(.5,1.4,p.y)*.6); if(k>0.){ float n2=bf(q+vec2(.0,.28)+pli); vec3 w=mix(mix(uClair,uHaut,.35),mix(uSol,vec3(1.),.6),clamp((n-n2)*4.+.55,0.,1.)); c=mix(c,w,k*mix(.85,.35,uNuit)*(1.-.7*(1.-smoothstep(.03,.09,r)))); } }
+      if(p.y<.2) for(int i=0;i<3;i++){ float o=float(i),x=p.x*(3.4+o*2.)+o*11.; float t=.12-o*.028+(.13-o*.03)*(bf(vec2(x,o*5.))-.42); float m=smoothstep(t+.002,t-.002,p.y); vec3 g=mix(uBas,uMont,.4+o*.17); g+=uSol*.1*smoothstep(.4,.8,bn(vec2(x*5.+p.y*60.,p.y*34.)))*(1.-uNuit*.6); g=mix(uBas,g,.35+.65*smoothstep(-.02,t,p.y)); c=mix(c,g,m); }
+      gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; auFond(m); m.uMont = uMont; S.add(m); return m;
 }
 // ce que reflètent la bille et les laques : le ciel, la prairie et deux grandes lueurs douces
 export function reflets(R, voute) {

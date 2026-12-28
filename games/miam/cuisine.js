@@ -5,7 +5,7 @@ import { THREE, PI, V, C, F, BRUIT, unir, boule, tour, tube, rouleau, pave, napp
 export const FOUR = V(6.9, .2, -1.55), PLAFOND = 7.3;
 
 export async function creerCuisine(root, tactile) {
-  const Rr = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); Rr.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.6 : 1.75)); Rr.shadowMap.enabled = true; Rr.shadowMap.type = THREE.PCFSoftShadowMap; Rr.toneMapping = THREE.NeutralToneMapping; Rr.toneMappingExposure = .92;
+  const Rr = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); Rr.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.6 : 2)); Rr.shadowMap.enabled = true; Rr.shadowMap.type = THREE.PCFSoftShadowMap; Rr.toneMapping = THREE.NeutralToneMapping; Rr.toneMappingExposure = .92;
   Rr.setClearColor('#4a1530', 1); root.prepend(Rr.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(48, 1, .2, 140); const mortel = []; const uT = { value: 0 };
 
@@ -81,7 +81,7 @@ export async function creerCuisine(root, tactile) {
   const videFils = () => { fils = []; fil.count = 0; fil.removeFromParent(); };
 
   /* ── Taille, vues, temps ── */
-  let W = 0, H = 0; const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; if (w === W && h === H) return; W = w; H = h; Rr.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); uH.value = h * Rr.getPixelRatio() * 1.0; }; taille(); addEventListener('resize', taille); const obs = new ResizeObserver(taille); obs.observe(root);
+  let W = 0, H = 0; const taille = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; if (w === W && h === H) return; W = w; H = h; Rr.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); uH.value = h * Rr.getPixelRatio() * 1.0; }; taille(); addEventListener('resize', taille); const obs = new ResizeObserver(taille); obs.observe(root); const dpr0 = Rr.getPixelRatio();
   const vue = n => { const d = cam.aspect < 1, e = borne((1.75 - cam.aspect) / 1); // e : écran étroit, on recule un peu
     if (n === 'four') return d ? { p: [FOUR.x, 3.2, 6.3], c: [FOUR.x, .75, -1.2], f: 58 } : { p: [FOUR.x - .3, 2.9, 4.4 + e], c: [FOUR.x, .72, -1.3], f: 45 };
     if (n === 'haut') return d ? { p: [0, 3.6, 8], c: [0, 5.1, -.8], f: 62 } : { p: [0, 3.2, 7.4], c: [0, 4.6, -1], f: 56 };
@@ -101,6 +101,6 @@ export async function creerCuisine(root, tactile) {
     Rr.info.render.frame++; /* sans cela, Three.js peut réutiliser la forme de l'image précédente */ Rr.setClearAlpha(0); Rr.setViewport(0, 0, px / pr, px / pr); Rr.setScissor(0, 0, px / pr, px / pr); Rr.setScissorTest(true); Rr.render(ps, pc); c.getContext('2d').drawImage(cv, 0, cv.height - px, px, px, 0, 0, px, px); Rr.setScissorTest(false); Rr.setViewport(0, 0, W, H); Rr.setClearAlpha(1);
     obj.position.copy(p0); obj.quaternion.copy(q0); obj.visible = v0; par ? par.add(obj) : ps.remove(obj); return c; }
 
-  return { reflet: D.reflet, S, cam, R: Rr, uT, vue, tick, tickFils, filament, videFils, fil, vapeur, fumee, etincelles, gouttes, souffle, poele, planche, assiette, rechaud, bols, outils, four, photo, peint,
+  return { affiner(k) { Rr.setPixelRatio(dpr0 * k); W = 0; taille(); }, reflet: D.reflet, S, cam, R: Rr, uT, vue, tick, tickFils, filament, videFils, fil, vapeur, fumee, etincelles, gouttes, souffle, poele, planche, assiette, rechaud, bols, outils, four, photo, peint,
     destroy() { removeEventListener('resize', taille); obs.disconnect(); D.jeter(); S.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); }); Rr.dispose(); Rr.domElement.remove(); } };
 }

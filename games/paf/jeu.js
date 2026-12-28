@@ -5,6 +5,8 @@ import { buildCourt } from './terrain.js';
 import { Joueur, tirage } from './perso.js';
 import { creerMusique, bruits } from './musique.js';
 import { E, bouton } from './cadre.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 const GAMES = 2;                          // jeux à gagner pour remporter le match
@@ -33,11 +35,11 @@ function launch(p, x, z, T, clear = .32) { const v = V3(); for (let i = 0; i < 4
 export function start(root, { best = 0, garder, tactile, done }) {
   const camp = c => `<div class="capsule ${c}"><span class="tete"></span><b>0</b><span class="jeux">${'<i></i>'.repeat(GAMES)}</span></div>`, ui = E('jeu padel', `<div class="pd-board">${camp('me')}${camp('foe')}</div><div class="pd-call"></div><div class="pd-tip"></div><div class="panneau"></div><div class="charge">On gonfle les balles…</div>`); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), callEl = $('.pd-call'), tipEl = $('.pd-tip'), keys = new Set();
-  let sc, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, foe = 0, F = NIVEAUX[0], me, him, ball, shadow, mark, trail, M = {}, B = null, zik = creerMusique(), record = best, lueur, avg = .016, slowN = 0, tip = '';
+  let sc, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, foe = 0, F = NIVEAUX[0], me, him, ball, shadow, mark, trail, M = {}, B = null, zik = creerMusique(), record = best, lueur, tip = '';
   { const n = Number((lire('padel:choix') || '0').split(',').pop()); if (NIVEAUX[n]) foe = n; F = NIVEAUX[foe]; }
   const setSt = s => { st = s; ui.dataset.st = s; }, call = (t, c = '') => { callEl.replaceChildren(E('c ' + c, t)); }, setTip = t => { if (t !== tip) { tip = t; tipEl.innerHTML = t && `<span class="capsule">${t}</span>`; } };
 
-  Promise.race([document.fonts.load("800 100px Grandstander"), new Promise(r => setTimeout(r, 1500))]).catch(() => { }).then(async () => { if (dead) return; try { sc = await buildCourt(root, tactile); if (dead) return sc.destroy(); zik.air(sc.nom); build(); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); return; } $('.charge').remove(); choose(); last = performance.now(); raf = requestAnimationFrame(loop); });
+  Promise.race([document.fonts.load("800 100px Grandstander"), new Promise(r => setTimeout(r, 1500))]).catch(() => { }).then(async () => { if (dead) return; try { sc = await buildCourt(root, tactile); if (dead) return sc.destroy(); zik.air(sc.nom); build(); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); return; } preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); choose(); last = performance.now(); raf = requestAnimationFrame(loop); });
   // les deux animaux sont tirés au hasard, toujours différents
   function joueur(side, o) { const s = new Joueur(o, tactile); s.finesse(side > 0 ? 1 : .6); sc.S.add(s.g); return { s, g: s.g, side, p: V3(0, 0, side * 7), v: V3(), sw: 0, hit: 0, kind: '', ct: [0, 1, .6] }; }
   function tirer() { for (const o of [me, him]) if (o) o.s.libere(); const [a, b] = tirage(); me = joueur(1, a); him = joueur(-1, b); portraits(); }
@@ -149,7 +151,8 @@ export function start(root, { best = 0, garder, tactile, done }) {
     cam0.p ? (cam0.p.lerp(P, damp(dt, 4)), cam0.l.lerp(L, damp(dt, 5))) : (cam0.p = P, cam0.l = L); c.position.copy(cam0.p).add(V3(rnd(-1, 1) * M.shake, rnd(-1, 1) * M.shake, 0)); c.lookAt(cam0.l); sc.anime(T, dt, vitrine ? 8 : 29);
   }
   const cam0 = {};
-  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.max(0, (t - last) / 1000); last = t; frame(raw); sc.rendre(); zik.vivre(st, sc.nom); if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .023 && ++slowN > 80) { sc.moins(); slowN = 0; avg = .016; } } }
+  const finesse = creerFinesse(k => sc.affiner(k));
+  function loop(t) { raf = requestAnimationFrame(loop); const raw = Math.max(0, (t - last) / 1000); last = t; frame(raw); sc.rendre(); zik.vivre(st, sc.nom); finesse.image(t, st !== 'load' && st !== 'pause'); }
   function pause() { if (st !== 'play') return; setSt('pause'); keys.clear(); panel.replaceChildren(E('carte', `<h2>Pause</h2><p class="go">${bouton('Space', 'Reprendre', 'Espace', 1)}${bouton('KeyR', 'Recommencer', 'R')}${bouton('KeyC', 'Niveau', 'C')}${bouton('Escape', 'La Récré', 'Échap')}</p>`)); }
   function resume() { setSt('play'); panel.replaceChildren(); last = performance.now(); }
 

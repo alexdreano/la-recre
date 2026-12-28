@@ -7,13 +7,14 @@ import { conseil } from './robot.js';
 import { creerMusique } from './musique.js';
 import { creerDefis, GENRES } from './defis.js';
 import { I } from './icones.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 const { min, max, abs, sin, PI } = Math, borne = (v, a, b) => max(a, min(b, v)), nb = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
 export const LIEU = { marche: 'Le marché', port: 'Le port', vignes: 'Les vignes', neige: 'Le village sous la neige', fete: 'La fête de nuit' };
 const JUS = { marche: ['#ff8a1a', '#ffc24a'], port: ['#ffd92e', '#fff2a0'], vignes: ['#8f3fb8', '#c98aff'], neige: ['#ff4a5a', '#ffb0b8'], fete: ['#ff5fa8', '#ffd23f'] }, SOLP = { marche: '#ffdcb0', port: '#fff4e0', vignes: '#f0c48a', neige: '#ffffff', fete: '#c8b0ff' }, POUV = { aimant: '#ff6f7a', ressort: '#a8b4ff', bulle: '#8fe0ff', vol: '#ff8fb0', melon: '#6fd05a' };
 
 export function start(scene, { best, garder, tactile, done }) {
   const opt = new URLSearchParams(location.search), ui = E('jeu'); ui.dataset.st = 'load'; ui.innerHTML = '<div class="charge"><div>Chargement…<div class="f-jauge"><i></i></div></div></div>'; scene.append(ui);
-  let st = 'load', sc = null, cr = null, tous = {}, P = null, J = nouveau(), record = best, vis = {}, raf = 0, last = 0, T = 0, dead = false, over = false, depart = 0, lent = 0, avg = 1 / 60, vus = 0, panneau = null, arche = null;
+  let st = 'load', sc = null, cr = null, tous = {}, P = null, J = nouveau(), record = best, vis = {}, raf = 0, last = 0, T = 0, dead = false, over = false, depart = 0, vus = 0, panneau = null, arche = null;
   const G = { tombe: 0, dur: false, lieu: '', ph: new Map(), rec: false, dep: 0, vc: 0, pas: 0, note: [], fete: 0, w: 0, defi: 0, airs: 0, fini: false }, mus = creerMusique(), defis = creerDefis();
   const dest = opt.get('lieu') ? max(0, LIEUX.indexOf(opt.get('lieu'))) : +(lire('fonce:lieu') || 0) % 5;
 
@@ -81,8 +82,9 @@ export function start(scene, { best, garder, tactile, done }) {
     sc.tick(T, dt, J, G.vc, plan); tableau();
   }
   function step(dt) { if (st === 'pause') return; if (st === 'play') avancer(dt); animer(dt); }
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; if (vis.auto && st === 'play' && !G.tombe && --auto < 0) { auto = 5; const a = conseil(P, J, 1); if (a) ordre(J, a); } step(raw); mus.vivre(st, J, G.tombe > 0, sc.lieu); sc.rendre();
-    if (raw > .004 && raw < .05) { avg += (raw - avg) * .02; if (avg > .0215 && ++lent > 80 && sc.echelle > .55) { sc.qualite(max(.55, sc.echelle * .84)); lent = 0; avg = 1 / 60; } else if (avg < .019) lent = 0; } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   let gp, bul;
   (async () => {
@@ -104,7 +106,7 @@ export function start(scene, { best, garder, tactile, done }) {
     bilan: () => ({ score: Math.floor(J.S), choix: LIEU[LIEUX[depart]] }), etat: () => st, pause, reprendre, sonNeuf() { },
     destroy() { dead = true; mus.arreter(); cancelAnimationFrame(raf); removeEventListener('keydown', kd); for (const n in tous) tous[n].destroy(); sc?.destroy(); },
     dbg: {
-      vis, begin, choisir, evenement, get st() { return st; }, get sc() { return sc; }, get J() { return J; }, get P() { return P; }, get G() { return G; }, get cr() { return cr; }, get fps() { return 1 / avg; }, stop() { cancelAnimationFrame(raf); vis.stop = 1; }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }, step, rendre: () => sc.rendre(),
+      vis, begin, choisir, evenement, get st() { return st; }, get sc() { return sc; }, get J() { return J; }, get P() { return P; }, get G() { return G; }, get cr() { return cr; }, get fps() { return 1000 / finesse.ms; }, stop() { cancelAnimationFrame(raf); vis.stop = 1; }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }, step, rendre: () => sc.rendre(),
       // joue tout seul ; robot = false laisse le coureur tout droit
       sim(s, robot = true) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; let q = 0; for (let i = 0; i < s * 60 && st !== 'end'; i++) { if (robot && st === 'play' && !G.tombe && --q < 0) { q = 5; const a = conseil(P, J, 1); if (a) ordre(J, a); } step(1 / 60); } audio.ctx = cx; sc.rendre(); return { st, m: +J.S.toFixed(1), fruits: J.n, lieu: P.lieu(J.S), v: +vitesse(J.S).toFixed(1), airs: G.airs, fin: J.fin }; },
       // va directement à une distance, dans un lieu donné

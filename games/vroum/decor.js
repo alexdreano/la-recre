@@ -1,4 +1,5 @@
 // Ce que tous les décors de « Vroum » partagent : ciel, lumière, terrain, route, barrières, départ. Chaque circuit a ensuite son fichier decor-<nom>.js.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, mergeGeometries, U, BRUIT, PI, rnd, C, V, borne, doux, peint, pose, lathe, boule, tube, pave, nappe, toile, greffe, mat, maille, semer, planche, Feuilles } from './formes.js';
 import * as P from './piste.js';
 const { N, tour, en } = P;
@@ -24,13 +25,13 @@ export async function monter(S, R, leger) {
     U.uAstre.value.set(...o.astre).normalize(); S.fog = new THREE.Fog(o.brume, ...(o.portee || [130, 560]));
     const ciel = new THREE.Mesh(new THREE.SphereGeometry(900, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...U, a: { value: C(o.haut) }, b: { value: C(o.milieu) }, c: { value: C(o.brume) } }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform vec3 a,b,c,uAstre; uniform float uT; ${BRUIT}
       void main(){ vec3 v=normalize(d); float y=v.y, m=max(dot(v,uAstre),0.); vec3 k=mix(c,b,smoothstep(.0,.2,y)); k=mix(k,a,smoothstep(.12,.62,y)); k+=${o.halo || 'vec3(1.,.9,.7)'}*(pow(m,10.)*.16+pow(m,120.)*.5); k=mix(k,${o.disque || 'vec3(1.,.98,.9)'},smoothstep(${o.taille || '.9975,.9982'},m)); ${o.fond || ''}
-        float w=smoothstep(.52,.8,bf(v.xz/(y+.25)*1.6+uT*.004))*smoothstep(.12,.4,y); k=mix(k,${o.voile || 'vec3(1.)'},w*${o.nuees ?? '.35'});
+        float w=y>.12?smoothstep(.52,.8,bf(v.xz/(y+.25)*1.6+uT*.004))*smoothstep(.12,.4,y):0.; k=mix(k,${o.voile || 'vec3(1.)'},w*${o.nuees ?? '.35'});
         ${o.plus || ''}
-        ${o.monts === null ? '' : `float az=atan(v.x,v.z); for(int i=0;i<3;i++){ float o=float(i), t=.105-o*.028+(.09-o*.02)*(bn(vec2(az*(2.5+o*1.5)*1.59+o*9.,o*5.))-.4)+.012*bn(vec2(az*16.,o)); vec3 g=mix(${(o.monts || ['vec3(.45,.68,.93)', 'vec3(.36,.70,.56)']).join()},o*.5); g=mix(c,g,.35+.3*o*.5+.25*smoothstep(-.02,t,y)); k=mix(k,g,smoothstep(t+.0022,t-.0022,y)); }`}
+        ${o.monts === null ? '' : `float az=atan(v.x,v.z); if(y<.18) for(int i=0;i<3;i++){ float o=float(i), t=.105-o*.028+(.09-o*.02)*(bn(vec2(az*(2.5+o*1.5)*1.59+o*9.,o*5.))-.4)+.012*bn(vec2(az*16.,o)); vec3 g=mix(${(o.monts || ['vec3(.45,.68,.93)', 'vec3(.36,.70,.56)']).join()},o*.5); g=mix(c,g,.35+.3*o*.5+.25*smoothstep(-.02,t,y)); k=mix(k,g,smoothstep(t+.0022,t-.0022,y)); }`}
         gl_FragColor=vec4(k,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-      }` })); ciel.frustumCulled = false; ciel.renderOrder = -2; S.add(ciel);
+      }` })); ciel.frustumCulled = false; auFond(ciel); S.add(ciel);
     { // reflets : le ciel et un sol vert, vus une seule fois
       const e = new THREE.Scene(), c2 = ciel.clone(), mc = c2.material = ciel.material.clone(); mc.uniforms.a.value.set(o.env[0]); mc.uniforms.b.value.set(o.env[1]); mc.uniforms.c.value.set(o.env[2]); const sol = new THREE.Mesh(new THREE.CircleGeometry(500, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: o.env[3] })), soleil = new THREE.Mesh(boule(70), new THREE.MeshBasicMaterial({ color: C(o.env[4] || '#fff6dd').multiplyScalar(o.env[5] ?? 9) })); sol.position.y = -12; soleil.position.copy(U.uAstre.value).multiplyScalar(700); e.add(c2, sol, soleil); const g = new THREE.PMREMGenerator(R); S.environment = g.fromScene(e, .02, 1, 2000).texture; S.environmentIntensity = o.reflets ?? .75; g.dispose(); }
     const hemi = new THREE.HemisphereLight(...o.hemi), sol = new THREE.DirectionalLight(...o.soleil); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); const E = leger ? 34 : 46; Object.assign(sol.shadow.camera, { left: -E, right: E, top: E, bottom: -E, near: 1, far: 190 }); sol.shadow.normalBias = .06; sol.shadow.bias = -.0005; sol.shadow.radius = 3; S.add(hemi, sol, sol.target);

@@ -5,6 +5,8 @@ import { creerScene, MONDES } from './scene.js';
 import { CHAMPIS } from './objets.js';
 import { PAS, REG, nouveau, reprise, pas } from './physique.js';
 import { creerMusique } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
+import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
 const { min, max, abs, sin, exp, sign } = Math, borne = (v, a, b) => max(a, min(b, v)), GRANDE = 10; // une grande étoile vaut dix petites
 const ETOILE = '<svg viewBox="0 0 24 24"><path d="M12 2.500l2.800 6 6.500.800-4.800 4.500 1.300 6.500L12 17l-5.800 3.300 1.300-6.500L2.700 9.300l6.500-.800z"/></svg>', COEUR = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2.500 12 2.500 8.300A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.300C21.500 12 19 15.500 12 21z"/></svg>', CADENAS = '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.500 11h13v9h-13z"/></svg>';
@@ -13,14 +15,14 @@ const s1 = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu hop', `<div class="h-tab"><span class="h-et">${ETOILE}<b>0</b></span><span class="h-gr"></span><span class="h-co"></span></div><div class="h-pop"></div><div class="h-iris"></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.h-pop'), iris = $('.h-iris'), nEl = $('.h-et b'), etEl = $('.h-et'), grEl = $('.h-gr'), coEl = $('.h-co'), Q = new URLSearchParams(location.search);
-  let sc, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, avg = .016, lent = 0, M, J, W, choix = 0, reste = 0, x0 = 0, y0 = 0, G = {}, record = best; const held = new Set(), vis = {}, mus = creerMusique(), cmd = { dir: 0, saut: false, bas: false };
+  let sc, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, M, J, W, choix = 0, reste = 0, x0 = 0, y0 = 0, G = {}, record = best; const held = new Set(), vis = {}, mus = creerMusique(), cmd = { dir: 0, saut: false, bas: false };
   const setSt = s => { st = s; ui.dataset.st = s; };
   /* ── Progression gardée ── */
   let P = { f: 0, e: [], g: [] }; try { P = { ...P, ...JSON.parse(lire('hop:mondes') || '{}') }; } catch { } MONDES.forEach((m, i) => { P.e[i] ||= 0; P.g[i] = Array.isArray(P.g[i]) ? P.g[i] : [0, 0, 0]; });
   const total = () => P.e.reduce((a, b) => a + b, 0) + GRANDE * P.g.flat().filter(Boolean).length, sauver = () => { ecrire('hop:mondes', JSON.stringify(P)); record = max(record, total()); garder(record); }, ouvert = i => i <= P.f || Q.has('test');
   choix = Q.has('monde') ? borne(+Q.get('monde') - 1 || 0, 0, 4) : min(P.f, 4);
 
-  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; charger(choix); intro(); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
+  creerScene(root, tactile).then(s => { if (dead) return s.destroy(); sc = s; charger(choix); intro(); preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); last = performance.now(); raf = requestAnimationFrame(loop); })
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   function charger(i) { choix = i; W = sc.monter(i); M = W.M; mus.air(W.id); remettre(); ui.style.setProperty('--vif', MONDES[i].teinte); document.documentElement.style.setProperty('--vif', MONDES[i].teinte); G.cam = null; }
@@ -106,8 +108,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
     sc.tick(T, dt, J, q.x, q.y);
   }
   function step(dt) { if (st === 'pause') return; if (st === 'play') { avancer(dt); } animer(dt); }
+  const finesse = creerFinesse(k => sc.affiner(k));
   function loop(t) { raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; step(raw); mus.vivre(st, G.fete > 0 || J.fin); sc.rendre();
-    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .024 && ++lent > 90 && sc.R.getPixelRatio() > .8) { sc.R.setPixelRatio(max(.75, sc.R.getPixelRatio() * .78)); dispatchEvent(new Event('resize')); lent = 0; } } }
+    finesse.image(t, st !== 'load' && st !== 'pause'); }
 
   /* ── Commandes ── */
   const MAP = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowDown: 'D', KeyS: 'D', ArrowUp: 'S', KeyW: 'S', Space: 'S' }, quitter = () => { if (over) return; over = true; sauver(); done({ score: record }); };

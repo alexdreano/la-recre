@@ -1,4 +1,5 @@
 // « Fonce » : les cinq moments de la journée, un par lieu, et le ciel qui glisse de l'un à l'autre.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, U, BRUIT, C, V, borne, doux } from './formes.js';
 import { LIEUX, LONG } from './parcours.js';
 
@@ -18,12 +19,12 @@ export function creerCiel() {
       if(uNuit>.3){ vec2 g=p*44.; float e=b1(floor(g)); vec2 f=fract(g)-.5+vec2(b1(floor(g)+3.),b1(floor(g)+7.))*.5-.25; c+=step(.86,e)*smoothstep(.12,.0,length(f))*smoothstep(.1,.3,p.y)*(.7+.5*sin(uT*1.6+e*90.))*smoothstep(.35,1.,uNuit)*1.3; }
       c=mix(c,mix(uSol,vec3(1.),.45)*mix(1.7,1.25,uNuit),1.-smoothstep(.05,.054,r));
       // nuages : de gros volumes, éclairés du côté du soleil
-      vec2 q=vec2(p.x*2.3+uT*.005,p.y*5.2); vec2 w=vec2(bf(q*.8+3.),bf(q*.8+9.)); float n=bf(q+w*1.3),n2=bf(q+w*1.3+normalize(vec2(atan(A.x,-A.z)-p.x,.35))*.22); float k=smoothstep(.5,.66,n)*smoothstep(.07,.2,p.y)*(1.-smoothstep(.75,1.5,p.y)*.7); float lu=clamp((n-n2)*5.+.55,0.,1.); vec3 nu=mix(mix(uClair,uHaut,.42),mix(uSol,vec3(1.),.62)*1.06,lu); c=mix(c,nu,k*mix(.94,.42,uNuit)*(1.-.75*(1.-smoothstep(.05,.12,r))));
+      vec2 q=vec2(p.x*2.3+uT*.005,p.y*5.2); if(p.y>.07){ vec2 w=vec2(bf(q*.8+3.),bf(q*.8+9.)); float n=bf(q+w*1.3); if(n>.5){ float n2=bf(q+w*1.3+normalize(vec2(atan(A.x,-A.z)-p.x,.35))*.22); float k=smoothstep(.5,.66,n)*smoothstep(.07,.2,p.y)*(1.-smoothstep(.75,1.5,p.y)*.7); float lu=clamp((n-n2)*5.+.55,0.,1.); vec3 nu=mix(mix(uClair,uHaut,.42),mix(uSol,vec3(1.),.62)*1.06,lu); c=mix(c,nu,k*mix(.94,.42,uNuit)*(1.-.75*(1.-smoothstep(.05,.12,r)))); } }
       // quatre rangs de collines ou de pics, de plus en plus proches
-      for(int i=0;i<4;i++){ float o=float(i),x=p.x*(2.8+o*1.7)+o*11.,tour=6.28319*(2.8+o*1.7),dos=smoothstep(2.5,3.14159,p.x); float cr=crete(x,o); if(dos>0.) cr=mix(cr,crete(x-tour,o),dos); float t=.125-o*.033+(.2-o*.036)*(cr-.42)*(1.+uPic*.9); float m=smoothstep(t+.0018,t-.0018,p.y); vec3 g=mix(uBas,uMont,.34+o*.17); float pe=bn(vec2(x*5.+p.y*50.,p.y*30.)); g*=.92+.16*pe; g+=uSol*.12*smoothstep(.45,.8,pe)*(1.-uNuit*.6);
+      if(p.y<.36) for(int i=0;i<4;i++){ float o=float(i),x=p.x*(2.8+o*1.7)+o*11.,tour=6.28319*(2.8+o*1.7),dos=smoothstep(2.5,3.14159,p.x); float cr=crete(x,o); if(dos>0.) cr=mix(cr,crete(x-tour,o),dos); float t=.125-o*.033+(.2-o*.036)*(cr-.42)*(1.+uPic*.9); float m=smoothstep(t+.0018,t-.0018,p.y); vec3 g=mix(uBas,uMont,.34+o*.17); float pe=bn(vec2(x*5.+p.y*50.,p.y*30.)); g*=.92+.16*pe; g+=uSol*.12*smoothstep(.45,.8,pe)*(1.-uNuit*.6);
         g=mix(g,mix(vec3(1.,.97,1.),uClair,.3)*mix(1.,.6,uNuit),uNeige*smoothstep(.0,.03,p.y-t+.075+.05*bn(vec2(x*3.4+p.y*20.,p.y*26.-x)))); g=mix(uBas,g,.32+.68*smoothstep(-.03,t,p.y)); c=mix(c,g,m);
         if(uNuit>.3&&i>1){ vec2 z=vec2(p.x*96.,p.y*180.); float e=b1(floor(z)+o); c+=m*step(.91,e)*smoothstep(.42,.1,length(fract(z)-.5))*smoothstep(-.012,.006,p.y)*vec3(1.5,.9,.45)*smoothstep(.3,.9,uNuit); } }
-      gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; m.renderOrder = -5; return m;
+      gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; auFond(m); return m;
 }
 // l'ambiance à la distance s : le lieu, le suivant, et la part du suivant
 export function lieuEn(s, depart) { const j = Math.floor(Math.max(0, s) / LONG), q = s - j * LONG, k = LIEUX.length, a = (depart + j) % k; return q > LONG - 34 ? [LIEUX[a], LIEUX[(a + 1) % k], .5 * doux(LONG - 34, LONG, q)] : q < 34 && j ? [LIEUX[(a + k - 1) % k], LIEUX[a], .5 + .5 * doux(0, 34, q)] : [LIEUX[a], LIEUX[a], 0]; }

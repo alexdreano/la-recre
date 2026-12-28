@@ -1,4 +1,5 @@
 // « Oups » : servir sans rien faire tomber. Les règles sont dans salle.js et plateau.js ; ici, l'affichage, le son et les commandes.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { audio } from './son.js';
 import { E, bouton } from './cadre.js';
 import { creerService, OUPS } from './salle.js';
@@ -10,6 +11,7 @@ import { creerPeuple } from './peuple.js';
 import { creerPlat, animer, renverse, creerPlateau3D } from './plats.js';
 import { creerReserve, creerMobilier, creerAlertes, bulle } from './meubles.js';
 import { creerMusique, bruit } from './musique.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 const nf = v => Math.round(v).toLocaleString('fr-FR'), SV = .245; // taille du serveur
 const CLOCHE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 23a12 12 0 0 1 24 0z" fill="#ffd9a0"/><path d="M8 20a9 9 0 0 1 7-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="8.500" r="2.800" fill="#ffb45c"/><rect x="2" y="23.500" width="28" height="4" rx="2" fill="#ff8f7a"/></svg>', PIECE = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="12" fill="#e08a2c"/><circle cx="16" cy="15" r="12" fill="#ffc24a"/><circle cx="16" cy="15" r="8.500" fill="none" stroke="#fff1b8" stroke-width="2"/><path d="M16 10l1.600 3.300 3.600.5-2.600 2.500.6 3.600-3.200-1.700-3.200 1.700.6-3.600-2.600-2.500 3.600-.5z" fill="#fff6d8"/></svg>', FACE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 25l3 4.500-6-1.500z" fill="#fff"/><circle cx="16" cy="16" r="13" fill="#fff"/><circle cx="11.500" cy="14" r="2" fill="#3b2340"/><circle cx="20.500" cy="14" r="2" fill="#3b2340"/><path d="M10 19q6 6 12 0" fill="none" stroke="#3b2340" stroke-width="2.400" stroke-linecap="round"/></svg>';
@@ -17,10 +19,10 @@ const CLOCHE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 23a12 12
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu oups', `<div class="ou-haut"><div class="capsule ou-vies">${`<i>${CLOCHE}</i>`.repeat(OUPS)}</div><div class="capsule ou-prime">${FACE}<span><i></i></span></div></div><div class="capsule ou-score">${PIECE}<b>0</b></div><div class="ou-fleche"><svg viewBox="0 0 24 24"><path d="M12 2l9 11h-5v9H8v-9H3z"/></svg></div><div class="ou-pops"></div><div class="panneau"></div><div class="charge">Un instant…</div>`); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), vies = [...ui.querySelectorAll('.ou-vies i')], prime = $('.ou-prime span i'), scoreBox = $('.ou-score'), scoreEl = $('.ou-score b'), fleche = $('.ou-fleche'), pops = $('.ou-pops'), vis = {}, manche = { x: 0, y: 0 }, K = {};
-  let st = 'load', raf = 0, last = 0, over = false, dead = false, record = best, T = 0, G, fin = 0, avg = .016, lent = 0; const setSt = s => { st = s; ui.dataset.st = s; }, sonAt = {};
+  let st = 'load', raf = 0, last = 0, over = false, dead = false, record = best, T = 0, G, fin = 0; const setSt = s => { st = s; ui.dataset.st = s; }, sonAt = {};
 
   /* ── Scène ── */
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.35 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.35 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .5, 420), img = creerImage(R, tactile), vu = P3(); let lieux, peuple, mobilier, objets, alertes, serveur, nomServeur, plateau, rond, depart = Math.random() * 3 | 0, ambiant = -1, nObst = null, demi = false;
   const objs = new Map(), plats = new Map(), volent = [], reves = [], miettes = []; let cap = PI, pas = 0, camX = 0, camZ = 0, secoue = 0, patine = 0, tangage = 0;
   const MI = 90, grains = new THREE.InstancedMesh(boule(.05, 8), new THREE.MeshStandardMaterial({ roughness: .4 }), MI), O = new THREE.Object3D(); grains.frustumCulled = false; grains.castShadow = true; O.scale.setScalar(0); O.updateMatrix(); for (let i = 0; i < MI; i++) { grains.setMatrixAt(i, O.matrix); grains.setColorAt(i, C('#fff')); }
@@ -118,8 +120,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const commande = () => { let x = manche.x, z = manche.y; const l = Math.hypot(x, z); if (l < .12) x = z = 0; if (K.ArrowLeft) x -= 1; if (K.ArrowRight) x += 1; if (K.ArrowUp) z -= 1; if (K.ArrowDown) z += 1; return [x, z, !!K.Space]; };
   const avance = dt => { if (st === 'play') G.avance(dt, ...(vis.auto != null ? G.robot(vis.auto) : commande())); else if (st === 'intro') G.P.avance(dt, Math.sin(T * 1.9) * 1.9, 0); }, suite = dt => { if (fin && (fin += dt) > 1.9 && st === 'dying') { fin = 0; bilan(); } dessine(dt); };
   function taille() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); img.taille(R.domElement.width, R.domElement.height); cam.aspect = w / h; cam.updateProjectionMatrix(); } addEventListener('resize', taille); taille();
+  const dpr0 = R.getPixelRatio(), finesse = creerFinesse(k => { R.setPixelRatio(dpr0 * k); taille(); });
   let reste = 0; function loop(t) { raf = requestAnimationFrame(loop); const raw = borne((t - last) / 1000, 0, .05); last = t; if (st !== 'pause') { reste += raw; for (let n = 0; reste >= 1 / 120 && n < 6; n++) { reste -= 1 / 120; avance(1 / 120); } suite(raw); } tracer();
-    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .023 && ++lent > 80 && R.getPixelRatio() > .8) { R.setPixelRatio(Math.max(.75, R.getPixelRatio() * .8)); taille(); lent = 0; } } } // image trop lente : un peu moins fine
+    finesse.image(t, st !== 'load' && st !== 'pause'); } // image trop lente : un peu moins fine
 
   const LETTRES = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' }, quitter = () => { if (over) return; over = true; done({ score: Math.max(record, G.score) }); };
   const kd = e => {

@@ -1,4 +1,5 @@
 // « Couic » : rendu, caméra, ambiance ; réunit la cuisine, le paysage, le cuisinier et le tofu.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, PI, C, U, POIL, rnd, bloc, maille, LISERE, greffe } from './formes.js';
 import { eclairer, ORDRE } from './ambiances.js';
 import { monterPaysage } from './paysage.js';
@@ -10,7 +11,7 @@ import { creerImage } from './image.js';
 export { THREE, Slash, ORDRE };
 
 export async function creerScene(root, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement); if (leger) POIL.couches = 9;
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement); if (leger) POIL.couches = 9;
   const souffle = () => new Promise(r => setTimeout(r, 0)), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .5, 700), img = creerImage(R, leger);
   const lum = eclairer(S, R, leger); await souffle(); const pay = monterPaysage(S, R, leger); await souffle(); const cui = monterCuisine(S, leger); await souffle(); const chef = creerCuisinier(), tofu = creerTofu(); S.add(chef.g, tofu.g); const fx = creerEffets(S, leger);
 
@@ -24,7 +25,7 @@ export async function creerScene(root, leger) {
 
   let qualite = 1; const taille = () => { const w = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.35e6 : 2.4e6) / (w * H))) * qualite; R.setPixelRatio(r); R.setSize(w, H, false); img.taille(Math.floor(w * r), Math.floor(H * r)); U.uH.value = fx.u.uH.value = H * r; cam.aspect = w / H; cam.fov = cam.aspect < 1.2 ? 60 : 46; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille);
   let T = 0; const api = {
-    R, S, cam, chef, tofu, burst, fx, lum, cui, qualite(k) { qualite = Math.max(.5, qualite * k); taille(); return qualite; },
+    R, S, cam, chef, tofu, burst, fx, lum, cui, affiner(k) { qualite = k; taille(); },
     ambiance(n, tout) { lum.aller(n, tout); }, entaille: cui.entaille, neuve: cui.neuve,
     ombre(x, w, vu) { pied.visible = vu; pied.position.x = x; pied.position.z = 4; const a = w + 1, b = 2.15; pied.scale.set(a, 1, b); pied.material.uniforms.t.value.set(a, b); },
     tick(dt) {

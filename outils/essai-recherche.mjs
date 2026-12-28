@@ -26,7 +26,7 @@ scritch scritch|dessiner scritch|dessain scritch|crayon scritch|creyon scritch|p
 cling cling|bille cling|billes cling|circuit de billes cling|rail cling|domino cling|construire ~cling|toboggan cling|ecureuil cling
 psst psst|enigme psst|enigmes psst|énygme psst|mystere psst|mistere psst|escape game psst|devinette psst|cadenas psst|casse tete ~psst|coffre psst
 fonce fonce|autruche fonce|otruche fonce|courir ~fonce|marche ~fonce|lama fonce|pasteque ~fonce|sans fin ~fonce
-dodo dodo|dormir ~dodo|berceuse dodo|bebe dodo|doudou dodo|pyjama ~dodo|bain dodo|nounou dodo
+ouste ouste|rpg ouste|ronchon ouste|tour par tour ~ouste|dodo dodo|dormir ~dodo|berceuse dodo|bebe dodo|doudou dodo|pyjama ~dodo|bain dodo|nounou dodo
 animaux ~|noel ~|zen ~|réfléchir ~`.split(/[\n|]/).map(l => { const i = l.lastIndexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; });
 const rien = ['zzzzzz', 'qsdfgh', 'ordinateur portable', 'xkcdwq'], ko = [];
 for (const [q, a] of T) { const N = noms(q); if (a === '~') continue; const [large, id] = a[0] === '~' ? [true, a.slice(1)] : [false, a]; if (!(large ? N.slice(0, 4).includes(id) : N[0] === id)) ko.push(`« ${q} » : attendu ${a}, trouvé ${N.slice(0, 5).join(', ') || 'rien'}`); }

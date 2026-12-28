@@ -1,10 +1,12 @@
 // Le monde de « Bim » : le rendu, la lumière de chaque lieu et les caméras. Un lieu est monté à sa première visite, puis gardé.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, FIN, BRUIT, greffe, matiere, peint, rnd, borne, mel, doux, rond, boule, oublier } from './formes.js';
 import { creerImage } from './image.js';
 import { LIEUX } from './lieux.js';
 
 export function creerMonde(root, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
   const S = new THREE.Scene(), img = creerImage(R, leger), lueur = rond(), cams = [0, 1].map(() => new THREE.PerspectiveCamera(32, 1, .5, 900)); S.fog = new THREE.Fog('#fff', 60, 300);
   const hemi = new THREE.HemisphereLight('#fff', '#fff', 1), sol = new THREE.DirectionalLight('#fff', 3), contre = new THREE.DirectionalLight('#fff', 1), face = new THREE.DirectionalLight('#fff', 1); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); sol.shadow.bias = -.0004; sol.shadow.normalBias = .03; sol.shadow.radius = leger ? 3 : 4.5; S.add(hemi, sol, sol.target, contre, contre.target, face, face.target);
   const lieux = {}; let L = null, W = 4, H = 4, q = 1, net = 20;
@@ -12,7 +14,7 @@ export function creerMonde(root, leger) {
   function monter(nom) {
     const D = LIEUX[nom], g = new THREE.Group(); g.visible = false; S.add(g); allumer(D);
     const mk = (geo, m, x = 0, y = 0, z = 0, ombre = true, par = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = ombre; o.receiveShadow = true; par.add(o); return o; };
-    const ciel = mk(new THREE.SphereGeometry(600, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uT; uniform vec3 uHaut,uBas,uSol,uAstre; ${BRUIT}${D.ciel}\nvoid main(){ gl_FragColor=vec4(ciel(normalize(d)),1.); ${FIN} }` }), 0, 0, 0, false); ciel.receiveShadow = false; ciel.renderOrder = -2; ciel.frustumCulled = false;
+    const ciel = mk(new THREE.SphereGeometry(600, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uT; uniform vec3 uHaut,uBas,uSol,uAstre; ${BRUIT}${D.ciel}\nvoid main(){ gl_FragColor=vec4(ciel(normalize(d)),1.); ${FIN} }` }), 0, 0, 0, false); ciel.receiveShadow = false; auFond(ciel); ciel.frustumCulled = false;
     // les reflets viennent du ciel du lieu
     const es = new THREE.Scene(), s = new THREE.Mesh(new THREE.CircleGeometry(400, 32), new THREE.MeshBasicMaterial({ color: D.terreEnv })); s.rotation.x = -PI / 2; s.position.y = -3; es.add(ciel.clone(), s); const pm = new THREE.PMREMGenerator(R), a = R.toneMapping; R.toneMapping = THREE.NoToneMapping; const env = pm.fromScene(es, .03, .1, 900).texture; R.toneMapping = a; pm.dispose();
     const l = { nom, D, g, ciel, env, coins: {}, anims: [] }, o = outils(l, g); l.anime = D.monter?.(o); return l;
@@ -26,7 +28,7 @@ export function creerMonde(root, leger) {
     U.uHaut.value.set(D.haut); U.uBas.value.set(D.bas); U.uSol.value.set(D.sol[0]); U.uAstre.value.set(...D.astre).normalize(); U.uTrans.value = D.trans ?? 1; R.toneMappingExposure = D.expo ?? 1; S.fog.color.set(D.brume[0]); S.fog.near = D.brume[1]; S.fog.far = D.brume[2];
     hemi.color.set(D.haut); hemi.groundColor.set(D.terre); hemi.intensity = D.cielF; sol.color.set(D.sol[0]); sol.intensity = D.sol[1]; contre.color.set(D.contre[0]); contre.intensity = D.contre[1]; face.color.set(D.face[0]); face.intensity = D.face[1];
   }
-  const size = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.15e6 : 2.3e6) / (w * h))) * q; W = w; H = h; R.setPixelRatio(r); R.setSize(w, h, false); img.taille(Math.floor(w * r), Math.floor(h * r)); }; size(); addEventListener('resize', size);
+  const size = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.15e6 : 3.6e6) / (w * h))) * q; W = w; H = h; R.setPixelRatio(r); R.setSize(w, h, false); img.taille(Math.floor(w * r), Math.floor(h * r)); }; size(); addEventListener('resize', size);
   const v1 = V(), u1 = V();
   return {
     R, S, cams, lueur, leger, U, eau: (l, ...a) => outils(l, l.g).eau(...a),
@@ -44,7 +46,7 @@ export function creerMonde(root, leger) {
     },
     centrer(x, y, z, r = 9) { const D = L.D, [a, b, c] = D.sol[2]; sol.target.position.set(x, y, z); sol.position.set(x + a, y + b, z + c); contre.target.position.set(x, y, z); contre.position.set(x - a * .8, y + 8, z - 16); face.target.position.set(x, y, z); face.position.set(x + 5, y + 7, z + 16); const s = sol.shadow.camera; if (s.right !== r) { Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 70 }); s.updateProjectionMatrix(); } },
     rendre(T, dt, vues, dist) { U.uT.value = T; U.uH.value = H * R.getPixelRatio() * vues[0].h; net += (dist - net) * (1 - Math.exp(-dt * 4)); if (dt > .3) net = dist; L.ciel.position.copy(vues[0].cam.position); L.anime?.(T, dt); L.coin?.anime?.(T, dt); R.shadowMap.needsUpdate = !leger || (this.tic = !this.tic); img.rendre(S, vues, net, L.D.image); },
-    moins() { if (q > .62) { q *= .84; size(); } return q; }, taille: size, get finesse() { return q; },
+    affiner(k) { q = k; size(); }, taille: size, get finesse() { return q; },
     destroy() { removeEventListener('resize', size); S.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { m.map?.dispose?.(); m.dispose?.(); } }); oublier(); for (const k in lieux) lieux[k].env.dispose(); img.destroy(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); },
   };
 }

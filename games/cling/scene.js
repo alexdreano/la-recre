@@ -1,4 +1,5 @@
 // « Cling » : le panneau, la lumière à travers la fenêtre, la caméra, les objets et les billes à l'écran.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, PI, C, V, U, TB, peint, pose, fusion, bloc, boule, maille, borne, mou, mel, rond, LAQUE, BOIS, METAL, TISSU } from './formes.js';
 import { bois, passe, BRUIT as B2 } from './bois.js';
 import { AMB, monterLieu } from './lieux.js';
@@ -11,7 +12,7 @@ import { PIECES } from './pieces.js';
 export { THREE, AMB };
 
 export function creerScene(racine, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; racine.prepend(R.domElement); const img = creerImage(R, leger);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; racine.prepend(R.domElement); const img = creerImage(R, leger);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 1, 260), T = leger ? 1024 : 2048;
   TB.uBois.value = bois(R, { px: 1024, py: 1024, dim: [5, 5], clair: '#fff6e8', moyen: '#ecd0ac', fonce: '#b07a4a', seed: 4 }); TB.uRel.value = bois(R, { px: 1024, py: 1024, dim: [5, 5], clair: '#fff', moyen: '#fff', fonce: '#fff', seed: 4, relief: true });
 
@@ -84,9 +85,9 @@ export function creerScene(racine, leger) {
   /* ── Loupe ── */
   const lp = new THREE.WebGLRenderTarget(300, 300, { type: THREE.HalfFloatType, samples: 2 }), lc = new THREE.PerspectiveCamera(10, 1, 1, 200), lq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { t: { value: lp.texture }, r: { value: new THREE.Vector4() } }, vertexShader: 'varying vec2 v; uniform vec4 r; void main(){ v=uv; gl_Position=vec4(r.xy+position.xy*r.zw,0.,1.); }', fragmentShader: 'varying vec2 v; uniform sampler2D t; void main(){ float d=length(v-.5)*2.; if(d>1.)discard; gl_FragColor=vec4(texture2D(t,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),smoothstep(.93,.95,d)); gl_FragColor.a=smoothstep(1.,.98,d); }' })), ls = new THREE.Scene(); lq.frustumCulled = false; ls.add(lq); let loupe = null, objectif = null;
 
-  let temps = 0;
+  let temps = 0, tachee = -1; // la tache de lumière ne change qu'avec le lieu
   function rendre(dt, bouge) {
-    temps += dt; U.uT.value = temps; passe(R, mm, masque); const k = mou(dt, 4.2); vue.x += (vue.cx - vue.x) * k; vue.y += (vue.cy - vue.y) * k; vue.z += (vue.cz - vue.z) * k; cadrer(); if (bouge) sale = Math.max(sale, 1);
+    temps += dt; U.uT.value = temps; if (tachee !== mm.uniforms.mode.value) { tachee = mm.uniforms.mode.value; passe(R, mm, masque); } const k = mou(dt, 4.2); vue.x += (vue.cx - vue.x) * k; vue.y += (vue.cy - vue.y) * k; vue.z += (vue.cz - vue.z) * k; cadrer(); if (bouge) sale = Math.max(sale, 1);
     if (Math.random() < dt * 7 && lieu !== 'jardin') part(-9 + Math.random() * 18, Math.random() * 12, 1.5 + Math.random() * 3, .1 + Math.random() * .2, .05 - Math.random() * .16, 5, A.soleil, .035 + Math.random() * .04, { f: 0, a: .55 }); if (lieu === 'jardin' && Math.random() < dt * 1.6) part(-13 + Math.random() * 16, 12.5, 1.6 + Math.random() * 2, .5 + Math.random() * .7, -.7, 9, ['#ffc4d8', '#fff0f4', '#ff9ec0'][Math.random() * 3 | 0], .1 + Math.random() * .05, { f: 0, plein: 1 }); particules(dt);
     if (sale > 0) { R.shadowMap.needsUpdate = true; sale--; } img.rendre(S, cam, base / vue.z, { sat: A.sat, ombre: A.ombre, eclat: .42, net: 9, flou: 3.6, ...objectif });
     if (loupe) { const d = 40, t = loupe.t; lc.position.set(loupe.x, loupe.y + Math.sin(INC) * d, Math.cos(INC) * d); lc.lookAt(loupe.x, loupe.y, 0); lc.fov = 2 * Math.atan(t / 2 / d) * 180 / PI; lc.updateProjectionMatrix(); R.setRenderTarget(lp); R.render(S, lc); R.setRenderTarget(null); const e = loupe.e; lq.material.uniforms.r.value.set((loupe.X / W) * 2 - 1, 1 - loupe.Y / H * 2, 2 * e / W, 2 * e / H); const a = R.autoClear; R.autoClear = false; R.render(ls, cam); R.autoClear = a; }
@@ -99,7 +100,7 @@ export function creerScene(racine, leger) {
   }
   return {
     R, S, cam, get A() { return A; }, get L() { return L; }, get fixes() { return fixes; }, get bete() { return bete; }, get clo() { return clo; }, billes, vue, par, rect, ouvrir, situer, objets, oublier, suivre, synchro, taille, viser, rendre, get dep() { return dep; }, get but() { return but; }, set teinte(v) { teinte = v; }, get teinte() { return teinte; }, versMonde, versEcran, vignette, ombres, gerbe, part, poserTrace, placerModele, angle, modeleDe: p => L.find(m => m.p === p), sol, monde, get base() { return base; },
-    set objectif(v) { objectif = v; }, set loupe(v) { loupe = v; }, alleger() { if (qual < .62) return; qual -= .12; taille(rect); }, get lieu() { return lieu; },
+    set objectif(v) { objectif = v; }, set loupe(v) { loupe = v; }, affiner(k) { qual = k; taille(rect); }, get lieu() { return lieu; },
     destroy() { img.destroy(); R.dispose(); R.domElement.remove(); },
   };
 }

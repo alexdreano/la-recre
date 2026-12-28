@@ -1,4 +1,5 @@
 // Rendu, lumières, ombres et passage d'un moment de la journée à l'autre.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, C, P3, U, POIL, semer, borne } from './formes.js';
 import { construire } from './parc.js';
 import { creerSol } from './sol.js';
@@ -10,7 +11,7 @@ export { THREE, AMB, NOMS };
 
 export async function creerScene(root, leger) {
   await Promise.race([document.fonts.load('900 40px Grandstander'), new Promise(r => setTimeout(r, 1500))]).catch(() => { }); semer(11); if (leger) POIL.couches = 8; else POIL.couches = 12;
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement); const img = creerImage(R, leger), pause = () => new Promise(r => setTimeout(r, 0));
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement); const img = creerImage(R, leger), pause = () => new Promise(r => setTimeout(r, 0));
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .15, 1000); S.fog = new THREE.Fog('#fff', 80, 420); cam.position.set(-27, 2, 9);
   const ciel = creerCiel(leger), nua = creerNuages(R), ville = creerVille(leger), air = creerAir(leger); S.add(ciel, nua.o, ville.G); await pause();
   const sol = creerSol(R, leger); construire(S, sol.m); await pause(); monterJardin(S, leger); S.add(air); const fx = creerEffets(S, leger);
@@ -27,7 +28,7 @@ export async function creerScene(root, leger) {
   return {
     R, S, cam, fx, sun, U, get moment() { return E.a; },
     moment_(n, vite) { if (n === E.a) return; E.de = vite || !E.a ? n : E.a; E.a = n; E.k = vite ? 1 : 0; O.image = AMB[n].image; melange(E.de, n, E.k); },
-    alleger() { if (ech < .55) return false; ech *= .84; taille(); return true; },
+    affiner(k) { ech = k; taille(); },
     tick(t, dt, p) { U.uT.value = t; if (E.k < 1) { E.k = Math.min(1, E.k + dt / 1.6); melange(E.de, E.a, E.k * E.k * (3 - 2 * E.k)); } const u = 2 * DE / sm * 4; sun.target.position.set(Math.round(p.x / u) * u, 0, Math.round(p.z / u) * u); sun.position.copy(sun.target.position).addScaledVector(U.uAstre.value, 62); contre.target.position.copy(p); contre.position.copy(p).addScaledVector(U.uAstre.value, -10).setY(5); U.uPerso.value.set(p.x - .5, p.y + 1.3, p.z - .4); ciel.position.set(cam.position.x, 0, cam.position.z); nua.o.position.copy(ciel.position); fx.tick(dt); },
     rendre() { img.rendre(S, cam, 4, { net: 26, ...O.image }); },
     destroy() { removeEventListener('resize', taille); sol.destroy(); nua.t.dispose(); img.destroy(); S.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) m.dispose?.(); }); for (const n in envs) envs[n].dispose(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); },

@@ -1,5 +1,6 @@
 // Le studio des cubes : chaque héros est modelé par son propre jeu, puis photographié ici, tous de la même façon
 // (même lumière chaude en haut à gauche, même fond : un aplat franc, un grand rond clair, une ombre douce).
+import { brancherBruit } from '../commun/rendu/bruit.js';
 import * as TROIS from 'three';
 
 export const L = 780, H = 450; // la fenêtre du bloc, voir `dessus` dans portail/cubes-objets.js
@@ -13,6 +14,10 @@ const cale = (f, n = 90, dt = 1 / 30) => { for (let i = 0; i < n; i++) f(dt, i *
 const groupe = (T, ...l) => { const g = new T.Group(); g.add(...l); return g; };
 
 const POSES = {
+  async ouste(T) {
+    const { Ronchon } = await import('../games/ouste/ronchons.js'), r = new Ronchon('bougonnet'); cale(dt => r.anime(dt, { humeur: 'grogne' }), 24);
+    return { o: r.g, az: 12, el: 5, fond: '#f08a24', rond: '#ffe6b8', haut: .9, larg: .92 };
+  },
   async chut(T, R) {
     const { creerChat } = await import('../games/chut/chat.js'), c = creerChat(0); c.cache(false); cale(dt => c.pose(dt, { v: 0, saut: -1, assis: 1, regard: .2, haut: .1, peur: .35 }));
     return { o: c.g, az: 14, el: 5, coupe: .68, fond: '#3a69c2', rond: '#cfe4ff', larg: .9, haut: .88, dx: .04 };
@@ -41,6 +46,13 @@ const POSES = {
     b.hum = 'attend'; b.bras2 = 0; b.regard.set(-.2, 2.2, 1); b.clin = 9; cale(b.tick, 60); for (const q of b.bras) q.scale.y = 1.2; b.tete.scale.setScalar(1.14); c.hum = 'content'; c.bras2 = 0; cale(c.tick, 60); c.g.scale.setScalar(.6); c.g.position.set(0, 3.5, -.05); c.g.rotation.z = -.07;
     return { o: groupe(T, b.g, c.g), az: 14, el: 3, coupe: .72, fond: '#2f7fd0', rond: '#d3ecff', haut: .94, larg: .9 };
   },
+  async clac(T) {
+    const { Bete } = await import('../games/clac/joueurs.js'), { dos } = await import('../games/clac/dessins.js'), b = new Bete('souris', '#ff5f7a', false), g = groupe(T, b.g), f = new T.Shape(), w = .3, h = .34, r = .08;
+    f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h);
+    const c = new T.ExtrudeGeometry(f, { depth: .03, bevelEnabled: false }), uv = c.attributes.uv, q = c.attributes.position; for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i) / w / 2 + .5, q.getY(i) / h / 2 + .5); const m = [new T.MeshStandardMaterial({ map: dos(), roughness: .55 }), new T.MeshStandardMaterial({ color: '#f6e6cc' })];
+    b.cl = 9; cale(dt => b.anime(dt, { mains: [[-.62, 1.5, .5], [.3, .5, .62]], calme: 1 }), 60); for (let i = 0; i < 3; i++) { const o = new T.Mesh(c, m), a = (i - 1) * .3; o.position.set(.34 + a * .66, .66 - Math.abs(a) * .1, .7 - i * .035); o.rotation.z = -a; o.scale.setScalar(.66); g.add(o); }
+    return { o: g, az: 8, el: 4, coupe: .82, fond: '#5a62d8', rond: '#dcdcff', haut: .92, larg: .9 };
+  },
   async bim(T) {
     const { Bete, Oiseau } = await import('../games/bim/betes.js'), b = new Bete('panda', 0), o = new Oiseau(0); cale(dt => o.anime(dt, {}), 60); o.ailes.forEach(w => { w.rotation.z = w.userData.s * 1.25; });
     cale(dt => b.anime(dt, { h: .16, pieds: [[-.36, -.16, .2, .2], [.36, -.16, .2, .2]], mains: [[-.42, 1.0, .1], [.42, 1.0, .1]], humeur: 'joie', calme: 1, tete: [0, 0, 0], vite: 22 }), 60); b.g.position.set(0, .98, -.02);
@@ -50,6 +62,11 @@ const POSES = {
     const { creerPeuple } = await import('../games/dring/peuple.js'), { CLIENTS } = await import('../games/dring/betes.js'), { modele } = await import('../games/dring/biens.js'), g = new T.Group(), p = creerPeuple(g, false, 0), i = CLIENTS.indexOf('koala'), cam = new T.PerspectiveCamera(); p.monter(i); cam.position.set(0, 1, 4); cam.updateMatrixWorld();
     const k = { espece: 'koala', x: 0, z: 0, cap: 0, va: 0, t: 1.2, chapeau: 8, tenue: 4, teinte: '#e8604c', geste: 'porte', joie: 1 }; cale((dt, t) => p.vivre([k], dt, t, cam), 60); let y = .5; for (const [b, h, r] of [['pain', .17, .2], ['fromage', .2, 0], ['tomate', .2, .1]]) { const m = modele(b); m.position.set(.0, y, .6); m.rotation.y = r; g.add(m); y += h; }
     return { o: g, az: 16, el: 4, coupe: .8, fond: '#2f9f7a', rond: '#c8f2da', haut: .94, larg: .9 };
+  },
+  async pfiou(T, R) {
+    const { U, V } = await import('../games/pfiou/formes.js'), { creerBete } = await import('../games/pfiou/betes.js'), { creerLanterne } = await import('../games/pfiou/objets.js'); U.uEveil.value = 1; U.uSol.value.set('#ffe6c0'); U.uHaut.value.set('#cfd4ff'); U.uTerre.value.set('#c89a8a');
+    const b = creerBete('souris', false), l = creerLanterne(); b.porteur = true; b.g.add(l.g); b.regard[0] = .1; cale((dt, t) => { b.S.clin = 9; b.pose(dt, t); }, 60); l.fl.u.uT.value = 1.2; l.fl.taille(1.3); l.g.position.copy(V(.1, -.5, 0)).applyMatrix4(b.B[3].matrixWorld); l.g.scale.setScalar(.92);
+    return { o: b.g, az: -10, el: 4, fond: '#4a3fae', rond: '#ffdf9e', haut: .92, larg: .9 };
   },
   async but(T) {
     const { creerBete } = await import('../games/but/betes.js'), { creerGardien } = await import('../games/but/gardiens.js'), { creerBallon } = await import('../games/but/ballon.js'), m = creerBete('pieuvre'), s = creerGardien('pieuvre', 0, 7).s, A = [[1, .5], [1.05, .98], [.86, 1.5], [.4, 1.78]]; s.x = 0;
@@ -161,6 +178,7 @@ function eclairage(T, R, S) { // une boîte à lumière maison : ciel clair, sol
 export async function photo(jeu, reglage = {}) {
   let T = TROIS; const froufrou = jeu === 'froufrou'; if (froufrou) T = await import('../games/froufrou/vendor/three.min.js');
   const cv = toile(16, 16), R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(L * FIN, H * FIN, false); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NeutralToneMapping ?? T.NoToneMapping;
+  if (!froufrou) { const s = await (await fetch(new URL(`../games/${jeu}/formes.js`, import.meta.url))).text(); if (/\bBN(_289)?\b/.test(s)) brancherBruit(R, s.includes('BN_289')); }
   const p = { haut: .86, larg: .86, coupe: 1, dx: 0, dy: 0, ombre: 1, focale: 22, expo: 1, ...await POSES[jeu](T, R), ...reglage }, S = new T.Scene(); S.add(p.o); R.toneMappingExposure = p.expo; eclairage(T, R, S);
 
   // caméra : loin et serrée, pour que le héros reste bien dessiné

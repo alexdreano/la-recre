@@ -1,4 +1,6 @@
 // « Ouf » : un pompier, une ville, et toutes les petites catastrophes du jour. Les règles sont dans secours.js ; ici, la mise en scène, le son et les commandes.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
+import { sommeil } from '../../commun/rendu/sommeil.js';
 import { audio } from './son.js';
 import { E, bouton } from './cadre.js';
 import { creerTournee, COEURS, LANCE, TAPIS, TEMPS, TOILE_Y, NOMS } from './secours.js';
@@ -11,6 +13,8 @@ import { creerCamion, creerEchelle, creerNacelle, creerToile, creerTapis, creerL
 import { creerReserve } from './objets.js';
 import { creerFeux, creerFumee, creerConfettis } from './effets.js';
 import { creerMusique, bruit } from './musique.js';
+import '../../commun/rendu/lumieres.js';
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 const SP = .34, CX = -5, FETE = ['#ff6f86', '#ffd04a', '#5fc0f0', '#8fdc6a', '#ffffff', '#b48cf0'], AME = ['#ff5f7a', '#ff8fa8', '#ffc3d0']; // SP : taille du pompier ; CX : place du camion à côté d'un secours
 const COEUR = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28C5 20 3 14 3 10.500A6.700 6.700 0 0 1 16 8a6.700 6.700 0 0 1 13 2.500C29 14 27 20 16 28z" fill="#ff4d5f"/><path d="M7 11a3.600 3.600 0 0 1 4-3.600" fill="none" stroke="#ffd0d6" stroke-width="2.600" stroke-linecap="round"/></svg>', CASQUE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 23c3-1 4-3 4-7a10 10 0 0 1 20 0c0 4 1 6 4 7-8 3-20 3-28 0z" fill="#f0393f"/><path d="M14 5.500q2-1.500 4 0V16h-4z" fill="#ffc53a"/><path d="M11.500 14h9v4q0 3.500-4.500 5.500-4.500-2-4.500-5.500z" fill="#ffd86a"/></svg>';
@@ -19,10 +23,10 @@ const FACE = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16
 export function start(root, { best = 0, garder, tactile, done }) {
   const ui = E('jeu ouf', `<div class="of-haut"><div class="capsule of-coeurs">${`<i>${COEUR}</i>`.repeat(COEURS)}</div><div class="capsule of-calme">${FACE}<span><i></i></span><b></b></div></div><div class="capsule of-score">${CASQUE}<b>0</b></div><div class="of-titre"></div><div class="of-pops"></div><div class="panneau"></div><div class="charge">Un instant…</div>`); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), coeurs = [...ui.querySelectorAll('.of-coeurs i')], jauge = $('.of-calme span i'), calme = $('.of-calme'), compte = $('.of-calme b'), bouche = $('.of-calme path'), scoreBox = $('.of-score'), scoreEl = $('.of-score b'), titre = $('.of-titre'), pops = $('.of-pops'), vis = {}, K = {};
-  let st = 'load', raf = 0, last = 0, over = false, dead = false, record = best, T = 0, fin = 0, avg = .016, lent = 0, clavier = false; const setSt = s => { st = s; ui.dataset.st = s; }, sonAt = {};
+  let st = 'load', raf = 0, last = 0, over = false, dead = false, record = best, T = 0, fin = 0, clavier = false; const setSt = s => { st = s; ui.dataset.st = s; }, sonAt = {};
 
   /* ── Scène ── */
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.35 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.35 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .5, 420), img = creerImage(R, tactile), vu = P3(), v1 = P3(), v2 = P3(), mus = creerMusique();
   let ville, lieux, camion, echelle, nacelle, toile, tapis, lance, jet, tuy, reserve, feux, fumee, conf, P, nomP, G, x0 = -PAS, xp = -PAS, idAv = null, idM = null, cx = -PAS, secoue = 0, bout = P3(), siege = '', dep = P3(), su = 1, pas = 0, tour = 0, recul = 0, dernierFeu = 0;
   const acteurs = new Map(), cages = {}, gene = new Map(), sauves = [], vols = [];
@@ -30,7 +34,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   // les petits et les dames : construits d'avance, rangés par famille
   const CHATS = [{}, { c: '#8f8aa8', m: '#ffffff', raye: '#6a6488', fn: (q, x, y) => { if (y > .35 && Math.abs(x) < .5 && Math.sin(x * 17) > .35) q.set('#6a6488'); } }, { c: '#3a3448', m: '#ffffff', fn: null }, { c: '#fff1de', m: '#ffffff', fn: (q, x, y) => { if (y > .45 && x > .1) q.set('#ff9a45'); if (y > .5 && x < -.2) q.set('#4a3f4f'); } }, { c: '#ffcf9a', m: '#fff6e8', fn: null }];
   const FAMILLES = { chat: [7, i => creerBete('chat', { leger: tactile, petit: true, robe: CHATS[i % 5] }), .235], balcon: [5, i => creerBete(['lapin', 'ours', 'souris', 'cochon', 'renard'][i], { leger: tactile, petit: true, tenue: 'mamie' }), .3], ballons: [4, i => creerBete(['souris', 'lapin', 'panda', 'cochon'][i], { leger: tactile, petit: true, tenue: 'fillette' }), .235], danseuse: [2, () => creerBete('hippo', { leger: tactile, petit: true, tenue: 'danseuse' }), .33] };
-  function cage(f, i) { const [, faire, s] = FAMILLES[f], b = faire(i); b.f = f; b.s0 = s; b.g.scale.setScalar(s); b.g.visible = false; S.add(b.g); if (f === 'ballons') { b.bal = reserve.prendre('ballons'); b.bal.visible = false; } (cages[f] ||= []).push(b); }
+  function cage(f, i) { const [, faire, s] = FAMILLES[f], b = faire(i); b.f = f; b.s0 = s; b.g.scale.setScalar(s); b.g.visible = false; S.add(sommeil(b.g)); if (f === 'ballons') { b.bal = reserve.prendre('ballons'); b.bal.visible = false; } (cages[f] ||= []).push(b); }
   function prendre(f) { const l = cages[f]; let b = l.find(b => !b.g.visible); if (!b) { const s = sauves.find(s => s.b?.f === f); if (!s) return l[0]; b = s.b; sauves.splice(sauves.indexOf(s), 1); } b.g.visible = true; b.e = 0; b.g.rotation.set(0, 0, 0); b.bras2 = 3; b.hum = 'surpris'; return b; }
   const rendre = a => { if (a.b) { a.b.g.visible = false; if (a.b.bal) a.b.bal.visible = false; } else reserve.rendre(a.o); };
   const poseA = (a, x, y, z, s = 1) => { const g = a.b ? a.b.g : a.o; g.position.set(x, y, z); g.scale.setScalar((a.b ? a.b.s0 : 1) * s); };
@@ -158,8 +162,9 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const commande = () => { const M = G.M; if (!M || G.phase !== 'agit') return; const x = (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0), y = (K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0); if (x || y) clavier = true; if (!clavier) return; const l = Math.hypot(x, y) || 1, p = M.outil === 'lance' ? .55 : 1.5; G.but.x = M.me.x + x / l * p; G.but.y = M.me.y + y / l * p; };
   const avance = dt => { if (st === 'play') { vis.auto != null ? G.robot(vis.auto) : commande(); G.avance(dt); } }, suite = dt => { if (fin && (fin += dt) > 1.7 && st === 'dying') { fin = 0; bilan(); } dessine(dt); };
   function taille() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; R.setSize(w, h, false); img.taille(R.domElement.width, R.domElement.height); cam.aspect = w / h; cam.updateProjectionMatrix(); } addEventListener('resize', taille); taille();
+  const dpr0 = R.getPixelRatio(), finesse = creerFinesse(k => { R.setPixelRatio(dpr0 * k); taille(); });
   let reste = 0; function loop(t) { raf = requestAnimationFrame(loop); const raw = borne((t - last) / 1000, 0, .05); last = t; if (st !== 'pause') { reste += raw; for (let n = 0; reste >= 1 / 120 && n < 6; n++) { reste -= 1 / 120; avance(1 / 120); } suite(raw); } tracer();
-    if (raw > .005 && raw < .05) { avg += (raw - avg) * .02; if (avg > .023 && ++lent > 80 && R.getPixelRatio() > .8) { R.setPixelRatio(Math.max(.75, R.getPixelRatio() * .8)); taille(); lent = 0; } } } // image trop lente : un peu moins fine
+    finesse.image(t, st !== 'load' && st !== 'pause'); } // image trop lente : un peu moins fine
 
   const LETTRES = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' }, quitter = () => { if (over) return; over = true; done({ score: Math.max(record, G.sauves) }); };
   const kd = e => {

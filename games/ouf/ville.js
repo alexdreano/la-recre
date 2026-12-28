@@ -1,4 +1,5 @@
 // La ville : ciel et heures du jour, rue pavée, maisons fleuries. La rue est faite de tronçons de 26 m qui se replacent devant le camion.
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, U, BRUIT, PI, C, P3, F, rnd, borne, tire, unir, boule, tour, rouleau, pave, tore, nappe, maille, greffe, LISERE, BOIS, MAT, VERNIS, ACIER, Feuilles, eclat } from './formes.js';
 import { arbre, buisson, matieres, poser, semer, TONS } from './flore.js';
 export const PAS = 26; // d'un secours au suivant
@@ -17,10 +18,10 @@ function ciel(S) {
     void main(){ vec3 v=normalize(d); vec2 p=vec2(atan(v.x,-v.z),v.y/max(.05,length(v.xz))); vec3 c=mix(uBas,uClair,smoothstep(.0,.22,p.y)); c=mix(c,uHaut,smoothstep(.12,.6,p.y));
       vec3 A=normalize(uAstre); vec2 pa=p-vec2(atan(A.x,-A.z),A.y/length(A.xz)); float r=length(pa); c+=uSol*(.45*exp(-r*9.)+.20*exp(-r*2.6))*(1.-uNuit*.45);
       if(uNuit>.02){ vec2 g=p*42.; float e=b1(floor(g)); vec2 f=fract(g)-.5+vec2(b1(floor(g)+3.),b1(floor(g)+7.))*.5-.25; c+=step(.80,e)*smoothstep(.13,.0,length(f))*smoothstep(.05,.2,p.y)*(.6+.5*sin(uT*1.6+e*90.))*1.3*smoothstep(.3,1.,uNuit); float vl=bf(vec2(p.x*2.+p.y*2.4,p.y*3.-p.x)); c+=vec3(.35,.25,.75)*smoothstep(.45,.8,vl)*.35*uNuit; }
-      float di=1.-smoothstep(.052,.055,r); vec3 lu=mix(uSol,vec3(1.),.45)*1.3; lu*=1.-uNuit*.16*smoothstep(.4,.7,bn(pa*60.)); c=mix(c,lu,di);
-      vec2 q=vec2(p.x*2.3+uT*.006,p.y*6.5); float n=bf(q+bf(q*.7)*.8),n2=bf(q+vec2(.06,.26)+bf(q*.7)*.8); float k=smoothstep(.44,.66,n)*smoothstep(.04,.16,p.y); vec3 w=mix(mix(uClair,uHaut,.32),mix(uSol,vec3(1.),.7),clamp((n-n2)*4.5+.58,0.,1.)); c=mix(c,w,k*mix(.95,.34,uNuit)*(1.-.7*(1.-smoothstep(.04,.1,r))));
-      for(int i=0;i<3;i++){ float o=float(i),x=p.x*(2.6+o*1.6)+o*11.; float t=.105-o*.034+(.15-o*.04)*(bf(vec2(x,o*5.))-.40); float m=smoothstep(t+.002,t-.002,p.y); vec3 g=mix(uBas,uMont,.4+o*.2); g+=uSol*.1*smoothstep(.4,.8,bn(vec2(x*5.+p.y*60.,p.y*34.)))*(1.-uNuit*.6); g=mix(uBas,g,.35+.65*smoothstep(-.02,t,p.y)); c=mix(c,g,m); }
-      gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; m.renderOrder = -5; m.uMont = uMont; S.add(m); return m;
+      float di=1.-smoothstep(.052,.055,r); vec3 lu=mix(uSol,vec3(1.),.45)*1.3; if(di>0.) lu*=1.-uNuit*.16*smoothstep(.4,.7,bn(pa*60.)); c=mix(c,lu,di);
+      vec2 q=vec2(p.x*2.3+uT*.006,p.y*6.5); if(p.y>.04){ float pli=bf(q*.7)*.8,n=bf(q+pli),k=smoothstep(.44,.66,n)*smoothstep(.04,.16,p.y); if(k>0.){ float n2=bf(q+vec2(.06,.26)+pli); vec3 w=mix(mix(uClair,uHaut,.32),mix(uSol,vec3(1.),.7),clamp((n-n2)*4.5+.58,0.,1.)); c=mix(c,w,k*mix(.95,.34,uNuit)*(1.-.7*(1.-smoothstep(.04,.1,r)))); } }
+      if(p.y<.2) for(int i=0;i<3;i++){ float o=float(i),x=p.x*(2.6+o*1.6)+o*11.; float t=.105-o*.034+(.15-o*.04)*(bf(vec2(x,o*5.))-.40); float m=smoothstep(t+.002,t-.002,p.y); vec3 g=mix(uBas,uMont,.4+o*.2); g+=uSol*.1*smoothstep(.4,.8,bn(vec2(x*5.+p.y*60.,p.y*34.)))*(1.-uNuit*.6); g=mix(uBas,g,.35+.65*smoothstep(-.02,t,p.y)); c=mix(c,g,m); }
+      gl_FragColor=vec4(c,1.); }` })); m.frustumCulled = false; auFond(m); m.uMont = uMont; S.add(m); return m;
 }
 
 /* ── Matières de la ville ── */

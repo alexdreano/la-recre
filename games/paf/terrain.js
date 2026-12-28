@@ -1,4 +1,6 @@
 // Le court (sol, filet, vitres, grillage, lampes), commun à tous les décors, et le rendu final. Le décor est tiré au hasard à chaque ouverture.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
+import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, MONDE, FIN, rnd, borne, toile, rond, halo, greffe, matiere, peint, pose, fusion, pave, plaque, tour, tuyau, oublier, BRUIT as BR } from './formes.js';
 import { creerImage } from './image.js';
 import { lire, ecrire } from './son.js';
@@ -19,7 +21,7 @@ function creerMiroir(R, S, cam, y, leger) {
 
 export async function buildCourt(root, leger = false) {
   const nom = tirerDecor(), { reglages: D, monter } = await DECORS[nom]();
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = D.expo ?? 1; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = D.expo ?? 1; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .5, 900), img = creerImage(R, leger); S.fog = new THREE.Fog(D.brume[0], D.brume[1], D.brume[2]);
   U.uHaut.value.set(D.haut); U.uBas.value.set(D.bas); U.uSol.value.set(D.sol[0]); U.uAstre.value.set(...D.astre).normalize(); U.uTrans.value = D.trans ?? 1;
   // lumières : ciel et sol, astre principal avec ses ombres, contre-jour coloré, et un peu de clarté côté joueur
@@ -60,14 +62,14 @@ export async function buildCourt(root, leger = false) {
   const env = (ciel, terre, force) => { const es = new THREE.Scene(), s = new THREE.Mesh(new THREE.CircleGeometry(400, 32), new THREE.MeshBasicMaterial({ color: terre })); s.rotation.x = -PI / 2; s.position.y = -3; const c = ciel.clone(); c.layers.enable(0); es.add(c, s); const pm = new THREE.PMREMGenerator(R), a = R.toneMapping; R.toneMapping = THREE.NoToneMapping; S.environment = pm.fromScene(es, .03, .1, 900).texture; R.toneMapping = a; S.environmentIntensity = force; pm.dispose(); };
   R.shadowMap.autoUpdate = !leger; let miroir = null, tic = 0; const loin = o => { o.traverse(q => q.layers.enable(1)); return o; };
   // dôme de ciel : f est la fonction GLSL `vec3 ciel(vec3 v)`
-  const dome = (f, uni = {}) => { const d = mk(new THREE.SphereGeometry(600, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...U, ...uni }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uT; uniform vec3 uHaut,uBas,uSol,uAstre; ${BR}${f}\nvoid main(){ gl_FragColor=vec4(ciel(normalize(d)),1.); ${FIN} }` }), 0, 0, 0, false); d.receiveShadow = false; d.renderOrder = -2; d.frustumCulled = false; return loin(d); };
+  const dome = (f, uni = {}) => { const d = mk(new THREE.SphereGeometry(600, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...U, ...uni }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uT; uniform vec3 uHaut,uBas,uSol,uAstre; ${BR}${f}\nvoid main(){ gl_FragColor=vec4(ciel(normalize(d)),1.); ${FIN} }` }), 0, 0, 0, false); d.receiveShadow = false; auFond(d); d.frustumCulled = false; return loin(d); };
   const anime = await monter({ S, R, cam, mk, env, dome, loin, leger, lueur, metal, eau(y) { return (miroir = creerMiroir(R, S, cam, y, leger)).uni; } });
-  let q = 1, net = 26; const size = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.2e6 : 2.3e6) / (w * h))) * q, a = Math.floor(w * r), c = Math.floor(h * r); R.setPixelRatio(r); R.setSize(w, h, false); img.taille(a, c); miroir?.taille(a, c); U.uH.value = c; cam.aspect = w / h; cam.updateProjectionMatrix(); }; size(); addEventListener('resize', size);
+  let q = 1, net = 26; const size = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.2e6 : 3.1e6) / (w * h))) * q, a = Math.floor(w * r), c = Math.floor(h * r); R.setPixelRatio(r); R.setSize(w, h, false); img.taille(a, c); miroir?.taille(a, c); U.uH.value = c; cam.aspect = w / h; cam.updateProjectionMatrix(); }; size(); addEventListener('resize', size);
   return { R, S, cam, nom, reglages: D, lueur,
     // choc : 'sol' ou 'mur' ; la vitre ondule, le sol poudroie
     choc(t, p, f) { if (t === 'sol') { poudre(p.x, .03, p.z, 7, borne(f * .1, .5, 1.3)); onde(p.x, .02, p.z, 0, .9, 1, D.poudre); } else if (t === 'mur') { const fond = Math.abs(p.z) > Z - .2; onde(fond ? p.x : Math.sign(p.x) * X, p.y, fond ? Math.sign(p.z) * Z : p.z, fond ? 0 : PI / 2, 1.7, 0, '#ffffff'); } else if (t === 'filet') secousse = 1; },
     coup(p, fort) { onde(p.x, p.y, p.z, 0, fort ? 1.8 : .9, 0, fort ? '#ffd27a' : '#fff6d8'); if (fort) poudre(p.x, p.y, p.z, 14, 2); }, poudre,
-    moins() { if (q > .65) { q *= .84; size(); } return q; },
+    affiner(k) { q = k; size(); },
     anime(T, dt, d) { U.uT.value = T; net += (d - net) * (1 - Math.exp(-dt * 3)); if (dt > .3) net = d; for (const m of ondes) if (m.visible) { const k = m.material.uniforms.k; k.value += dt * 1.8; if (k.value >= 1) m.visible = false; } let vu = 0; for (let i = 0; i < NG; i++) if (ga[i] > 0) { ga[i] = Math.max(0, ga[i] - dt * 2.2); const v = gv[i]; v.multiplyScalar(Math.exp(-dt * 3)); v.y -= dt * 1.5; gp[i * 3] += v.x * dt; gp[i * 3 + 1] = Math.max(.02, gp[i * 3 + 1] + v.y * dt); gp[i * 3 + 2] += v.z * dt; vu = 1; } grains.visible = !!vu; if (vu) gg.attributes.position.needsUpdate = gg.attributes.a.needsUpdate = true;
       if (secousse > 0) { secousse = Math.max(0, secousse - dt * 1.3); for (const [g, y0] of [[ng, 0], [bn, 1]]) { const p = g.attributes.position; if (!g.z0) g.z0 = Float32Array.from({ length: p.count }, (_, i) => p.getZ(i)); for (let i = 0; i < p.count; i++) p.setZ(i, g.z0[i] + Math.cos(p.getX(i) / 10 * PI) * Math.sin(T * 24) * .07 * secousse * (y0 ? 1 : .5 + p.getY(i))); p.needsUpdate = true; } } anime?.(T, dt); },
     rendre() { if (leger && tic++ % 2 === 0) R.shadowMap.needsUpdate = true; miroir?.voir(); img.rendre(S, cam, net, D.image); },

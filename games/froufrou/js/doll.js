@@ -18,7 +18,7 @@ export function itemParts(it, ctx = {}) {
   const k = MOD + it.key + (it.cat === 'haut' && ctx.tuck && !it.noTuck ? 't' : '') + (it.cat === 'haut' && it.noTuck && ctx.tuck ? ctx.jupe === false ? 'p' : 't' : '') + (it.cat === 'collier' || it.cat === 'dos' ? (ctx.over || 0).toFixed(3) : '') + (it.cat === 'dos' ? 'v' + (ctx.vol || 0) : '');
   let r = geoCache.get(k); if (r) { geoCache.delete(k); geoCache.set(k, r); return r; }
   r = it.b({ tuck: ctx.tuck, jupe: ctx.jupe, over: ctx.over || .002, vol: ctx.vol || 0 }).filter(p => p.g.n).map(p => ({ ...p, kind: p.kind || HEADKIND[it.cat] || 'body' })).map(p => ({ ...p, geo: rig(p.g, p.kind), g: null }));
-  geoCache.set(k, r); if (geoCache.size > GMAX) { const o = geoCache.keys().next().value; geoCache.delete(o); }
+  geoCache.set(k, r); if (geoCache.size > GMAX) { const o = geoCache.keys().next().value; geoCache.get(o).forEach(p => p.geo.dispose()); geoCache.delete(o); } // une pièce encore portée est renvoyée d'elle-même à la carte graphique
   return r;
 }
 const reglage = (p, w) => ({ f: p.f, c1: p.c === 1 ? w.c1 : p.c === 2 ? w.c2 : p.c, c2: w.c2, c3: '#fffaf2', pat: p.pat && w.pat ? w.pat : 'uni', uv: p.uv, double: true });
