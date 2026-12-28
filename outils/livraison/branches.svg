@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="branches-title branches-desc" id="branches-root">
+<title id="branches-title">Livrer avec les branches</title>
+<desc id="branches-desc">Une branche part de dev, y revient par une pull request, s'essaie sur le site de développement, puis dev passe dans main, qui met en ligne.</desc>
+<defs>
+<marker id="branches-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4d6970"/></marker><marker id="branches-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c23a27"/></marker></defs>
+<rect width="960" height="352" rx="10" fill="#f7fbfa"/>
+<path d="M 200,72 H 743" fill="none" stroke="#c23a27" stroke-width="1.6" marker-end="url(#branches-arrow-accent)"/>
+<path d="M 296,184 H 743" fill="none" stroke="#4d6970" stroke-width="1.6" marker-end="url(#branches-arrow)"/>
+<path d="M 392,296 H 488" fill="none" stroke="#1f6d76" stroke-width="1.6"/>
+<path d="M 200,72 V 176 Q 200,184 208,184 H 296" fill="none" stroke="#4d6970" stroke-width="1.6"/>
+<path d="M 296,184 V 288 Q 296,296 304,296 H 392" fill="none" stroke="#1f6d76" stroke-width="1.6"/>
+<path d="M 488,296 H 576 Q 584,296 584,288 V 184" fill="none" stroke="#1f6d76" stroke-width="1.6"/>
+<path d="M 584,184 H 672 Q 680,184 680,176 V 72" fill="none" stroke="#4d6970" stroke-width="1.6"/>
+<circle cx="200" cy="72" r="7" fill="#4d6970"/>
+<circle cx="296" cy="184" r="7" fill="#4d6970"/>
+<circle cx="392" cy="296" r="7" fill="#1f6d76"/>
+<circle cx="488" cy="296" r="7" fill="#1f6d76"/>
+<circle cx="584" cy="184" r="12" fill="#f7fbfa" stroke="#4d6970" stroke-width="1.6"/>
+<circle cx="584" cy="184" r="7" fill="#4d6970"/>
+<circle cx="680" cy="72" r="12" fill="#f7fbfa" stroke="#c23a27" stroke-width="1.6"/>
+<circle cx="680" cy="72" r="7" fill="#c23a27"/>
+<text x="32" y="77" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#15323a" text-anchor="start">main</text>
+<text x="32" y="189" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#15323a" text-anchor="start">dev</text>
+<text x="32" y="301" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#15323a" text-anchor="start">ma-branche</text>
+<text x="300" y="328" font-family="Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13.5" font-weight="400" fill="#4d6970" text-anchor="start">1. partir de dev</text>
+<text x="600" y="260" font-family="Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13.5" font-weight="400" fill="#4d6970" text-anchor="start">2. pull request vers dev</text>
+<text x="600" y="280" font-family="Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="400" fill="#4d6970" text-anchor="start">branche supprimée ensuite</text>
+<text x="696" y="134" font-family="Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13.5" font-weight="400" fill="#4d6970" text-anchor="start">4. pull request de dev vers main</text>
+<rect x="744" y="40" width="192" height="64" rx="6" fill="#fdeeea" stroke="#c23a27"/><text x="760" y="68.0" font-family="Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#15323a" text-anchor="start">En ligne</text><text x="760" y="88.0" font-family="Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="400" fill="#4d6970" text-anchor="start">site public, stores</text>
+<rect x="744" y="152" width="192" height="64" rx="6" fill="#ffffff" stroke="#15323a"/><text x="760" y="180.0" font-family="Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#15323a" text-anchor="start">3. Essayer</text><text x="760" y="200.0" font-family="Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="400" fill="#4d6970" text-anchor="start">site et apps de test</text>
+</svg>

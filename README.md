@@ -22,4 +22,4 @@ Puis ouvrir http://localhost:8140/.
 
 ## Publier
 
-Pousser sur `main` met le site en ligne. Il faut être connecté à GitHub (`gh auth login`) avec un compte qui a accès au dépôt ; sinon, faire un fork et proposer une pull request.
+Pousser sur `main` met le site en ligne. Le travail passe d'abord par `dev` : [les branches et la CI en deux schémas](outils/livraison/LISEZMOI.md). Il faut être connecté à GitHub (`gh auth login`) avec un compte qui a accès au dépôt ; sinon, faire un fork et proposer une pull request.
