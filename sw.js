@@ -13,6 +13,7 @@ async function deLApp(e, u) { // la page qui demande est-elle l'application ou u
 }
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url); if (q.method !== 'GET') return;
+  // Three.js et les lettres étaient ailleurs : utile aux applications pas encore mises à jour
   if (/^(cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)$/.test(u.hostname)) { e.respondWith(caches.open(NOM).then(c => c.match(q.url)).then(r => r || fetch(q))); return; }
   if (u.origin !== location.origin || !u.pathname.startsWith(R) || u.searchParams.has('v') || u.pathname === R + 'hors-ligne.json' && q.cache === 'no-store') return; const p = chemin(u);
   e.respondWith((async () => {

@@ -3,7 +3,7 @@ import { audio, lire, ecrire } from './son.js';
 import { envoyer, suivre } from './mesure.js';
 
 // « La Récré » ramène d'où l'on vient : le site, la table de cubes ou l'application
-const PORTAIL = (() => { try { const u = new URL(JSON.parse(sessionStorage.getItem('recre:retour')).url, location.href); if (u.origin === location.origin) return u.href; } catch { /* arrivée directe */ } return matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '../app/' : '../'; })(), CLES = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
+const PORTAIL = (() => { try { const u = new URL(JSON.parse(sessionStorage.getItem('recre:retour')).url, location.href); if (u.origin === location.origin) return u.href; } catch { /* arrivée directe */ } return 'natif' in document.documentElement.dataset ? '../app/index.html' : matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '../app/' : '../'; })(), CLES = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
 export const E = (c, h = '', t = 'div') => { const e = document.createElement(t); e.className = c; e.innerHTML = h; return e; };
 export const touche = (code, type = 'keydown') => dispatchEvent(new KeyboardEvent(type, { code, key: '', cancelable: true }));
 export const tactile = matchMedia('(hover: none) and (pointer: coarse)').matches || new URLSearchParams(location.search).has('tactile');

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Seules les images préparées pour le partage (natif/pont.js) peuvent sortir de l'application -->
+    <cache-path name="partage" path="partage/" />
+</paths>

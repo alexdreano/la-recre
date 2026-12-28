@@ -1,0 +1,25 @@
+{
+  "name": "la-recre-natif",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Les applications Android et iOS de La Récré",
+  "scripts": {
+    "preparer": "node scripts/version.mjs && node ../outils/embarquer.mjs && cap sync",
+    "publie": "bash scripts/publie.sh",
+    "fastlane": "bash scripts/fastlane.sh",
+    "test": "node --test scripts/"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/ios": "9.2.1",
+    "@capacitor/share": "9.0.3",
+    "@capacitor/splash-screen": "9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}

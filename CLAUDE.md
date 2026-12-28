@@ -9,6 +9,7 @@ HTML, CSS et modules JavaScript, sans build ni dépendance à installer. Textes 
 python3 -m http.server 8140     # puis http://localhost:8140/
 node outils/hors-ligne.mjs      # après un changement : la liste des fichiers de l'application
 node outils/pages.mjs           # après un changement de projets.json : les pages du site
+node outils/embarquer.mjs       # facultatif : le paquet des applications Android et iOS, dans natif/www/
 node outils/verifier.mjs        # syntaxe, imports, fichiers communs, projets.json, pages, recherche
 ```
 
@@ -46,7 +47,9 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `cling/` | « Cling », circuit de billes à construire : poser des objets, lâcher la bille, viser la tasse ; 24 niveaux et leurs montages enregistrés (`niveaux.js`), objets et déroulement d'un essai (`pieces.js`), moteur physique maison (`physique.js`), tous trois sans affichage ; construction à la souris, au doigt et au clavier (`atelier.js`), circuit de l'accueil et du bac libre (`vitrine.js`), objets modelés (`modeles.js`), billes de verre calculées (`billes.js`), quatre lieux (`lieux.js`), animal gourmand (`bete.js`), lumière, caméra, loupe et trace (`scene.js`), bois (`bois.js`), flou et lueurs (`image.js`), roulement, chocs et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
 | `psst/` | « Psst », vingt énigmes à manipuler, tirées au hasard, cinq par coffre, dans un grenier la nuit : règles, tirages, solution et indices de chaque énigme, sans affichage (`regles.js`), mise en scène des énigmes (`enigmes-1.js` à `enigmes-4.js`), gestes à la souris, au doigt et au clavier (`mains.js`), déroulement, indices et coffre (`jeu.js`), grenier et caméra (`scene.js`), coffre, lueurs et dormeurs (`objets.js`), animaux et accessoires (`jouets.js`), matières et outils (`formes.js`), flou et lueurs (`image.js`), bruits (`bruits.js`) et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
-| `outils/` | vérification, objets 3D pour les vignettes, photos des cubes (`cubes.mjs`, `studio-cubes.js`) et leur planche (`planche-cubes.html`) ; rien n'est utilisé par le site |
+| `commun/` | ce qui vient d'ailleurs, hébergé avec le site : Three.js, Rapier et les lettres, chacun avec sa licence. Le numéro de version est dans le nom du dossier |
+| `natif/` | les projets Android et iOS, voir « Le paquet Android et iOS » |
+| `outils/` | paquet des applications (`embarquer.mjs`), vérification, objets 3D pour les vignettes, photos des cubes (`cubes.mjs`, `studio-cubes.js`) et leur planche (`planche-cubes.html`) ; rien n'est utilisé par le site |
 
 Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles) → `cadre.js` (`lancer`) → `jeu.js` (`start`) → décor et personnages.
 
@@ -126,7 +129,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 
 - Les boutons des fiches et du tactile envoient de vraies touches (`data-touche="Space"`) : un jeu n'écoute que le clavier.
 - Sauvegardes préfixées (`skate:record` ; Patatras et Paf gardent leurs anciens préfixes `skate:` et `padel:` pour ne perdre aucun record) : tous les jeux partagent le stockage du navigateur. Les clés `recre:` sont celles du portail ; un jeu ne lit que `recre:muet`, `recre:moi` et `recre:retour`, Froufrou compris.
-- Three.js 0.170 vient de jsDelivr par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois.
+- Three.js 0.170 vient de `commun/` par l'`importmap`, à la même adresse partout : il n'est téléchargé qu'une fois. Rien ne se charge depuis un autre site, le vérificateur le refuse ; un module de Three.js qui manque s'ajoute dans `commun/three-0.170.0/jsm/`.
 - `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
 
 - Les fiches sont des `.carte` dans un `.panneau`, le chargement un `.charge` : leur style vient de `cadre.css`. Le `style.css` d'un jeu règle `--ink` (couleur foncée) et `--vif` (la `couleur` de sa carte dans `projets.json`), puis son propre tableau de bord, caché hors partie.
@@ -157,6 +160,15 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `outils/hors-ligne.mjs` écrit `hors-ligne.json` : chaque fichier avec son empreinte et sa taille. **À relancer après tout changement**, sinon l'application ne le verra pas ; le vérificateur le contrôle.
 - `app/hors-ligne.js` télécharge, vérifie la taille, puis bascule d'un coup sur la nouvelle version ; seuls les fichiers changés sont repris. `sw.js` ne fait que servir ces fichiers à l'application et aux jeux ; le site passe toujours par le réseau.
 - Une fois l'application ouverte sur un appareil, ses jeux viennent de cette réserve : en développant, travailler dans un navigateur où elle n'a pas été téléchargée, ou effacer les données du site.
+
+## Le paquet Android et iOS
+
+- `outils/embarquer.mjs` assemble `natif/www/` (hors du dépôt) à partir de `hors-ligne.json` : l'application et les jeux, sans le site, ni chiffres ni mesure d'audience. Le lancer après `outils/hors-ligne.mjs`. Il échoue si un fichier, un import ou un lien manque, ou si une adresse extérieure reste.
+- Il pose `data-natif` sur `<html>`. Le code partagé s'en sert (`natif` et `page()` dans `portail/liste.js`, `cadre.js`, `tactile.js`) : pas de réserve à télécharger, pas de service worker, pas de plein écran du navigateur.
+- Dans ce paquet, un lien vers un dossier (`hop/`) ouvre l'accueil : toujours écrire `hop/index.html`, ce que fait `page()`.
+
+- `natif/` contient les deux projets Capacitor ; mode d'emploi dans `natif/LISEZMOI.md`. `natif/pont.js`, chargé en tête de chaque page du paquet, fait le partage d'image, le bouton retour d'Android et l'écran de lancement. Il ne sert pas au site.
+- **`dev` envoie les applications en test, `main` les met en ligne** (`.github/workflows/applications.yml`), dès que la variable de dépôt `APPLICATIONS` vaut `oui`. La version affichée n'est écrite que dans `natif/package.json`. Voir « Publier » dans `natif/LISEZMOI.md`. Aucune clé dans le dépôt, qui est public.
 
 ## Le thème
 

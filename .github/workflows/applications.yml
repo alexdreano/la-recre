@@ -1,0 +1,88 @@
+# Publie les applications iOS et Android : dev les envoie en test, main met en ligne les builds déjà testés.
+# Voir « Publier » dans natif/LISEZMOI.md. Rien ne part tant que la variable de dépôt APPLICATIONS ne vaut pas « oui » ;
+# APPLICATIONS_IOS ou APPLICATIONS_ANDROID à « non » coupe un seul des deux.
+# Jamais sur une pull request : elle ne doit pas pouvoir lire les clés.
+name: Publier les applications
+on:
+  push: { branches: [main, dev] }
+  workflow_dispatch:
+    inputs:
+      sec: { description: "Tout contrôler sans rien envoyer", type: boolean, default: true }
+      remplace: { description: "Sur main : retirer d'abord de la revue Apple la version qui y attend", type: boolean, default: false }
+permissions: { contents: read }
+# Une publication à la fois, toutes branches confondues ; les suivantes attendent leur tour, aucune n'est annulée.
+concurrency: { group: applications, cancel-in-progress: false, queue: max }
+env:
+  MODE: ${{ github.ref == 'refs/heads/main' && 'production' || 'test' }}
+  REMPLACE: ${{ github.ref == 'refs/heads/main' && inputs.remplace && 'remplace' || '' }}
+  SEC: ${{ inputs.sec && '--sec' || '' }}
+defaults:
+  run: { working-directory: natif, shell: bash }
+jobs:
+  ios:
+    if: vars.APPLICATIONS == 'oui' && vars.APPLICATIONS_IOS != 'non' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    runs-on: xcode-27
+    environment: applications
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with: { ruby-version: "3.4", bundler-cache: true, working-directory: natif }
+      - run: npm ci --ignore-scripts
+      - name: Écrire la clé
+        env:
+          ASC_KEY_P8: ${{ secrets.RECRE_ASC_KEY_P8 }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/recre"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/recre/appstore.p8"
+      - name: Publier
+        env:
+          RECRE_ASC_KEY_ID: ${{ secrets.RECRE_ASC_KEY_ID }}
+          RECRE_ASC_ISSUER_ID: ${{ secrets.RECRE_ASC_ISSUER_ID }}
+          RECRE_APPLE_TEAM_ID: ${{ secrets.RECRE_APPLE_TEAM_ID }}
+          RECRE_ASC_KEY_PATH: ${{ runner.temp }}/recre/appstore.p8
+        run: bash scripts/publie.sh "$MODE" ${REMPLACE:+"$REMPLACE"} --ios ${SEC:+"$SEC"}
+      - name: Effacer la clé
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/recre"
+
+  android:
+    if: vars.APPLICATIONS == 'oui' && vars.APPLICATIONS_ANDROID != 'non' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-latest
+    environment: applications
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with: { ruby-version: "3.4", bundler-cache: true, working-directory: natif }
+      - run: npm ci --ignore-scripts
+      - name: Écrire les clés
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RECRE_ANDROID_KEYSTORE_BASE64 }}
+          PLAY_JSON: ${{ secrets.RECRE_PLAY_JSON }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/recre"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/recre/envoi.keystore"
+          printf '%s' "$PLAY_JSON" > "$RUNNER_TEMP/recre/play.json"
+      - name: Publier
+        env:
+          RECRE_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/recre/envoi.keystore
+          RECRE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.RECRE_ANDROID_KEYSTORE_PASSWORD }}
+          RECRE_ANDROID_KEY_ALIAS: ${{ secrets.RECRE_ANDROID_KEY_ALIAS }}
+          RECRE_ANDROID_KEY_PASSWORD: ${{ secrets.RECRE_ANDROID_KEY_PASSWORD }}
+          RECRE_PLAY_JSON_PATH: ${{ runner.temp }}/recre/play.json
+          RECRE_PLAY_BROUILLON: ${{ vars.RECRE_PLAY_BROUILLON }}
+        run: bash scripts/publie.sh "$MODE" ${REMPLACE:+"$REMPLACE"} --android ${SEC:+"$SEC"}
+      - name: Effacer les clés
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/recre"

@@ -13,8 +13,7 @@
 <link rel="apple-touch-icon" href="../portail/img/icone-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <script>(h => { let t; try { t = localStorage.getItem('recre:theme'); } catch { /* stockage indisponible */ } h.dataset.choix = t === 'clair' || t === 'sombre' ? t : 'systeme'; h.dataset.theme = t === 'sombre' || t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'; if (h.dataset.theme === 'sombre') document.querySelector('meta[name=theme-color]').content = '#10262d'; })(document.documentElement);</script>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
+<link rel="stylesheet" href="../commun/polices/site.css">
 <link rel="stylesheet" href="../portail/site.css">
 <link rel="stylesheet" href="app.css">
 </head>

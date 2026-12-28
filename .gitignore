@@ -6,5 +6,22 @@ CLAUDE.local.md
 # Fichiers de travail de Wrangler
 .wrangler/
 
+# Paquet des applications, refait par outils/embarquer.mjs
+natif/www/
+natif/node_modules/
+
+# Publication des applications : fastlane installé, paquets construits
+natif/vendor/
+natif/.bundle/
+natif/construction/
+natif/fastlane/report.xml
+
 # Copie du site préparée pour Cloudflare
 .publication/
+
+# Clés et certificats des stores : jamais dans ce dépôt
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision

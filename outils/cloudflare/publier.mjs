@@ -29,7 +29,7 @@ async function adresse() {
 }
 
 /* ── La copie du site ── */
-const PRIVE = /^(outils\/|\.|[^/]+\.md$)|\/\.|\.mjs$/; // fabrication : rien de tout cela ne sert au site
+const PRIVE = /^(outils\/|natif\/|\.|[^/]+\.md$)|\/\.|\.mjs$/; // fabrication : rien de tout cela ne sert au site
 function copier(base) {
   rmSync(DOSSIER, { recursive: true, force: true }); mkdirSync(SITE, { recursive: true });
   const hote = new URL(base).hostname, balise = E.BALISE_AUDIENCE || '';
@@ -47,7 +47,7 @@ function copier(base) {
   // installée à côté de la vraie, l'application de développement se reconnaît à son nom
   if (DEV) { const f = SITE + '/manifest.webmanifest', m = JSON.parse(readFileSync(f, 'utf8')); m.name += ' (dev)'; m.short_name += ' (dev)'; writeFileSync(f, JSON.stringify(m, null, 2) + '\n'); }
   // les fichiers changés n'ont plus la même empreinte : la liste de l'application se refait dans la copie
-  mkdirSync(SITE + '/outils'); for (const f of ['hors-ligne.mjs', 'dependances.json']) cpSync('outils/' + f, `${SITE}/outils/${f}`);
+  mkdirSync(SITE + '/outils'); cpSync('outils/hors-ligne.mjs', SITE + '/outils/hors-ligne.mjs');
   execFileSync(process.execPath, [SITE + '/outils/hors-ligne.mjs'], { stdio: 'inherit' }); rmSync(SITE + '/outils', { recursive: true });
 }
 const configurer = (base, id) => writeFileSync(CONFIG, JSON.stringify({

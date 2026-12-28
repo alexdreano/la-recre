@@ -22,14 +22,13 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);
 (h => { let t; try { t = localStorage.getItem('recre:theme'); } catch { /* stockage indisponible */ } h.dataset.choix = t === 'clair' || t === 'sombre' ? t : 'systeme'; h.dataset.theme = t === 'sombre' || t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'; if (h.dataset.theme === 'sombre') document.querySelector('meta[name=theme-color]').content = '#10262d'; })(document.documentElement);</script>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
+<link rel="stylesheet" href="../commun/polices/site.css">
 <link rel="stylesheet" href="../portail/site.css">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+  "three": "./../commun/three-0.170.0/build/three.module.min.js",
+  "three/addons/": "./../commun/three-0.170.0/jsm/",
+  "rapier": "./../commun/rapier-0.14.0/rapier.es.js"
 } }
 </script>
 <!-- /commun:tete -->
@@ -52,7 +51,7 @@
   <div class="ouverture" style="padding-inline:0"><h1>Vie privée</h1><p class="dit">Ce que le site garde, et ce qu'il note.</p></div>
   <section><h2>Ce qui reste dans ton appareil</h2><p>Tes records, tes favoris, tes réglages, les jeux ouverts, les secrets trouvés et la version du site que tu préfères. Rien de tout cela n'est envoyé.</p><p>Si tu installes l'application, elle garde aussi une copie des jeux pour marcher sans réseau. La désinstaller efface cette copie.</p><button type="button" class="bouton clair" id="effacer">Tout effacer de cet appareil</button></section>
   <section><h2>Ce qui est compté</h2><p>Les visites et les parties&nbsp;: leur durée, les scores et les réglages, la fluidité, le type d'appareil et de navigateur, le pays et le site d'où l'on vient. Cela sert à améliorer les jeux, pas à savoir qui joue.</p></section>
-  <section><h2>Les fichiers du site</h2><p>Le site, ses lettres, son moteur 3D et son compteur passent par des services extérieurs. Comme pour tout site, ils voient l'adresse IP de l'appareil quand ils envoient leurs fichiers.</p><p>Hébergement&nbsp;: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p></section>
+  <section><h2>Les fichiers du site</h2><p>Le site et son compteur passent par des services extérieurs. Comme pour tout site, ils voient l'adresse IP de l'appareil quand ils envoient leurs fichiers.</p><p>Hébergement&nbsp;: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p></section>
 </div></div>
 </main>
 <!-- commun:bas -->

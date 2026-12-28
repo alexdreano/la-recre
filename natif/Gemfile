@@ -1,0 +1,4 @@
+# fastlane, figé par Gemfile.lock. Lancer par scripts/fastlane.sh, qui installe dans vendor/bundle.
+source 'https://rubygems.org'
+
+gem 'fastlane', '2.243.0'
