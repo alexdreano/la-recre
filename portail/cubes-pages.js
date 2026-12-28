@@ -7,7 +7,7 @@ const CONCEPT = [
   ['Pour tous les doigts', 'Au clavier, à la souris ou au doigt, sur ordinateur comme sur téléphone.', '#8fd3ee'],
   ['Rater, c\'est drôle', 'Une tour s\'écroule, un plateau valse : on rit, et on recommence aussitôt.', '#f7a6c4'],
   ['Un monde par jeu', 'Chacun a son lieu, sa lumière, ses animaux et sa musique.', '#a5df9c'],
-  ['Rien à vendre', 'Ni publicité, ni achat, ni compte. Les records restent dans ton appareil.', '#c9b8ff'],
+  ['Jamais pareil', 'Les lieux, les animaux et les surprises changent d\'une partie à l\'autre.', '#c9b8ff'],
   ['Des secrets partout', 'Cette table en cache huit, le site simple quatre. Ton carnet les compte.', '#ffd25e'],
 ];
 const couper = (L, c) => { const R = []; for (let i = 0; i < L.length; i += c) R.push(L.slice(i, i + c)); return R; };
@@ -18,7 +18,7 @@ export function creerPages({ projets, blocs, lettres, K, ajoute, chiffres, et, B
   let ordre = null, cleO = '', plaques = null, barres = null, cleB = '', jetons = new Map();
   const pages = {
     accueil({ court, portrait }) {
-      const { sur, haut, nouveaux } = vitrine(projets, chiffres()), B = nouveaux.map(p => droit(bloc(p))), A = haut.filter(p => !nouveaux.includes(p)).map(p => droit(bloc(p))), a = sur && A.length === 3 ? 'Les plus joués' : 'À essayer aussi', n = B.length, N = 'Les nouveaux', r = L => ({ L, d: BP + .1 });
+      const { haut, nouveaux } = vitrine(projets, 3), B = nouveaux.map(p => droit(bloc(p))), A = haut.map(p => droit(bloc(p))), a = 'Notre sélection', n = B.length, N = 'Les nouveaux', r = L => ({ L, d: BP + .1 });
       const deux = [titre(portrait), mot([N, n]), r(B), ...(A.length ? [mot([a, 3]), r(A)] : [])], trois = [titre(portrait), mot([N, 3]), r(B.slice(0, 3)), r(B.slice(3)), ...(A.length ? [mot([a, 3]), r(A)] : [])], large = [titre(portrait), mot([N, 3], [a, 3]), { L: [...B.slice(0, 3), { w: 0 }, ...A], d: BP + .1, g: .28 }, r(B.slice(3))], file = [mot([N, n]), r(B), ...(A.length ? [mot([a, 3]), r(A)] : [])];
       return court ? [file, large.slice(1)] : portrait ? [trois] : [deux, large];
     },

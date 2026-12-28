@@ -15,12 +15,10 @@ export function trier(P, cle, C) {
   const F = favoris(); return [...P.filter(p => F.has(idDe(p))), ...P.filter(p => !F.has(idDe(p)))]; // d'origine, les favoris passent devant
 }
 export function filtrer(P, f) { if (f === 'favoris') { const F = favoris(); return P.filter(p => F.has(idDe(p))); } if (f !== 'deja' && f !== 'pas') return P; const J = joues(); return P.filter(p => J.has(idDe(p)) === (f === 'deja')); }
-// Les cinq derniers arrivés, d'après la date « ajoute » de projets.json : un jeu publié prend la première place et le plus ancien sort. Puis les trois plus joués, ou trois idées tant que les chiffres ne disent rien de sûr.
+// Les cinq derniers arrivés, d'après la date « ajoute » de projets.json : un jeu publié prend la première place et le plus ancien sort.
 export const NEUFS = 5, nouveautes = P => trier(P, 'nouveaux').slice(0, NEUFS);
-export function vitrine(P, C) {
-  const T = trier(P, 'joues', C).slice(0, 3), sur = T.every(p => parties(C, p) >= ASSEZ || (semaine(C, p).parties || 0) >= ASSEZ), nouveaux = nouveautes(P);
-  return { sur, nouveaux, haut: sur ? T : P.filter(p => !nouveaux.includes(p)).slice(0, 3) };
-}
+// Notre sélection : l'ordre de projets.json, sans répéter les nouveautés
+export function vitrine(P, n = 6) { const nouveaux = nouveautes(P); return { nouveaux, haut: P.filter(p => !nouveaux.includes(p)).slice(0, n) }; }
 // Les chiffres, gardés le temps de la visite : la page suivante s'affiche sans attendre
 let enCours = null;
 export function chiffresGardes() { try { return JSON.parse(sessionStorage.getItem('recre:chiffres')); } catch { return null; } }

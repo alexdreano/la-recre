@@ -17,7 +17,7 @@ const PLACES = { 1: [[0, 0]], 2: [[-.32, 0], [.32, 0]], 3: [[-.33, .17], [.33, .
 const CRIT = .2, CHUTE = .8, VAGUE = .165, borne = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function creerPlateau(dire = () => { }) {
-  const P = { ix: 0, iz: 0, wx: 0, wz: 0, plats: [], dur: 1, repit: REG.repit, calme: 0, allure: 0, valse: 0 }; // i : pente (vers le bas), w : sa vitesse ; dur : exigence ; calme : les plats qui viennent d'arriver ne craignent rien ; allure : vitesse du serveur ; valse : de 0 à 1 pendant une glissade, les plats patinent
+  const P = { ix: 0, iz: 0, wx: 0, wz: 0, plats: [], dur: 1, repit: REG.repit, calme: 0, allure: 0, valse: 0, apres: 0, freine: false }; // i : pente (vers le bas), w : sa vitesse ; dur : exigence ; calme : les plats qui viennent d'arriver ne craignent rien ; allure : vitesse du serveur ; apres : secondes de grâce après une glissade, si le serveur freine ; valse : de 0 à 1 pendant une glissade, les plats patinent
   P.charger = (noms, dur = 1) => { P.dur = dur; P.repit = Math.max(.55, REG.repit / (.6 + .4 * dur / .5)); P.calme = 1.1; P.plats = noms.map((k, i) => ({ k, ...PLATS[k], x: PLACES[noms.length][i][0], z: PLACES[noms.length][i][1], vx: 0, vz: 0, lx: 0, lz: 0, mx: 0, mz: 0, vol: 1, bord: 0, danger: 0, bascule: 0, sauve: 0 })); };
   P.retirer = p => { P.plats = P.plats.filter(q => q !== p); };
   // choc : changement brusque de vitesse du serveur ; il compte moins aux premières tournées
@@ -46,7 +46,7 @@ export function creerPlateau(dire = () => { }) {
       if (tombe && !p.bascule) { p.bascule = P.repit; p.sauve = 0; dire('vacille', p); }
       if (p.bascule > 0) {
         const nx = p.k === 'gateau' && p.bord < 1 ? p.lx : p.x, nz = p.k === 'gateau' && p.bord < 1 ? p.lz : p.z, n = Math.hypot(nx, nz) || 1, s = (fx * nx + fz * nz) / n; p.danger = 1;
-        if (s < -.5) p.sauve += dt * 2.2; else if (s < .9 && P.allure < 1.4) p.sauve += dt; else p.bascule -= dt * (P.valse ? .15 : s > .9 ? 1 : .6); // le temps de réagir commence surtout après la glissade
+        if (s < -.5) p.sauve += dt * 2.2; else if ((s < .9 || P.apres) && P.allure < 1.4) p.sauve += dt; else p.bascule -= dt * (P.valse || P.apres && P.freine ? .15 : s > .9 ? 1 : .6); // le temps de réagir commence surtout après la glissade
         if (p.sauve > .45) { p.bascule = 0; p.bord = .1; p.lx *= .35; p.lz *= .35; p.mx *= -.2; p.mz *= -.2; p.vx = -p.x * .8; p.vz = -p.z * .8; dire('sauve', p); }
         else if (p.bascule <= 0) { P.retirer(p); dire('chute', p); }
       }

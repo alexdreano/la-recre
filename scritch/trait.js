@@ -8,7 +8,7 @@ const OUTILS = {
   aquarelle: { r: .2, pas: .28, genre: 'eau' }, paillettes: { r: .42, pas: .5, genre: 'paillette' }, tampon: { r: .55, pas: 1e9, genre: 'tampon' }, brosse: { r: .8, pas: .35, genre: 'goutte' }, pinceau: { r: .17, pas: .5, poils: 1 }, doigt: { r: .2, pas: .34, poils: 1 },
 };
 export function creerTraits(encre, { tactile, effets, versMonde }) {
-  let sup = null; const gestes = new Map(), libres = [7, 6, 5, 4, 3, 2, 1, 0], gouttes = [], lin = h => new THREE.Color(h), etat = { propre: { pinceau: false, aquarelle: false }, motif: 0, seaux: 0 };
+  let sup = null; const gestes = new Map(), libres = [7, 6, 5, 4, 3, 2, 1, 0], gouttes = [], lin = h => new THREE.Color(h), etat = { propre: { pinceau: false, aquarelle: false }, motif: 0, seaux: 0, sec: false };
   // comment chaque outil se fond dans le support
   function fonte(o, coul) {
     const c = lin(coul), blanc = coul === BLANC, cv = v => Math.max(v, sup.couvre);
@@ -27,7 +27,7 @@ export function creerTraits(encre, { tactile, effets, versMonde }) {
   const fini = g => g.longueur < .16 && performance.now() - g.t0 < 420;
   function debut(id, o, coul, taille, x, y, p = null) {
     if (gestes.has(id) || !libres.length) return null; if (!gestes.size) encre.debut(); const k = OUTILS[o], g = { id, o, k, coul, taille, r: k.r * (o === 'tampon' ? [.7, 1, 1.5][taille] : TAILLES[taille]), rang: libres.pop(), x, y, rx: x, ry: y, p0: null, p1: { x, y, t: performance.now() }, m: { x, y }, P: p ?? .62, Pb: p, v: 0, dx: 1, dy: 0, reste: 0, longueur: 0, sortie: [], t0: performance.now(), immobile: 0, graine: Math.random(), charge: 1, neuf: true, dern: { x, y }, taper: 0 };
-    if (k.poils) { const vide = o === 'doigt' || etat.propre.pinceau; g.vide = vide; if (vide) encre.charger(g.rang, lin('#fff'), 0, 1, true); else encre.charger(g.rang, lin(coul), 1, .84); }
+    if (k.poils) { const vide = o === 'doigt' || etat.propre.pinceau; g.vide = vide; if (vide) encre.charger(g.rang, lin('#fff'), 0, 1, true); else encre.charger(g.rang, lin(coul), 1, etat.sec ? 1 : .84); }
     gestes.set(id, g); if (o === 'tampon') g.dx = Math.cos(g.a = hasard(-.22, .22)), g.dy = Math.sin(g.a); emettre(g, x, y); return g;
   }
   function emettre(g, x, y) { g.sortie.push([x, y, g.P, g.dx, g.dy, g.v]); }
@@ -45,12 +45,12 @@ export function creerTraits(encre, { tactile, effets, versMonde }) {
     const l = g.sortie; if (!l.length) return; g.sortie = []; const o = g.o, r = g.r;
     if (g.k.poils) {
       const max = tactile ? 20 : 42, saut = Math.max(1, l.length / max); if (o === 'doigt' && sup.vitre) encre.poser('lisse', l.map(p => [p[0], p[1], r * .86, 1]), { mode: 0, force: 0, matiere: [-1, 0, 0, 0] });
-      for (let i = 0; i < l.length; i += saut) { const p = l[Math.min(l.length - 1, Math.floor(i + saut) - 1)]; let tx = p[3], ty = p[4]; if (!g.neuf) { const ps = tx * g.tx + ty * g.ty; const k = ps < -.3 ? 1 : .45; tx = g.tx + (tx - g.tx) * k; ty = g.ty + (ty - g.ty) * k; const n = Math.hypot(tx, ty) || 1; tx /= n; ty /= n; } g.taper = Math.min(1, g.taper + .13); const q = r * (o === 'doigt' ? 1 : (.62 + .5 * p[2]) * (.72 + .28 * g.taper)), d = Math.hypot(p[0] - g.dern.x, p[1] - g.dern.y); g.charge = Math.max(0, g.charge - d / (13 + r * 34));
-        encre.brosser(g.rang, g.dern.x, g.dern.y, p[0], p[1], tx, ty, q, g.vide ? { vide: true, poudre: 1, prend: o === 'doigt' ? .34 : .5, perte: .02, force: .8 } : { prend: .2, perte: d / (13 + r * 34) }); g.tx = tx; g.ty = ty; g.neuf = false; g.dern = { x: p[0], y: p[1] }; }
-      encre.frais = 40; if (!g.vide && sup.coule && g.charge > .55 && g.v < 9 && Math.random() < l.length * .006 * sup.coule) goutter(g.dern.x + hasard(-.5, .5) * r, g.dern.y - r * .5, g.coul, hasard(.035, .06));
+      for (let i = 0; i < l.length; i += saut) { const p = l[Math.min(l.length - 1, Math.floor(i + saut) - 1)]; let tx = p[3], ty = p[4]; if (!g.neuf) { const ps = tx * g.tx + ty * g.ty; const k = ps < -.3 ? 1 : .45; tx = g.tx + (tx - g.tx) * k; ty = g.ty + (ty - g.ty) * k; const n = Math.hypot(tx, ty) || 1; tx /= n; ty /= n; } g.taper = Math.min(1, g.taper + .13); const q = r * (o === 'doigt' ? 1 : (.62 + .5 * p[2]) * (.72 + .28 * g.taper)), d = Math.hypot(p[0] - g.dern.x, p[1] - g.dern.y); g.charge = Math.max(0, g.charge - d / (13 + r * 34) * (etat.sec ? .5 : 1));
+        encre.brosser(g.rang, g.dern.x, g.dern.y, p[0], p[1], tx, ty, q, g.vide ? { vide: true, poudre: 1, prend: o === 'doigt' ? .34 : .5, perte: .02, force: .8 } : { prend: etat.sec ? .035 : .2, perte: d / (13 + r * 34) * (etat.sec ? .5 : 1) }); g.tx = tx; g.ty = ty; g.neuf = false; g.dern = { x: p[0], y: p[1] }; }
+      encre.frais = 40; if (!g.vide && sup.coule && g.charge > .55 && g.v < 9 && Math.random() < l.length * .006 * sup.coule * (etat.sec ? 0 : 1)) goutter(g.dern.x + hasard(-.5, .5) * r, g.dern.y - r * .5, g.coul, hasard(.035, .06));
     } else if (o === 'brosse') {
       const pts = []; for (const p of l) for (let i = 0, n = 5 + Math.random() * 9; i < n; i++) { const a = Math.random() * 6.283, e = r * Math.sqrt(-Math.log(1 - Math.random() * .97)) * .62, q = .014 + .12 * Math.random() ** 7 * (.6 + g.taille * .5); pts.push([p[0] + Math.cos(a) * e + p[3] * p[5] * .012, p[1] + Math.sin(a) * e + p[4] * p[5] * .012, q, 1, 1, 0, Math.random(), 0]); }
-      encre.poser('goutte', pts, fonte(o, g.coul)); encre.frais = 40; if (sup.coule) for (const p of pts) if (p[2] > .075 && Math.random() < .5) goutter(p[0], p[1], g.coul, p[2] * .5);
+      encre.poser('goutte', pts, fonte(o, g.coul)); encre.frais = 40; if (sup.coule) for (const p of pts) if (p[2] > .075 && Math.random() < (etat.sec ? .12 : .5)) goutter(p[0], p[1], g.coul, p[2] * .5);
     } else {
       const f = fonte(o, g.coul), pts = l.map(p => { const P = p[2]; let q = r; if (o === 'crayon') q = r * (.8 + .5 * P); else if (o === 'feutre') q = r * (.92 + .14 * P); else if (o === 'craie') q = r * (.75 + .4 * P); else if (o === 'aquarelle') q = r * (.6 + .75 * P); return [p[0], p[1], q, P, p[3], p[4], g.graine + (o === 'paillettes' ? Math.random() : 0), etat.motif]; }); encre.poser(OUTILS[o].genre, pts, f);
       const e = pts.at(-1); if (sup.coule && (o === 'eponge' || (o === 'aquarelle' && sup.vitre)) && Math.random() < l.length * .02) goutter(e[0] + hasard(-.6, .6) * r, e[1] - r * .6, o === 'aquarelle' && !etat.propre.aquarelle ? g.coul : null, hasard(.03, .05));
