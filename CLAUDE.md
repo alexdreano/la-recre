@@ -15,7 +15,7 @@ node outils/verifier.mjs        # syntaxe, imports, fichiers communs, projets.js
 
 Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 
-**Pousser sur `main` publie le site** (GitHub Pages, une minute environ). Vérifier avant, et ne pousser que si on te l'a demandé. Le travail passe d'abord par la branche `dev`, qui publie le site de développement sur Cloudflare (`outils/cloudflare/LISEZMOI.md`).
+**Pousser sur `main` publie le site** (GitHub Pages, une minute environ). Vérifier avant, et ne pousser que si on te l'a demandé. Le travail passe d'abord par la branche `dev`, qui publie le site de développement sur Cloudflare (`outils/cloudflare/LISEZMOI.md`). Branches et CI en deux schémas : `outils/livraison/LISEZMOI.md`.
 
 ## Plan du dépôt
 
