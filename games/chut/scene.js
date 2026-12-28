@@ -156,7 +156,7 @@ export async function creerScene(root, leger) {
     for (const o of ondes) if (o.t < 1) { o.t += dt * 1.7; const u = 1 - (1 - o.t) ** 2.4; o.m.scale.setScalar(Math.max(.01, .2 + o.r * u)); o.m.material.opacity = Math.max(0, 1 - o.t) * o.a; if (o.t >= 1) o.m.visible = false; }
     for (let i = 0; i < NG; i++) { const q = G[i]; q.t += dt; const u = q.t / q.d; if (u < 1) { q.vy -= q.g * dt; q.x += q.vx * dt; q.z += q.vz * dt; q.y = Math.max(.04, q.y + q.vy * dt); } m4.compose(v1.set(q.x, q.y, q.z), vq, v2.setScalar(u < 1 ? q.s * (1 - u * u) : 0)); grains.setMatrixAt(i, m4); } grains.instanceMatrix.needsUpdate = true;
   }
-  return { S, cam, R, get halos() { return halos; }, rendre() { halos ? halos.rendre() : R.render(S, cam); }, affiner(k, n) { if (halos) { halos.avec.ombres = n < 1; halos.avec.lueurs = n < 2; } R.setPixelRatio(ratio0 * k); taille(); }, batir, tick, eventail, ecoute, onde, eclats, biscuit, lueur, aplat1: plan1, HALO, get maison() { return maison; }, destroy() { removeEventListener('resize', taille); demolir(); halos?.destroy(); R.dispose(); R.domElement.remove(); } };
+  return { S, cam, R, get halos() { return halos; }, rendre() { halos && (halos.avec.ombres || halos.avec.lueurs) ? halos.rendre() : R.render(S, cam); }, affiner(k, n) { if (halos) { halos.avec.ombres = n < 1; halos.avec.lueurs = n < 2; } R.setPixelRatio(ratio0 * k); taille(); }, batir, tick, eventail, ecoute, onde, eclats, biscuit, lueur, aplat1: plan1, HALO, get maison() { return maison; }, destroy() { removeEventListener('resize', taille); demolir(); halos?.destroy(); R.dispose(); R.domElement.remove(); } };
 }
 
 // le décor de l'accueil : la cuisine, la lune, et le bocal tant convoité

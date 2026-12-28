@@ -28,7 +28,7 @@ export function creerEau(R, leger) {
   const p = new THREE.Vector3(), v = new THREE.Vector3(), haut = new THREE.Vector3(), M = new THREE.Matrix4(); let pair = 0;
   return {
     eau,
-    taille(w, h) { const k = Math.min(1, (leger ? 420 : 900) / Math.max(w, h)) * (leger ? 1 : .8); cible.setSize(w * k | 0, h * k | 0); },
+    taille(w, h) { const k = Math.min(1, (leger ? 420 : 900) / Math.max(w, h)) * (leger ? 1 : .8); const a = w * k | 0, b = h * k | 0; if (a !== cible.width || b !== cible.height) { cible.setSize(a, b); pair = 0; } },
     // la vallée vue depuis le dessous de l'eau ; une image sur deux suffit, les rides cachent la différence
     refleter(S, cam) {
       if (pair++ % (leger ? 3 : 2)) return false; cam.updateMatrixWorld(); p.setFromMatrixPosition(cam.matrixWorld); v.set(0, 0, -1).transformDirection(cam.matrixWorld); haut.set(0, 1, 0).transformDirection(cam.matrixWorld);

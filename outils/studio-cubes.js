@@ -1,5 +1,6 @@
 // Le studio des cubes : chaque héros est modelé par son propre jeu, puis photographié ici, tous de la même façon
 // (même lumière chaude en haut à gauche, même fond : un aplat franc, un grand rond clair, une ombre douce).
+import { brancherBruit } from '../commun/rendu/bruit.js';
 import * as TROIS from 'three';
 
 export const L = 780, H = 450; // la fenêtre du bloc, voir `dessus` dans portail/cubes-objets.js
@@ -177,6 +178,7 @@ function eclairage(T, R, S) { // une boîte à lumière maison : ciel clair, sol
 export async function photo(jeu, reglage = {}) {
   let T = TROIS; const froufrou = jeu === 'froufrou'; if (froufrou) T = await import('../games/froufrou/vendor/three.min.js');
   const cv = toile(16, 16), R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(L * FIN, H * FIN, false); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NeutralToneMapping ?? T.NoToneMapping;
+  if (!froufrou) { const s = await (await fetch(new URL(`../games/${jeu}/formes.js`, import.meta.url))).text(); if (/\bBN(_289)?\b/.test(s)) brancherBruit(R, s.includes('BN_289')); }
   const p = { haut: .86, larg: .86, coupe: 1, dx: 0, dy: 0, ombre: 1, focale: 22, expo: 1, ...await POSES[jeu](T, R), ...reglage }, S = new T.Scene(); S.add(p.o); R.toneMappingExposure = p.expo; eclairage(T, R, S);
 
   // caméra : loin et serrée, pour que le héros reste bien dessiné

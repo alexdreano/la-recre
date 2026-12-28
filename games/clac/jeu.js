@@ -181,7 +181,7 @@ export function start(root, { best, garder, tactile, done }) {
     else { b.c = [0, HAUT + .75, -2]; b.el = .3; b.az = Math.sin(t * .15) * .1; b.l = st === 'choix' ? 5 : 4.9; b.h = 4.3; b.vif = 2.4; if (haut) { b.bas = st === 'choix' ? .6 : .48; b.haut = .05; b.l = 4.4; } else b.dx = st === 'choix' ? .3 : .22; } return b;
   }
   function dessiner(dt) { const d = M.cadrer(cadrage(), M.neuf ? 9 : dt); M.neuf = false; M.centrer(0, HAUT, -.4, 6.4); M.rendre(t, dt >= 9 ? 0 : dt, d + 5); vies(); }
-  const finesse = creerFinesse(k => { M.affiner(k); T.finesse(k); }, { aBout() { for (const u of T.unites) u.b.couches(3); } });
+  const finesse = creerFinesse(k => { M.affiner(k); T.finesse(k); }, { aBout() { T.alleger(); } });
   function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); finesse.image(x, t > 3 && !vis.off && !document.hidden && st !== 'pause'); }
   const go = () => { cancelAnimationFrame(id); last = performance.now(); id = requestAnimationFrame(boucle); };
 

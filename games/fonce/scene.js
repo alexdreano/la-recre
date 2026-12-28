@@ -26,7 +26,7 @@ export async function creerScene(root, leger, avance) {
   return {
     R, S, cam, fx, obst, lieux, img, im, U, monde, L, get lieu() { return lieu; },
     course(p, depart) { P = p; dep = depart; neuf = true; }, choc(k) { secousse = Math.max(secousse, k); }, coup(k) { zoom = k; },
-    affiner(k) { echelle = k; taille(); }, get echelle() { return echelle; },
+    affiner(k) { echelle = k; taille(); },
     /* plan : { mode: 'course' | 'accueil' | 'fin', a: angle } ; J : le coureur ; vit : vitesse */
     tick(t, dt, J, vit, plan) {
       U.uT.value = t; U.uS.value = J.S; P.point(J.S, A); const i0 = Math.floor(J.S / PASN) - 5; U.uC0.value = i0 * PASN - J.S; const c = Math.cos(A[3]), q = Math.sin(A[3]);

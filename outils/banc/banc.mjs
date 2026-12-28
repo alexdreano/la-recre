@@ -52,11 +52,11 @@ if (ordre === 'photos') {
 }
 
 if (ordre === 'compare') {
-  const [a, b] = A, page = await nav.newPage(); let n = 0, pire = 0;
+  const [a, b] = A, page = await nav.newPage(), png = d => readdirSync(d).filter(f => f.endsWith('.png')), manque = [...png(a).filter(f => !existsSync(join(b, f))), ...png(b).filter(f => !existsSync(join(a, f)))]; let n = 0, pire = 0;
   for (const f of readdirSync(b).filter(f => f.endsWith('.png') && existsSync(join(a, f))).sort()) { const [x, y] = [a, b].map(d => readFileSync(join(d, f))); n++; if (x.equals(y)) continue;
     const r = await page.evaluate(async L => { const [p, q] = await Promise.all(L.map(async u => { const i = new Image(); i.src = 'data:image/png;base64,' + u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height); })); if (p.width !== q.width || p.height !== q.height) return { taille: `${p.width}×${p.height} → ${q.width}×${q.height}` }; let nb = 0, max = 0, net = 0; for (let i = 0; i < p.data.length; i += 4) { const d = Math.max(Math.abs(p.data[i] - q.data[i]), Math.abs(p.data[i + 1] - q.data[i + 1]), Math.abs(p.data[i + 2] - q.data[i + 2])); if (d) nb++; if (d > 2) net++; if (d > max) max = d; } return { nb, net, max, sur: p.data.length / 4 }; }, [x.toString('base64'), y.toString('base64')]);
     if (r.taille || r.max) { pire = Math.max(pire, r.max ?? 255); console.log(`${r.taille || r.max > 2 ? '✗' : '~'} ${f} : ${r.taille || `${r.nb} pixels différents (${(r.nb / r.sur * 100).toFixed(2)} %), écart maximal ${r.max}, ${r.net} au-delà de 2`}`); } }
-  console.log(`${n} photos comparées, ${pire ? 'écart maximal ' + pire : 'aucun pixel différent'}`); process.exitCode = pire > 2 ? 1 : 0;
+  console.log(`${n} photos comparées, ${pire ? 'écart maximal ' + pire : 'aucun pixel différent'}`); if (manque.length) console.log(`✗ ${manque.length} photos d'un seul côté, pas comparées : ${manque.slice(0, 6).join(', ')}${manque.length > 6 ? '…' : ''}`); process.exitCode = pire > 2 || manque.length || !n ? 1 : 0;
 }
 
 if (ordre === 'temps') { // avant, après, avant, après… : ce qui ralentit l'ordinateur un moment ralentit les deux
