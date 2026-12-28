@@ -15,5 +15,6 @@
   {"titre": "Couic", "texte": "Attention, le grand couteau arrive ! Glisse vite pour lui échapper.", "couleur": "#ff9d9d", "type": "jeu", "image": "portail/img/tofu.jpg", "lien": "tofu/"},
   {"titre": "Paf", "texte": "Attrape ta raquette et renvoie la balle. Qui va gagner le match ?", "couleur": "#a9b8ff", "type": "jeu", "image": "portail/img/padel.jpg", "lien": "paf/"},
   {"titre": "Patatras", "texte": "À toi les sauts et les figures ! Tu tombes ? Hop, tu remontes.", "couleur": "#ff9a5c", "type": "jeu", "image": "portail/img/skate.jpg", "lien": "patatras/"},
-  {"titre": "Tralala", "texte": "Joue du marimba dans les nuages ! Touche la bonne couleur quand la note arrive.", "couleur": "#ffd65c", "type": "jeu", "image": "portail/img/tralala.jpg", "lien": "tralala/"}
+  {"titre": "Tralala", "texte": "Joue du marimba dans les nuages ! Touche la bonne couleur quand la note arrive.", "couleur": "#ffd65c", "type": "jeu", "image": "portail/img/tralala.jpg", "lien": "tralala/"},
+  {"titre": "Psst", "texte": "Psst… Quelqu'un chuchote dans le coffre ! Fouille, bricole et perce le mystère.", "couleur": "#c9a7ff", "type": "jeu", "image": "portail/img/psst.jpg", "lien": "psst/", "mots": "énigme énigmes mystère secret casse-tête réflexion logique puzzle labyrinthe évasion escape enquête indice coffre clé cadenas code ombre aimant miroir balance engrenage bricolage manipuler objets réfléchir cerveau grenier nuit magie détective", "ajoute": "2026-12-28"}
 ]

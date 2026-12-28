@@ -2,6 +2,7 @@
 // unite : ce que mesure le score ; mieux: 'bas' quand le plus petit gagne ; choix : les réglages connus, par groupe (les autres ne sont pas montrés).
 const liste = (...l) => Object.fromEntries(l.map(x => [x, x]));
 export const JEUX = {
+  psst: { unite: 'énigmes' },
   chut: { unite: 'biscuits' }, tofu: { unite: 'temps' }, badaboum: { unite: 'mètres' }, splatch: { unite: 'mondes' },
   paf: { unite: 'jeux', choix: { Niveaux: liste('Facile', 'Moyen', 'Difficile') } },
   hop: { unite: 'étoiles', choix: { Mondes: liste('La clairière', 'Le grand vent', 'Le lac gelé', 'La grotte', 'La fête') } },
