@@ -10,7 +10,7 @@ export const BIENS = {
 };
 // emprise au sol [largeur, profondeur], secondes par pièce, nombre de pièces mûres à la fois
 export const SOURCES = {
-  tomate: [1.1, 1.0, 2.0, 4], myrtille: [1.2, 1.0, 2.0, 4], champi: [1.3, 1.0, 2.0, 4], ananas: [1.5, 1.1, 2.6, 4], fleur: [1.6, 1.0, 2.1, 5], courge: [1.5, 1.1, 2.4, 4], cacao: [.8, .8, 2.3, 4],
+  tomate: [1.1, 1.0, 2.0, 4], myrtille: [1.2, 1.0, 2.0, 4], champi: [1.3, 1.0, 1.5, 5], ananas: [1.5, 1.1, 2.6, 4], fleur: [1.6, 1.0, 2.1, 5], courge: [1.5, 1.1, 1.8, 4], cacao: [.8, .8, 2.3, 4],
   oeuf: [1.2, 1.0, 2.3, 4], lait: [1.7, .95, 2.4, 4], laine: [1.5, .9, 2.2, 4], miel: [.95, .9, 2.8, 4], ble: [1.7, 1.2, 1.5, 6],
   pomme: [.8, .8, 2.2, 5], orange: [.8, .8, 2.0, 4], coco: [.7, .7, 2.5, 4], marron: [.9, .9, 2.2, 5], poire: [.8, .8, 2.2, 5],
   sardine: [1.6, 1.1, 1.9, 5], buche: [1.6, 1.0, 1.9, 5], nuage: [1.5, 1.1, 2.2, 4], etoile: [1.2, 1.0, 2.7, 4],
