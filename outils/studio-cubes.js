@@ -31,6 +31,11 @@ const POSES = {
     const { creerBete } = await import('../toctoc/betes.js'), b = creerBete('renard', false); b.geste = 'salue'; b.regard[0] = .1; cale((dt, t) => { b.S.clin = 9; b.pose(dt, t); }, 46);
     return { o: b.g, az: 10, el: 4, coupe: .84, fond: '#1f9d8b', rond: '#c4f5e8', haut: .92, larg: .9 };
   },
+  async dodo(T, R) {
+    const { preparer } = await import('../dodo/formes.js'); preparer(R, false); const { Bebe } = await import('../dodo/betes.js'), { creerObjet } = await import('../dodo/objets.js'), b = new Bebe('agneau', { detail: 40 }), d = creerObjet('doudou:lune');
+    b.nettoyer(); b.vetir('lunes', '#6a4fb0'); b.humeur = 'content'; b.regard.set(.4, 1.6, 6); d.scale.setScalar(.62); d.position.set(.4, .98, .66); d.rotation.z = -.15; b.corps.add(d); cale(dt => { b.clin = 9; b.bras.forEach(o => { o.force = new T.Vector3(o.s * .34 + .16, .82, .66); }); b.tick(dt); }, 60);
+    return { o: b.g, az: 14, el: 4, coupe: .8, fond: '#e8704f', rond: '#ffe0c4', haut: .93, larg: .92 };
+  },
   async ouf(T) {
     const { creerBete } = await import('../ouf/betes.js'), b = creerBete('dalmatien', { tenue: 'pompier' }), c = creerBete('chat', { petit: true });
     b.hum = 'attend'; b.bras2 = 0; b.regard.set(-.2, 2.2, 1); b.clin = 9; cale(b.tick, 60); for (const q of b.bras) q.scale.y = 1.2; b.tete.scale.setScalar(1.14); c.hum = 'content'; c.bras2 = 0; cale(c.tick, 60); c.g.scale.setScalar(.6); c.g.position.set(0, 3.5, -.05); c.g.rotation.z = -.07;
@@ -124,6 +129,11 @@ const POSES = {
   async psst(T, R) {
     const { preparer } = await import('../psst/formes.js'); preparer(R, false); const { creerCoffre } = await import('../psst/objets.js'), c = creerCoffre(); c.remplir(5, true); cale((dt, t) => c.tick(dt, t, new T.Vector3(2, 3, 9)), 40);
     return { o: c.g, az: 20, el: 14, fond: '#6a45c4', rond: '#e9dcff', haut: .9, larg: .8, R: true };
+  },
+  async fonce(T) {
+    const { creerCoureur } = await import('../fonce/coureurs.js'), S = new T.Scene(), c = creerCoureur(S, 'autruche'); c.G.removeFromParent(); c.pose(3);
+    cale(dt => c.tick(dt, { x: 0, y: 0, vy: 3, v: 15, sol: false, gl: 0, vol: 0, melon: 0, mode: 'court', f: 0, dur: false, regard: 0, grace: 0, joie: true }), 40); c.G.rotation.y = PI; c.tete.scale.setScalar(1.35);
+    return { o: groupe(T, c.G), az: 20, el: 4, coupe: .8, fond: '#e2557f', rond: '#ffe0ea', haut: .93, larg: .9 };
   },
   async froufrou() {
     const T = await import('../froufrou/vendor/three.min.js'), { Doll } = await import('../froufrou/js/doll.js'), { byKey } = await import('../froufrou/js/catalog.js'), d = new Doll('f'), O = {};
