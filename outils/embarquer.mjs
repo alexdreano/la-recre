@@ -16,9 +16,10 @@ const L = new Set([...M.app, ...M.commun, ...Object.values(M.jeux).flat()].map((
 for (const f of existsSync('commun') ? readdirSync('commun', { recursive: true }) : []) if (/LICEN[CS]E/.test(f) && [...L].some(x => x.startsWith(dirname('commun/' + f)))) L.add(('commun/' + f).replace(/\\/g, '/'));
 for (const f of L) { mkdirSync(dirname(join(S, f)), { recursive: true }); cpSync(f, join(S, f)); }
 
+cpSync('natif/pont.js', join(S, 'pont.js')); // partage, bouton retour et écran de lancement
 for (const f of L) {
   if (!f.endsWith('.html')) continue; const t = readFileSync(join(S, f), 'utf8');
-  writeFileSync(join(S, f), t.replace(/<html /, '<html data-natif ').replace(/<!-- Mesure d'audience[\s\S]*?<\/script>\n?/, '').replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>\n?/g, '').replace(/<meta (?:name="robots"|property="og:)[^>]*>\n?/g, ''));
+  writeFileSync(join(S, f), t.replace(/<html /, '<html data-natif ').replace(/<head>\n?/, `<head>\n<script src="${'../'.repeat(f.split('/').length - 1)}pont.js"></script>\n`).replace(/<!-- Mesure d'audience[\s\S]*?<\/script>\n?/, '').replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>\n?/g, '').replace(/<meta (?:name="robots"|property="og:)[^>]*>\n?/g, ''));
 }
 { const f = join(S, 'app/app.js'), t = readFileSync(f, 'utf8'), n = t.replace(/^import \{ creerReserve \}.*\n/m, 'const creerReserve = null; // tout est déjà là\n'); if (n === t) dire('app/app.js : la réserve hors ligne n\'a pas été retirée'); writeFileSync(f, n); }
 writeFileSync(join(S, 'index.html'), '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>La Récré</title>\n<script>location.replace(\'app/index.html\');</script>\n</head>\n</html>\n');

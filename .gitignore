@@ -8,6 +8,14 @@ CLAUDE.local.md
 
 # Paquet des applications, refait par outils/embarquer.mjs
 natif/www/
+natif/node_modules/
 
 # Copie du site préparée pour Cloudflare
 .publication/
+
+# Clés et certificats des stores : jamais dans ce dépôt
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision

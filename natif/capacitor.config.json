@@ -1,0 +1,13 @@
+{
+  "appId": "com.appmoi.larecre",
+  "appName": "La Récré",
+  "webDir": "www",
+  "backgroundColor": "#fffaf0",
+  "loggingBehavior": "debug",
+  "ios": { "contentInset": "never", "scrollEnabled": true, "allowsLinkPreview": false },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "SystemBars": { "hidden": true, "insetsHandling": "css", "initialViewportFitValueHint": "cover" },
+    "SplashScreen": { "launchAutoHide": false, "launchFadeOutDuration": 300, "backgroundColor": "#fffaf0", "showSpinner": false }
+  }
+}

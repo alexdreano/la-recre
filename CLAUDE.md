@@ -48,6 +48,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `psst/` | « Psst », vingt énigmes à manipuler, tirées au hasard, cinq par coffre, dans un grenier la nuit : règles, tirages, solution et indices de chaque énigme, sans affichage (`regles.js`), mise en scène des énigmes (`enigmes-1.js` à `enigmes-4.js`), gestes à la souris, au doigt et au clavier (`mains.js`), déroulement, indices et coffre (`jeu.js`), grenier et caméra (`scene.js`), coffre, lueurs et dormeurs (`objets.js`), animaux et accessoires (`jouets.js`), matières et outils (`formes.js`), flou et lueurs (`image.js`), bruits (`bruits.js`) et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
 | `commun/` | ce qui vient d'ailleurs, hébergé avec le site : Three.js, Rapier et les lettres, chacun avec sa licence. Le numéro de version est dans le nom du dossier |
+| `natif/` | les projets Android et iOS, voir « Le paquet Android et iOS » |
 | `outils/` | paquet des applications (`embarquer.mjs`), vérification, objets 3D pour les vignettes, photos des cubes (`cubes.mjs`, `studio-cubes.js`) et leur planche (`planche-cubes.html`) ; rien n'est utilisé par le site |
 
 Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles) → `cadre.js` (`lancer`) → `jeu.js` (`start`) → décor et personnages.
@@ -165,6 +166,8 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `outils/embarquer.mjs` assemble `natif/www/` (hors du dépôt) à partir de `hors-ligne.json` : l'application et les jeux, sans le site, ni chiffres ni mesure d'audience. Le lancer après `outils/hors-ligne.mjs`. Il échoue si un fichier, un import ou un lien manque, ou si une adresse extérieure reste.
 - Il pose `data-natif` sur `<html>`. Le code partagé s'en sert (`natif` et `page()` dans `portail/liste.js`, `cadre.js`, `tactile.js`) : pas de réserve à télécharger, pas de service worker, pas de plein écran du navigateur.
 - Dans ce paquet, un lien vers un dossier (`hop/`) ouvre l'accueil : toujours écrire `hop/index.html`, ce que fait `page()`.
+
+- `natif/` contient les deux projets Capacitor ; mode d'emploi dans `natif/LISEZMOI.md`. `natif/pont.js`, chargé en tête de chaque page du paquet, fait le partage d'image, le bouton retour d'Android et l'écran de lancement. Il ne sert pas au site.
 
 ## Le thème
 
