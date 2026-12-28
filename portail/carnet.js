@@ -1,7 +1,7 @@
 // Le carnet du joueur : jeux ouverts, records et secrets. Tout reste dans son navigateur, rien n'est envoyé.
 const lire = (k, d = null) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch { /* stockage indisponible */ } };
 const objet = k => { try { return JSON.parse(lire(k, '{}')) || {}; } catch { return {}; } };
-export const idDe = p => p.lien.replace(/\/$/, '');
+export const idDe = p => p.lien.replace(/^jeux\/|\/$/g, ''); // « jeux/hop/ » → « hop »
 const ANCIENS = { paf: 'padel', patatras: 'skate' }; // préfixes d'avant leur changement de nom
 
 export function vu(id) { const V = objet('recre:vus'); V[id] = { n: (V[id]?.n || 0) + 1, t: Date.now() }; ecrire('recre:vus', JSON.stringify(V)); }

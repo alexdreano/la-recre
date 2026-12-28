@@ -8,8 +8,9 @@ import { tmpdir } from 'node:os';
 
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const erreurs = [], dire = m => erreurs.push(m), COMMUNS = ['cadre.js', 'son.js', 'tactile.js', 'mesure.js', 'cadre.css'];
-const jeux = readdirSync('.', { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(join(d.name, 'cadre.js'))).map(d => d.name);
-const APART = ['froufrou']; // jeu sans les fichiers communs : il a sa propre interface, ses scripts sont dans js/
+const avecCadre = ou => readdirSync(ou, { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(join(ou, d.name, 'cadre.js'))).map(d => d.name), jeux = avecCadre('jeux').map(j => 'jeux/' + j);
+for (const j of avecCadre('.')) dire(`${j}/ est à la racine : ranger le jeu dans jeux/${j}/, et mettre ../../ devant commun/ et app/`);
+const APART = ['jeux/froufrou']; // jeu sans les fichiers communs : il a sa propre interface, ses scripts sont dans js/
 
 // 1. chaque script se lit sans erreur (copié en .mjs pour être lu comme un module)
 const tmp = mkdtempSync(join(tmpdir(), 'recre-'));
@@ -36,11 +37,11 @@ if (existsSync(cubes)) for (const f of readdirSync(cubes).filter(f => f.endsWith
 for (const j of [...jeux, ...APART]) if (!projets.some(p => p.lien === j + '/')) dire(`${j}/ n'est pas dans projets.json`);
 
 // 4. la fiche et la recherche ont de quoi dire, et ce qui est calculé (pages, liste hors ligne) est à jour
-for (const p of projets.filter(p => !p.bientot)) { for (const [k, ok] of [['mots', p.mots?.split(' ').length > 5], ['tags', p.tags?.length > 1], ['detail', p.detail?.length > 60], ['ajoute', Date.parse(p.ajoute)], ['scenes', p.scenes?.length === 3]]) if (!ok) dire(`${p.titre} : « ${k} » absent ou trop court dans projets.json`); (p.scenes || []).forEach((_, i) => { const f = `portail/img/scenes/${p.lien.replace('/', '')}-${i + 1}.webp`; if (!existsSync(f)) dire(`${p.titre} : ${f} absent`); }); }
+for (const p of projets.filter(p => !p.bientot)) { for (const [k, ok] of [['mots', p.mots?.split(' ').length > 5], ['tags', p.tags?.length > 1], ['detail', p.detail?.length > 60], ['ajoute', Date.parse(p.ajoute)], ['scenes', p.scenes?.length === 3]]) if (!ok) dire(`${p.titre} : « ${k} » absent ou trop court dans projets.json`); (p.scenes || []).forEach((_, i) => { const f = `portail/img/scenes/${p.lien.replace(/^jeux\/|\/$/g, '')}-${i + 1}.webp`; if (!existsSync(f)) dire(`${p.titre} : ${f} absent`); }); }
 for (const o of [['pages.mjs', '--verifier'], ['hors-ligne.mjs', '--verifier'], ['essai-recherche.mjs']]) try { execFileSync(process.execPath, [join('outils', o[0]), ...o.slice(1)], { stdio: 'pipe' }); } catch (e) { dire(String(e.stdout || e.stderr).trim()); }
 
 // 5. rien ne vient d'un autre site : bibliothèques et lettres sont dans commun/
 for (const f of [...[...jeux, ...APART, 'app'].map(d => d + '/index.html'), 'index.html', '404.html']) if (/https:\/\/(cdn\.|fonts\.g|unpkg)/.test(readFileSync(f, 'utf8'))) dire(`${f} charge un fichier d'un autre site : le mettre dans commun/`);
 
-console.log(erreurs.length ? erreurs.map(e => '✗ ' + e).join('\n') : `✓ ${jeux.length + APART.length} jeux vérifiés : ${[...jeux, ...APART].join(', ')}`);
+console.log(erreurs.length ? erreurs.map(e => '✗ ' + e).join('\n') : `✓ ${jeux.length + APART.length} jeux vérifiés : ${[...jeux, ...APART].map(j => j.slice(5)).join(', ')}`);
 process.exit(erreurs.length ? 1 : 0);

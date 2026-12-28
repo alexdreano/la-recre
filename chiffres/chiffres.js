@@ -13,7 +13,7 @@ let jours = 30, D = null, projets = [], tri = 'parties', dejaVu = '';
 /* ── Additionner les jours ── */
 function verser(a, b) { for (const [k, v] of Object.entries(b)) if (Array.isArray(v)) { a[k] ||= v.map(() => 0); v.forEach((x, i) => { a[k][i] += x; }); } else if (v && typeof v === 'object') verser(a[k] ||= {}, v); else a[k] = k === 'haut' ? Math.max(a[k] ?? v, v) : k === 'bas' ? Math.min(a[k] ?? v, v) : (a[k] || 0) + v; return a; }
 const somme = l => l.reduce((a, j) => verser(a, D.jours[j] || {}), {});
-const mini = p => '../' + p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp'), idDe = p => p.lien.replace(/\/$/, ''), leJeu = id => projets.find(p => idDe(p) === id);
+const mini = p => '../' + p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp'), idDe = p => p.lien.replace(/^jeux\/|\/$/g, ''), leJeu = id => projets.find(p => idDe(p) === id);
 const clos = g => (g.fins || 0) + (g.abandons || 0), parVisite = g => g.premieres ? g.suivies / g.premieres : 0;
 
 /* ── Petits outils d'affichage ── */

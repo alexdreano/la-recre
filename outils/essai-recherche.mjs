@@ -1,7 +1,7 @@
 // Vérifie que la recherche trouve ce qu'un joueur taperait, fautes comprises : node outils/essai-recherche.mjs [mot à essayer]
 import { readFileSync } from 'node:fs';
 import { chercher } from '../portail/recherche.js';
-const P = JSON.parse(readFileSync(new URL('../projets.json', import.meta.url), 'utf8')), noms = q => chercher(q, P).map(r => r.p.lien.replace('/', ''));
+const P = JSON.parse(readFileSync(new URL('../projets.json', import.meta.url), 'utf8')), idDe = p => p.lien.replace(/^jeux\/|\/$/g, ''), noms = q => chercher(q, P).map(r => idDe(r.p));
 if (process.argv[2]) { for (const r of chercher(process.argv.slice(2).join(' '), P)) console.log(r.note.toFixed(2), r.p.titre); process.exit(); }
 // mot tapé : jeu attendu en premier (ou dans les trois premiers avec ~)
 const T = `paf paf|tennis paf|tenis paf|tenniss paf|padel paf|padle paf|padelle paf|paddel paf|raquete paf|rakette paf|ping pong paf|pingpong paf|sport ~paf|balle ~paf|jeu de balle ~paf|badmington paf
@@ -29,5 +29,5 @@ animaux ~|noel ~|zen ~|réfléchir ~`.split(/[\n|]/).map(l => { const i = l.last
 const rien = ['zzzzzz', 'qsdfgh', 'ordinateur portable', 'xkcdwq'], ko = [];
 for (const [q, a] of T) { const N = noms(q); if (a === '~') continue; const [large, id] = a[0] === '~' ? [true, a.slice(1)] : [false, a]; if (!(large ? N.slice(0, 4).includes(id) : N[0] === id)) ko.push(`« ${q} » : attendu ${a}, trouvé ${N.slice(0, 5).join(', ') || 'rien'}`); }
 for (const q of rien) if (noms(q).length) ko.push(`« ${q} » ne devrait rien trouver : ${noms(q).join(', ')}`);
-for (const p of P) { const id = p.lien.replace('/', ''); if (noms(p.titre)[0] !== id) ko.push(`« ${p.titre} » ne trouve pas son jeu en premier`); }
+for (const p of P) { const id = idDe(p); if (noms(p.titre)[0] !== id) ko.push(`« ${p.titre} » ne trouve pas son jeu en premier`); }
 console.log(ko.length ? ko.map(k => '✗ ' + k).join('\n') : `✓ ${T.length + rien.length + P.length} recherches justes`); process.exit(ko.length ? 1 : 0);
