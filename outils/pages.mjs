@@ -21,6 +21,8 @@ const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const LOUPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg>', CROIX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const CUBE = '<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg>', COUL = ['#dd4b3a', '#2f7fb5', '#2f9468', '#d2487f', '#b9680f', '#7a57c4', '#1c7f8a'];
 
+const THEME = '<svg class="t-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg><svg class="t-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.200" fill="currentColor"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg><svg class="t-n" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 3.200A9.200 9.200 0 1 0 21 15.800 8 8 0 0 1 15.500 3.200z" fill="currentColor"/></svg>';
+
 const tete = ([f, cle, titre, desc], r) => `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -39,7 +41,8 @@ ${cle === 'perdu' ? '<script>document.write(\'<base href="\' + (/github\\.io$/.t
 <link rel="icon" href="${r}portail/img/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${r}portail/img/icone-180.png">
 <link rel="manifest" href="${r}manifest.webmanifest">
-<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);</script>
+<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);
+(h => { let t; try { t = localStorage.getItem('recre:theme'); } catch { /* stockage indisponible */ } h.dataset.choix = t === 'clair' || t === 'sombre' ? t : 'systeme'; h.dataset.theme = t === 'sombre' || t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'; if (h.dataset.theme === 'sombre') document.querySelector('meta[name=theme-color]').content = '#10262d'; })(document.documentElement);</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
 <link rel="stylesheet" href="${r}portail/site.css">
@@ -54,9 +57,10 @@ const LETTRES = [...'LARÉCRÉ'].map((l, i) => `<i style="--k:${COUL[i]}">${l}</
 const haut = ([, cle], r) => `<a class="evite" href="#contenu">Aller au contenu</a>
 <header class="haut"><div class="cadre">
   <a class="logo" href="${r || './'}" aria-label="La Récré, accueil"><span aria-hidden="true">${LETTRES.slice(0, 2).join('')}</span><span aria-hidden="true">${LETTRES.slice(2).join('')}</span></a>
-  <nav class="menu" id="menu" aria-label="Menu">${[['jeux', 'Les jeux'], ['concept', 'Le concept'], ['chiffres', 'Les chiffres'], ['carnet', 'Mon carnet']].map(([k, t]) => `<a href="${r}${k}/"${k === cle ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+  <nav class="menu" id="menu" aria-label="Menu">${[['jeux', 'Les jeux'], ['concept', 'Le concept'], ['chiffres', 'Les chiffres'], ['carnet', 'Mon carnet']].map(([k, t]) => `<a href="${r}${k}/"${k === cle ? ' aria-current="page"' : ''}>${t}</a>`).join('')}<button type="button" class="outil theme">${THEME}<span>Thème</span></button></nav>
   <button type="button" class="outil ouvre-recherche" aria-label="Chercher un jeu">${LOUPE}<span>Chercher</span><kbd aria-hidden="true">/</kbd></button>
   <button type="button" class="outil vers-cubes" aria-label="Passer à la table de cubes">${CUBE}<span>Version cubes</span></button>
+  <button type="button" class="outil theme" aria-label="Changer de thème">${THEME}</button>
   <button type="button" class="outil ouvre-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></header>`;
 const bas = (_, r) => `<footer class="bas"><div class="cadre">

@@ -8,6 +8,7 @@ const T = `paf paf|tennis paf|tenis paf|tenniss paf|padel paf|padle paf|padelle 
 chat chut|chats chut|chaton chut|biscuit chut|biscui chut|cookie chut|voleur chut|silance chut|chutt chut|squateur chut
 pizza miam|piza miam|crepe miam|crèpes miam|cuisine ~miam|cuizine ~miam|resto ~miam|koala miam|patisserie ~miam
 avion zou|avoin zou|avion en papier zou|voler ~zou|planner zou|origami zou
+pompier ouf|pompiers ouf|ponpier ouf|camion ~ouf|incendie ouf|feu ~ouf|sauver ~ouf|dragon ouf
 plateau oups|serveur oups|equilibre ~oups|melon oups
 mario ~hop|plateforme hop|platforme hop|champignon hop|champinion hop|etoiles ~hop|lapin ~hop
 voiture vroum|voitur vroum|kart vroum|quart vroum|karting vroum|course vroum|course de voiture vroum|formule 1 vroum|renar vroum|bolide vroum

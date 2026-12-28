@@ -1,0 +1,7 @@
+{
+  "worker": "portail",
+  "base": "mesure",
+  "juridiction": "eu",
+  "wrangler": "4.177.0",
+  "compatibilite": "2026-12-01"
+}
