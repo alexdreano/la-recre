@@ -16,7 +16,7 @@ export const ESPECES = {
 // Le poil : la même forme redessinée en couches de plus en plus hautes, où il ne reste que des brins.
 const pelage = (n, long, visage = true) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.onBeforeCompile = s => { s.uniforms.uL = { value: long };
   s.vertexShader = 'uniform float uL; varying vec3 vR; varying float vH,vN;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-    vH=float(gl_InstanceID)/${(n - 1).toFixed(1)}; vR=position; float nu=${visage ? 'smoothstep(.24,.72,length((position-vec3(0.,-.2,.98))*vec3(.72,1.,.72)))' : '1.'}; vN=nu;
+    vH=(${(n - 1).toFixed(1)}-float(gl_InstanceID))/${(n - 1).toFixed(1)}; vR=position; float nu=${visage ? 'smoothstep(.24,.72,length((position-vec3(0.,-.2,.98))*vec3(.72,1.,.72)))' : '1.'}; vN=nu;
     vec3 pe=vec3(sin(position.y*7.+position.z*3.),-1.5+.5*sin(position.x*6.),.7*sin(position.x*5.+position.y*4.)); transformed+=normalize(normal+pe*.42*vH)*uL*(.06+.94*nu)*vH;`);
   s.fragmentShader = 'varying vec3 vR; varying float vH,vN;\nfloat h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     vec3 q=vR*32.,i=floor(q),f=fract(q)-.5; float a=h3(i); f-=vec3(a,h3(i+7.),h3(i+13.))*.5-.25; float t=1.-vH/(.45+.55*a); float br=.56*sqrt(max(0.,t))-length(f); if(vH>.01){ diffuseColor.a=clamp(br/max(fwidth(br),.02)+.5,0.,1.); if(diffuseColor.a<.1)discard; }

@@ -1,6 +1,7 @@
 // « Dodo » : la fourrure et la mousse. Chaque sommet se souvient de ce qui lui arrive : boue, mousse, eau, poil gonflé, purée, sens du poil.
 import { THREE, C, V, PI, borne, LUNE } from './formes.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { couches as hauteurs } from '../../commun/rendu/couches.js';
 
 /* ── Modelage : une surface sans couture autour d'ellipsoïdes fondus ensemble ── */
 export const ell = (x, y, z, e) => { const a = (x - e[0]) / e[3], b = (y - e[1]) / e[4], c = (z - e[2]) / e[5], k = Math.hypot(a, b, c); return (k - 1) * k / (Math.hypot(a / e[3], b / e[4], c / e[5]) || 1); };
@@ -87,12 +88,12 @@ export function matiereMousse(U, { ep = .17, freq = 5.2, cle = 'mousse', zone = 
 export class Morceau {
   constructor(g, mats, U, { couches = 18, mousse = null, parent, prise = null, mobile = false } = {}) {
     this.g = g; this.mobile = mobile; this.peau = new THREE.Mesh(g, mats.peau); this.peau.castShadow = this.peau.receiveShadow = true; this.o = this.peau; parent.add(this.peau);
-    const lie = n => { const x = n ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); x.index = (n && g.userData.large) || g.index; for (const k of ['position', 'normal', 'color', 'grain', 'etat', 'etat2']) x.setAttribute(k, g.attributes[k]); if (n) { x.setAttribute('couche', new THREE.InstancedBufferAttribute(new Float32Array(n).map((_, i) => (i + 1) / n), 1)); x.instanceCount = n; } return x; };
+    const lie = n => { const x = n ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); x.index = (n && g.userData.large) || g.index; for (const k of ['position', 'normal', 'color', 'grain', 'etat', 'etat2']) x.setAttribute(k, g.attributes[k]); if (n) { x.setAttribute('couche', new THREE.InstancedBufferAttribute(hauteurs(n), 1)); x.instanceCount = n; } return x; };
     if (mats.poil) { this.poil = new THREE.Mesh(lie(couches), mats.poil); this.poil.receiveShadow = true; this.poil.renderOrder = 2; this.poil.frustumCulled = false; this.peau.add(this.poil); }
     if (mousse) { this.mousse = new THREE.Mesh(lie(0), mousse); this.mousse.receiveShadow = true; this.mousse.visible = false; this.mousse.frustumCulled = false; this.peau.add(this.mousse); }
     if (mobile) this.peau.frustumCulled = false; this.prise = prise || g; this.sale = false; this.E = g.attributes.etat; this.F = g.attributes.etat2; this.n = g.attributes.position.count; this.somme = { boue: 0, mousse: 0, mouille: 0, gonfle: 0, puree: 0 }; this.visible = null;
   }
-  couches(n) { if (this.poil) { const a = this.poil.geometry.attributes.couche; for (let i = 0; i < a.count; i++) a.array[i] = (i + 1) / n; a.needsUpdate = true; this.poil.geometry.instanceCount = Math.min(n, a.count); } }
+  couches(n) { if (this.poil) { const a = this.poil.geometry.attributes.couche; for (let i = 0; i < a.count; i++) a.array[i] = Math.max(1, n - i) / n; a.needsUpdate = true; this.poil.geometry.instanceCount = Math.min(n, a.count); } }
   // f(i, k, E, F) modifie les sommets proches du point w (monde) ; k vaut 1 au centre, 0 au bord
   peindre(w, r, f) {
     const p = this.g.attributes.position.array, q = this.peau.worldToLocal(TMP.copy(w)), e = this.peau.matrixWorld.getMaxScaleOnAxis(), R = r / e, R2 = R * R, E = this.E.array, F = this.F.array; let n = 0;

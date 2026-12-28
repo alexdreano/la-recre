@@ -1,6 +1,7 @@
 // Outils communs au court, aux décors et aux animaux de « But » : lumière partagée, formes peintes, feuillages, fourrure, tubes souples.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { couches as hauteurs } from '../../commun/rendu/couches.js';
 export { THREE, mergeGeometries, mergeVertices };
 export const PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), tire = l => l[Math.random() * l.length | 0], C = c => new THREE.Color(c), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mel = (a, b, t) => a + (b - a) * t, doux = (a, b, v) => { v = borne((v - a) / (b - a)); return v * v * (3 - 2 * v); };
@@ -97,7 +98,7 @@ export class Tube {
 /* ── Fourrure : la forme est redessinée en couches de plus en plus larges, trouées comme des poils (un seul dessin par morceau) ── */
 export function fourrure(mesh, { long = .045, dens = 90, couches = 14, peigne = [0, -.4, 0] } = {}) {
   const src = mesh.geometry, g = new THREE.InstancedBufferGeometry(); g.index = src.index; for (const k of ['position', 'normal', 'color', 'grain']) g.setAttribute(k, src.attributes[k]);
-  g.setAttribute('couche', new THREE.InstancedBufferAttribute(new Float32Array(couches).map((_, i) => (i + 1) / couches), 1)); g.instanceCount = couches;
+  g.setAttribute('couche', new THREE.InstancedBufferAttribute(hauteurs(couches), 1)); g.instanceCount = couches;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, envMapIntensity: .7, alphaToCoverage: true });
   greffe(m, { sortie: LISERE, uni: { uP: { value: new THREE.Vector2(long, dens) }, uG: { value: V(...peigne) } }, enteteV: 'attribute float couche; attribute vec4 grain; varying float vC; varying vec4 vG; uniform vec2 uP; uniform vec3 uG;', sommet: 'vC=couche; vG=grain; vec3 po=(normalize(normal+1e-5)+uG*couche*couche)*couche*uP.x*grain.w; transformed+=po; mo.xyz+=po;',
     entete: 'varying float vC; varying vec4 vG; uniform vec2 uP; vec3 hp(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453); }',

@@ -1,5 +1,6 @@
 // « Cling » : le petit gourmand de billes, tiré au hasard. Il attend derrière la tasse, suit la bille des yeux, saute de joie ou se cache.
 import { THREE, PI, C, V, peint, pose, fusion, boule, tour, fil, maille, borne, doux, mou, PELAGE, TISSU, fourrure } from './formes.js';
+import { garder } from '../../commun/rendu/couches.js';
 
 export const ESPECES = {
   hamster: { c: '#f0a04e', b: '#fff3e0', o: 'ronde', oi: '#ffb3a6', echarpe: '#3f9fe6', fn: (q, x, y, z) => { if (z > .1 && Math.abs(x) < .1 + .1 * y && y > .1) q.lerp(C('#fff3e0'), .9); } },
@@ -10,7 +11,7 @@ export const ESPECES = {
 };
 export function creerBete(nom, leger) {
   const e = ESPECES[nom], g = new THREE.Group(), corps = new THREE.Group(), tete = new THREE.Group(); g.add(corps); corps.add(tete); tete.position.y = 1.08;
-  const poil = (geo, o) => { const m = maille(geo, PELAGE); const f = fourrure(m, { long: .1, dens: 30, clair: '#ffe6c8', ...o }); if (leger) f.geometry.instanceCount = 8; return m; };
+  const poil = (geo, o) => { const m = maille(geo, PELAGE); const f = fourrure(m, { long: .1, dens: 30, clair: '#ffe6c8', ...o }); if (leger) garder(f.geometry, 8); return m; };
   const ventre = tour(new THREE.CatmullRomCurve3([[0, 0], [.42, .03], [.58, .3], [.52, .66], [.36, .95], [0, 1.06]].map(p => V(p[0], p[1], 0))).getPoints(20).map(p => [Math.max(0, p.x), p.y]), 36).scale(1, 1, .84);
   corps.add(poil(peint(ventre, e.c, (q, x, y, z) => q.lerp(C(e.b), doux(.12, .3, z) * doux(.42, .3, Math.abs(x)))), { long: .09 }));
   // tête joufflue
