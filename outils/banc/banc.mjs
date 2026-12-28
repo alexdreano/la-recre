@@ -5,7 +5,7 @@
 //   node outils/banc/banc.mjs parts <site> [jeux] [format]                ce que coûtent ombres, effets, scène et pixels
 //   node outils/banc/banc.mjs matieres <site> [jeux] [format]             les matières les plus chères de chaque jeu, l'une après l'autre laissées de côté
 //   node outils/banc/banc.mjs accrocs <site> [jeux] [format]              en temps réel : durée du chargement, puis images de plus de 50 ms pendant les 12 premières secondes de partie
-// ESSAI=… avec `temps` (deuxième site seulement) : oublie (bords lissés rendus aussitôt à la mémoire), sansprof (profondeur non recopiée), brut (sans lissage), vide (scène non dessinée), lampes ou couches (sans cette optimisation)
+// ESSAI=… avec `temps` (deuxième site seulement) : oublie (bords lissés rendus aussitôt à la mémoire), sansprof (profondeur non recopiée), brut (sans lissage), vide, sanseffets, sansombres ou rien (scène, effets, ombres ou tout, non dessinés), lampes ou couches (sans cette optimisation)
 // <site> est un dossier du dépôt : « git worktree add ../avant dev » donne l'avant. [jeux] : hop,gloups ou tout. [format] : pc, couche, debout, ou petit (rapide, sans carte graphique).
 // Demande playwright-core et Google Chrome (CHROME=canal ou chemin, PW=chemin du module). FILS=3 photographie trois jeux à la fois. Les temps ne valent que sur une vraie carte graphique, ordinateur au repos.
 import { createRequire } from 'node:module'; import { createServer } from 'node:http';
@@ -59,10 +59,10 @@ if (ordre === 'compare') {
 }
 
 if (ordre === 'temps') { // avant, après, avant, après… : ce qui ralentit l'ordinateur un moment ralentit les deux
-  const [avant, apres, l, format = 'pc'] = A, S = [await sert(avant), await sert(apres, true)];
+  const images = +process.env.IMAGES || 20, [avant, apres, l, format = 'pc'] = A, S = [await sert(avant), await sert(apres, true)];
   for (const jeu of jeuxDe(apres, l)) try { const P = []; for (const s of S) { const o = await ouvre(s.port, jeu, format, 0, nav, s === S[1] ? process.env.ESSAI : ''); await joue(o.page, jeu); await pas(o.page, 20); P.push(o); } const m = [1e9, 1e9], js = [], c = [];
-    for (let t = 0; t < 5; t++) for (const i of t % 2 ? [1, 0] : [0, 1]) { const r = await P[i].page.evaluate(() => { banc.raz(); const ms = banc.mesure(20, 2); return { ms, js: banc.js / 40, c: banc.c, t: banc.toile().width + '×' + banc.toile().height }; }); m[i] = Math.min(m[i], r.ms); js[i] = Math.min(js[i] ?? 1e9, r.js); c[i] = r; }
-    console.log(`${jeu.padEnd(9)} ${format} ${c[1].t} | ${m[0].toFixed(2)} → ${m[1].toFixed(2)} ms (${((m[1] / m[0] - 1) * 100).toFixed(0)} %) | calcul ${js[0].toFixed(2)} → ${js[1].toFixed(2)} | dessins ${c[0].c.dessins / 40 | 0} → ${c[1].c.dessins / 40 | 0} | triangles ${c[0].c.triangles / 4e4 | 0}k → ${c[1].c.triangles / 4e4 | 0}k | envois ${c[0].c.octets / 40960 | 0} → ${c[1].c.octets / 40960 | 0} Ko${P[1].dits.length ? ' | ✗ ' + P[1].dits[0] : ''}`); for (const o of P) await o.page.close();
+    for (let t = 0; t < 5; t++) for (const i of t % 2 ? [1, 0] : [0, 1]) { const r = await P[i].page.evaluate(n => { banc.raz(); const ms = banc.mesure(n, 2); return { ms, js: banc.js / (2 * n), c: banc.c, t: banc.toile().width + '×' + banc.toile().height }; }, images); m[i] = Math.min(m[i], r.ms); js[i] = Math.min(js[i] ?? 1e9, r.js); c[i] = r; }
+    console.log(`${jeu.padEnd(9)} ${format} ${c[1].t} | ${m[0].toFixed(2)} → ${m[1].toFixed(2)} ms (${((m[1] / m[0] - 1) * 100).toFixed(0)} %) | calcul ${js[0].toFixed(2)} → ${js[1].toFixed(2)} | dessins ${c[0].c.dessins / 2 / images | 0} → ${c[1].c.dessins / 2 / images | 0} | triangles ${c[0].c.triangles / 2e3 / images | 0}k → ${c[1].c.triangles / 2e3 / images | 0}k | envois ${c[0].c.octets / 2048 / images | 0} → ${c[1].c.octets / 2048 / images | 0} Ko${P[1].dits.length ? ' | ✗ ' + P[1].dits[0] : ''}`); for (const o of P) await o.page.close();
   } catch (e) { process.exitCode = 1; console.log(`✗ ${jeu} : ${String(e).slice(0, 200)}`); } S.forEach(s => s.fin());
 }
 

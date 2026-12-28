@@ -16,7 +16,7 @@
   for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = P[k], e = k.startsWith('drawE'), inst = /Inst/.test(k); P[k] = function (...a) {
     if (B.saute && B.saute === B.prog) return; B.note?.(B.prog, a[e ? 1 : 2] / 3 * (inst ? a[e ? 4 : 3] : 1));
     const nb = a[e ? 1 : 2], ombre = vp[2] === vp[3] && vp[2] >= 256, effet = nb <= 6 && !ombre, sc = !ombre && !effet; plus('dessins'); plus('triangles', nb / 3 * (inst ? a[e ? 4 : 3] : 1));
-    if (B.sans === 'ombres' && ombre || B.sans === 'effets' && effet || B.sans === 'scene' && sc) return;
+    if (B.sans === 'tout' || B.sans === 'ombres' && ombre || B.sans === 'effets' && effet || B.sans === 'scene' && sc) return;
     if (B.sans === 'pixels' && sc) { enable.call(this, 3089); scissor.call(this, 0, 0, 1, 1); f.apply(this, a); disable.call(this, 3089); return; } return f.apply(this, a); }; }
   for (const k of ['useProgram', 'bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'bindFramebuffer']) { const f = P[k]; P[k] = function (...a) { plus(k); if (k.startsWith('buffer')) plus('octets', a[k === 'bufferData' ? 1 : 2]?.byteLength || 0); return f.apply(this, a); }; }
   { const f = P.useProgram; P.useProgram = function (p) { B.prog = p; return f.call(this, p); }; } // après le compteur : le programme en cours
@@ -30,7 +30,7 @@
     if (E === 'oublie') P.blitFramebuffer = function (...a) { copie.apply(this, a); oublie.call(this, this.READ_FRAMEBUFFER, [this.COLOR_ATTACHMENT0, this.DEPTH_ATTACHMENT]); };
     if (E === 'sansprof') P.blitFramebuffer = function (...a) { a[8] &= ~this.DEPTH_BUFFER_BIT; copie.apply(this, a); };
     if (E === 'brut') P.renderbufferStorageMultisample = function (c, n, ...a) { reserve.call(this, c, 0, ...a); };
-    if (E === 'vide') B.sans = 'scene'; }
+    const s = { vide: 'scene', rien: 'tout', sanseffets: 'effets', sansombres: 'ombres' }[E]; if (s) B.sans = s; }
   const rendus = new Set(), ctx = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (type, ...a) { if (type === 'webgl2') rendus.add(this); return ctx.call(this, type, ...a); }; // un canevas à plat ne doit pas être touché
   B.toile = () => [...rendus].filter(c => c.isConnected).sort((a, b) => b.width * b.height - a.width * a.height)[0];
   B.etat = () => document.querySelector('.jeu')?.dataset.st || document.body?.dataset.screen || 'load'; // Froufrou a sa propre interface
