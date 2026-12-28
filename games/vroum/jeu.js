@@ -1,5 +1,4 @@
 // « Vroum » : une course de karts, trois tours, sept adversaires.
-import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { audio, lire, ecrire } from './son.js';
 import { E, bouton } from './cadre.js';
 import { THREE, U, V, C, rnd, borne, PI } from './formes.js';
@@ -31,7 +30,7 @@ export function start(root, { tactile, done }) {
   const souffle = () => new Promise(r => { let ok = 0; const f = () => ok++ || r(); requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 80); });
   (async () => {
     await Promise.race([document.fonts?.load('900 100px Grandstander', 'VROUM') ?? 0, new Promise(r => setTimeout(r, 1500))]).catch(() => { });
-    R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); brancherBruit(R); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.6 : 2)); dpr0 = R.getPixelRatio(); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
+    R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.6 : 2)); dpr0 = R.getPixelRatio(); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
     cam = new THREE.PerspectiveCamera(60, 1, .15, 1700); taille(); addEventListener('resize', taille); await souffle(); await batir(); if (dead) return; faces = portraits(R, S.environment); await souffle(); if (dead) return;
     const o = PILOTES.map((_, i) => i).sort(() => Math.random() - .5); for (const i of o) { K.push(null); L.push(nouveau(i)); } // les pilotes sont tirés au sort ; le premier est le joueur
     for (let n = 0; n < NB; n++) { K[n] = creerKart(PILOTES[o[n]], (n ? .55 : 1) * (tactile ? .72 : 1)); S.add(K[n].g); const k = L[n]; k.ev = (e, v) => evenement(k, e, v); k.vue = { ry: 0, rx: 0, rz: 0, rou: 0, vr: 0, tan: 0, vt: 0, h: 0, vh: 0, dy: 0, v0: 0 }; if (n) k.ia = { t: 0, malin: rnd(.4, 1), repos: 0, attend: 3 }; if (n % 3 === 0) await souffle(); }
