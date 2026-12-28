@@ -10,6 +10,14 @@ export const EMBLEMES = {
 };
 const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true">${extra}<path d="${d}" fill="currentColor"/></svg>`;
 export const embleme = f => svg(EMBLEMES[f]);
+// les rôles : un choc, un bouclier, une croix, un sens interdit
+const ROLE = {
+  attaque: 'M12 .8l2.500 5.300 5.300-2.600-1.600 5.700 5.500 1.600-4.900 3 3.200 4.900-5.700-.5-.3 5.800L12 19.500 8 24l-.3-5.800-5.700.5 3.200-4.900-4.900-3 5.500-1.600L4.200 3.500l5.300 2.600z',
+  defense: 'M12 1.200c3 2 6.200 3 9.500 3.100 0 8.700-2.600 14.900-9.500 18.500C5.100 19.200 2.500 13 2.500 4.300 5.800 4.200 9 3.200 12 1.200z',
+  soutien: 'M8.300 4.200a2.200 2.200 0 0 1 2.200-2.200h3a2.200 2.200 0 0 1 2.200 2.200v4.100h4.100a2.200 2.200 0 0 1 2.200 2.200v3a2.200 2.200 0 0 1-2.200 2.200h-4.100v4.100a2.200 2.200 0 0 1-2.200 2.200h-3a2.200 2.200 0 0 1-2.200-2.200v-4.100H4.200A2.200 2.200 0 0 1 2 13.500v-3a2.200 2.200 0 0 1 2.200-2.200h4.100z',
+  blocage: 'M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM7.500 9.700h9a2.300 2.300 0 0 1 0 4.600h-9a2.300 2.300 0 0 1 0-4.600z',
+};
+export const role = r => svg(ROLE[r]).replace('<path', '<path fill-rule="evenodd"');
 export const COEUR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.500C4 15.500 1.500 12 1.500 8a5.600 5.600 0 0 1 10.500-2.800A5.600 5.600 0 0 1 22.500 8c0 4-2.500 7.500-10.500 13.500z" fill="#ff5f7a"/><path d="M6.800 5.300c-1.500.2-2.500 1.400-2.500 3" fill="none" stroke="#ffd0d8" stroke-width="2" stroke-linecap="round"/></svg>';
 export const PATTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#ff9a2a"><ellipse cx="4.500" cy="11" rx="2.600" ry="3.300"/><ellipse cx="9.300" cy="5.800" rx="2.600" ry="3.500"/><ellipse cx="14.900" cy="5.800" rx="2.600" ry="3.500"/><ellipse cx="19.600" cy="11" rx="2.600" ry="3.300"/><path d="M12 11c3.500 0 6.800 4.300 6.800 7.300 0 2.300-1.800 3.200-3.500 3.200-1.300 0-2-.6-3.300-.6s-2 .6-3.300.6c-1.700 0-3.500-.9-3.500-3.200C5.200 15.300 8.500 11 12 11z"/></g></svg>';
 export const ETOILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.600 7.200.9-5.300 5 1.400 7.200L12 17.900l-6.400 3.600L7 14.300l-5.300-5 7.200-.9z" fill="#ffc93c" stroke="#d88a10" stroke-width="1.300" stroke-linejoin="round"/></svg>';

@@ -8,35 +8,42 @@ export const FAMILLES = {
   soleil: { nom: 'Soleil', dit: 'plus de force', c: '#ef5f4c', f: '#8a2434', k: [.15, .38] },
 };
 export const PALIERS = [2, 4];
+/* ── Les quatre rôles ── ce que fait surtout la carte ; se lit sur la carte et au-dessus de la figurine, ne change rien aux règles */
+export const ROLES = {
+  attaque: { nom: 'Attaque', dit: 'tape fort', c: '#ff9a78' },
+  defense: { nom: 'Défense', dit: 'encaisse les coups', c: '#8fd2ff' },
+  soutien: { nom: 'Soutien', dit: 'aide ses amis', c: '#a5ec8c' },
+  blocage: { nom: 'Blocage', dit: 'gêne ceux d’en face', c: '#dcb4ff' },
+};
 
-/* ── Les cartes ── fam famille, pl place conseillée (0 devant, 1 derrière), pv énergie, f force, cad secondes entre deux coups, n coups avant le pouvoir (0 : toujours actif) ;
+/* ── Les cartes ── fam famille, role (ROLES), pl place conseillée (0 devant, 1 derrière), pv énergie, f force, cad secondes entre deux coups, n coups avant le pouvoir (0 : toujours actif) ;
    p : pouvoir (voir POUVOIRS dans regles.js) et k ses réglages ; tir : ce qu'il lance, s'il ne va pas au contact */
 export const CARTES = {
-  ecureuil: { nom: 'Écureuil', fam: 'foret', pl: 1, pv: 65, f: 12, cad: 1.25, n: 3, p: 'pluie', k: [1.05], tir: 'noisette', dit: 'Pluie de noisettes sur toute la ligne de devant.' },
-  herisson: { nom: 'Hérisson', fam: 'foret', pl: 0, pv: 118, f: 9, cad: 1.5, n: 0, p: 'epines', k: [.62], dit: 'Qui s’y frotte s’y pique !' },
-  grenouille: { nom: 'Grenouille', fam: 'eau', pl: 1, pv: 68, f: 13, cad: 1.2, n: 3, p: 'rebond', k: [1.15, 3], tir: 'bulle', dit: 'Bondit sur trois adversaires à la suite.' },
-  canard: { nom: 'Canard', fam: 'eau', pl: 1, pv: 70, f: 11, cad: 1.3, n: 2, p: 'soin', k: [36], tir: 'bulle', dit: 'Réconforte son ami le plus fatigué.' },
-  lapin: { nom: 'Lapin', fam: 'ferme', pl: 0, pv: 88, f: 11.5, cad: 1.15, n: 3, p: 'serie', k: [1.0, 3], dit: 'Tambourine trois fois de suite.' },
-  singe: { nom: 'Singe', fam: 'soleil', pl: 1, pv: 70, f: 13, cad: 1.3, n: 3, p: 'peau', k: [1.3, 1.4], tir: 'banane', dit: 'Peau de banane : l’autre glisse et perd son tour.' },
+  ecureuil: { nom: 'Écureuil', fam: 'foret', role: 'attaque', pl: 1, pv: 65, f: 12, cad: 1.25, n: 3, p: 'pluie', k: [1.05], tir: 'noisette', dit: 'Lance des noisettes sur toute la ligne de devant.' },
+  herisson: { nom: 'Hérisson', fam: 'foret', role: 'defense', pl: 0, pv: 118, f: 9, cad: 1.5, n: 0, p: 'epines', k: [.62], dit: 'Qui le touche de près se pique !' },
+  grenouille: { nom: 'Grenouille', fam: 'eau', role: 'attaque', pl: 1, pv: 68, f: 13, cad: 1.2, n: 3, p: 'rebond', k: [1.15, 3], tir: 'bulle', dit: 'Touche trois adversaires à la suite.' },
+  canard: { nom: 'Canard', fam: 'eau', role: 'soutien', pl: 1, pv: 70, f: 11, cad: 1.3, n: 2, p: 'soin', k: [36], tir: 'bulle', dit: 'Redonne de l’énergie à l’ami le plus fatigué.' },
+  lapin: { nom: 'Lapin', fam: 'ferme', role: 'attaque', pl: 0, pv: 88, f: 11.5, cad: 1.15, n: 3, p: 'serie', k: [1.0, 3], dit: 'Tape trois fois de suite.' },
+  singe: { nom: 'Singe', fam: 'soleil', role: 'blocage', pl: 1, pv: 70, f: 13, cad: 1.3, n: 3, p: 'peau', k: [1.3, 1.4], tir: 'banane', dit: 'Peau de banane : l’autre glisse et perd son tour.' },
 
-  souris: { nom: 'Souris', fam: 'ferme', pl: 1, pv: 58, f: 11, cad: 1.05, n: 3, p: 'chipe', k: [.2], tir: 'miette', dit: 'Chipe de la force au plus costaud.' },
-  tortue: { nom: 'Tortue', fam: 'eau', pl: 0, pv: 130, f: 9, cad: 1.6, n: 2, p: 'carapace', k: [42], dit: 'Rentre dans sa carapace.' },
-  renard: { nom: 'Renard', fam: 'foret', pl: 0, pv: 84, f: 14, cad: 1.2, n: 2, p: 'ruse', k: [1.7], dit: 'Se faufile jusqu’au plus fatigué.' },
-  cochon: { nom: 'Cochon', fam: 'ferme', pl: 0, pv: 124, f: 11, cad: 1.45, n: 3, p: 'gouter', k: [44], dit: 'Pause goûter : il reprend des forces.' },
-  castor: { nom: 'Castor', fam: 'eau', pl: 0, pv: 108, f: 10, cad: 1.45, n: 3, p: 'barrage', k: [26], dit: 'Construit un barrage devant ses amis.' },
-  kangourou: { nom: 'Kangourou', fam: 'soleil', pl: 0, pv: 96, f: 14, cad: 1.3, n: 3, p: 'bond', k: [2.9], dit: 'Prend son élan pour un énorme bond.' },
-  mouton: { nom: 'Mouton', fam: 'ferme', pl: 0, pv: 112, f: 9, cad: 1.4, n: 3, p: 'berce', k: [2.3], dit: 'Un mouton, deux moutons… Endort celui d’en face.' },
-  loutre: { nom: 'Loutre', fam: 'eau', pl: 1, pv: 72, f: 13.5, cad: 1.25, n: 3, p: 'vague', k: [1.75], tir: 'bulle', dit: 'Une vague éclabousse toute une colonne.' },
-  hibou: { nom: 'Hibou', fam: 'foret', pl: 1, pv: 66, f: 13, cad: 1.35, n: 3, p: 'hou', k: [2.7], tir: 'plume', dit: 'Hou ! Le plus costaud reste figé.' },
-  girafe: { nom: 'Girafe', fam: 'soleil', pl: 1, pv: 78, f: 15, cad: 1.3, n: 0, p: 'loin', k: [], tir: 'feuille', dit: 'Vise toujours ceux de derrière.' },
-  pingouin: { nom: 'Pingouin', fam: 'eau', pl: 0, pv: 108, f: 11.5, cad: 1.3, n: 3, p: 'glisse', k: [.95, .4, 3], dit: 'Glissade ! Ceux de devant sont ralentis.' },
-  chat: { nom: 'Chat', fam: 'ferme', pl: 1, pv: 66, f: 14, cad: 1.15, n: 0, p: 'vies', k: [.55], tir: 'pelote', dit: 'Retombe sur ses pattes : il se relève une fois.' },
-  ours: { nom: 'Ours', fam: 'foret', pl: 0, pv: 132, f: 12, cad: 1.6, n: 3, p: 'calin', k: [1.8, 1.4], dit: 'Gros câlin qui laisse tout étourdi.' },
-  flamant: { nom: 'Flamant', fam: 'soleil', pl: 1, pv: 72, f: 12.5, cad: 1.25, n: 3, p: 'danse', k: [.45, 4.5], tir: 'plume', dit: 'Sa danse fait accélérer toute l’équipe.' },
-  vache: { nom: 'Vache', fam: 'ferme', pl: 0, pv: 128, f: 10, cad: 1.55, n: 3, p: 'lait', k: [21], dit: 'Tournée de lait pour toute l’équipe.' },
-  panda: { nom: 'Panda roux', fam: 'soleil', pl: 0, pv: 100, f: 12, cad: 1.25, n: 3, p: 'sieste', k: [.38, 14], dit: 'Une petite sieste, et il revient plus fort.' },
-  cerf: { nom: 'Cerf', fam: 'foret', pl: 0, pv: 108, f: 11, cad: 1.4, n: 3, p: 'abri', k: [17], dit: 'Ses grands bois abritent toute l’équipe.' },
-  elephant: { nom: 'Éléphant', fam: 'soleil', pl: 0, pv: 136, f: 11, cad: 1.7, n: 3, p: 'trompe', k: [1.1, .7], dit: 'Coup de trompe : toute la ligne de devant recule.' },
+  souris: { nom: 'Souris', fam: 'ferme', role: 'blocage', pl: 1, pv: 58, f: 11, cad: 1.05, n: 3, p: 'chipe', k: [.2], tir: 'miette', dit: 'Chipe de la force au plus costaud.' },
+  tortue: { nom: 'Tortue', fam: 'eau', role: 'defense', pl: 0, pv: 130, f: 9, cad: 1.6, n: 2, p: 'carapace', k: [42], dit: 'Sa carapace arrête les coups.' },
+  renard: { nom: 'Renard', fam: 'foret', role: 'attaque', pl: 0, pv: 84, f: 14, cad: 1.2, n: 2, p: 'ruse', k: [1.7], dit: 'Tape fort sur le plus fatigué.' },
+  cochon: { nom: 'Cochon', fam: 'ferme', role: 'defense', pl: 0, pv: 124, f: 11, cad: 1.45, n: 3, p: 'gouter', k: [44], dit: 'Pause goûter : il reprend de l’énergie.' },
+  castor: { nom: 'Castor', fam: 'eau', role: 'defense', pl: 0, pv: 108, f: 10, cad: 1.45, n: 3, p: 'barrage', k: [26], dit: 'Son barrage protège la ligne de devant.' },
+  kangourou: { nom: 'Kangourou', fam: 'soleil', role: 'attaque', pl: 0, pv: 96, f: 14, cad: 1.3, n: 3, p: 'bond', k: [2.9], dit: 'Un énorme bond, le coup le plus fort du jeu.' },
+  mouton: { nom: 'Mouton', fam: 'ferme', role: 'blocage', pl: 0, pv: 112, f: 9, cad: 1.4, n: 3, p: 'berce', k: [2.3], dit: 'Un mouton, deux moutons… Endort celui d’en face.' },
+  loutre: { nom: 'Loutre', fam: 'eau', role: 'attaque', pl: 1, pv: 72, f: 13.5, cad: 1.25, n: 3, p: 'vague', k: [1.75], tir: 'bulle', dit: 'Une vague éclabousse toute une colonne.' },
+  hibou: { nom: 'Hibou', fam: 'foret', role: 'blocage', pl: 1, pv: 66, f: 13, cad: 1.35, n: 3, p: 'hou', k: [2.7], tir: 'plume', dit: 'Hou ! Le plus costaud reste figé.' },
+  girafe: { nom: 'Girafe', fam: 'soleil', role: 'attaque', pl: 1, pv: 78, f: 15, cad: 1.3, n: 0, p: 'loin', k: [], tir: 'feuille', dit: 'Vise toujours ceux de derrière.' },
+  pingouin: { nom: 'Pingouin', fam: 'eau', role: 'blocage', pl: 0, pv: 108, f: 11.5, cad: 1.3, n: 3, p: 'glisse', k: [.95, .4, 3], dit: 'Glissade ! Ceux de devant sont ralentis.' },
+  chat: { nom: 'Chat', fam: 'ferme', role: 'attaque', pl: 1, pv: 66, f: 14, cad: 1.15, n: 0, p: 'vies', k: [.55], tir: 'pelote', dit: 'Retombe sur ses pattes : il se relève une fois.' },
+  ours: { nom: 'Ours', fam: 'foret', role: 'defense', pl: 0, pv: 132, f: 12, cad: 1.6, n: 3, p: 'calin', k: [1.8, 1.4], dit: 'Très solide. Son gros câlin étourdit.' },
+  flamant: { nom: 'Flamant', fam: 'soleil', role: 'soutien', pl: 1, pv: 72, f: 12.5, cad: 1.25, n: 3, p: 'danse', k: [.45, 4.5], tir: 'plume', dit: 'Sa danse fait accélérer toute l’équipe.' },
+  vache: { nom: 'Vache', fam: 'ferme', role: 'soutien', pl: 0, pv: 128, f: 10, cad: 1.55, n: 3, p: 'lait', k: [21], dit: 'Son lait redonne de l’énergie à toute l’équipe.' },
+  panda: { nom: 'Panda roux', fam: 'soleil', role: 'attaque', pl: 0, pv: 100, f: 12, cad: 1.25, n: 3, p: 'sieste', k: [.38, 14], dit: 'À chaque sieste, il tape plus fort.' },
+  cerf: { nom: 'Cerf', fam: 'foret', role: 'soutien', pl: 0, pv: 108, f: 11, cad: 1.4, n: 3, p: 'abri', k: [17], dit: 'Ses grands bois abritent toute l’équipe.' },
+  elephant: { nom: 'Éléphant', fam: 'soleil', role: 'blocage', pl: 0, pv: 136, f: 11, cad: 1.7, n: 3, p: 'trompe', k: [1.1, .7], dit: 'Coup de trompe : étourdit toute la ligne de devant.' },
 };
 export const DEPART = ['herisson', 'lapin', 'grenouille', 'ecureuil', 'canard', 'singe'], PAQUET = 6;
 
