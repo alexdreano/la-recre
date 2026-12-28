@@ -157,6 +157,10 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `app/hors-ligne.js` télécharge, vérifie la taille, puis bascule d'un coup sur la nouvelle version ; seuls les fichiers changés sont repris. `sw.js` ne fait que servir ces fichiers à l'application et aux jeux ; le site passe toujours par le réseau.
 - Une fois l'application ouverte sur un appareil, ses jeux viennent de cette réserve : en développant, travailler dans un navigateur où elle n'a pas été téléchargée, ou effacer les données du site.
 
+## Le thème
+
+`portail/theme.js` : système (d'origine), clair ou sombre, gardé dans `recre:theme` ; tout bouton `.theme` fait passer au suivant. Un petit script en tête de page (dans `outils/pages.mjs`, et dans `app/index.html`) pose `data-theme` et `data-choix` sur `html` avant l'affichage. Les couleurs sombres sont à la fin de `portail/site.css`, `portail/cubes.css` et `chiffres/style.css` : dans une nouvelle règle, prendre les variables (`--carte`, `--brume`, `--encre`…), jamais `#fff` en fond. Sur la table de cubes, sombre veut dire nuit, clair veut dire jour, ou couchant de 17 h à 21 h ; `?heure=soir` force un moment. Les jeux gardent leur propre lumière.
+
 ## Mesure des parties, ouverte à tous
 
 - `mesure.js` suit `data-st` et signale l'ouverture du jeu, la fin du chargement (l'état quitte `load`), puis début, fin ou abandon de chaque partie, avec durée, score, choix, rang dans la visite et images par seconde. Rien n'est envoyé hors du site publié ni avec `?test` ; en local, écouter l'événement `mesure` sur `window`. L'accueil et `chiffres/` utilisent la même copie, `portail/mesure.js`.
