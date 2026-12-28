@@ -46,15 +46,28 @@
 </div></header>
 <!-- /commun:haut -->
 <main id="contenu">
-<section class="une"><div class="cadre">
+<section class="une"><div class="cadre accroche">
   <div>
     <h1>À quoi on joue&nbsp;?</h1>
     <p class="dit"><!-- commun:nombre -->20<!-- /commun:nombre --> petits jeux gratuits, sans publicité et sans inscription. On ouvre, on joue.</p>
+  </div>
+  <div>
     <form class="champ" action="jeux/" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" name="q" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></form>
     <div class="envies"><a class="puce" href="jeux/?q=sport">Sport</a><a class="puce" href="jeux/?q=musique">Musique</a><a class="puce" href="jeux/?q=cuisine">Cuisine</a><a class="puce" href="jeux/?q=calme">Calme</a></div>
-    <button type="button" class="bouton tirer" style="margin-top:22px;--pt:var(--tomate)"><svg class="de" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="7" fill="currentColor"/><g fill="var(--pt, #fff)"><circle cx="11" cy="11" r="2.600"/><circle cx="21" cy="11" r="2.600"/><circle cx="16" cy="16" r="2.600"/><circle cx="11" cy="21" r="2.600"/><circle cx="21" cy="21" r="2.600"/></g></svg>Tirer un jeu au sort</button>
+    <button type="button" class="bouton tirer" style="margin-top:16px;--pt:var(--tomate)"><svg class="de" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="7" fill="currentColor"/><g fill="var(--pt, #fff)"><circle cx="11" cy="11" r="2.600"/><circle cx="21" cy="11" r="2.600"/><circle cx="16" cy="16" r="2.600"/><circle cx="11" cy="21" r="2.600"/><circle cx="21" cy="21" r="2.600"/></g></svg>Tirer un jeu au sort</button>
   </div>
-  <a class="vedette" href="jeux/"><img alt="" width="1100" height="688"><span class="bas-v"><span><small>Le jeu du jour</small><b>La Récré</b></span><span class="bouton">Découvrir</span></span></a>
+</div>
+<div class="cadre arrivages">
+  <div class="titre-bloc"><div><h2>Les nouveaux</h2><p>Tout juste arrivés dans la cour.</p></div><a class="lien" href="jeux/?tri=nouveaux">Toutes les nouveautés</a></div>
+  <ul class="mosaique" id="neufs">
+<!-- commun:nouveaux -->
+  <li class="carte" data-id="psst" style="--c:#c9a7ff"><div class="vue"><img src="portail/img/mini/psst.webp" alt="" width="760" height="475"></div><h3><a href="psst/">Psst</a></h3><p>Psst… Quelqu'un chuchote dans le coffre&nbsp;! Fouille, bricole et perce le mystère.</p><div class="infos"></div></li>
+  <li class="carte" data-id="cling" style="--c:#c3ecff"><div class="vue"><img src="portail/img/mini/cling.webp" alt="" width="760" height="475"></div><h3><a href="cling/">Cling</a></h3><p>Un rail, un ressort, une cuillère… Construis le chemin et envoie la bille dans la tasse&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="scritch" style="--c:#ffc861"><div class="vue"><img src="portail/img/mini/scritch.webp" alt="" width="760" height="475"></div><h3><a href="scritch/">Scritch</a></h3><p>Crayons, craies, gouache, paillettes… Dessine tout ce que tu veux, et mets-en partout&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="oups" style="--c:#ffc9a3"><div class="vue"><img src="portail/img/mini/oups.webp" alt="" width="760" height="475"></div><h3><a href="oups/">Oups</a></h3><p>Un gâteau qui penche, un melon qui roule… Porte le plateau sans rien faire tomber&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="hop" style="--c:#8fe08a"><div class="vue"><img src="portail/img/mini/hop.webp" alt="" width="760" height="475"></div><h3><a href="hop/">Hop</a></h3><p>Cours et rebondis sur les champignons&nbsp;! Trouveras-tu toutes les étoiles cachées&nbsp;?</p><div class="infos"></div></li>
+<!-- /commun:nouveaux -->
+  </ul>
 </div></section>
 <section class="bloc cadre" id="aimes" hidden>
   <div class="titre-bloc"><h2>Tes favoris</h2><a class="lien" href="jeux/?voir=favoris">Tous tes favoris</a></div>
@@ -69,16 +82,6 @@
   <li class="carte" data-id="zou" style="--c:#9af0cf"><div class="vue"><img src="portail/img/mini/zou.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="zou/">Zou</a></h3><p>Un avion en papier s'échappe par la fenêtre&nbsp;! Suis les courants d'air jusqu'à la mer.</p><div class="infos"></div></li>
 <!-- /commun:preferes -->
   </ol>
-</section>
-<section class="bloc cadre" id="neufs">
-  <div class="titre-bloc"><div><h2>Les nouveaux</h2><p>Tout juste arrivés dans la cour.</p></div><a class="lien" href="jeux/?tri=nouveaux">Voir les nouveautés</a></div>
-  <ul class="grille trois">
-<!-- commun:nouveaux -->
-  <li class="carte" data-id="psst" style="--c:#c9a7ff"><div class="vue"><img src="portail/img/mini/psst.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="psst/">Psst</a></h3><p>Psst… Quelqu'un chuchote dans le coffre&nbsp;! Fouille, bricole et perce le mystère.</p><div class="infos"></div></li>
-  <li class="carte" data-id="cling" style="--c:#c3ecff"><div class="vue"><img src="portail/img/mini/cling.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="cling/">Cling</a></h3><p>Un rail, un ressort, une cuillère… Construis le chemin et envoie la bille dans la tasse&nbsp;!</p><div class="infos"></div></li>
-  <li class="carte" data-id="scritch" style="--c:#ffc861"><div class="vue"><img src="portail/img/mini/scritch.webp" alt="" width="760" height="475" loading="lazy"></div><h3><a href="scritch/">Scritch</a></h3><p>Crayons, craies, gouache, paillettes… Dessine tout ce que tu veux, et mets-en partout&nbsp;!</p><div class="infos"></div></li>
-<!-- /commun:nouveaux -->
-  </ul>
 </section>
 <section class="bande"><div class="cadre">
   <img src="portail/img/accueil.jpg" alt="La table en bois, couverte de cubes à lancer et à empiler" width="1200" height="630" loading="lazy">

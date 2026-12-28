@@ -57,6 +57,7 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 - **Même expérience partout** : « La Récré » en haut à gauche hors partie, pause et son en haut à droite. Boutons « Jouer », « Reprendre » (Espace), « Recommencer » (R), « Rejouer », « La Récré » (Échap). Le record est rappelé au départ et à la fin.
 - **Neutre** : aucun vrai prénom (un surnom inventé et drôle est permis, comme Squatteur Black), aucune allusion à des proches, à une marque ou à un autre projet, aucun cliché sur un pays.
 - **Personnages tirés au hasard**, jamais de choix homme / femme (seule exception : Froufrou, où on choisit au départ). Pas de spectateurs ni de figurants (sauf les clients d'Oups).
+- **Discret sur sa fabrication** : le site ne dit nulle part comment le projet est géré et ne renvoie pas vers son dépôt.
 - **Peu de texte.** Simple, clair, pas d'âge conseillé.
 - **Beau d'abord** : suivre le standard ci-dessous, pas de jaune partout ni de style générique.
 - **Pas de mur invisible** : une limite se voit, et on ne traverse pas les éléments.
@@ -223,7 +224,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 
 1. Créer `mon-jeu/` avec `index.html`, `main.js`, `jeu.js`, `style.css`, et y copier les cinq fichiers communs. `hop/` est le modèle, pour la structure, l'image et la musique ; suivre « Le standard » de bout en bout.
 2. Mettre sa vignette dans `portail/img/`.
-3. L'ajouter à `projets.json` : `texte` (une ou deux phrases courtes pour les enfants), `detail` (la fiche, trois phrases), `tags` (3 ou 4), `mots` (tout ce qu'on pourrait taper pour le chercher), `ajoute` (date et heure, pour les nouveautés), `scenes` (textes alternatifs de trois images de parties, `portail/img/scenes/mon-jeu-1.webp` à `-3.webp`, 1100 × 688, sans interface), `couleur` (fond clair de la carte), `type` ; `"bientot": true` pour une carte sans lien.
+3. L'ajouter à `projets.json` : `texte` (une ou deux phrases courtes pour les enfants), `detail` (la fiche, trois phrases), `tags` (3 ou 4), `mots` (tout ce qu'on pourrait taper pour le chercher), `ajoute` (date et heure : les cinq plus récents sont les nouveautés de l'accueil, tout seuls), `scenes` (textes alternatifs de trois images de parties, `portail/img/scenes/mon-jeu-1.webp` à `-3.webp`, 1100 × 688, sans interface), `couleur` (fond clair de la carte), `type` ; `"bientot": true` pour une carte sans lien.
 4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.
 5. Décrire son score et ses choix dans `chiffres/noms.js`.
 6. L'ajouter au tableau ci-dessus, puis lancer `node outils/minis.mjs` (miniatures de l'accueil, à relancer aussi quand une vignette change) et le vérificateur.

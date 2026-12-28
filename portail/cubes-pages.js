@@ -14,13 +14,13 @@ const couper = (L, c) => { const R = []; for (let i = 0; i < L.length; i += c) R
 const duree = t => t >= 36e5 ? Math.round(t / 3600).toLocaleString('fr-FR') + ' h' : t >= 7200 ? Math.round(t / 3600) + ' h' : Math.max(1, Math.round(t / 60)) + ' min';
 
 export function creerPages({ projets, blocs, lettres, K, ajoute, chiffres, et, BL, BP, Q, chercher, trier, filtrer }) {
-  const bloc = p => blocs.find(b => b.p === p), droit = o => { o.pose = null; return o; }, titre = portrait => { for (const l of lettres) { const e = portrait ? .8 : 1; if (l.e !== e) { l.e = e; l.dim = [l.t * e, l.t * e, l.t * e]; if (l.col) { const c = l.t * e * .08, k = l.t * e / 2 - c; l.col.setHalfExtents({ x: k, y: k, z: k }); l.col.setRoundRadius(c); } } } return { L: [...lettres.slice(0, 2), { w: .3 }, ...lettres.slice(2)], g: .12, d: portrait ? 1.15 : 1.45 }; }, mot = (...t) => ({ L: t.map(x => ({ mot: x, w: 3 * BL + .6 })), g: .55, d: .66 });
+  const bloc = p => blocs.find(b => b.p === p), droit = o => { o.pose = null; return o; }, titre = portrait => { for (const l of lettres) { const e = portrait ? .8 : 1; if (l.e !== e) { l.e = e; l.dim = [l.t * e, l.t * e, l.t * e]; if (l.col) { const c = l.t * e * .08, k = l.t * e / 2 - c; l.col.setHalfExtents({ x: k, y: k, z: k }); l.col.setRoundRadius(c); } } } return { L: [...lettres.slice(0, 2), { w: .3 }, ...lettres.slice(2)], g: .12, d: portrait ? 1.15 : 1.45 }; }, mot = (...t) => ({ L: t.map(x => ({ mot: x[0], w: x[1] * BL + (x[1] - 1) * .3 })), g: .55, d: .66 });
   let ordre = null, cleO = '', plaques = null, barres = null, cleB = '', jetons = new Map();
   const pages = {
     accueil({ court, portrait }) {
-      const { sur, haut, nouveaux } = vitrine(projets, chiffres()), A = haut.map(p => droit(bloc(p))), B = nouveaux.map(p => droit(bloc(p))), a = sur ? 'Les plus joués' : 'À essayer en premier';
-      const deux = [titre(portrait), mot(a), { L: A, d: BP + .1 }, mot('Les nouveaux'), { L: B, d: BP + .1 }], une = [titre(portrait), mot(a, 'Les nouveaux'), { L: [...A, { w: 0 }, ...B], d: BP + .1, g: .28 }];
-      return court ? [une.slice(1), une] : [deux, une];
+      const { sur, haut, nouveaux } = vitrine(projets, chiffres()), B = nouveaux.map(p => droit(bloc(p))), A = haut.filter(p => !nouveaux.includes(p)).map(p => droit(bloc(p))), a = sur && A.length === 3 ? 'Les plus joués' : 'À essayer aussi', n = B.length, N = 'Les nouveaux', r = L => ({ L, d: BP + .1 });
+      const deux = [titre(portrait), mot([N, n]), r(B), ...(A.length ? [mot([a, 3]), r(A)] : [])], trois = [titre(portrait), mot([N, 3]), r(B.slice(0, 3)), r(B.slice(3)), ...(A.length ? [mot([a, 3]), r(A)] : [])], large = [titre(portrait), mot([N, 3], [a, 3]), { L: [...B.slice(0, 3), { w: 0 }, ...A], d: BP + .1, g: .28 }, r(B.slice(3))], file = [mot([N, n]), r(B), ...(A.length ? [mot([a, 3]), r(A)] : [])];
+      return court ? [file, large.slice(1)] : portrait ? [trois] : [deux, large];
     },
     jeux({ petit }) {
       const cle = et.tri; if (cle !== cleO || pages.neuf || cle === 'explores' || cle === 'choix') { ordre = trier(projets, et.tri, chiffres()); cleO = cle; pages.neuf = false; }
