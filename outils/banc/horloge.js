@@ -25,6 +25,12 @@
     for (const [p, v] of vus) { B.saute = p; const ms = tout - B.mesure(N, 2); B.saute = null; const u = []; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) u.push(g.getActiveUniform(p, i).name); const src = g.getShaderSource(g.getAttachedShaders(p).find(s => g.getShaderParameter(s, g.SHADER_TYPE) === g.FRAGMENT_SHADER));
       L.push({ ms, ...v, type: /#define SHADER_TYPE (\w+)/.exec(src)?.[1] || '?', nom: /#define SHADER_NAME (.*)/.exec(src)?.[1] || '', opt: [...src.matchAll(/^#define (USE_\w+|\w*CLEARCOAT|PHYSICAL)/gm)].map(m => m[1].replace('USE_', '')).filter(x => !/^(FOG|ENVMAP|SHADOWMAP|COLOR|LOGDEPTHBUF|UV)$/.test(x)).join(','), rejet: /\bdiscard\b/.test(src.split('void main')[1] || ''), propres: u.filter(x => !/^(spot|directional|point|hemi|ambient|light|fog|modelView|projection|normalMatrix|viewMatrix|cameraPos|isOrtho|diffuse|emissive|roughness|metalness|opacity|envMap|model|receive|clearcoat|sheen|toneMapping|specular|ior|flip|map|bones?|morph)/.test(x)).slice(0, 14).join(' ') }); }
     return { tout, L: L.sort((a, b) => b.ms - a.ms).slice(0, 14) }; };
+  // essais sur ce que coûte l'image elle-même, scène mise à part (&essai=…, voir ESSAI dans banc.mjs)
+  { const E = new URLSearchParams(location.search).get('essai') || '', { blitFramebuffer: copie, renderbufferStorageMultisample: reserve, invalidateFramebuffer: oublie } = P;
+    if (E === 'oublie') P.blitFramebuffer = function (...a) { copie.apply(this, a); oublie.call(this, this.READ_FRAMEBUFFER, [this.COLOR_ATTACHMENT0, this.DEPTH_ATTACHMENT]); };
+    if (E === 'sansprof') P.blitFramebuffer = function (...a) { a[8] &= ~this.DEPTH_BUFFER_BIT; copie.apply(this, a); };
+    if (E === 'brut') P.renderbufferStorageMultisample = function (c, n, ...a) { reserve.call(this, c, 0, ...a); };
+    if (E === 'vide') B.sans = 'scene'; }
   const rendus = new Set(), ctx = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (type, ...a) { if (type === 'webgl2') rendus.add(this); return ctx.call(this, type, ...a); }; // un canevas à plat ne doit pas être touché
   B.toile = () => [...rendus].filter(c => c.isConnected).sort((a, b) => b.width * b.height - a.width * a.height)[0];
   B.etat = () => document.querySelector('.jeu')?.dataset.st || document.body?.dataset.screen || 'load'; // Froufrou a sa propre interface
