@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { THREE, PI, rnd, C, V, borne, doux, graine, toile, boule, rouleau, tourne, tuyau, anneau, decoupe, pave, Etabli, MAT, LUEUR, peint, mergeGeometries, planche, Feuilles } from './formes.js';
+import '../../commun/rendu/lumieres.js';
 
 // à quelle hauteur règne chaque ambiance : ciel haut, milieu, horizon, soleil, lumière du ciel, lumière du sol, forces (soleil, ciel), étoiles
 const AMB = [
@@ -18,7 +19,7 @@ const NUA = [['#ffffff', '#a9c8ec'], ['#fff3e2', '#d2a9c6'], ['#ffe9dc', '#b67fd
 const bloc = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
 export async function creerScene(root, leger = false) {
-  const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: leger /* sinon c'est le composeur qui lisse */, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 900); S.fog = new THREE.Fog(0xffffff, 34, 150);
   const U = { uH: { value: C('#fff') }, uM: { value: C('#fff') }, uB: { value: C('#fff') }, uS: { value: C('#fff') }, uE: { value: 0 }, uT: { value: 0 }, uAstre: { value: V(-.34, .3, -1).normalize() }, uNC: { value: C('#fff') }, uNO: { value: C('#fff') }, uBr: { value: 0 } };
   const hemi = new THREE.HemisphereLight(), sol = new THREE.DirectionalLight(); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 70 }); sol.shadow.normalBias = .04; sol.shadow.bias = -.0004; sol.shadow.radius = 4; const contre = new THREE.DirectionalLight(); S.add(hemi, sol, sol.target, contre, contre.target); // « contre » : le soleil derrière, qui ourle les objets

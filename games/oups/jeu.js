@@ -10,6 +10,7 @@ import { creerPeuple } from './peuple.js';
 import { creerPlat, animer, renverse, creerPlateau3D } from './plats.js';
 import { creerReserve, creerMobilier, creerAlertes, bulle } from './meubles.js';
 import { creerMusique, bruit } from './musique.js';
+import '../../commun/rendu/lumieres.js';
 
 const nf = v => Math.round(v).toLocaleString('fr-FR'), SV = .245; // taille du serveur
 const CLOCHE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 23a12 12 0 0 1 24 0z" fill="#ffd9a0"/><path d="M8 20a9 9 0 0 1 7-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="8.500" r="2.800" fill="#ffb45c"/><rect x="2" y="23.500" width="28" height="4" rx="2" fill="#ff8f7a"/></svg>', PIECE = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="12" fill="#e08a2c"/><circle cx="16" cy="15" r="12" fill="#ffc24a"/><circle cx="16" cy="15" r="8.500" fill="none" stroke="#fff1b8" stroke-width="2"/><path d="M16 10l1.600 3.300 3.600.5-2.600 2.500.6 3.600-3.200-1.700-3.200 1.700.6-3.600-2.600-2.500 3.600-.5z" fill="#fff6d8"/></svg>', FACE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 25l3 4.500-6-1.500z" fill="#fff"/><circle cx="16" cy="16" r="13" fill="#fff"/><circle cx="11.500" cy="14" r="2" fill="#3b2340"/><circle cx="20.500" cy="14" r="2" fill="#3b2340"/><path d="M10 19q6 6 12 0" fill="none" stroke="#3b2340" stroke-width="2.400" stroke-linecap="round"/></svg>';

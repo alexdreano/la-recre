@@ -9,6 +9,7 @@ import { creerImage } from './image.js';
 import { cuireNuages } from './lointains.js';
 import { MONDES } from './mondes.js';
 import { caseEn, PENTES, posPlate } from './physique.js';
+import '../../commun/rendu/lumieres.js';
 export { THREE, MONDES, AMB };
 
 export async function creerScene(root, leger) {

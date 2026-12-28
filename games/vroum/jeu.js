@@ -10,6 +10,7 @@ import { REG, nouveau, poser, avancer, heurts, piloter, elan, angle } from './ph
 import { creerObjets, OBJETS } from './objets.js';
 import { effets } from './effets.js';
 import { musique, bruit } from './musique.js';
+import '../../commun/rendu/lumieres.js';
 
 /* ── Réglages faciles à retoucher ── */
 const TOURS = 3, NB = 8, PLACE = 5; // place du joueur sur la grille (0 : devant)

@@ -1,6 +1,7 @@
 // Lumière, ciel, boules de peinture, gouttelettes et petites pousses de « Splatch ».
 import { THREE, PI, rnd, borne, V } from './formes.js';
 import { creerPeinture } from './peinture.js';
+import '../../commun/rendu/lumieres.js';
 const MB = 48, MG = 420, MP = 360;
 
 export async function creerScene(root, tactile) {

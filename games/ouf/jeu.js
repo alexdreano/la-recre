@@ -11,6 +11,7 @@ import { creerCamion, creerEchelle, creerNacelle, creerToile, creerTapis, creerL
 import { creerReserve } from './objets.js';
 import { creerFeux, creerFumee, creerConfettis } from './effets.js';
 import { creerMusique, bruit } from './musique.js';
+import '../../commun/rendu/lumieres.js';
 
 const SP = .34, CX = -5, FETE = ['#ff6f86', '#ffd04a', '#5fc0f0', '#8fdc6a', '#ffffff', '#b48cf0'], AME = ['#ff5f7a', '#ff8fa8', '#ffc3d0']; // SP : taille du pompier ; CX : place du camion à côté d'un secours
 const COEUR = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28C5 20 3 14 3 10.500A6.700 6.700 0 0 1 16 8a6.700 6.700 0 0 1 13 2.500C29 14 27 20 16 28z" fill="#ff4d5f"/><path d="M7 11a3.600 3.600 0 0 1 4-3.600" fill="none" stroke="#ffd0d6" stroke-width="2.600" stroke-linecap="round"/></svg>', CASQUE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 23c3-1 4-3 4-7a10 10 0 0 1 20 0c0 4 1 6 4 7-8 3-20 3-28 0z" fill="#f0393f"/><path d="M14 5.500q2-1.500 4 0V16h-4z" fill="#ffc53a"/><path d="M11.500 14h9v4q0 3.500-4.500 5.500-4.500-2-4.500-5.500z" fill="#ffd86a"/></svg>';

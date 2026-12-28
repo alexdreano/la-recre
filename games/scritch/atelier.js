@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { bois, passe, BRUIT } from './bois.js';
+import '../../commun/rendu/lumieres.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const HEURES = {

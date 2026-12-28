@@ -1,6 +1,7 @@
 // « But » : la scène. Lumières, sol peint par calcul (herbe drue, sable, neige), lignes, miroir d'eau, et le changement de lieu.
 import { THREE, PI, C, V, U, MONDE, FIN, borne, rnd, rond, halo, greffe, matiere, BRUIT as BR } from './formes.js';
 import { creerImage } from './image.js';
+import '../../commun/rendu/lumieres.js';
 const DECORS = { pre: () => import('./decor-pre.js'), plage: () => import('./decor-plage.js'), neige: () => import('./decor-neige.js'), nuit: () => import('./decor-nuit.js') };
 
 /* ── Miroir d'eau : l'arrière-plan (calque 1) est redessiné à l'envers, en petit ── */

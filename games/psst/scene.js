@@ -1,6 +1,7 @@
 // « Psst » : le grenier. Une table sous la fenêtre, une lampe, des livres et des plantes ; ce qui est posé sur la table change à chaque énigme.
 import { THREE, PI, C, V, rnd, borne, mel, doux, appr, toile, BRUIT, LUNE, VENT, preparer, bois, matiere, laque, mat, metal, laiton, cuivre, velours, lumineux, verre, hetre, noyer, acajou, peint, boite, cyl, boule, tore, tour, fil, plaque, etoileForme, met, lot, fusion, feuilles, halo, sansOmbre } from './formes.js';
 import { creerImage } from './image.js';
+import '../../commun/rendu/lumieres.js';
 
 // quatre nuits, une par boîte : ciel, murs, tapis et lumières
 export const AMBIANCES = [

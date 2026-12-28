@@ -7,6 +7,7 @@ import { creerEau } from './eau.js';
 import { troncon } from './rives.js';
 import { nenuphar, matFeuille, lotus, champignon, tortue, libellule } from './flore.js';
 import { frelon, carnivore, brochet } from './dangers.js';
+import '../../commun/rendu/lumieres.js';
 export { creerGrenouille } from './perso.js';
 export { THREE, PAS, FLEURS, AMB, rangAmbiance };
 
@@ -52,7 +53,7 @@ export async function creerScene(root, leger = false) {
   const image = { net: 14, mi: 40, flou: 2.4 };
   return {
     R, S, cam, ombre, U, A, image, taille,
-    rendre() { eau.refleter(S, cam); const vu = R.shadowMap.autoUpdate; img.rendre(S, cam, image.d ?? 8.5, { net: image.net, mi: image.mi, flou: image.flou, eclat: A.eclat, sat: A.sat, ombre: '#' + A.vign.getHexString() }); R.shadowMap.autoUpdate = vu; },
+    rendre() { const vu = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = vu && !eau.refleter(S, cam); /* le reflet vient de calculer les mêmes ombres */ img.rendre(S, cam, image.d ?? 8.5, { net: image.net, mi: image.mi, flou: image.flou, eclat: A.eclat, sat: A.sat, ombre: '#' + A.vign.getHexString() }); R.shadowMap.autoUpdate = vu; },
     ambiance(n, net, vue = n) { but = rangAmbiance(n); loin = AMB[rangAmbiance(vue)].loin; S.environment = env(but); if (net) { vers(but, 1); brouillard = loin; eau.neuf(); } },
     plateforme(type, r, rose) { if (type === 'piege') { const t = creer.piege(); t.scale.setScalar(r); S.add(t); return t; } if (type === 'barque') { const t = tortue(mp); t.scale.setScalar(r); S.add(t); return t; } const m = new THREE.Mesh(geo[type], type === 'feuille' ? mfe[rose ? 3 : Math.random() * 3 | 0] : mp); m.scale.set(r, type === 'feuille' ? 1.05 : r * .9, r); m.castShadow = m.receiveShadow = true; if (type === 'feuille') m.rotation.y = rnd(0, 6.3); S.add(m); return m; },
     fleur(i) { const m = new THREE.Mesh(gf[i], mfl), h = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: FLEURS[i], transparent: true, opacity: .3, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); h.scale.setScalar(1.7); h.position.y = .2; h.layers.set(1); m.add(h); m.castShadow = true; m.scale.setScalar(1.25); S.add(m); return m; },

@@ -1,6 +1,7 @@
 // La cuisine : lumière, four, ustensiles, fumées et éclaboussures. Le paysage et le kiosque sont dans decor.js.
 import { monterDecor, ECAILLE, lueur } from './decor.js';
 import { THREE, PI, V, C, F, BRUIT, unir, boule, tour, tube, rouleau, pave, nappe, decoupe, toile, rnd, borne, vers } from './formes.js';
+import '../../commun/rendu/lumieres.js';
 
 export const FOUR = V(6.9, .2, -1.55), PLAFOND = 7.3;
 

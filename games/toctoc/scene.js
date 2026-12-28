@@ -8,6 +8,7 @@ import { arbre, sapin } from './plantes.js';
 import { ILE, momentDe } from './ambiances.js';
 import { creerImage } from './image.js';
 import { creerEffets, F } from './effets.js';
+import '../../commun/rendu/lumieres.js';
 const RP = 44, PLAT = 13.5; export const chute = r => r > PLAT ? -((r - PLAT) ** 2) / (2 * RP) : 0; // la mer s'incurve au loin : l'horizon est tout près
 const { min, max, abs, hypot, sin, cos } = Math;
 

@@ -5,6 +5,7 @@ import { creerNuages } from './nuages.js';
 import { creerMarimba } from './marimba.js';
 import { creerImage } from './image.js';
 import { tactile } from './cadre.js';
+import '../../commun/rendu/lumieres.js';
 export { THREE, PISTES };
 export const LARGE = tactile ? 2.05 : 1.4, LONG = 17, TAILLE = tactile ? 1.38 : 1.06; // largeur d'une piste (plus large au doigt), longueur, taille des notes
 export const X = v => (v - 1.5) * LARGE;

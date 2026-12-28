@@ -1,6 +1,7 @@
 // Rendu, lumière, ambiances et caméra de « Gloups ». Le jardin lui-même est dans jardin.js.
 import { THREE, PI, C, U, rnd, clamp, boule, mat, toile } from './formes.js';
 import { creerJardin } from './jardin.js';
+import '../../commun/rendu/lumieres.js';
 export { THREE };
 
 // une ambiance par métamorphose : ciel haut, horizon, soleil, lumière du ciel, lumière du sol, force du soleil, du ciel, des reflets, nuit

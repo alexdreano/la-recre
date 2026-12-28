@@ -2,6 +2,7 @@
 import { THREE, PI, C, V, rnd, borne, mel, doux, appr, LUNE, VENT, preparer, halo } from './formes.js';
 import { creerImage } from './image.js';
 import { creerChambre, AMBIANCES, X } from './chambre.js';
+import '../../commun/rendu/lumieres.js';
 
 export function creerScene(root, tactile) {
   const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);

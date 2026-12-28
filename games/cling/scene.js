@@ -8,6 +8,7 @@ import { creerBete, ESPECES } from './bete.js';
 import { creerImage } from './image.js';
 import { LARG, HAUT, R as RB } from './physique.js';
 import { PIECES } from './pieces.js';
+import '../../commun/rendu/lumieres.js';
 export { THREE, AMB };
 
 export function creerScene(racine, leger) {
@@ -84,9 +85,9 @@ export function creerScene(racine, leger) {
   /* ── Loupe ── */
   const lp = new THREE.WebGLRenderTarget(300, 300, { type: THREE.HalfFloatType, samples: 2 }), lc = new THREE.PerspectiveCamera(10, 1, 1, 200), lq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { t: { value: lp.texture }, r: { value: new THREE.Vector4() } }, vertexShader: 'varying vec2 v; uniform vec4 r; void main(){ v=uv; gl_Position=vec4(r.xy+position.xy*r.zw,0.,1.); }', fragmentShader: 'varying vec2 v; uniform sampler2D t; void main(){ float d=length(v-.5)*2.; if(d>1.)discard; gl_FragColor=vec4(texture2D(t,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.),smoothstep(.93,.95,d)); gl_FragColor.a=smoothstep(1.,.98,d); }' })), ls = new THREE.Scene(); lq.frustumCulled = false; ls.add(lq); let loupe = null, objectif = null;
 
-  let temps = 0;
+  let temps = 0, tachee = -1; // la tache de lumière ne change qu'avec le lieu
   function rendre(dt, bouge) {
-    temps += dt; U.uT.value = temps; passe(R, mm, masque); const k = mou(dt, 4.2); vue.x += (vue.cx - vue.x) * k; vue.y += (vue.cy - vue.y) * k; vue.z += (vue.cz - vue.z) * k; cadrer(); if (bouge) sale = Math.max(sale, 1);
+    temps += dt; U.uT.value = temps; if (tachee !== mm.uniforms.mode.value) { tachee = mm.uniforms.mode.value; passe(R, mm, masque); } const k = mou(dt, 4.2); vue.x += (vue.cx - vue.x) * k; vue.y += (vue.cy - vue.y) * k; vue.z += (vue.cz - vue.z) * k; cadrer(); if (bouge) sale = Math.max(sale, 1);
     if (Math.random() < dt * 7 && lieu !== 'jardin') part(-9 + Math.random() * 18, Math.random() * 12, 1.5 + Math.random() * 3, .1 + Math.random() * .2, .05 - Math.random() * .16, 5, A.soleil, .035 + Math.random() * .04, { f: 0, a: .55 }); if (lieu === 'jardin' && Math.random() < dt * 1.6) part(-13 + Math.random() * 16, 12.5, 1.6 + Math.random() * 2, .5 + Math.random() * .7, -.7, 9, ['#ffc4d8', '#fff0f4', '#ff9ec0'][Math.random() * 3 | 0], .1 + Math.random() * .05, { f: 0, plein: 1 }); particules(dt);
     if (sale > 0) { R.shadowMap.needsUpdate = true; sale--; } img.rendre(S, cam, base / vue.z, { sat: A.sat, ombre: A.ombre, eclat: .42, net: 9, flou: 3.6, ...objectif });
     if (loupe) { const d = 40, t = loupe.t; lc.position.set(loupe.x, loupe.y + Math.sin(INC) * d, Math.cos(INC) * d); lc.lookAt(loupe.x, loupe.y, 0); lc.fov = 2 * Math.atan(t / 2 / d) * 180 / PI; lc.updateProjectionMatrix(); R.setRenderTarget(lp); R.render(S, lc); R.setRenderTarget(null); const e = loupe.e; lq.material.uniforms.r.value.set((loupe.X / W) * 2 - 1, 1 - loupe.Y / H * 2, 2 * e / W, 2 * e / H); const a = R.autoClear; R.autoClear = false; R.render(ls, cam); R.autoClear = a; }

@@ -31,9 +31,9 @@ export function creerEau(R, leger) {
     taille(w, h) { const k = Math.min(1, (leger ? 420 : 900) / Math.max(w, h)) * (leger ? 1 : .8); cible.setSize(w * k | 0, h * k | 0); },
     // la vallée vue depuis le dessous de l'eau ; une image sur deux suffit, les rides cachent la différence
     refleter(S, cam) {
-      if (pair++ % (leger ? 3 : 2)) return; cam.updateMatrixWorld(); p.setFromMatrixPosition(cam.matrixWorld); v.set(0, 0, -1).transformDirection(cam.matrixWorld); haut.set(0, 1, 0).transformDirection(cam.matrixWorld);
+      if (pair++ % (leger ? 3 : 2)) return false; cam.updateMatrixWorld(); p.setFromMatrixPosition(cam.matrixWorld); v.set(0, 0, -1).transformDirection(cam.matrixWorld); haut.set(0, 1, 0).transformDirection(cam.matrixWorld);
       p.y = 2 * NIV - p.y; v.y *= -1; haut.y *= -1; haut.multiplyScalar(1); M.lookAt(p, v.add(p), haut); mir.quaternion.setFromRotationMatrix(M); mir.position.copy(p); mir.near = cam.near; mir.far = cam.far; mir.projectionMatrix.copy(cam.projectionMatrix); mir.projectionMatrixInverse.copy(cam.projectionMatrixInverse); mir.updateMatrixWorld();
-      uni.uVR.value.copy(mir.matrixWorldInverse); uni.uPR.value.copy(mir.projectionMatrix); eau.visible = false; R.setRenderTarget(cible); R.clear(); R.render(S, mir); R.setRenderTarget(null); eau.visible = true;
+      uni.uVR.value.copy(mir.matrixWorldInverse); uni.uPR.value.copy(mir.projectionMatrix); eau.visible = false; R.setRenderTarget(cible); R.clear(); R.render(S, mir); R.setRenderTarget(null); eau.visible = true; return true;
     },
     neuf() { pair = 0; }, detruire() { cible.dispose(); },
   };

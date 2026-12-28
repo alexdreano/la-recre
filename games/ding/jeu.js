@@ -9,6 +9,7 @@ import { creerEffets, creerTrainee } from './effets.js';
 import { creerPhysique, robot } from './physique.js';
 import { RB, LETTRES, ROUE, BUMPERS, TRAMPO, ENTREES } from './plateau.js';
 import { musique, bruit } from './musique.js';
+import '../../commun/rendu/lumieres.js';
 
 /* ── Réglages faciles à retoucher ── */
 const BILLES = 3, PROTEGE = 13, TOURS = n => 10 + n * 5; // billes par partie, secondes de protection au départ, chocs pour lancer le manège

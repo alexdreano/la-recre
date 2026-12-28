@@ -1,5 +1,6 @@
 // Le rendu de « Zou » : ciel, mer, soleil et heures du jour.
 import { THREE, U, BRUIT, AIR, PI, MER, C, V, peinture, ombreSouple, planche, lueur, borne, rnd } from './formes.js';
+import '../../commun/rendu/lumieres.js';
 
 // une heure par étape : maison, village, mer, puis le soir, la nuit et l'aube
 //        haut, horizon, soleil, eau profonde, eau claire, ciel et sol diffus, forces, nuit, azimut, hauteur

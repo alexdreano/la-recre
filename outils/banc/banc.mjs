@@ -21,8 +21,8 @@ const jeuxDe = (site, l) => !l || l === 'tout' ? readdirSync(join(site, 'games')
 // Ouvre un jeu, le mène jusqu'à l'accueil. `densite` : la photo n'a pas besoin de la finesse d'un vrai écran, la mesure si.
 async function ouvre(port, jeu, format, densite, n = nav) {
   const F = FORMATS[format], page = await n.newPage({ ...F, deviceScaleFactor: densite || F.deviceScaleFactor }), dits = []; page.on('pageerror', e => dits.push('' + e)); page.on('console', m => m.type() === 'error' && dits.push(m.text().slice(0, 300)));
-  await page.addInitScript({ path: join(ici, 'horloge.js') }); await page.goto(`http://127.0.0.1:${port}/games/${jeu}/index.html?test${F.isMobile ? '&tactile' : ''}`);
-  for (let i = 0, ok = 0; ok < 3; i++) { if (i > 1500) throw new Error('ne se charge pas'); await page.evaluate(() => banc.pas(.5)); await dors(40); if (await page.evaluate(() => banc.pret())) ok++; } return { page, dits };
+  await page.addInitScript({ path: join(ici, 'horloge.js') }); await page.goto(`http://127.0.0.1:${port}/games/${jeu}/index.html?test&finesse=1${F.isMobile ? '&tactile' : ''}`);
+  for (let i = 0, ok = 0; ok < 3; i++) { if (i > 1500 || i > 200 && dits.length) throw new Error('ne se charge pas ' + (dits[0] || '')); await page.evaluate(() => banc.pas(.5)); await dors(40); if (await page.evaluate(() => banc.pret())) ok++; } return { page, dits };
 }
 const pas = (page, n, dt) => page.evaluate(([n, dt]) => { for (let i = 0; i < n; i++) banc.pas(dt); }, [n, dt]);
 async function joue(page, jeu) {
@@ -34,7 +34,7 @@ if (ordre === 'photos') {
   const un = async (jeu, n) => { const t = Date.now(); let o; try {
     o = await ouvre(s.port, jeu, format, 1, n); const { page } = o, garde = async nom => { const r = await page.evaluate(() => { banc.pas(); return banc.photo(); }); writeFileSync(join(sortie, `${jeu}-${format}-${nom}.png`), Buffer.from(r.url.split(',')[1], 'base64')); return `${r.st} ${r.l}×${r.h}`; };
     await page.evaluate(() => banc.seme(777)); await pas(page, 6, 50); const dit = [await garde('accueil')];
-    if (jeu === 'froufrou') for (const [i, v] of [{ m: 'f', decor: 'noel', vitrine: 1 }, { m: 'h', decor: 'plage', vitrine: 1, ry: .5 }].entries()) { await page.evaluate(v => { banc.seme(9); jeu.dbg.vue(v); }, v); await pas(page, 4, 50); dit.push(await garde('jeu' + (i + 1))); }
+    if (jeu === 'froufrou') for (const [i, v] of [{ m: 'f', decor: 'noel', vitrine: 1 }, { m: 'h', decor: 'balroyal', vitrine: 1, ry: .5 }].entries()) { await page.evaluate(v => { banc.seme(9); jeu.dbg.vue(v); }, v); await pas(page, 4, 50); dit.push(await garde('jeu' + (i + 1))); }
     else { await joue(page, jeu); await page.evaluate(() => banc.seme(999)); for (const [i, n] of [12, 40].entries()) { for (let k = 0; k < n; k += 4) await pas(page, 4, 50); dit.push(await garde('jeu' + (i + 1))); } }
     console.log(`${jeu.padEnd(9)} ${dit.join(' | ')} | ${(Date.now() - t) / 1000 | 0} s${o.dits.length ? ' | ✗ ' + o.dits[0] : ''}`);
   } catch (e) { process.exitCode = 1; console.log(`✗ ${jeu} : ${String(e).slice(0, 200)} ${o?.dits[0] || ''}`); } await o?.page.close(); };
