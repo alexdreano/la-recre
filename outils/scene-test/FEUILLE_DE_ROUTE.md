@@ -18,6 +18,8 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
+Passage en cours depuis 2026-12-28 23:45 UTC.
+
 Prêt pour l'étape A1. Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne environ moitié plus d'images par seconde, mais **reste loin du seuil de 60**. La maquette seule ne suffit pas.
 
 ## Décisions
