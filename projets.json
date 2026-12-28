@@ -1,4 +1,5 @@
 [
+  {"titre": "Cling", "texte": "Un rail, un ressort, une cuillère… Construis le chemin et envoie la bille dans la tasse !", "couleur": "#c3ecff", "type": "jeu", "image": "portail/img/cling.jpg", "lien": "cling/", "mots": "bille billes boule circuit parcours chemin rail toboggan construire construction bricolage inventer machine domino dominos ressort aimant tambour bascule ventilateur gravité rouler tomber tasse cloche hamster logique réflexion casse-tête puzzle physique niveaux", "ajoute": "2026-12-28"},
   {"titre": "Chut", "texte": "La maison dort… Vole les biscuits à pas de loup, sans réveiller le chien !", "couleur": "#9fc0e8", "type": "jeu", "image": "portail/img/chut.jpg", "lien": "chut/"},
   {"titre": "Miam", "texte": "Crêpe au chocolat, pizza au canard… Cuisine vite, ton client a faim !", "couleur": "#ffb08f", "type": "jeu", "image": "portail/img/miam.jpg", "lien": "miam/"},
   {"titre": "Zou", "texte": "Un avion en papier s'échappe par la fenêtre ! Suis les courants d'air jusqu'à la mer.", "couleur": "#9af0cf", "type": "jeu", "image": "portail/img/zou.jpg", "lien": "zou/"},

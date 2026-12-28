@@ -4,6 +4,7 @@ const liste = (...l) => Object.fromEntries(l.map(x => [x, x]));
 export const JEUX = {
   chut: { unite: 'biscuits' }, tofu: { unite: 'temps' }, badaboum: { unite: 'mètres' }, splatch: { unite: 'mondes' },
   paf: { unite: 'jeux', choix: { Niveaux: liste('Facile', 'Moyen', 'Difficile') } },
+  cling: { unite: 'étoiles', choix: { Lieux: liste('La chambre', 'La cuisine', "L'atelier", 'Le jardin', 'Bac libre') } },
   hop: { unite: 'étoiles', choix: { Mondes: liste('La clairière', 'Le grand vent', 'Le lac gelé', 'La grotte', 'La fête') } },
   vroum: { unite: 'temps', mieux: 'bas', choix: { Circuits: liste('Prairie', 'Lagon', 'Banquise', 'Cosmos', 'Ville'), Vitesses: liste('Doux', 'Rapide', 'Turbo') } },
   tralala: { choix: { Morceaux: { ode: 'Hymne à la joie', cancan: 'Cancan', roi: 'Le roi de la montagne', lune: 'Au clair de la lune', huit: 'Grand Huit' } } },
