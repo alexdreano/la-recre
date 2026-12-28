@@ -1,4 +1,5 @@
 // « Clac » : le déroulement. Choix de l'adversaire, paquet, manches (cartes, places, chamaillerie), cartes gagnées, pause et interface.
+import { creerFinesse } from '../../commun/rendu/finesse.js';
 import { E, bouton } from './cadre.js';
 import { lire, ecrire, audio } from './son.js';
 import { CARTES, FAMILLES, PALIERS, ROLES, DEPART, PAQUET, JOUEURS, SURPRISES } from './cartes.js';
@@ -179,8 +180,8 @@ export function start(root, { best, garder, tactile, done }) {
     else { b.c = [0, HAUT + .75, -2]; b.el = .3; b.az = Math.sin(t * .15) * .1; b.l = st === 'choix' ? 5 : 4.9; b.h = 4.3; b.vif = 2.4; if (haut) { b.bas = st === 'choix' ? .6 : .48; b.haut = .05; b.l = 4.4; } else b.dx = st === 'choix' ? .3 : .22; } return b;
   }
   function dessiner(dt) { const d = M.cadrer(cadrage(), M.neuf ? 9 : dt); M.neuf = false; M.centrer(0, HAUT, -.4, 6.4); M.rendre(t, dt >= 9 ? 0 : dt, d + 5); vies(); }
-  let moy = 16, lent = 0; const pourvoir = (dt, brut) => { moy += (Math.min(brut, 80) - moy) * .04; if (vis.off || t < 3 || document.hidden) return; lent = moy > (leger ? 25 : 21) ? lent + dt : Math.max(0, lent - dt * 2); if (lent > 2.5) { lent = 0; moy = 16; const f = M.moins(); T.finesse(f); if (f < .8) for (const u of T.unites) u.b.couches(3); } };
-  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); pourvoir(dt, brut); }
+  const finesse = creerFinesse(k => { M.affiner(k); T.finesse(k); }, { aBout() { for (const u of T.unites) u.b.couches(3); } });
+  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); finesse.image(x, t > 3 && !vis.off && !document.hidden && st !== 'pause'); }
   const go = () => { cancelAnimationFrame(id); last = performance.now(); id = requestAnimationFrame(boucle); };
 
   const dbg = { vis, pret: false, T, M, son, S, carte, get J() { return J; }, get C() { return C; }, get ph() { return ph; }, accueil, album, photographier,
