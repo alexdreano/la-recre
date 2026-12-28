@@ -193,7 +193,7 @@ export function start(scene, { tactile, done }) {
   }
 
   /* ── La boucle ── */
-  let demo = null, ombreT = 0, lent = 0, nI = 0;
+  let demo = null, ombreT = 0, lent = 0, nI = 0, lourd = 0;
   function image(dt) {
     T += dt; actif += dt; if (st === 'pause') { sc.rendre(0, false); return; }
     if (st === 'play') { clavier(dt); if (T - dernierTrait > attente && !tB && actif < 20 && !traits.gestes.size) { attente = hasard(45, 80); dernierTrait = T; proposer(); } } else demo?.vivre(dt);
@@ -215,7 +215,7 @@ export function start(scene, { tactile, done }) {
     ombreT++; mus.vivre(st, traits.gestes.size > 0); sc.rendre(dt, bouge || ombreT % (tactile ? 3 : 2) === 0);
   }
   let majT = 0; const expo0 = () => ({ jour: 1.02, soir: 1.06, nuit: 1.05 })[support.heure];
-  function boucle(t) { raf = requestAnimationFrame(boucle); if (vis.off || document.hidden) { dern = t; return; } const d = (t - dern) / 1000; dern = t; image(borne(d, .001, .05)); if (d < .2) { nI++; lent += d; if (nI === 100) { vis.ips = Math.round(nI / lent); if (lent / nI > .0215) { sc.alleger(); effets.m.uniforms.h.value = innerHeight * sc.dpr / 2 / Math.tan(cam.fov * Math.PI / 360); } nI = lent = 0; } } }
+  function boucle(t) { raf = requestAnimationFrame(boucle); if (vis.off || document.hidden) { dern = t; return; } const d = (t - dern) / 1000; dern = t; image(borne(d, .001, .05)); if (d < .1) { nI++; lent += d; if (nI === 100) { vis.ips = Math.round(nI / lent); lourd = lent / nI > .0215 ? lourd + 1 : 0; if (lourd > 1) { lourd = 0; /* lenteur qui dure, pas un simple à-coup */ sc.alleger(); effets.m.uniforms.h.value = innerHeight * sc.dpr / 2 / Math.tan(cam.fov * Math.PI / 360); } nI = lent = 0; } } }
 
   /* ── Départ, pause ── */
   const carte = h => { panneau.innerHTML = h ? `<div class="carte">${h}</div>` : ''; };

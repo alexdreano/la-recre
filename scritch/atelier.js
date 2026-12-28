@@ -13,7 +13,7 @@ export const HEURES = {
 export function creerScene(canvas, tactile) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
-  let dpr = Math.min(devicePixelRatio || 1, tactile ? 1.9 : 2, Math.max(1, Math.sqrt(3.2e6 / (innerWidth * innerHeight)))); R.setPixelRatio(dpr);
+  let dpr = Math.min(devicePixelRatio || 1, tactile ? 1.9 : 2, Math.max(1, Math.sqrt(2.7e6 / (innerWidth * innerHeight)))); R.setPixelRatio(dpr);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 1, 120); S.background = new THREE.Color('#8a4c30');
 
   // Table : planches de noyer miel, relief et vernis inégal
@@ -43,7 +43,7 @@ export function creerScene(canvas, tactile) {
       float r=length((v-.5)*vec2(1.,1.)); float nuit=.03+.97*pow(1.-smoothstep(.12,.47,r),1.35);
       gl_FragColor=vec4(vec3(mix(jour,nuit,mode)),1.);
     }` });
-  const sol = new THREE.SpotLight('#fff', 1, 0, .4, .35, 0); sol.map = masque.texture; sol.castShadow = true; const sm = tactile ? 1536 : 2560; sol.shadow.mapSize.set(sm, sm); sol.shadow.radius = 5; sol.shadow.bias = -.0004; sol.shadow.normalBias = .025; sol.shadow.camera.near = 8; sol.shadow.camera.far = 45; S.add(sol, sol.target);
+  const sol = new THREE.SpotLight('#fff', 1, 0, .4, .35, 0); sol.map = masque.texture; sol.castShadow = true; const sm = tactile ? 1536 : 2048; sol.shadow.mapSize.set(sm, sm); sol.shadow.radius = 5; sol.shadow.bias = -.0004; sol.shadow.normalBias = .025; sol.shadow.camera.near = 8; sol.shadow.camera.far = 45; S.add(sol, sol.target);
   const lune = new THREE.DirectionalLight('#7f9dff', 0); lune.position.set(9, 12, -6); S.add(lune);
   const hemi = new THREE.HemisphereLight('#fff', '#fff', .5); S.add(hemi);
 
