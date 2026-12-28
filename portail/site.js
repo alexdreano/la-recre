@@ -4,9 +4,11 @@ import { idDe, joues, record, favoris, SECRETS, secrets, trouver, mode, garderMo
 import { trier, vitrine, jeuDuJour, chiffres, chiffresGardes } from './tris.js';
 import { $, $$, E, mini, fine, calme, lireJeux, cartes, monterListe } from './liste.js';
 import { creerFiche } from './fiche.js';
+import { creerTirage } from './tirage.js';
 
-const H = document.documentElement, racine = H.dataset.racine, page = H.dataset.page, P = await lireJeux(racine);
-let C = chiffresGardes(); const { carte, informer } = cartes(P, () => C, racine), fiche = creerFiche({ P, racine, chiffres: () => C });
+const H = document.documentElement, racine = H.dataset.racine = new URL(H.dataset.racine || './', document.baseURI).pathname, page = H.dataset.page, P = await lireJeux(racine);
+let C = chiffresGardes(); const { carte, informer } = cartes(P, () => C, racine), fiche = creerFiche({ P, racine, chiffres: () => C }); creerTirage({ P, racine, fiche });
+$$('link[href]').forEach(l => { l.href = l.href; }); // adresses entières : elles restent justes quand la table de cubes change de page
 
 /* ── En-tête : menu, recherche, cubes ── */
 const haut = $('.haut'), menu = $('.menu'), bMenu = $('.ouvre-menu'); addEventListener('scroll', () => haut.classList.toggle('pose', scrollY > 8), { passive: true });
@@ -30,7 +32,6 @@ addEventListener('keydown', e => { if (H.dataset.mode === 'cubes' || e.metaKey &
 function accueil() {
   const j = jeuDuJour(P); if (j) { const v = $('.vedette'); v.href = racine + j.lien; v.style.setProperty('--c', j.couleur); $('img', v).src = racine + j.image; $('b', v).textContent = j.titre; }
   const F = $('.une form'); F.onsubmit = e => { if (!$('input', F).value.trim()) e.preventDefault(); };
-  $('#tirage').onclick = () => { const J = joues(), L = P.filter(p => !J.has(idDe(p))), p = (L.length ? L : P)[Math.random() * (L.length || P.length) | 0]; fiche.ouvrir(p); };
   const V = vitrine(P, C), pose = (g, L, r) => { if (L.map(idDe).join() !== $$('.carte', g).map(c => c.dataset.id).join() || r) g.replaceChildren(...L.map((p, i) => carte(p, r ? i + 1 : 0))); };
   const aimes = P.filter(p => favoris().has(idDe(p))), sec = $('#aimes'); sec.hidden = !aimes.length; pose($('.grille', sec), aimes.slice(0, 6)); $('.lien', sec).hidden = aimes.length < 7;
   if (V.sur) { $('#plus h2').textContent = 'Les plus joués'; $('#plus p').textContent = 'Les trois jeux du moment.'; } pose($('#plus .grille'), V.haut, V.sur); pose($('#neufs .grille'), V.nouveaux); informer();

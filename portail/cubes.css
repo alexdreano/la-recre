@@ -1,49 +1,44 @@
-/* Les cubes en bois : tout se joue dans la scène 3D, la page n'ajoute que les boutons et la liste lue par le clavier. */
-:root { color-scheme: light; --encre: #4a2016; --saut: cubic-bezier(.3, 1.7, .5, 1); }
-* { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #b87446; }
-body { position: fixed; inset: 0; color: var(--encre); font: 400 17px/1.3 "Paytone One", "Arial Rounded MT Bold", system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-#table { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; opacity: 0; transition: opacity .5s; cursor: default; outline: none; }
-body:not([data-st=load]) #table { opacity: 1; }
-body::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 45% 42%, transparent 58%, #3a0f1a38 100%); }
-h1, #liste { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* La version en cubes : tout se joue dans la scène 3D, la page n'ajoute que des boutons en bois et la liste lue par le clavier. */
+[data-mode=simple] #cubes { display: none; } [data-mode=cubes] body { overflow: hidden; overscroll-behavior: none; }
+#cubes { --brun: #4a2016; --saut: cubic-bezier(.3, 1.7, .5, 1); position: fixed; inset: 0; z-index: 5; color: var(--brun); font: 400 17px/1.3 "Paytone One", "Arial Rounded MT Bold", system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; background: #b87446; }
+#table { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; opacity: 0; transition: opacity .5s; cursor: default; outline: none; } #cubes:not([data-st=load]) #table { opacity: 1; }
+#cubes::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 45% 42%, transparent 58%, #3a0f1a38 100%); }
+#cubes .liste, #cubes[data-page=accueil] .titre, #cubes[data-page=jeux] .titre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#cubes :focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 
-#outils { position: absolute; z-index: 2; right: calc(26px + env(safe-area-inset-right)); top: calc(24px + env(safe-area-inset-top)); display: flex; gap: 9px; }
-#outils :is(button, a) {
-  width: 50px; height: 50px; padding: 0; border: 0; border-radius: 16px; cursor: pointer; display: grid; place-items: center; touch-action: manipulation;
-  background: linear-gradient(160deg, #fff4dc, #f0cd9c); box-shadow: inset 0 2px 1px #fff, inset 0 -3px 3px #b9743f66, 0 4px 0 #a9653a, 0 9px 12px #3a120a66;
-  transition: transform .25s var(--saut), box-shadow .2s;
-}
-#outils svg { width: 32px; height: 32px; transition: transform .35s var(--saut); }
-#outils :is(button, a):active { transform: translateY(4px); box-shadow: inset 0 2px 1px #fff, inset 0 -2px 2px #b9743f66, 0 0 0 #a9653a, 0 3px 5px #3a120a66; }
-#outils :is(button, a):focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
-@media (hover: hover) { #outils :is(button, a):hover { transform: translateY(-3px) rotate(-3deg); } #outils :is(button, a):hover svg { transform: scale(1.14) rotate(7deg); } }
-#lumiere :is(.i-jour, .i-soir, .i-nuit) { display: none; }
-[data-heure=jour] .i-jour, [data-heure=soir] .i-soir, [data-heure=nuit] .i-nuit { display: block !important; }
-.croix { display: none; } .muet .croix { display: block; } .muet .onde { display: none; }
+/* Tout ce qui se touche est taillé dans le même bois */
+#cubes .outils { position: absolute; z-index: 2; right: calc(24px + env(safe-area-inset-right)); top: calc(22px + env(safe-area-inset-top)); display: flex; gap: 9px; }
+#cubes :is(.outils button, .onglets, .barre > *, .titre) { background: linear-gradient(160deg, #fff4dc, #f0cd9c); box-shadow: inset 0 2px 1px #fff, inset 0 -3px 3px #b9743f66, 0 4px 0 #a9653a, 0 9px 12px #3a120a66; border: 0; border-radius: 16px; color: var(--brun); font: inherit; }
+#cubes .outils button { min-width: 50px; height: 50px; padding: 0 9px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; touch-action: manipulation; transition: transform .25s var(--saut), box-shadow .2s; } #cubes .o-simple span { padding-right: 5px; font-size: 16px; }
+#cubes .outils svg { width: 32px; height: 32px; transition: transform .35s var(--saut); } #cubes .outils button:active { transform: translateY(4px); box-shadow: inset 0 2px 1px #fff, inset 0 -2px 2px #b9743f66, 0 0 0 #a9653a, 0 3px 5px #3a120a66; }
+@media (hover: hover) { #cubes .outils button:hover { transform: translateY(-3px) rotate(-2deg); } #cubes .outils button:hover svg { transform: scale(1.14) rotate(7deg); } }
+#cubes .lumiere :is(.i-jour, .i-soir, .i-nuit) { display: none; } #cubes[data-heure=jour] .i-jour, #cubes[data-heure=soir] .i-soir, #cubes[data-heure=nuit] .i-nuit { display: block; } #cubes .croix { display: none; } #cubes .muet .croix { display: block; } #cubes .muet .onde { display: none; }
+#cubes .titre { position: absolute; z-index: 1; left: calc(24px + env(safe-area-inset-left)); top: calc(22px + env(safe-area-inset-top)); height: 50px; padding: 0 22px; display: grid; place-items: center; font-size: 25px; line-height: 1; transform: rotate(-1deg); }
+#cubes .onglets { position: absolute; z-index: 2; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 3px; padding: 6px; border-radius: 20px; }
+#cubes .onglets a { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 15px 0 11px; border-radius: 14px; text-decoration: none; white-space: nowrap; font-size: 16px; transition: background .2s; } #cubes .onglets svg { width: 27px; height: 27px; flex: none; transition: transform .35s var(--saut); } #cubes .onglets a[aria-current] { background: #b9743f3d; box-shadow: inset 0 2px 3px #8a4a2655; } @media (hover: hover) { #cubes .onglets a:hover svg { transform: scale(1.18) rotate(-8deg); } }
+#cubes .barre { position: absolute; z-index: 2; left: calc(24px + env(safe-area-inset-left)); top: calc(22px + env(safe-area-inset-top)); display: flex; gap: 9px; } #cubes:not([data-page=jeux]) .barre { display: none; } #cubes .barre > * { height: 50px; padding: 0 16px; outline-offset: 3px; min-width: 0; } #cubes .barre input { width: clamp(180px, 20vw, 280px); user-select: text; -webkit-user-select: text; } #cubes .barre input::placeholder { color: #8d5a3b; opacity: 1; } #cubes .barre select { cursor: pointer; appearance: none; padding-right: 36px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%238a4a26' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 12px center / 18px no-repeat, linear-gradient(160deg, #fff4dc, #f0cd9c); }
 
 /* L'étiquette en carton : ce que raconte le cube survolé */
-#bulle { position: absolute; z-index: 1; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); width: max-content; max-width: min(780px, calc(100vw - 40px)); padding: 10px 20px 9px; border-radius: 14px; pointer-events: none; display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: center; background: #fff6e4; box-shadow: inset 0 -3px 0 #e8c79a, 0 8px 18px #3a120a77; transform: translate(-50%, calc(100% + 130px)) rotate(-2deg); transition: transform .4s var(--saut); }
-#bulle.la { transform: translate(-50%, 0) rotate(-.6deg); }
-#bulle b { font-weight: 400; font-size: 23px; line-height: 1; white-space: nowrap; }
-#bulle:not(:has(b:not(:empty))) b { display: none; }
-#bulle span { font-size: 17px; text-wrap: balance; }
-#bulle span { grid-row: 1 / span 2; grid-column: 2; } #bulle:not(:has(b:not(:empty))) span { grid-column: 1; }
-#bulle small { grid-column: 1; font-size: 13px; line-height: 1.2; white-space: nowrap; color: #b3512f; } #bulle small:empty { display: none; }
-#voile { position: absolute; z-index: 3; inset: 0; background: var(--c, #fff); clip-path: circle(0 at 50% 50%); pointer-events: none; }
-#voile.la { clip-path: circle(110% at 50% 50%); transition: clip-path .42s cubic-bezier(.6, 0, .8, .4); }
-.note { position: absolute; inset: 40% 20px auto; text-align: center; color: #fff; }
+#cubes .bulle { position: absolute; z-index: 1; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); width: max-content; max-width: min(780px, calc(100vw - 40px)); padding: 10px 20px 9px; border-radius: 14px; pointer-events: none; display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: center; background: #fff6e4; box-shadow: inset 0 -3px 0 #e8c79a, 0 8px 18px #3a120a77; transform: translate(-50%, calc(100% + 130px)) rotate(-2deg); transition: transform .4s var(--saut); }
+#cubes .bulle.la { transform: translate(-50%, 0) rotate(-.6deg); } #cubes .bulle b { font-weight: 400; font-size: 23px; line-height: 1; white-space: nowrap; } #cubes .bulle:not(:has(b:not(:empty))) b { display: none; } #cubes .bulle span { font-size: 17px; text-wrap: balance; grid-row: 1 / span 2; grid-column: 2; } #cubes .bulle:not(:has(b:not(:empty))) span { grid-column: 1; }
+#cubes .bulle small { grid-column: 1; font-size: 13px; line-height: 1.2; white-space: nowrap; color: #b3512f; } #cubes .bulle small:empty { display: none; }
+#cubes .voile { position: absolute; z-index: 3; inset: 0; background: var(--c, #fff); clip-path: circle(0 at 50% 50%); pointer-events: none; } #cubes .voile.la { clip-path: circle(110% at 50% 50%); transition: clip-path .42s cubic-bezier(.6, 0, .8, .4); }
 
+/* La feuille de papier : aide et vie privée */
+#cubes .papier { width: min(760px, calc(100vw - 28px)); max-height: calc(100dvh - 48px); margin: auto; padding: 12px clamp(20px, 5vw, 54px) 40px; border: 0; border-radius: 6px; background: linear-gradient(#fffdf6, #fbf3e0); color: #3a2018; font: 500 17px/1.55 var(--corps); overflow: auto; overscroll-behavior: contain; user-select: text; -webkit-user-select: text; box-shadow: 0 24px 50px #2a0a10a0; --trait: #ecdcc0; --doux: #7a5a4a; --lagon: #1f6d76; } #cubes .papier[open] { animation: pose-papier .4s var(--saut); } @keyframes pose-papier { from { transform: translateY(60px) rotate(-5deg); opacity: 0; } } #cubes .papier::backdrop { background: #3a120a73; } #cubes .papier .texte { padding-bottom: 0; } #cubes .fermer-p { position: sticky; float: right; top: 10px; z-index: 1; width: 46px; height: 46px; border: 0; border-radius: 14px; background: #f3dcb6; display: grid; place-items: center; margin-right: -12px; } #cubes .fermer-p svg { width: 20px; }
+
+/* La fiche d'un jeu, en carton et en bois */
+[data-mode=cubes] #fiche { --encre: #4a2016; --doux: #7a4a35; --trait: #e8c79a; --brume: #f6dcb2; background: #fff3dc; border-radius: 26px; box-shadow: 0 0 0 9px #e2b377, inset 0 0 0 2px #fff, 0 8px 0 9px #a9653a, 0 30px 50px 8px #2a0a1080; } [data-mode=cubes] #fiche[open] { animation: fiche-bois .5s var(--saut2, cubic-bezier(.3, 1.5, .5, 1)); } @keyframes fiche-bois { from { opacity: 0; transform: translateY(70px) scale(.72) rotate(-5deg); } } [data-mode=cubes] #fiche.part { animation: fiche-part .34s cubic-bezier(.6, 0, .8, .4) forwards; } [data-mode=cubes] #fiche::backdrop { background: #3a120a66; } [data-mode=cubes] .f-vues { margin: 14px 0 14px 14px; border-radius: 16px; box-shadow: 0 0 0 4px #fff9ec, 0 3px 9px #6a2a1a80; } [data-mode=cubes] .f-tags li { font-family: var(--titre); font-weight: 400; } [data-mode=cubes] .f-choix .clair { background: #f6dcb2; box-shadow: none; } [data-mode=cubes] .f-choix { background: none; }
+
+@media (max-width: 1080px) and (orientation: landscape) { #cubes .o-simple span { display: none; } }
 @media (orientation: portrait) {
-  #outils { top: auto; right: calc(20px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); gap: 7px; }
-  #outils :is(button, a) { width: 46px; height: 46px; border-radius: 15px; } #outils svg { width: 29px; height: 29px; }
-  #bulle { max-width: calc(100vw - 56px); bottom: calc(86px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; text-align: center; }
+  #cubes .outils { gap: 7px; right: calc(16px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); } #cubes .outils button { min-width: 44px; height: 44px; border-radius: 14px; } #cubes .outils svg { width: 28px; height: 28px; } #cubes .titre { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } #cubes:not([data-page=accueil]) .o-simple span { display: none; }
+  #cubes .onglets { bottom: calc(14px + env(safe-area-inset-bottom)); } #cubes .onglets a { flex-direction: column; justify-content: center; gap: 1px; height: 50px; padding: 0 4px; width: min(70px, 17.5vw); font-size: 11.500px; } #cubes .onglets svg { width: 26px; height: 26px; }
+  #cubes .barre { left: 16px; right: 16px; top: calc(68px + env(safe-area-inset-top)); flex-wrap: wrap; gap: 8px; } #cubes .barre > * { height: 46px; font-size: 16px; } #cubes .barre input { flex: 1 0 100%; } #cubes .barre select { flex: 1; }
+  #cubes .bulle { max-width: calc(100vw - 48px); bottom: calc(88px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; text-align: center; } [data-mode=cubes] #fiche { width: calc(100vw - 36px); height: auto; max-height: calc(100dvh - 44px); margin: auto; } [data-mode=cubes] #fiche[open] { border-radius: 24px; } [data-mode=cubes] .f-vues { margin: 12px 12px 0; width: auto; } [data-mode=cubes] .f-choix { background: #fff3dc; }
 }
-@media (max-height: 480px) { #outils { top: 16px; right: calc(18px + env(safe-area-inset-right)); gap: 7px; } #outils :is(button, a) { width: 44px; height: 44px; border-radius: 14px; } #outils svg { width: 28px; height: 28px; } #bulle { bottom: 12px; padding: 7px 16px 6px; } #bulle b { font-size: 19px; } #bulle span { font-size: 14px; } #bulle small { font-size: 12px; } }
-
-/* Sans 3D : de simples étiquettes à toucher */
-.simple { overflow: auto; } .simple body { position: static; overflow: auto; height: auto; padding: 24px 16px 100px; } .simple #table { display: none; }
-.simple h1 { position: static; width: auto; height: auto; clip-path: none; color: #fff; text-align: center; margin-bottom: 18px; }
-.simple #liste { position: static; width: auto; height: auto; clip-path: none; white-space: normal; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.simple #liste a { padding: 14px; border-radius: 16px; background: var(--c); color: var(--encre); text-decoration: none; } .simple #liste img { display: block; width: 100%; border-radius: 9px; margin-bottom: 8px; } .simple #outils > :not(#chiffres) { display: none; } .simple #outils { position: fixed; }
-@media (prefers-reduced-motion: reduce) { #bulle, #outils *, #table { transition: none; } }
+@media (max-height: 480px) and (orientation: landscape) {
+  #cubes .outils { top: 12px; right: calc(16px + env(safe-area-inset-right)); gap: 7px; } #cubes .outils button { min-width: 44px; height: 44px; border-radius: 14px; } #cubes .outils svg { width: 28px; height: 28px; } #cubes .titre, #cubes .barre { top: 12px; left: calc(76px + env(safe-area-inset-left)); } #cubes .titre { height: 44px; font-size: 19px; } #cubes .barre { gap: 7px; } #cubes .barre > * { height: 44px; font-size: 15px; padding-left: 12px; } #cubes .barre input { width: 150px; } #cubes .barre select { width: 124px; padding-right: 30px; }
+  #cubes .onglets { left: calc(12px + env(safe-area-inset-left)); top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; } #cubes .onglets a { width: 46px; padding: 0; justify-content: center; } #cubes .onglets span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #cubes .bulle { bottom: 12px; padding: 7px 16px 6px; } #cubes .bulle b { font-size: 19px; } #cubes .bulle span { font-size: 14px; } #cubes .bulle small { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { #cubes *, #cubes .bulle { transition: none; animation: none !important; } }
