@@ -35,7 +35,7 @@ Prêt pour l'étape A1. Premières mesures sur iPhone reçues (voir plus bas) : 
 
 ### Voie A : Paf complet en JavaScript allégé
 
-- [ ] **A1. Essais dans le cloud.** `commun.mjs` et `compare.mjs` marchent aussi sans carte graphique (Chromium et SwiftShader). Fini quand les deux photos du lieu « mer » sortent.
+- [x] **A1. Essais dans le cloud.** `commun.mjs` et `compare.mjs` marchent aussi sans carte graphique (Chromium et SwiftShader). Fini quand les deux photos du lieu « mer » sortent.
 - [ ] **A2. Le bord de mer, irréprochable.** Debout, couché et sur tablette, à plusieurs moments d'un match. Fini quand toutes les paires de photos ont été regardées et que chaque écart visible, rayures des pots comprises, est corrigé ou expliqué.
 - [ ] **A2 bis. Comprendre l'écart sur iPhone.** Ajouter à `telephone/` des essais courts : définition réduite de moitié, sans animaux, sans image finale, temps de calcul seul. Ils se lancent sur le téléphone de l'utilisateur ; ne pas les attendre pour avancer.
 - [ ] **A3. Moins de dessins.** Réunir les pièces fixes des animaux, retirer l'ombre des plus petites. Mêmes photos, moins d'appels.
