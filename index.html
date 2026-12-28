@@ -48,20 +48,12 @@
 </div></header>
 <!-- /commun:haut -->
 <main id="contenu">
-<section class="une"><div class="cadre accroche">
-  <div>
-    <h1>À quoi on joue&nbsp;?</h1>
-    <p class="dit"><!-- commun:nombre -->20<!-- /commun:nombre --> petits jeux à découvrir. On ouvre, on joue.</p>
-  </div>
-  <div>
-    <form class="champ" action="jeux/" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" name="q" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></form>
-    <div class="envies"><a class="puce" href="jeux/?q=sport">Sport</a><a class="puce" href="jeux/?q=musique">Musique</a><a class="puce" href="jeux/?q=cuisine">Cuisine</a><a class="puce" href="jeux/?q=calme">Calme</a></div>
-    <button type="button" class="bouton tirer" style="margin-top:16px;--pt:var(--tomate)"><svg class="de" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="7" fill="currentColor"/><g fill="var(--pt, #fff)"><circle cx="11" cy="11" r="2.600"/><circle cx="21" cy="11" r="2.600"/><circle cx="16" cy="16" r="2.600"/><circle cx="11" cy="21" r="2.600"/><circle cx="21" cy="21" r="2.600"/></g></svg>Tirer un jeu au sort</button>
-  </div>
-</div>
-<div class="cadre arrivages">
-  <div class="titre-bloc"><div><h2>Les nouveaux</h2><p>Tout juste arrivés dans la cour.</p></div><a class="lien" href="jeux/?tri=nouveaux">Toutes les nouveautés</a></div>
-  <ul class="mosaique" id="neufs">
+<section class="une"><svg class="craie" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(96 96) rotate(-14)"><path d="M0 330h86v-86H0zM0 244h86v-86H0zM-44 158h87V72h-87zM43 158h87V72H43zM0 72h86v-60q-43-38-86 0z"/></g><g transform="translate(1270 150)"><circle r="44"/><path d="M0-68v-26M0 68v26M-68 0h-26M68 0h26M-48-48l-19-19M48 48l19 19M48-48l19-19M-48 48l-19 19"/></g><path d="M1196 420a16 16 0 0 1 32 0 34 34 0 0 1-68 0 54 54 0 0 1 108 0 74 74 0 0 1-60 72"/><path d="M330 92l13 29 32 3-24 21 7 31-28-16-28 16 7-31-24-21 32-3zM1128 58l9 20 22 2-17 15 5 21-19-11-19 11 5-21-17-15 22-2z"/><path d="M1330 640q-26-40-52-14t52 66q78-40 52-66t-52 14zM60 640q40-40 80 0t80 0 80 0"/></svg><div class="cadre">
+  <h1>À quoi on joue&nbsp;?</h1>
+  <p class="dit"><!-- commun:nombre -->20<!-- /commun:nombre --> petits jeux à découvrir. On ouvre, on joue.</p>
+  <a class="bouton grand" href="jeux/">Voir tous les jeux</a>
+  <h2>Les nouveaux</h2>
+  <ul class="eventail" id="neufs">
 <!-- commun:nouveaux -->
   <li class="carte" data-id="psst" style="--c:#c9a7ff"><div class="vue"><img src="portail/img/mini/psst.webp" alt="" width="760" height="475"></div><h3><a href="psst/">Psst</a></h3><p>Psst… Quelqu'un chuchote dans le coffre&nbsp;! Fouille, bricole et perce le mystère.</p><div class="infos"></div></li>
   <li class="carte" data-id="cling" style="--c:#c3ecff"><div class="vue"><img src="portail/img/mini/cling.webp" alt="" width="760" height="475"></div><h3><a href="cling/">Cling</a></h3><p>Un rail, un ressort, une cuillère… Construis le chemin et envoie la bille dans la tasse&nbsp;!</p><div class="infos"></div></li>
