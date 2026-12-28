@@ -36,6 +36,10 @@ export function creerObjets(R, hetre, tactile) {
   const verni = m => new THREE.MeshPhysicalMaterial({ map: m, roughness: .5, clearcoat: .24, clearcoatRoughness: .22, specularIntensity: .5 });
   const attente = []; let occupe = false; // une image imprimée par affichage : l'arrivée reste fluide
   function imprimer(f) { attente.push(f); if (occupe) return; occupe = true; const suite = () => { attente.shift()?.(); if (attente.length) setTimeout(suite, 24); else occupe = false; }; setTimeout(suite, 24); }
+  function etoile() { // l'étoile du jeu du moment, vissée dans un coin du bloc
+    const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .115 : .215, a = Math.PI / 2 + i * Math.PI / 5; f[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } f.closePath();
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: .05, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 4 }).rotateX(-Math.PI / 2), laque('#ffbf2e', { roughness: .28, emissive: '#ff9a1a', emissiveIntensity: .18 })); m.castShadow = true; m.position.set(BL / 2 - .2, BH / 2 + .03, -BP / 2 + .2); m.rotation.y = .25; return m;
+  }
   function bloc(p) {
     const c = toile(tw, Math.round(tw * BP / BL)); dessus(p, null, c); const t = texture(c), cote = verni(chant(p)), haut = verni(t), bas = verni(dessous(p));
     haut.emissive = new THREE.Color('#fff'); haut.emissiveMap = t; haut.emissiveIntensity = .1;
@@ -110,5 +114,5 @@ export function creerObjets(R, hetre, tactile) {
     const coq = add(gs, laque('#fff', { map: texture(c), roughness: .22 }), -.24, bas + .5, 0); coq.scale.y = .92; add(new THREE.SphereGeometry(.075, 16, 12), laque('#ffd27a'), 0, .56, 0, coq);
     return { type: 'escargot', mesh: ombree(g), coq, roues, yeux, tete, dim: [1.9, .84, 1.0], forme: P => P.ColliderDesc.roundCuboid(.82, .34, .42, .08), dens: .9, frot: .25, reb: .1, amA: 1.2, son: 'bois', ton: -3 };
   }
-  return { bloc, lettre, de, bille, crayon, gomme, toupie, escargot };
+  return { etoile, bloc, lettre, de, bille, crayon, gomme, toupie, escargot };
 }

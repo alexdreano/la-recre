@@ -1,6 +1,7 @@
 // Vérification rapide avant de publier : node outils/verifier.mjs
 import { readFileSync, existsSync, readdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -27,6 +28,8 @@ for (const f of [...APART.map(j => j + '/js/mesure.js'), 'portail/mesure.js']) i
 // 3. la liste du portail pointe vers des dossiers et des images qui existent
 const projets = JSON.parse(readFileSync('projets.json', 'utf8'));
 for (const p of projets) { if (!existsSync(p.image)) dire(`${p.titre} : image absente (${p.image})`); if (!/^https:/.test(p.lien) && !p.bientot && !existsSync(join(p.lien, 'index.html'))) dire(`${p.titre} : ${p.lien}index.html absent`); }
+const minis = JSON.parse(readFileSync('portail/img/mini/sources.json', 'utf8'));
+for (const p of projets) if (existsSync(p.image) && minis[p.image] !== createHash('sha1').update(readFileSync(p.image)).digest('hex')) dire(`${p.titre} : miniature de l'accueil à refaire (node outils/minis.mjs)`);
 for (const j of [...jeux, ...APART]) if (!projets.some(p => p.lien === j + '/')) dire(`${j}/ n'est pas dans projets.json`);
 
 console.log(erreurs.length ? erreurs.map(e => '✗ ' + e).join('\n') : `✓ ${jeux.length + APART.length} jeux vérifiés : ${[...jeux, ...APART].join(', ')}`);

@@ -9,39 +9,41 @@ body::after { content: ""; position: absolute; inset: 0; pointer-events: none; b
 h1, #liste { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 #outils { position: absolute; z-index: 2; right: calc(26px + env(safe-area-inset-right)); top: calc(24px + env(safe-area-inset-top)); display: flex; gap: 9px; }
-#outils button {
+#outils :is(button, a) {
   width: 50px; height: 50px; padding: 0; border: 0; border-radius: 16px; cursor: pointer; display: grid; place-items: center; touch-action: manipulation;
   background: linear-gradient(160deg, #fff4dc, #f0cd9c); box-shadow: inset 0 2px 1px #fff, inset 0 -3px 3px #b9743f66, 0 4px 0 #a9653a, 0 9px 12px #3a120a66;
   transition: transform .25s var(--saut), box-shadow .2s;
 }
 #outils svg { width: 32px; height: 32px; transition: transform .35s var(--saut); }
-#outils button:active { transform: translateY(4px); box-shadow: inset 0 2px 1px #fff, inset 0 -2px 2px #b9743f66, 0 0 0 #a9653a, 0 3px 5px #3a120a66; }
-#outils button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
-@media (hover: hover) { #outils button:hover { transform: translateY(-3px) rotate(-3deg); } #outils button:hover svg { transform: scale(1.14) rotate(7deg); } }
+#outils :is(button, a):active { transform: translateY(4px); box-shadow: inset 0 2px 1px #fff, inset 0 -2px 2px #b9743f66, 0 0 0 #a9653a, 0 3px 5px #3a120a66; }
+#outils :is(button, a):focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+@media (hover: hover) { #outils :is(button, a):hover { transform: translateY(-3px) rotate(-3deg); } #outils :is(button, a):hover svg { transform: scale(1.14) rotate(7deg); } }
 #lumiere :is(.i-jour, .i-soir, .i-nuit) { display: none; }
 [data-heure=jour] .i-jour, [data-heure=soir] .i-soir, [data-heure=nuit] .i-nuit { display: block !important; }
 .croix { display: none; } .muet .croix { display: block; } .muet .onde { display: none; }
 
 /* L'étiquette en carton : ce que raconte le cube survolé */
-#bulle { position: absolute; z-index: 1; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); width: max-content; max-width: min(620px, calc(100vw - 40px)); padding: 10px 20px 9px; border-radius: 14px; pointer-events: none; display: flex; gap: 12px; align-items: baseline; background: #fff6e4; box-shadow: inset 0 -3px 0 #e8c79a, 0 8px 18px #3a120a77; transform: translate(-50%, calc(100% + 130px)) rotate(-2deg); transition: transform .4s var(--saut); }
+#bulle { position: absolute; z-index: 1; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); width: max-content; max-width: min(780px, calc(100vw - 40px)); padding: 10px 20px 9px; border-radius: 14px; pointer-events: none; display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: center; background: #fff6e4; box-shadow: inset 0 -3px 0 #e8c79a, 0 8px 18px #3a120a77; transform: translate(-50%, calc(100% + 130px)) rotate(-2deg); transition: transform .4s var(--saut); }
 #bulle.la { transform: translate(-50%, 0) rotate(-.6deg); }
 #bulle b { font-weight: 400; font-size: 23px; line-height: 1; white-space: nowrap; }
 #bulle:not(:has(b:not(:empty))) b { display: none; }
 #bulle span { font-size: 17px; text-wrap: balance; }
+#bulle span { grid-row: 1 / span 2; grid-column: 2; } #bulle:not(:has(b:not(:empty))) span { grid-column: 1; }
+#bulle small { grid-column: 1; font-size: 13px; line-height: 1.2; white-space: nowrap; color: #b3512f; } #bulle small:empty { display: none; }
 #voile { position: absolute; z-index: 3; inset: 0; background: var(--c, #fff); clip-path: circle(0 at 50% 50%); pointer-events: none; }
 #voile.la { clip-path: circle(110% at 50% 50%); transition: clip-path .42s cubic-bezier(.6, 0, .8, .4); }
 .note { position: absolute; inset: 40% 20px auto; text-align: center; color: #fff; }
 
 @media (orientation: portrait) {
   #outils { top: auto; right: calc(20px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); gap: 7px; }
-  #outils button { width: 46px; height: 46px; border-radius: 15px; } #outils svg { width: 29px; height: 29px; }
-  #bulle { max-width: calc(100vw - 56px); bottom: calc(86px + env(safe-area-inset-bottom)); flex-direction: column; gap: 4px; align-items: center; text-align: center; }
+  #outils :is(button, a) { width: 46px; height: 46px; border-radius: 15px; } #outils svg { width: 29px; height: 29px; }
+  #bulle { max-width: calc(100vw - 56px); bottom: calc(86px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; text-align: center; }
 }
-@media (max-height: 480px) { #outils { top: 16px; right: calc(18px + env(safe-area-inset-right)); gap: 7px; } #outils button { width: 44px; height: 44px; border-radius: 14px; } #outils svg { width: 28px; height: 28px; } #bulle { bottom: 12px; padding: 7px 16px 6px; } }
+@media (max-height: 480px) { #outils { top: 16px; right: calc(18px + env(safe-area-inset-right)); gap: 7px; } #outils :is(button, a) { width: 44px; height: 44px; border-radius: 14px; } #outils svg { width: 28px; height: 28px; } #bulle { bottom: 12px; padding: 7px 16px 6px; } #bulle b { font-size: 19px; } #bulle span { font-size: 14px; } #bulle small { font-size: 12px; } }
 
 /* Sans 3D : de simples étiquettes à toucher */
 .simple { overflow: auto; } .simple body { position: static; overflow: auto; height: auto; padding: 24px 16px 100px; } .simple #table { display: none; }
 .simple h1 { position: static; width: auto; height: auto; clip-path: none; color: #fff; text-align: center; margin-bottom: 18px; }
 .simple #liste { position: static; width: auto; height: auto; clip-path: none; white-space: normal; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.simple #liste a { padding: 14px; border-radius: 16px; background: var(--c); color: var(--encre); text-decoration: none; } .simple #liste img { display: block; width: 100%; border-radius: 9px; margin-bottom: 8px; } .simple #outils { display: none; }
-@media (prefers-reduced-motion: reduce) { #bulle, #outils *, #outils button, #table { transition: none; } }
+.simple #liste a { padding: 14px; border-radius: 16px; background: var(--c); color: var(--encre); text-decoration: none; } .simple #liste img { display: block; width: 100%; border-radius: 9px; margin-bottom: 8px; } .simple #outils > :not(#chiffres) { display: none; } .simple #outils { position: fixed; }
+@media (prefers-reduced-motion: reduce) { #bulle, #outils *, #table { transition: none; } }

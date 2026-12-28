@@ -1,3 +1,4 @@
+import { lireChiffres } from './donnees.js';
 // Les cubes en bois : l'accueil est une vraie table de jeu. On touche un bloc pour jouer, on l'attrape pour le lancer ou l'empiler.
 const $ = s => document.querySelector(s), corps = document.body, liste = $('#liste'), test = new URLSearchParams(location.search).has('test');
 const projets = (await (await fetch('projets.json', { cache: 'no-cache' })).json()).filter(p => !p.bientot);
@@ -39,7 +40,7 @@ async function demarrer() {
     const z0 = -(m.r * pz + bas - haut) / 2 + pz / 2 + (portrait ? jeu * -.12 : .06); // centre vertical de la grille
     blocs.forEach((b, i) => { const l = Math.floor(i / m.c), nl = Math.min(m.c, n - l * m.c), x = (i % m.c - (nl - 1) / 2) * px; b.hp.set(x, BH / 2, z0 + l * pz); b.hr.copy(Q(0, hasard(-.045, .045), 0)); });
     const lx = 1.07, larg = 6 * lx + .42, zt = z0 - pz / 2 - (portrait ? .7 + jeu * .1 : .74), e = portrait ? Math.min(1, (m.L - bord - .1) / (larg + 1)) : 1;
-    lettres.forEach((l, i) => { if (l.e !== e) { l.e = e; l.dim = [l.t * e, l.t * e, l.t * e]; if (l.col) { const c = l.t * e * .08, k = l.t * e / 2 - c; l.col.setHalfExtents({ x: k, y: k, z: k }); l.col.setRoundRadius(c); } } l.hp.set((i * lx + (i > 1 ? .42 : 0) - larg / 2) * e - (!portrait && w < 1000 && !petit ? .9 : 0), .475 * e, zt + (i % 2 ? .05 : -.05)); l.hr.copy(Q(0, hasard(-.11, .11), 0)); });
+    lettres.forEach((l, i) => { if (l.e !== e) { l.e = e; l.dim = [l.t * e, l.t * e, l.t * e]; if (l.col) { const c = l.t * e * .08, k = l.t * e / 2 - c; l.col.setHalfExtents({ x: k, y: k, z: k }); l.col.setRoundRadius(c); } } l.hp.set((i * lx + (i > 1 ? .42 : 0) - larg / 2) * e - (!portrait && w < 1000 ? 1 : 0), .475 * e, zt + (i % 2 ? .05 : -.05)); l.hr.copy(Q(0, hasard(-.11, .11), 0)); });
     const G = m.c * px / 2, D = m.e * (w / h) / 2 - .62, mg = (G + D) / 2, zb = z0 + (m.r - .5) * pz, R0 = .25;
     const met = (o, x, y, z, r) => { o.hp.set(x, y, z); o.hr.copy(r); }, cache = (o, v) => { o.absent = v; o.mesh.visible = o.ombre.visible = !v; if (o.lueur) o.lueur.visible = !v; };
     const hexa = Math.PI / 6; let presents;
@@ -134,9 +135,18 @@ async function demarrer() {
   function dansotte(o, d = 1.1) { o.geste = { t: 0, d }; }
 
   // ——— Choisir, ouvrir ———
+  // ——— Les chiffres : nombre de parties dans l'étiquette, étoile dorée sur le jeu du moment ; tout marche sans eux ———
+  let C = null, vedette = null; const ASSEZ = 10, nf = n => n.toLocaleString('fr-FR'), idDe = p => p.lien.replace(/\/$/, ''), etoile = F.etoile();
+  const compte = p => { const n = C?.jeux?.[idDe(p)]?.parties; return [p === vedette && 'Jeu du moment', n >= ASSEZ && `${nf(n)} parties`].filter(Boolean).join(' · '); };
+  async function chiffrer() {
+    try { C = await lireChiffres('/accueil'); } catch { return; }
+    const s = p => C.semaine?.[idDe(p)]?.parties || 0, b = [...blocs].filter(b => b.p.type === 'jeu').sort((a, b) => s(b.p) - s(a.p))[0], v = b && s(b.p) >= ASSEZ ? b : null;
+    vedette = v?.p || null; if (v) v.mesh.add(etoile); else etoile.removeFromParent(); R.shadowMap.needsUpdate = true;
+  }
+  chiffrer(); setInterval(() => { if (!document.hidden) chiffrer(); }, 300000);
   const bulle = $('#bulle'), voile = $('#voile'); let vise = null, ouvre = null, focus = null, bT = 0;
-  function dire(t, x) { clearTimeout(bT); if (!t && !x) { bulle.classList.remove('la'); return; } bulle.firstElementChild.textContent = t || ''; bulle.lastElementChild.textContent = (x || '').replace(/ ([!?:;])/g, '\u00a0$1'); bulle.classList.add('la'); }
-  function survoler(o) { if (vise === o) return; vise = o; canvas.style.cursor = o ? 'pointer' : 'default'; if (o?.type === 'bloc') { dire(o.p.titre, o.p.texte); sons.marimba(blocs.indexOf(o) % 8, .09, 0, o.pos.x / 9); } else dire(); }
+  function dire(t, x, p) { clearTimeout(bT); if (!t && !x) { bulle.classList.remove('la'); return; } bulle.firstElementChild.textContent = t || ''; bulle.lastElementChild.textContent = p ? compte(p) : ''; bulle.children[1].textContent = (x || '').replace(/ ([!?:;])/g, '\u00a0$1'); bulle.classList.add('la'); }
+  function survoler(o) { if (vise === o) return; vise = o; canvas.style.cursor = o ? 'pointer' : 'default'; if (o?.type === 'bloc') { dire(o.p.titre, o.p.texte, o.p); sons.marimba(blocs.indexOf(o) % 8, .09, 0, o.pos.x / 9); } else dire(); }
   function ouvrir(o, onglet = false) {
     if (ouvre || retour) return; if (onglet) { open(o.p.lien, '_blank', 'noopener'); return; } lacher(); dire(); sons.vent(.4, .14); const n = blocs.indexOf(o) % 5; [n, n + 2, n + 4].forEach((k, i) => sons.marimba(k, .24, i * .075));
     if (o.body) o.body.setEnabled(false); gicle(o.pos.clone().setY(.05), 12); ouvre = { o, t: 0, a: o.pos.clone(), r: o.rot.clone(), va: 0 }; voile.style.setProperty('--c', o.p.couleur); fetch(o.p.lien, { priority: 'low' }).catch(() => { });
@@ -158,7 +168,7 @@ async function demarrer() {
   function sousLarge(touch) { const h = sous(); if (h && (h.o.type !== 'bloc' || !touch)) return h; const d = touch ? 26 / ppu : 8 / ppu; let m = h, dm = d; if (!h) for (const o of objets) if (!o.absent && o.type !== 'bloc') { const e = Math.hypot(o.pos.x - ptr.sol.x, o.pos.z - ptr.sol.z) - Math.min(o.dim[0], o.dim[2]) / 2; if (e < dm) { dm = e; m = { o, p: o.pos.clone() }; } } return m; }
   canvas.addEventListener('pointerdown', e => {
     sons.reveil(); if (prise || ouvre || e.button > 0) return; viser(e); try { canvas.setPointerCapture(e.pointerId); } catch { } activite = 0; const h = sousLarge(e.pointerType !== 'mouse');
-    geste = { id: e.pointerId, h, x: e.clientX, y: e.clientY, t: performance.now(), bouge: false, onglet: e.metaKey || e.ctrlKey, touch: e.pointerType !== 'mouse' }; if (h) { h.o.appui = 1; if (h.o.type === 'bloc' && geste.touch) dire(h.o.p.titre, h.o.p.texte); }
+    geste = { id: e.pointerId, h, x: e.clientX, y: e.clientY, t: performance.now(), bouge: false, onglet: e.metaKey || e.ctrlKey, touch: e.pointerType !== 'mouse' }; if (h) { h.o.appui = 1; if (h.o.type === 'bloc' && geste.touch) dire(h.o.p.titre, h.o.p.texte, h.o.p); }
   });
   canvas.addEventListener('pointermove', e => {
     if (geste && e.pointerId !== geste.id) return; viser(e); activite = 0;
@@ -309,7 +319,7 @@ async function demarrer() {
   $('#lumiere').onclick = () => { sons.reveil(); hi = (hi + 1) % 3; allumer(!calme); sons.marimba([7, 4, 0][hi], .24); sons.marimba([9, 5, 2][hi], .2, .12); };
   $('#ranger').onclick = () => { sons.reveil(); activite = 0; ranger(); }; $('#hasard').onclick = () => { sons.reveil(); activite = 0; auHasard(); };
   const bSon = $('#son'), mSon = () => { bSon.classList.toggle('muet', sons.muet); bSon.setAttribute('aria-label', sons.muet ? 'Remettre le son' : 'Couper le son'); }; bSon.onclick = () => { sons.basculer(); mSon(); if (!sons.muet) setTimeout(() => sons.marimba(4), 60); }; mSon();
-  [...liste.children].forEach((a, i) => { a.onfocus = () => { focus = blocs[i]; dire(blocs[i].p.titre, blocs[i].p.texte); }; a.onblur = () => { focus = null; dire(); }; a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); ouvrir(blocs[i]); }; });
+  [...liste.children].forEach((a, i) => { a.onfocus = () => { focus = blocs[i]; dire(blocs[i].p.titre, blocs[i].p.texte, blocs[i].p); }; a.onblur = () => { focus = null; dire(); }; a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); ouvrir(blocs[i]); }; });
   addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; sons.reveil(); if (e.key === 'r' || e.key === 'R') ranger(); const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); const i = focus ? blocs.indexOf(focus) : d > 0 ? -1 : 0; liste.children[(i + d + blocs.length) % blocs.length].focus({ preventScroll: true }); } });
   let tR = 0, taille = ''; function retailler() { const t = innerWidth + 'x' + innerHeight; if (t === taille) return; taille = t; lacher(); arreterToupie(); vols.clear(); retour = null; disposer(); if (monde) murer(); for (const o of objets) { o.vol = null; o.pos.copy(o.hp); o.rot.copy(o.hr); o.pp.copy(o.pos); o.pr.copy(o.rot); if (o.body) { o.body.setEnabled(!o.absent); o.body.setBodyType(P.RigidBodyType.Dynamic, false); pose(o); o.body.setLinvel({ x: 0, y: 0, z: 0 }, false); o.body.setAngvel({ x: 0, y: 0, z: 0 }, false); o.body.sleep(); } } allumer(false); bougeait = 3; }
   addEventListener('resize', () => { clearTimeout(tR); tR = setTimeout(retailler, 120); }); addEventListener('orientationchange', () => setTimeout(retailler, 300)); addEventListener('pagehide', () => { lacher(); });
