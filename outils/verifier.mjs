@@ -13,7 +13,7 @@ const APART = ['froufrou']; // jeu sans les fichiers communs : il a sa propre in
 
 // 1. chaque script se lit sans erreur (copié en .mjs pour être lu comme un module)
 const tmp = mkdtempSync(join(tmpdir(), 'recre-'));
-for (const dossier of [...jeux, ...APART.map(j => j + '/js'), 'portail', 'chiffres', 'outils']) for (const f of readdirSync(dossier).filter(f => /\.m?js$/.test(f))) {
+for (const dossier of [...jeux, ...APART.map(j => j + '/js'), 'portail', 'app', 'chiffres', 'outils']) for (const f of readdirSync(dossier).filter(f => /\.m?js$/.test(f))) {
   const src = readFileSync(join(dossier, f), 'utf8'), copie = join(tmp, 'x.mjs'); writeFileSync(copie, src);
   try { execFileSync(process.execPath, ['--check', copie], { stdio: 'pipe' }); } catch (e) { dire(`${dossier}/${f} : ${String(e.stderr).split('\n').slice(0, 5).join('\n  ')}`); }
   for (const [, chemin] of src.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) if (!existsSync(join(dossier, chemin))) dire(`${dossier}/${f} importe ${chemin}, qui n'existe pas`);
@@ -34,6 +34,10 @@ for (const p of projets) if (existsSync(p.image) && minis[p.image] !== createHas
 const cubes = 'portail/img/cubes', attendues = projets.map(p => p.image.replace(/^.*\//, '').replace(/\.jpg$/, '.webp'));
 if (existsSync(cubes)) for (const f of readdirSync(cubes).filter(f => f.endsWith('.webp'))) { if (!attendues.includes(f)) dire(`${cubes}/${f} ne sert à aucun jeu`); if (statSync(join(cubes, f)).size > 60 * 1024) dire(`${cubes}/${f} dépasse 60 Ko`); }
 for (const j of [...jeux, ...APART]) if (!projets.some(p => p.lien === j + '/')) dire(`${j}/ n'est pas dans projets.json`);
+
+// 4. la fiche et la recherche ont de quoi dire, et ce qui est calculé (pages, liste hors ligne) est à jour
+for (const p of projets.filter(p => !p.bientot)) { for (const [k, ok] of [['mots', p.mots?.split(' ').length > 5], ['tags', p.tags?.length > 1], ['detail', p.detail?.length > 60], ['ajoute', Date.parse(p.ajoute)], ['scenes', p.scenes?.length === 3]]) if (!ok) dire(`${p.titre} : « ${k} » absent ou trop court dans projets.json`); (p.scenes || []).forEach((_, i) => { const f = `portail/img/scenes/${p.lien.replace('/', '')}-${i + 1}.webp`; if (!existsSync(f)) dire(`${p.titre} : ${f} absent`); }); }
+for (const o of [['pages.mjs', '--verifier'], ['hors-ligne.mjs', '--verifier'], ['essai-recherche.mjs']]) try { execFileSync(process.execPath, [join('outils', o[0]), ...o.slice(1)], { stdio: 'pipe' }); } catch (e) { dire(String(e.stdout || e.stderr).trim()); }
 
 console.log(erreurs.length ? erreurs.map(e => '✗ ' + e).join('\n') : `✓ ${jeux.length + APART.length} jeux vérifiés : ${[...jeux, ...APART].join(', ')}`);
 process.exit(erreurs.length ? 1 : 0);

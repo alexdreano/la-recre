@@ -1,6 +1,6 @@
-// Les animaux : clients attablés (en buste, serviette au cou) et serveurs (debout, nœud papillon et tablier), sur le même modèle.
+// Les espèces, et le serveur : debout, nœud papillon et tablier. Les convives sont dessinés par peuple.js, d'après les mêmes espèces.
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { THREE, PI, P3 as V, C, F, BRUIT, toile, unir, boule, tour, tube, pave, rnd, vers, nappe, borne } from './formes.js';
+import { THREE, PI, P3 as V, C, F, unir, boule, tour, tube, pave, rnd, vers, nappe, borne } from './formes.js';
 
 const bande = (v, f) => Math.sin(v * f) > .35;
 // c : pelage, m : museau, o : oreilles, n : truffe, fn : dessin du pelage sur la tête
@@ -25,13 +25,12 @@ const pelage = (n, long) => { const m = new THREE.MeshStandardMaterial({ vertexC
   s.fragmentShader = 'varying vec3 vR; varying float vH,vN;\nfloat h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     vec3 q=vR*34.,i=floor(q),f=fract(q)-.5; float a=h3(i); f-=vec3(a,h3(i+7.),h3(i+13.))*.5-.25; float t=1.-vH/(.45+.55*a); float br=.56*sqrt(max(0.,t))-length(f); if(vH>.01){ diffuseColor.a=clamp(br/max(fwidth(br),.02)+.5,0.,1.); if(diffuseColor.a<.1)discard; }
     diffuseColor.rgb*=mix(1.06,mix(.60,1.12,vH)*(.9+.2*a),.25+.75*vN);`); }; m.customProgramCacheKey = () => 'poil' + n; return m; };
-const POIL = { cochon: .035, pingouin: .05, lapin: .13, ours: .13, lion: .10, koala: .14 };
-const serviette = {}, FOULARD = { chat: '#3f9fd0', ours: '#ff6f5c', lapin: '#ff7fa8', cochon: '#38b09c', panda: '#ff6a5a', renard: '#2f9c9a', pingouin: '#ff8a4a', raton: '#ffb12f', lion: '#5a7fe0', koala: '#ff7f9c' };
+export const POIL = { cochon: .035, pingouin: .05, lapin: .13, ours: .13, lion: .10, koala: .14 };
 // une boule plus joufflue vers le bas
-const joufflue = n => { const g = boule(1, n), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const y = a.getY(i), k = 1 + .10 * Math.exp(-(((y + .38) / .42) ** 2)) - .05 * Math.max(0, y); a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * (1 + (k - 1) * .4)); } g.computeVertexNormals(); return g; };
+export const joufflue = n => { const g = boule(1, n), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const y = a.getY(i), k = 1 + .10 * Math.exp(-(((y + .38) / .42) ** 2)) - .05 * Math.max(0, y); a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * (1 + (k - 1) * .4)); } g.computeVertexNormals(); return g; };
 
 export const SERVEURS = ['pingouin', 'raton', 'renard', 'chat', 'panda', 'koala'], CLIENTS = Object.keys(ESPECES);
-export function creerBete(nom, leger, serveur = false) {
+export function creerBete(nom, leger) {
   const e = ESPECES[nom], g = new THREE.Group(), tete = new THREE.Group(), lisse = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .18, clearcoat: .6 });
   const mesh = (geo, mat, par) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = par === g; par.add(m); return m; };
   const NC = leger ? 8 : 11, four = pelage(NC, POIL[nom] || .115), I4 = new THREE.Matrix4(), touffu = (geo, par) => { geo = mergeVertices(geo, 1e-3); const m = new THREE.InstancedMesh(geo, four, NC); for (let i = 0; i < NC; i++) m.setMatrixAt(i, I4); m.castShadow = false; m.receiveShadow = par === g; m.frustumCulled = false; par.add(m); const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); o.castShadow = true; par.add(o); return m; };
@@ -68,14 +67,11 @@ export function creerBete(nom, leger, serveur = false) {
     const c = new THREE.Mesh(new THREE.CapsuleGeometry(.032, .2, 4, 8), sombre ? blanc : new THREE.MeshStandardMaterial({ color: '#3a1f28' })); c.position.set(s * X, Y + .31, Z + .05); c.userData.s = s; sour.add(c);
   }
   const bouche = new THREE.Group(); bouche.position.set(0, e.n === 'groin' ? -.5 : e.n === 'bec' ? -.36 : -.42, e.n === 'groin' ? .9 : .9); const bo = new THREE.Mesh(boule(.2, 22), new THREE.MeshStandardMaterial({ color: '#6e1526', roughness: .5 })); bo.scale.set(1.15, 1, .42); const la = new THREE.Mesh(boule(.12, 16), new THREE.MeshStandardMaterial({ color: '#ff6f86', roughness: .35 })); la.position.set(0, -.09, .045); la.scale.set(1.1, .7, .4); bouche.add(bo, la); bouche.rotation.x = .28; tete.add(bouche);
-  // corps et pattes posées sur le comptoir
-  const buste = touffu(unir([F(tour(serveur ? [[0, -1.78], [.55, -1.74], [.9, -1.42], [1, -.85], [.88, -.1], [.62, .3], [0, .5]] : [[.0, -1.6], [1.02, -1.6], [1.0, -.7], [.86, -.1], [.62, .3], [0, .5]], 40), corps, [0, 0, 0], { s: [1, 1, .82] }), F(boule(.72, 30), nom === 'panda' || nom === 'pingouin' ? '#ffffff' : e.m, [0, -.72, .34], { s: [.95, 1.15, .72] })]), g); buste.position.y = .2; buste.parent.children.at(-1).position.y = .2;
-  // la serviette du gourmand, nouée au cou
-  if (!serveur) { const w = .98, sg = nappe((u, v) => { const a = (u - .5) * 2 * 1.32, l = 1 - .42 * Math.abs(u - .5) * 2, y = .34 - v * .8 * l, r = .60 + .36 * Math.sin(Math.min(1, v * l * 1.25) * PI / 2) + .02 * Math.sin(a * 7) * v; return [Math.sin(a) * r * w, y + .06 * Math.abs(a), Math.cos(a) * r * (.84 + .16 * v) + .12]; }, 34, 14), uv = []; for (let i = 0; i <= 34; i++) for (let j = 0; j <= 14; j++) uv.push(i / 34 * 9, j / 14 * 4.5); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); const m = mesh(sg, serviette[nom] ||= new THREE.MeshStandardMaterial({ side: 2, roughness: .85, map: vichy(FOULARD[nom]) }), g); m.position.y = .14; }
-  const pattes = serveur ? [] : [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .78, .1, .2); touffu(unir([F(tube([[0, .15, 0], [s * .1, .1, .4], [s * .02, .02, .8]], .21, 14, 14), corps), F(boule(.25, 22), nom === 'pingouin' ? corps : nom === 'renard' ? '#4a2430' : corps, [s * .02, .03, .86], { s: [1.05, .72, 1.1] })]), p); g.add(p); return p; });
+  // corps
+  const buste = touffu(unir([F(tour([[0, -1.78], [.55, -1.74], [.9, -1.42], [1, -.85], [.88, -.1], [.62, .3], [0, .5]], 40), corps, [0, 0, 0], { s: [1, 1, .82] }), F(boule(.72, 30), nom === 'panda' || nom === 'pingouin' ? '#ffffff' : e.m, [0, -.72, .34], { s: [.95, 1.15, .72] })]), g); buste.position.y = .2; buste.parent.children.at(-1).position.y = .2;
   // la tenue du serveur : on le voit surtout de dos, le nœud du tablier et la queue comptent autant que la figure
   const bras = [], pieds = [], queue = new THREE.Group();
-  if (serveur) {
+  {
     const tissu = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: 2 }), rouge = '#e2405a', lin = '#fff6ea', ruban = (x, y, z, s, c, ry = 0) => [-1, 1].map(k => F(boule(.2, 16), c, [x + k * .2 * s, y, z], { r: [0, ry, k * .25], s: [1.05 * s, .62 * s, .42 * s] })).concat(F(boule(.09 * s, 12), c, [x, y, z + (z > 0 ? .04 : -.04)]));
     const pan = (a0, a1, y0, y1, dr) => nappe((u, v) => { const a = a0 + (a1 - a0) * u, y = y0 + (y1 - y0) * v, r = (y > -.85 ? .88 + .16 * (-.1 - y) : 1 - .24 * (-.85 - y)) + dr + .018 * Math.sin(a * 11) * v; return [Math.sin(a) * r, y + .2, Math.cos(a) * r * .84]; }, 30, 8);
     mesh(unir([F(pan(-1.25, 1.25, -.6, -1.5, .07), lin, [0, 0, 0], { fn: (q, x, y) => { if (y < -1.2) q.set(rouge); } }), F(pan(-PI, PI, -.55, -.70, .085), rouge), ...ruban(0, -.42, -1.06, 1.5, rouge), ...[-1, 1].map(k => F(pave(.17, .62, .05, .02), rouge, [k * .15, -.78, -1.06], { r: [.12, 0, k * .22] })), ...ruban(0, .44, .72, 1.25, rouge)]), tissu, g);
@@ -96,11 +92,10 @@ export function creerBete(nom, leger, serveur = false) {
       b.clin -= dt; if (b.clin < -.13) b.clin = rnd(1.6, 4.5); yeux.visible = !con; joie.visible = con; const fe = b.hum === 'beurk' ? .22 : b.clin < 0 ? .12 : b.hum === 'surpris' ? 1.25 : 1; yeux.children.forEach(o => { o.scale.y = vers(o.scale.y, fe, 26, dt); });
       sour.visible = fa || b.hum === 'surpris' || b.hum === 'beurk'; sour.children.forEach(c => { c.rotation.z = PI / 2 + c.userData.s * (fa ? .45 : -.3); c.position.y = Y + (b.hum === 'surpris' ? .4 : .29); });
       const rx = borne((1.9 - b.regard.y) * .22, -.45, .42), ry = borne(b.regard.x * .16, -.5, .5); tete.rotation.x = vers(tete.rotation.x, rx + (b.mach > 0 ? m * .1 : 0) + (b.hum === 'beurk' ? -.15 : 0), 7, dt); tete.rotation.y = vers(tete.rotation.y, b.hum === 'beurk' ? .4 * Math.sin(b.t * 9) : ry, 9, dt); tete.rotation.z = Math.sin(b.t * 1.7) * .05 + (b.hum === 'content' ? Math.sin(b.t * 9) * .1 : 0);
-      tete.position.y = 1.32 + Math.sin(b.t * 2.2) * .02; pattes.forEach((p, i) => { p.rotation.x = imp ? -Math.max(0, Math.sin(b.t * 16 + i * PI)) * .28 : b.hum === 'content' ? -.5 - Math.sin(b.t * 14 + i * PI) * .3 : 0; });
+      tete.position.y = 1.32 + Math.sin(b.t * 2.2) * .02;
     } };
   b.jeter = () => { g.removeFromParent(); g.traverse(o => { o.geometry?.dispose(); }); };
   return b;
 }
-const IRIS = { chat: '#58a83a', lapin: '#c0506a', renard: '#d07a1e', raton: '#5a86d8', koala: '#8a5a3a', lion: '#c07a1a', pingouin: '#4a7ad0' };
-const vichy = c => { const t = toile(64, 64, k => { k.fillStyle = '#fff8ee'; k.fillRect(0, 0, 64, 64); k.fillStyle = c; k.globalAlpha = .55; k.fillRect(0, 0, 32, 64); k.fillRect(0, 0, 64, 32); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+export const IRIS = { chat: '#58a83a', lapin: '#c0506a', renard: '#d07a1e', raton: '#5a86d8', koala: '#8a5a3a', lion: '#c07a1a', pingouin: '#4a7ad0' };
 let _r; const rond = () => _r ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), s = k.createRadialGradient(32, 32, 0, 32, 32, 32); s.addColorStop(0, '#fff'); s.addColorStop(.5, '#ffffffb0'); s.addColorStop(1, '#fff0'); k.fillStyle = s; k.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
