@@ -5,7 +5,7 @@
 //   node outils/banc/banc.mjs parts <site> [jeux] [format]                ce que coûtent ombres, effets, scène et pixels
 //   node outils/banc/banc.mjs matieres <site> [jeux] [format]             les matières les plus chères de chaque jeu, l'une après l'autre laissées de côté
 //   node outils/banc/banc.mjs accrocs <site> [jeux] [format]              en temps réel : durée du chargement, puis images de plus de 50 ms pendant les 12 premières secondes de partie
-// ESSAI=… avec `temps` (deuxième site seulement) : oublie (bords lissés rendus aussitôt à la mémoire), sansprof (profondeur non recopiée), brut (sans lissage), vide (scène non dessinée)
+// ESSAI=… avec `temps` (deuxième site seulement) : oublie (bords lissés rendus aussitôt à la mémoire), sansprof (profondeur non recopiée), brut (sans lissage), vide (scène non dessinée), lampes ou couches (sans cette optimisation)
 // <site> est un dossier du dépôt : « git worktree add ../avant dev » donne l'avant. [jeux] : hop,gloups ou tout. [format] : pc, couche, debout, ou petit (rapide, sans carte graphique).
 // Demande playwright-core et Google Chrome (CHROME=canal ou chemin, PW=chemin du module). FILS=3 photographie trois jeux à la fois. Les temps ne valent que sur une vraie carte graphique, ordinateur au repos.
 import { createRequire } from 'node:module'; import { createServer } from 'node:http';
@@ -22,7 +22,9 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const neutre = t => t.replace(/Math\.random\(\)\s*\*\s*(0xffffffff|4294967295)/g, '((globalThis.nomme=(globalThis.nomme||1)*16807%2147483647)/2147483647)*$1').replace(/4294967295\*Math\.random\(\)/g, '4294967295*((globalThis.nomme=(globalThis.nomme||1)*16807%2147483647)/2147483647)');
 // TRI=z : essai du dessin de l'avant vers l'arrière, toutes matières confondues, au lieu de matière par matière (deuxième site seulement)
 const trie = t => process.env.TRI === 'z' ? t.replace(/t\.material\.id!==e\.material\.id\?t\.material\.id-e\.material\.id:t\.z!==e\.z\?t\.z-e\.z:/, 't.z!==e.z?t.z-e.z:') : t;
-const sert = (site, essai) => new Promise(ok => { const s = createServer((q, r) => { try { let f = normalize(join(resolve(site), decodeURIComponent(q.url.split('?')[0]))); if (statSync(f).isDirectory()) f = join(f, 'index.html'); r.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }).end(/three\.(module|core|min)[\w.]*js$/.test(f) ? (essai ? trie : t => t)(neutre(readFileSync(f, 'utf8'))) : readFileSync(f)); } catch { r.writeHead(404).end(); } }); s.listen(0, '127.0.0.1', () => ok({ port: s.address().port, fin: () => s.close() })); });
+// ESSAI=lampes ou couches : le deuxième site se passe de cette optimisation, pour savoir ce qu'elle rapporte dans chaque jeu
+const defait = f => process.env.ESSAI === 'lampes' && f.endsWith('rendu/lumieres.js') ? 'export {};' : process.env.ESSAI === 'couches' && f.endsWith('rendu/couches.js') ? readFileSync(f, 'utf8').replace('(n - i) / sur', '(i + 1) / sur') : null;
+const sert = (site, essai) => new Promise(ok => { const s = createServer((q, r) => { try { let f = normalize(join(resolve(site), decodeURIComponent(q.url.split('?')[0]))); if (statSync(f).isDirectory()) f = join(f, 'index.html'); r.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }).end(/three\.(module|core|min)[\w.]*js$/.test(f) ? (essai ? trie : t => t)(neutre(readFileSync(f, 'utf8'))) : essai && defait(f) || readFileSync(f)); } catch { r.writeHead(404).end(); } }); s.listen(0, '127.0.0.1', () => ok({ port: s.address().port, fin: () => s.close() })); });
 const jeuxDe = (site, l) => !l || l === 'tout' ? readdirSync(join(site, 'games')).filter(j => existsSync(join(site, 'games', j, 'index.html'))) : l.split(',');
 
 // Ouvre un jeu, le mène jusqu'à l'accueil. `densite` : la photo n'a pas besoin de la finesse d'un vrai écran, la mesure si.
