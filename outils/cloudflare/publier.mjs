@@ -46,7 +46,7 @@ function copier(base) {
   }
   // installée à côté de la vraie, l'application de développement se reconnaît à son nom
   if (DEV) { const f = SITE + '/manifest.webmanifest', m = JSON.parse(readFileSync(f, 'utf8')); m.name += ' (dev)'; m.short_name += ' (dev)'; writeFileSync(f, JSON.stringify(m, null, 2) + '\n'); }
-  // les jeux étaient à la racine avant d'aller dans jeux/ : ici, une vraie redirection remplace celle de la page 404
+  // les jeux étaient à la racine avant d'aller dans games/ : ici, une vraie redirection remplace celle de la page 404
   const demenages = JSON.parse(/<script>\(\(r, J\)[^\n]*?, (\{[^\n]*?\})\);<\/script>/.exec(readFileSync('404.html', 'utf8'))?.[1] || arreter('404.html n\'a plus la liste des anciennes adresses'));
   writeFileSync(SITE + '/_redirects', Object.entries(demenages).map(([avant, apres]) => `/${avant} /${apres} 301\n/${avant}/* /${apres}:splat 301\n`).join(''));
   // les fichiers changés n'ont plus la même empreinte : la liste de l'application se refait dans la copie

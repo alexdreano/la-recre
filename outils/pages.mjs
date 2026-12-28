@@ -17,14 +17,14 @@ const PAGES = [ // fichier, clé, titre, description
   ['vie-privee/index.html', 'vie-privee', 'Vie privée · La Récré', 'Ce que le site garde, et ce qu\'il compte.'],
   ['404.html', 'perdu', 'Page introuvable · La Récré', 'Cette page n\'existe pas.'],
 ];
-const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), fine = t => esc(t).replace(/ ([!?:;…])/g, '&nbsp;$1'), id = p => p.lien.replace(/^jeux\/|\/$/g, ''), mini = p => p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp');
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), fine = t => esc(t).replace(/ ([!?:;…])/g, '&nbsp;$1'), id = p => p.lien.replace(/^games\/|\/$/g, ''), mini = p => p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp');
 const LOUPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg>', CROIX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const CUBE = '<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg>', COUL = ['#dd4b3a', '#2f7fb5', '#2f9468', '#d2487f', '#b9680f', '#7a57c4', '#1c7f8a'];
 
 const THEME = '<svg class="t-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg><svg class="t-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.200" fill="currentColor"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg><svg class="t-n" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 3.200A9.200 9.200 0 1 0 21 15.800 8 8 0 0 1 15.500 3.200z" fill="currentColor"/></svg>';
 
-// Les jeux étaient à la racine avant d'être rangés dans jeux/ : la page 404 envoie leurs anciennes adresses au bon endroit
-const DEMENAGES = { ...Object.fromEntries(P.map(p => [id(p), p.lien])), grenouille: 'jeux/plouf/', skate: 'jeux/patatras/', padel: 'jeux/paf/' };
+// Les jeux étaient à la racine avant d'être rangés dans games/ : la page 404 envoie leurs anciennes adresses au bon endroit
+const DEMENAGES = { ...Object.fromEntries(P.map(p => [id(p), p.lien])), grenouille: 'games/plouf/', skate: 'games/patatras/', padel: 'games/paf/' };
 const tete = ([f, cle, titre, desc], r) => `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">

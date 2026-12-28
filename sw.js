@@ -9,7 +9,7 @@ async function garde(p) { table ||= lire(); const v = (await table).L.get(p); re
 // Un morceau de musique demandé par petits bouts, comme le fait Safari
 async function bout(r, plage) { const m = /^bytes=(\d*)-(\d*)$/.exec(plage || ''); if (!m || !(m[1] || m[2])) return r; const b = await r.blob(), a = m[1] ? +m[1] : Math.max(0, b.size - m[2]), z = m[1] && m[2] ? Math.min(+m[2], b.size - 1) : b.size - 1; return new Response(b.slice(a, z + 1), { status: 206, headers: { 'content-type': r.headers.get('content-type'), 'content-range': `bytes ${a}-${z}/${b.size}`, 'content-length': z - a + 1, 'accept-ranges': 'bytes' } }); }
 async function deLApp(e, u) { // la page qui demande est-elle l'application ou un jeu ?
-  if (e.request.mode === 'navigate') return true; const c = await self.clients.get(e.clientId); if (!c) return false; const [d, j] = chemin(new URL(c.url)).split('/'); if (d === 'app') return true; table ||= lire(); return (await table).jeux.includes(d === 'jeux' ? j : d); // sans jeux/ : une application pas encore mise à jour
+  if (e.request.mode === 'navigate') return true; const c = await self.clients.get(e.clientId); if (!c) return false; const [d, j] = chemin(new URL(c.url)).split('/'); if (d === 'app') return true; table ||= lire(); return (await table).jeux.includes(d === 'games' ? j : d); // sans games/ : une application pas encore mise à jour
 }
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url); if (q.method !== 'GET') return;
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin || !u.pathname.startsWith(R) || u.searchParams.has('v') || u.pathname === R + 'hors-ligne.json' && q.cache === 'no-store') return; const p = chemin(u);
   e.respondWith((async () => {
     const r = await deLApp(e, u) ? await garde(p) : null; if (r) return bout(r, q.headers.get('range'));
-    if (q.mode === 'navigate' && await garde('jeux/' + p)) return Response.redirect(R + 'jeux/' + p + u.search, 302); // ancienne adresse d'un jeu
+    if (q.mode === 'navigate' && await garde('games/' + p)) return Response.redirect(R + 'games/' + p + u.search, 302); // ancienne adresse d'un jeu
     try { return await fetch(q); } catch (x) { const s = await garde(p); if (s) return bout(s, q.headers.get('range')); if (q.mode === 'navigate' && await garde('app/')) return Response.redirect(R + 'app/', 302); throw x; }
   })());
 });
