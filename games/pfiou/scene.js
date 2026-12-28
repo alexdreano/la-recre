@@ -28,12 +28,14 @@ void main(){ vec3 n=normalize(d); float e=n.y+.08; vec3 c=mix(uBas,uHaut,smooths
 
   const sol = creerSol(S, leger), fx = creerEffets(S, leger), alertes = creerAlertes(S), trace = creerTrace(S), mT = matiere(), mF = matFeuilles(); let monde = null, A = AMBIANCES.foret, c = null, choses = new Map(), etres = new Map(), ronces = new Map(), P = null, id = 'foret';
   /* ── Le héros et sa lanterne ── */
-  const lant = creerLanterne(); let bete = null, animal = ''; const h = { x: 0, y: 0, z: 0, cap: PI, but: PI, pas: null, joie: 0, triste: 0, f: 1, fb: 1, ax: 0, az: 0, vx: 0, vz: 0, tremble: 0 }, feuH = V();
+  const lant = creerLanterne(); let bete = null, animal = ''; const h = { x: 0, y: 0, z: 0, cap: PI, but: PI, pas: null, joie: 0, triste: 0, f: 1, fb: 1, ax: 0, az: 0, vx: 0, vz: 0, tremble: 0, nuage: 0 }, feuH = V();
   function heros(nom) { if (nom === animal) return; if (bete) { S.remove(bete.g); bete.g.remove(lant.g); bete.destroy(); } bete = creerBete(nom, leger); bete.porteur = true; bete.g.add(lant.g); bete.g.scale.multiplyScalar(1.16); S.add(bete.g); animal = nom; }
+  // le nuage de poche, sous les pattes quand on passe sur l'eau
+  const poche = new THREE.Group(), mPoche = new THREE.MeshStandardMaterial({ color: '#f6f4ff', emissive: '#8f9ce8', emissiveIntensity: .35, roughness: 1 }); for (const [x, y, z, r] of [[0, .02, 0, .34], [-.32, 0, .08, .24], [.33, .01, .05, .25], [.05, -.02, .3, .24], [-.12, .01, -.28, .25], [.22, 0, -.22, .2]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), mPoche); b.position.set(x, y, z); b.scale.y = .62; poche.add(b); } poche.visible = false; let vPoche = 0; S.add(poche);
   const xz = i => lieu(i, c.H);
   function placer(i) { [h.x, h.z] = xz(i); h.y = 0; h.pas = null; h.vx = h.vz = 0; }
   // un déplacement : petit saut, glissade ou grand bond ; rend sa durée
-  function marcher(de, p, d, vite = 1) { const L = [de, ...p.par].map(xz), n = p.par.length; h.but = Math.atan2(DIRS[d][0], DIRS[d][1]); const E = []; let t = 0; for (let k = 0; k < n; k++) { const bond = p.bond && k === n - 1, gl = p.glisse && k > 0 && !bond, D = bond ? .42 : gl ? .11 : .2; E.push({ a: L[k], b: L[k + 1], t, D: D / vite, h: bond ? 1.35 : gl ? 0 : .16, gl }); t += D / vite; } h.pas = { E, t: 0, T: t }; return t; }
+  function marcher(de, p, d, vite = 1) { const L = [de, ...p.par].map(xz), n = p.par.length; h.but = Math.atan2(DIRS[d][0], DIRS[d][1]); const E = []; let t = 0; for (let k = 0; k < n; k++) { const bond = p.bond && k === n - 1 || p.saut && !k, gl = p.glisse && k > 0 && !bond, D = bond ? .42 : gl ? .11 : .2; E.push({ a: L[k], b: L[k + 1], t, D: D / vite, h: bond ? p.saut && !k ? 1.7 : 1.35 : gl ? 0 : .16, gl }); t += D / vite; } h.pas = { E, t: 0, T: t }; return t; }
   function buter(d) { h.but = Math.atan2(DIRS[d][0], DIRS[d][1]); const [x, z] = [h.x, h.z], a = [x, z], b = [x + DIRS[d][0] * .22, z + DIRS[d][1] * .22]; h.pas = { E: [{ a, b, t: 0, D: .08, h: .03 }, { a: b, b: a, t: .08, D: .1, h: 0 }], t: 0, T: .18 }; return .18; }
 
   /* ── Monter une clairière ── */
@@ -48,7 +50,7 @@ void main(){ vec3 n=normalize(d); float e=n.y+.08; vec3 c=mix(uBas,uHaut,smooths
   }
   const recul = k => k === 'arche' ? (c.lune ? .9 : 0) : { coffre: .44, hibou: .5, braise: .34, lampion: .3 }[k] || 0; // un peu en arrière : le héros se tient devant
   function marchand() { const b = creerBete('hibou', leger); b.geste = 'salue'; return { g: b.g, feu: V(0, .9, .3), force: 0, tick(dt, t) { b.pose(dt, t); }, destroy() { b.destroy(); } }; }
-  const visible = q => q.k === 'arche' || c.vu[q.i] || (q.k === 'lampion' && P.don('carte'));
+  const visible = q => q.k === 'arche' || c.vu[q.i] || 0;
 
   /* ── La caméra ── */
   const vue = { x: 0, y: .3, z: 0, e: .92, a: 0, d: 18, dx: 0, dy: 0 }, but = { ...vue }; let Wd = 1, Hd = 1, ratio = 1, mode = 'jeu'; const debout = () => Wd < Hd;
@@ -80,6 +82,7 @@ void main(){ vec3 n=normalize(d); float e=n.y+.08; vec3 c=mix(uBas,uHaut,smooths
       T += dt; U.uT.value = T; const p = h.pas; let marche = false; if (p) { p.t += dt; const e = p.E.findLast(e => p.t >= e.t) || p.E[0], u = borne((p.t - e.t) / e.D), k = e.gl ? u : u * (2 - u) * .4 + u * .6; h.x = mel(e.a[0], e.b[0], k); h.z = mel(e.a[1], e.b[1], k); h.y = 4 * e.h * u * (1 - u); marche = !e.gl && e.h < .5; bete.geste = e.gl ? 'glisse' : e.h > .5 ? 'saut' : 'marche'; if (p.t >= p.T) { h.x = p.E.at(-1).b[0]; h.z = p.E.at(-1).b[1]; h.y = 0; h.pas = null; } }
       if (!h.pas) bete.geste = h.joie > 0 ? 'joie' : h.triste ? 'assis' : 'repos'; h.joie = max(0, h.joie - dt); let dc = ((h.but - h.cap + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; h.cap += dc * mou(dt, 14); const ax = mode === 'pres' ? .42 : 0, tourne = !h.pas && mode !== 'jeu' ? ax : h.cap; bete.g.position.set(h.x, h.y, h.z); bete.g.rotation.y = mode === 'pres' ? ax + .15 : tourne; bete.vit = 1; bete.regard = mode === 'jeu' ? [sin(T * .7) * .25, 0] : [sin(T * .5) * .2, -.05]; h.tremble = max(0, h.tremble - dt * 2); bete.g.position.x += sin(T * 60) * .04 * h.tremble; bete.pose(dt, T);
       const vx = (h.x - (h.px ?? h.x)) / max(dt, .001), vz = (h.z - (h.pz ?? h.z)) / max(dt, .001); h.px = h.x; h.pz = h.z; const cs = cos(bete.g.rotation.y), sn = sin(bete.g.rotation.y); lant.g.position.copy(BRAS).applyMatrix4(bete.B[3].matrixWorld); lant.tick(dt, T, borne((vx * cs - vz * sn) * .12, -1, 1), borne((vx * sn + vz * cs) * .12, -1, 1)); h.f += (h.fb - h.f) * mou(dt, 6); lant.fl.taille(h.f <= .001 ? 0 : (.55 + .85 * h.f) * (1 + .05 * sin(T * 11)) * min(1, h.f * 12)); bete.g.updateMatrixWorld(true); lant.bal.localToWorld(feuH.set(0, -.32, 0));
+      vPoche += (h.nuage - vPoche) * mou(dt, 9); poche.visible = vPoche > .03; if (poche.visible) { poche.position.set(h.x, .02 + sin(T * 2.4) * .03, h.z); poche.scale.setScalar(vPoche * (1 + sin(T * 3) * .03)); bete.g.position.y += .14 * vPoche; }
       if (h.f < .28 && h.f > .01) { const k = sin(T * 23) * sin(T * 7.3); lant.fl.u.pen.value = k * .3; } else lant.fl.u.pen.value = 0;
       for (const q of choses.values()) { const on = visible(q) ? 1 : 0; q.vv = (q.vv || 0) + ((on - q.v) * 90 - (q.vv || 0) * 11) * dt; q.v = max(0, q.v + q.vv * dt); if (q.k === 'arche') q.v = 1; const s = (q.k === 'hibou' ? .9 : 1) * q.v; q.o.g.visible = s > .02; if (q.o.g.visible) { q.k === 'hibou' ? q.o.g.scale.setScalar(max(.01, .82 * s)) : q.o.g.scale.setScalar(max(.01, s)); q.o.tick(dt, T); } }
       for (const [e, q] of etres) { const on = c.vu[e.i] ? 1 : 0; q.v += (on - q.v) * mou(dt, 7); q.x += (q.bx - q.x) * mou(dt, q.vole ? 2.6 : 9); q.z += (q.bz - q.z) * mou(dt, q.vole ? 2.6 : 9); q.o.g.visible = q.v > .03; if (!q.o.g.visible) continue; q.o.g.position.set(q.x, 0, q.z); q.o.g.scale.setScalar(max(.01, q.v)); q.o.tick(dt, T); }

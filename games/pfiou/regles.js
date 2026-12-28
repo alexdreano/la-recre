@@ -5,23 +5,26 @@ export const LARG = 7, PAR_MONDE = 3, MONDES = [{ id: 'foret', nom: 'La forêt' 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // haut, droite, bas, gauche
 
 /* ── Les réglages ── */
-export const REG = { depart: 22, braise: 8, lampion: [4, 3, 2, 1], froid: n => floor(max(0, n - 3) * .9 + max(0, n - 11) * 2), vue: 2.3, reserve: 8, troc: 6, elan: 3, usure: nuit => nuit, fin: 7, gel: nuit => nuit ? max(1, 8 - 2 * nuit) : 0, // après la lune : un pas sur « gel » compte double, puis tous, puis triple…
+export const REG = { depart: 22, braise: 7, lampion: [4, 2, 1, 1], froid: n => floor(max(0, n - 2) * 1.9 + max(0, n - 11) * 2), vue: 2.3, loin: 2, miroir: 4.2, reserve: 8, troc: 6, elan: 3, usure: nuit => nuit, fin: 7, gel: nuit => nuit ? max(1, 8 - 2 * nuit) : 0, // après la lune : un pas sur « gel » compte double, puis tous, puis triple…
  
   coup: { vent: 3, pluie: 2, goutte: 2, papillon: 2 },
-  paliers: [6, 14, 24, 36, 50, 66, 84, 104, 126, 150, 176, 204, 234, 266, 300, 340, 385] }; // lampions allumés en tout, pour chaque découverte
+  paliers: [6, 14, 24, 36, 50, 66, 84, 104, 126, 150, 176, 204, 234, 266, 300, 340, 385, 430, 480] }; // lampions allumés en tout, pour chaque découverte
 
-/* ── Les cadeaux ── « n » : combien de fois on peut le recevoir ; « ou » : les mondes où il sert */
+/* ── Les cadeaux ── un cadeau change une façon de jouer, et se dit en pas : 1 de flamme = 1 pas.
+   « f » : la famille ; « n » : combien de fois on peut le recevoir (1 sinon) ; « ou » : les mondes où il sert ; « sans » : inutile avec celui-là */
+export const FAMILLES = { voir: 'Voir', bouger: 'Bouger', garde: 'Protéger', flamme: 'Flamme', chance: 'Chance' };
 export const CADEAUX = {
-  bougie: { nom: 'Bougie de miel', dit: 'Ta flamme peut grandir de 4', n: 5 }, allumettes: { nom: 'Allumettes', dit: 'Chaque lampion te rend 1 de flamme en plus', n: 3 }, gouter: { nom: 'Goûter', dit: '+3 de flamme en arrivant quelque part', n: 3 }, buche: { nom: 'Grosse bûche', dit: 'Les feux de camp réchauffent plus : +2', n: 3 },
-  bottes: { nom: 'Bottes de pluie', dit: 'Les flaques et la neige ne coûtent rien de plus', n: 1, ou: [0, 1, 2] }, lunettes: { nom: 'Grosses lunettes', dit: 'Tu vois une case plus loin', n: 2 }, cape: { nom: 'Cape de mousse', dit: 'Le premier coup de vent ne te fait rien', n: 1, ou: [0, 2, 3] }, gants: { nom: 'Gros gants', dit: 'Les ronces ne coûtent rien de plus', n: 1, ou: [0, 1] },
-  chaussons: { nom: 'Chaussons', dit: 'Un pas sur cinq est gratuit', n: 2 }, parapluie: { nom: 'Parapluie', dit: 'Pluie et gouttes glissent dessus', n: 1, ou: [0, 1, 3] }, carte: { nom: 'Carte', dit: 'Les lampions se voient de loin', n: 1 }, echarpe: { nom: 'Écharpe', dit: 'Vent, pluie et papillons : 1 de moins', n: 2 },
-  guirlande: { nom: 'Guirlande', dit: 'Trois lampions allumés : +6 de flamme', n: 1 }, confiture: { nom: 'Confiture de mûres', dit: 'Traverser une ronce te rend 3 de flamme', n: 1, ou: [0, 1] }, secours: { nom: 'Braise de secours', dit: "Si ta flamme s'éteint, elle repart. Une fois !", n: 2 }, trefle: { nom: 'Trèfle', dit: 'Un cadeau de plus à choisir', n: 1 },
-  luciole: { nom: 'Luciole amie', dit: 'Elle allume les lampions à deux cases', n: 1 }, moulin: { nom: 'Moulin à vent', dit: 'Un coup de vent offre 4 pas gratuits', n: 1, ou: [0, 2, 3] }, bocal: { nom: 'Bocal à lueurs', dit: 'Garde la flamme en trop pour plus tard', n: 2 }, grelot: { nom: 'Grelot', dit: 'Les papillons te rendent 2 de flamme', n: 1, ou: [1, 3] },
-  patins: { nom: 'Patins', dit: 'Tes 4 premières glissades te rendent 2 de flamme', n: 1, ou: [2] }, ressorts: { nom: 'Ressorts', dit: 'Tes 4 premiers rebonds te rendent 2 de flamme', n: 1, ou: [1, 3] }, veilleuse: { nom: 'Veilleuse', dit: 'Sous 6 de flamme, un pas sur deux est gratuit', n: 1 }, soufflet: { nom: 'Soufflet', dit: 'Les feux te réchauffent à deux cases', n: 1 }, lieues: { nom: 'Bottes de sept lieues', dit: 'Tout droit, un pas sur trois est gratuit', n: 1 },
+  lunettes: { f: 'voir', nom: 'Grosses lunettes', dit: 'Tu vois deux cases plus loin dans la brume' }, carte: { f: 'voir', nom: 'Carte au trésor', dit: 'La brume s\'ouvre sur les lampions, les feux et les coffres' }, miroir: { f: 'voir', nom: 'Miroir de lune', dit: 'Chaque lampion allumé chasse la brume très loin autour de lui' },
+  plume: { f: 'bouger', nom: 'Plume', dit: 'Tu sautes par-dessus les rochers et les arbres' }, nuage: { f: 'bouger', nom: 'Nuage de poche', dit: "Tu flottes au-dessus de l'eau et des trous", ou: [1, 3] }, pelote: { f: 'bouger', nom: 'Pelote de laine', dit: 'Repasser là où tu as déjà marché est gratuit' }, lieues: { f: 'bouger', nom: 'Bottes de sept lieues', dit: 'En ligne droite, un pas sur trois est gratuit' },
+  coussin: { f: 'bouger', nom: 'Coussin', dit: 'Attendre est gratuit : laisse passer les dangers' }, bottes: { f: 'bouger', nom: 'Bottes de pluie', dit: 'Flaques et neige : un pas normal, au lieu de deux', ou: [0, 1, 2] }, patins: { f: 'bouger', nom: 'Patins', dit: 'Glisser sur la glace est gratuit', ou: [2] }, ressorts: { f: 'bouger', nom: 'Ressorts', dit: 'Rebondir sur un champignon est gratuit', ou: [1, 3] },
+  cape: { f: 'garde', nom: 'Cape de mousse', dit: 'Le vent ne te fait plus rien', ou: [0, 2, 3], sans: 'moulin' }, parapluie: { f: 'garde', nom: 'Parapluie', dit: 'La pluie et les gouttes ne te font plus rien', ou: [0, 1, 3] }, moulin: { f: 'garde', nom: 'Moulin à vent', dit: "Le vent devient ton ami : s'il te touche, 4 pas gratuits", ou: [0, 2, 3] }, grelot: { f: 'garde', nom: 'Grelot', dit: "Les papillons deviennent tes amis : chacun t'offre 2 pas", ou: [1, 3] }, confiture: { f: 'garde', nom: 'Confiture de mûres', dit: "Les ronces ne piquent plus : chacune t'offre 3 pas", ou: [0, 1] },
+  bougie: { f: 'flamme', nom: 'Bougie de miel', dit: 'Ta flamme devient plus grande : 4 pas de plus', n: 5 }, allumettes: { f: 'flamme', nom: 'Allumettes', dit: "Chaque lampion allumé t'offre 2 pas de plus", n: 2 }, gouter: { f: 'flamme', nom: 'Goûter', dit: '3 pas offerts au début de chaque clairière', n: 2 }, buche: { f: 'flamme', nom: 'Grosse bûche', dit: 'Un feu de camp remplit ta flamme en entier' }, soufflet: { f: 'flamme', nom: 'Soufflet', dit: 'Les feux de camp te réchauffent de loin, à deux cases' },
+  luciole: { f: 'flamme', nom: 'Luciole amie', dit: 'Elle allume pour toi les lampions à deux cases' }, guirlande: { f: 'flamme', nom: 'Guirlande', dit: 'Allume les trois lampions : 6 pas offerts' }, bocal: { f: 'flamme', nom: 'Bocal à lueurs', dit: 'Il garde la flamme en trop : 8 pas en réserve', n: 2 }, veilleuse: { f: 'flamme', nom: 'Veilleuse', dit: 'Quand ta flamme est toute petite, un pas sur deux est gratuit' },
+  secours: { f: 'chance', nom: 'Braise de secours', dit: "Ta flamme s'éteint ? Elle repart, une fois !", n: 2 }, trefle: { f: 'chance', nom: 'Trèfle', dit: 'Un cadeau de plus à choisir à chaque fois' },
 };
-export const DEPART = ['bougie', 'allumettes', 'gouter', 'buche', 'bottes', 'lunettes', 'cape', 'gants', 'chaussons', 'parapluie', 'carte', 'echarpe'];
+export const DEPART = ['lunettes', 'carte', 'plume', 'nuage', 'coussin', 'bottes', 'cape', 'parapluie', 'bougie', 'allumettes', 'gouter', 'buche'];
 // ce qui se découvre d'une partie à l'autre ; « flamme » : la flamme du départ grandit pour toujours
-export const DECOUVERTES = ['guirlande', 'confiture', 'flamme', 'secours', 'trefle', 'luciole', 'flamme', 'moulin', 'bocal', 'grelot', 'flamme', 'patins', 'ressorts', 'veilleuse', 'flamme', 'soufflet', 'lieues'];
+export const DECOUVERTES = ['miroir', 'guirlande', 'flamme', 'pelote', 'secours', 'confiture', 'flamme', 'trefle', 'moulin', 'luciole', 'flamme', 'grelot', 'lieues', 'bocal', 'flamme', 'patins', 'ressorts', 'veilleuse', 'soufflet'];
 export const acquis = total => { const n = REG.paliers.filter(p => total >= p).length, L = DECOUVERTES.slice(0, n); return { n, cadeaux: [...DEPART, ...L.filter(c => c !== 'flamme')], flamme: REG.depart + 2 * L.filter(c => c === 'flamme').length, suivant: REG.paliers[n], avant: REG.paliers[n - 1] || 0 }; };
 
 /* ── Hasard répétable ── */
@@ -42,18 +45,21 @@ export class Clairiere {
     this.vu = new Uint8Array(LARG * this.H); this.t = 0;
   }
   i(x, z) { return x < 0 || z < 0 || x >= LARG || z >= this.H ? -1 : z * LARG + x; }
-  libre(i) { return i >= 0 && this.sol[i] !== '#' && this.sol[i] !== '~'; }
+  libre(i) { return i >= 0 && this.sol[i] !== '#' && (this.flotte || this.sol[i] !== '~'); }
+  equiper(dons) { this.saute = !!dons.plume; this.flotte = !!dons.nuage; this.trajets = []; this.sorties = null; } // ce que les cadeaux changent aux chemins
   // où l'on arrive en partant de i dans la direction d : { a: arrivée, par: cases traversées, glisse, bond }
   pas(i, d) { const k = i * 4 + d, T = this.trajets; if (!T) return this.trajet(i, d); return T[k] === undefined ? T[k] = this.trajet(i, d) : T[k]; }
   trajet(i, d) {
-    const [dx, dz] = DIRS[d], va = (q, k = 1) => this.i(q % LARG + dx * k, floor(q / LARG) + dz * k); let a = va(i); if (!this.libre(a)) return null; const par = [a]; let glisse = 0, bond = 0;
+    const [dx, dz] = DIRS[d], va = (q, k = 1) => this.i(q % LARG + dx * k, floor(q / LARG) + dz * k); let a = va(i), saut = 0; if (!this.libre(a)) { const s = va(i, 2); if (!this.saute || this.sol[a] !== '#' || !this.libre(s)) return null; a = s; saut = 1; } const par = [a]; let glisse = 0, bond = 0;
     for (let k = 0; k < 20; k++) {
       if (this.sol[a] === 'g' && !this.objets.has(a)) { const s = va(a); if (!this.libre(s)) break; a = s; par.push(a); glisse++; if (this.sol[a] !== 'g') { if (this.sol[a] !== 'c') break; } }
       else if (this.sol[a] === 'c') { const s2 = va(a, 2), s1 = va(a); const s = this.libre(s2) ? s2 : this.libre(s1) ? s1 : -1; bond = 1; if (s < 0) break; a = s; par.push(a); break; } else break;
     }
-    return { a, par, glisse, bond };
+    return { a, par, glisse, bond, saut };
   }
-  prix(p, dons = {}) { const s = this.sol[p.par[0]], f = this.sol[p.a]; return 1 + ((s === 'f' || f === 'f') && !dons.bottes ? 1 : 0) + ((s === 'r' || f === 'r') && !dons.gants ? 2 : 0); }
+  // le cadeau qui rend un pas gratuit, s'il y en a un
+  offert(p, dons) { return dons.pelote && this.foulees?.has(p.a) ? 'pelote' : dons.patins && p.glisse ? 'patins' : dons.ressorts && p.bond ? 'ressorts' : null; }
+  prix(p, dons = {}) { if (this.offert(p, dons)) return 0; const s = this.sol[p.par[0]], f = this.sol[p.a]; return 1 + ((s === 'f' || f === 'f') && !dons.bottes ? 1 : 0) + ((s === 'r' || f === 'r') && !dons.confiture ? 2 : 0); }
   // les prix depuis une case, en passant seulement par les cases permises
   depuis(i0, { dons = {}, permis = () => true, evite = () => 0 } = {}) {
     const N = LARG * this.H, D = new Float64Array(N).fill(1e9), P = new Int16Array(N).fill(-1), F = new Uint8Array(N); D[i0] = 0;
@@ -99,32 +105,34 @@ export class Clairiere {
 export class Partie {
   constructor({ graine = 1, animal = 'renard', total = 0, garde } = {}) {
     Object.assign(this, { graine, animal, n: 0, type: 'simple', dons: {}, max: acquis(total).flamme, lampions: 0, passees: 0, reserve: 0, connus: acquis(total).cadeaux }, garde ? { ...garde, dons: { ...garde.dons } } : {});
-    if (!garde) this.flamme = this.max; this.entrer();
+    for (const k in this.dons) if (!CADEAUX[k]) delete this.dons[k]; this.connus = this.connus.filter(k => CADEAUX[k]); if (!garde) this.flamme = this.max; this.entrer(); // une vieille sauvegarde peut nommer un cadeau disparu
   }
   don(k) { return this.dons[k] || 0; }
   resume() { const { graine, animal, n, type, dons, max, lampions, passees, reserve, connus, arrivee: flamme, max0 } = this; return { graine, animal, n, type, dons: { ...dons }, max: this.maxi === max ? max0 : max, lampions, passees, reserve, connus, flamme }; }
   entrer() { this.arrivee = this.flamme; this.max0 = this.max; this.c = new Clairiere(this.n, this.type, this.graine); this.max = this.maxi = max(REG.fin, this.max - REG.usure(this.c.nuit)); // après la lune, la flamme rapetisse de clairière en clairière
-    this.flamme = min(this.flamme, this.max); this.i = this.c.depart; this.regard = 0; this.dPrec = -1; this.ev = []; this.allumes = 0; this.cape = this.don('cape'); this.gratuits = 0; this.elans = {}; this.pas = 0; this.droit = 0; this.fini = null; const f = min(REG.froid(this.n), this.flamme - max(3, 7 - 2 * this.c.nuit)); if (f > 0) { this.flamme -= f; this.ev.push(['froid', f]); } this.gagner(3 * this.don('gouter'), 'gouter'); this.voir(); const h = hasard(this.graine * 31 + this.n * 977 + 5); if (!this.c.lune) { const L = h.mele(['feu', 'coffre', 'hibou', 'calme', 'feu', 'coffre']); let k = 0; for (const [i, o] of this.c.objets) if (o.k === 'arche') { o.vers = k ? L.find(t => t !== L[0]) : L[0]; k++; } } }
-  get vue() { return REG.vue + this.don('lunettes'); }
-  voir() { const { c } = this, neuf = [], v = (i0, r) => { for (let i = 0; i < c.vu.length; i++) if (!c.vu[i] && c.ecart(i, i0) <= r) { c.vu[i] = 1; neuf.push(i); } }; v(this.i, this.vue); for (const [i, o] of c.objets) if (o.on) v(i, REG.vue); if (neuf.length) this.ev.push(['vu', neuf]); }
+    this.flamme = min(this.flamme, this.max); this.i = this.c.depart; this.regard = 0; this.dPrec = -1; this.ev = []; this.allumes = 0; this.gratuits = 0; this.c.foulees = new Set([this.i]); this.c.equiper(this.dons); this.pas = 0; this.droit = 0; this.fini = null; const f = min(REG.froid(this.n), this.flamme - max(3, 7 - 2 * this.c.nuit)); if (f > 0) { this.flamme -= f; this.ev.push(['froid', f]); } this.gagner(3 * this.don('gouter'), 'gouter'); this.voir(); this.lire(); const h = hasard(this.graine * 31 + this.n * 977 + 5); if (!this.c.lune) { const L = h.mele(['feu', 'coffre', 'hibou', 'calme', 'feu', 'coffre']); let k = 0; for (const [i, o] of this.c.objets) if (o.k === 'arche') { o.vers = k ? L.find(t => t !== L[0]) : L[0]; k++; } } }
+  get vue() { return REG.vue + REG.loin * this.don('lunettes'); }
+  lire() { if (!this.don('carte')) return; const { c } = this, L = [...c.objets.keys()].filter(i => !c.vu[i]); for (const i of L) c.vu[i] = 1; if (L.length) this.ev.push(['vu', L]); } // la carte ouvre la brume sur ce qu'on cherche
+  voir() { const { c } = this, neuf = [], v = (i0, r) => { for (let i = 0; i < c.vu.length; i++) if (!c.vu[i] && c.ecart(i, i0) <= r) { c.vu[i] = 1; neuf.push(i); } }; v(this.i, this.vue); for (const [i, o] of c.objets) if (o.on) v(i, o.k === 'lampion' && this.don('miroir') ? REG.miroir : REG.vue); if (neuf.length) this.ev.push(['vu', neuf]); }
   gagner(n, d, i = this.i) { if (n <= 0) return; const a = this.flamme; this.flamme = min(this.max, a + n); const trop = a + n - this.flamme, cap = REG.reserve * this.don('bocal'), r = min(cap - this.reserve, trop); if (r > 0) { this.reserve += r; this.ev.push(['bocal', this.reserve]); } if (this.flamme > a) this.ev.push(['plus', this.flamme - a, d, i]); }
   perdre(n) { this.flamme -= n; if (this.flamme <= 0 && this.reserve) { const r = min(this.reserve, 3 - this.flamme); this.reserve -= r; this.flamme += r; this.ev.push(['bocal', this.reserve]); } }
   coup(k) {
-    if (k === 'vent') { if (this.don('moulin')) this.gratuits = 4; if (this.cape > 0) { this.cape--; this.ev.push(['pare', 'cape']); return; } }
+    if (k === 'vent' && this.don('moulin')) { this.gratuits = 4; this.ev.push(['pare', 'moulin']); return; } if (k === 'vent' && this.don('cape')) { this.ev.push(['pare', 'cape']); return; }
     if ((k === 'pluie' || k === 'goutte') && this.don('parapluie')) { this.ev.push(['pare', 'parapluie']); return; } if (k === 'papillon' && this.don('grelot')) { this.gagner(2, 'grelot'); return; }
-    const n = max(0, REG.coup[k] + floor(this.n / 5) - this.don('echarpe')); if (!n) { this.ev.push(['pare', 'echarpe']); return; } this.ev.push(['coup', k, n]); this.perdre(n);
+    const n = REG.coup[k] + floor(this.n / 5); this.ev.push(['coup', k, n]); this.perdre(n);
   }
   // un pas dans la direction d, ou −1 pour attendre ; rend la liste de ce qui s'est passé
   jouer(d) {
     if (this.fini || this.pause) return []; const { c } = this; this.ev = []; let p = null; if (d >= 0) { this.regard = d; p = c.pas(this.i, d); if (!p) return [['bute', d]]; }
     let prix = p ? c.prix(p, this.dons) : 1; this.pas++; const gel = REG.gel(c.nuit); this.droit = p && d === this.dPrec ? this.droit + 1 : 1; this.dPrec = p ? d : -1;
-    if (this.gratuits > 0) { this.gratuits--; prix--; } else if (this.don('chaussons') && this.pas % round(5 / this.don('chaussons')) === 0) prix--; else if (this.don('lieues') && p && this.droit % REG.elan === 0) prix--; else if (this.don('veilleuse') && this.flamme < 6 && this.pas % 2) prix--;
-    if (gel && this.pas % gel === 0) prix += max(1, c.nuit - 3); const de = this.i; if (p) { this.i = p.a; this.ev.push(['pas', de, p, prix]); } else this.ev.push(['attend', prix]); this.perdre(prix);
-    if (p) { for (const i of [p.par[0], p.a]) if (c.sol[i] === 'r') { c.sol[i] = '.'; this.ev.push(['ronce', i]); this.gagner(3 * this.don('confiture'), 'confiture', i); } for (const [k, oui] of [['patins', p.glisse], ['ressorts', p.bond]]) if (oui && this.don(k) && (this.elans[k] = (this.elans[k] || 0) + 1) <= 4) this.gagner(2, k); }
+    let offert = p ? c.offert(p, this.dons) : this.don('coussin') ? 'coussin' : null; if (!p && offert) prix = 0;
+    if (prix > 0) { if (this.gratuits > 0) { this.gratuits--; offert = 'moulin'; } else if (this.don('lieues') && p && this.droit % REG.elan === 0) offert = 'lieues'; else if (this.don('veilleuse') && this.flamme < 6 && this.pas % 2) offert = 'veilleuse'; if (offert) prix--; }
+    if (gel && p && this.pas % gel === 0) prix += max(1, c.nuit - 3); const de = this.i; if (p) { this.i = p.a; for (const q of p.par) c.foulees.add(q); this.ev.push(['pas', de, p, prix, offert]); } else this.ev.push(['attend', prix, offert]); this.perdre(prix);
+    if (p) { for (const i of [p.par[0], p.a]) if (c.sol[i] === 'r') { c.sol[i] = '.'; this.ev.push(['ronce', i]); this.gagner(3 * this.don('confiture'), 'confiture', i); } }
     // ce que l'on trouve
     const loin = k => (k === 'lampion' && this.don('luciole')) || (k === 'braise' && this.don('soufflet')) ? 2 : 0; for (const [i, o] of c.objets) { const e = c.ecart(i, this.i); if (e > loin(o.k) || o.on || o.k === 'arche' || (e && !c.vu[i])) continue;
-      if (o.k === 'lampion') { o.on = true; this.allumes++; this.lampions++; this.ev.push(['lampion', i, this.allumes]); this.gagner(max(0, REG.lampion[c.monde] - c.nuit) + this.don('allumettes'), 'lampion', i); if (this.allumes === 3) this.gagner(6 * this.don('guirlande'), 'guirlande', i); }
-      else if (o.k === 'braise') { if (this.flamme >= this.max && !(this.don('bocal') && this.reserve < REG.reserve * this.don('bocal'))) continue; o.on = true; this.ev.push(['braise', i]); this.gagner(max(1, REG.braise - 2 * c.nuit) + 2 * this.don('buche'), 'braise', i); }
+      if (o.k === 'lampion') { o.on = true; this.allumes++; this.lampions++; this.ev.push(['lampion', i, this.allumes]); this.gagner(max(0, REG.lampion[c.monde] - c.nuit) + 2 * this.don('allumettes'), 'lampion', i); if (this.allumes === 3) this.gagner(6 * this.don('guirlande'), 'guirlande', i); }
+      else if (o.k === 'braise') { if (this.flamme >= this.max && !(this.don('bocal') && this.reserve < REG.reserve * this.don('bocal'))) continue; o.on = true; this.ev.push(['braise', i]); this.gagner(this.don('buche') ? this.max : max(1, REG.braise - 2 * c.nuit), 'braise', i); }
       else { o.on = true; this.pause = o.k; this.ev.push([o.k, i]); } }
     if (c.objets.get(this.i)?.k === 'arche') { this.voir(); return this.sortir(c.objets.get(this.i)); }
     // puis tout le reste avance d'un pas
@@ -138,18 +146,19 @@ export class Partie {
   }
   sortir(o) { this.passees++; this.fini = this.c.lune ? 'lune' : 'sortie'; this.vers = o.vers || 'simple'; if (this.flamme <= 0) this.flamme = 1; this.ev.push([this.fini, this.i]); return this.ev; }
   // de quoi choisir : autant de cadeaux que de lampions allumés
-  offre(nb = this.allumes, sel = 0) { const h = hasard(this.graine * 13 + this.n * 7177 + sel * 91 + 3), m = this.c.monde, k = this.n % PAR_MONDE === PAR_MONDE - 1 ? (m + 1) % 4 : m, L = this.connus.filter(c => CADEAUX[c] && this.don(c) < CADEAUX[c].n), P = L.map(c => [c, h.r() ** (1 / ({ bougie: .9 }[c] || (!CADEAUX[c].ou ? 1 : CADEAUX[c].ou.includes(k) ? 1.1 : CADEAUX[c].ou.includes((k + 1) % 4) ? .45 : .12)))]).sort((a, b) => b[1] - a[1]); if (!nb) return []; return P.slice(0, nb + this.don('trefle')).map(p => p[0]); }
-  prendre(c) { this.dons[c] = this.don(c) + 1; this.ev = []; if (c === 'bougie') { this.max += 4; this.gagner(4, 'bougie'); } if (c === 'cape') this.cape = 1; if (c === 'lunettes') this.voir(); this.pause = null; return this.ev; }
+  offre(nb = this.allumes, sel = 0) { const h = hasard(this.graine * 13 + this.n * 7177 + sel * 91 + 3), m = this.c.monde, k = this.n % PAR_MONDE === PAR_MONDE - 1 ? (m + 1) % 4 : m, L = this.connus.filter(c => CADEAUX[c] && this.don(c) < (CADEAUX[c].n || 1) && !this.don(CADEAUX[c].sans)), P = L.map(c => [c, h.r() ** (1 / ({ bougie: .9 }[c] || (!CADEAUX[c].ou ? 1 : CADEAUX[c].ou.includes(k) ? 1.1 : CADEAUX[c].ou.includes((k + 1) % 4) ? .45 : .12)))]).sort((a, b) => b[1] - a[1]); if (!nb) return []; const O = [], vues = new Set(), reste = P.map(p => p[0]); while (O.length < nb + this.don('trefle') && reste.length) { let q = reste.findIndex(c => !vues.has(CADEAUX[c].f)); if (q < 0) { vues.clear(); q = 0; } const [c] = reste.splice(q, 1); vues.add(CADEAUX[c].f); O.push(c); } return O; } // des familles différentes, pour un vrai choix
+  prendre(c) { this.dons[c] = this.don(c) + 1; this.ev = []; if (c === 'bougie') { this.max += 4; this.gagner(4, 'bougie'); } this.c.equiper(this.dons); this.voir(); this.lire(); this.pause = null; return this.ev; }
   troquer(c) { this.flamme = max(1, this.flamme - REG.troc); return this.prendre(c); }
   suivante() { this.n++; this.type = this.vers || 'simple'; this.vers = null; this.pause = null; this.entrer(); return this.ev; }
 }
 
 /* ── Le joueur automatique : il ne sait que ce qui est éclairé. adresse de 0 à 1 : voit-il les dangers, compte-t-il ses pas ? ── */
-export const VALEUR = ['secours', 'lieues', 'allumettes', 'chaussons', 'bougie', 'gouter', 'guirlande', 'buche', 'veilleuse', 'luciole', 'trefle', 'bocal', 'echarpe', 'lunettes', 'soufflet', 'cape', 'moulin', 'parapluie', 'bottes', 'grelot', 'patins', 'ressorts', 'carte', 'confiture', 'gants'];
+export const VALEUR = ['secours', 'pelote', 'lieues', 'buche', 'plume', 'allumettes', 'bougie', 'gouter', 'guirlande', 'luciole', 'nuage', 'lunettes', 'miroir', 'trefle', 'veilleuse', 'moulin', 'bocal', 'parapluie', 'carte', 'soufflet', 'cape', 'bottes', 'grelot', 'ressorts', 'patins', 'confiture', 'coussin'];
 export function robot(P, adresse, r = Math.random) {
-  const { c } = P, connu = i => c.vu[i] || c.objets.get(i)?.k === 'arche', soin = r() < .35 + adresse * .65, M = c.menaces(P.i), R = c.depuis(P.i, { dons: P.dons, permis: connu, evite: (a, de) => soin && de === P.i && M.has(a) ? 5 : 0 }), arches = [...c.objets].filter(([, o]) => o.k === 'arche').map(([i]) => i);
+  const { c } = P, connu = i => c.vu[i] || c.objets.get(i)?.k === 'arche', soin = r() < .35 + adresse * .65, M = c.menaces(P.i), R = c.depuis(P.i, { dons: P.dons, permis: connu, evite: (a, de) => (soin && de === P.i && M.has(a) ? 5 : 0) + (P.don('pelote') ? .2 : 0) }), arches = [...c.objets].filter(([, o]) => o.k === 'arche').map(([i]) => i);
   const S = c.sorties ||= new Map(), sortie = i => { if (!S.has(i)) { const D = c.depuis(i, { dons: P.dons }).D; S.set(i, min(...arches.map(a => D[a] < 1e8 ? D[a] : c.ecart(i, a) + 4))); } return S.get(i); }, marge = 1 + adresse * 2.5, L = [];
   for (let i = 0; i < c.vu.length; i++) { const d = R.D[i]; if (d > 1e8 || i === P.i) continue; const o = c.objets.get(i); let v = 0; if (o?.k === 'lampion' && !o.on) v = 14; else if (o?.k === 'braise' && !o.on) v = P.max - P.flamme >= 5 ? 13 : -9; else if (o?.k === 'coffre' && !o.on) v = 16; else if (o?.k === 'hibou' && !o.on) v = P.flamme > 14 ? 10 : -9; else if (!o && P.allumes < 3) { let n = 0; for (let j = 0; j < c.vu.length; j++) if (!c.vu[j] && c.ecart(i, j) <= P.vue) n++; v = n * 1.3; } if (v <= 0) continue; const reste = P.flamme + P.reserve - d + (o?.k === 'braise' ? REG.braise : 0) - sortie(i); if (reste < marge && !(o?.k === 'braise' && d < P.flamme) && r() < .85 + adresse * .15) continue; L.push([v / (d + 2) * (c.but === i ? 1.5 : 1), i]); }
-  L.sort((a, b) => b[0] - a[0]); let but = c.but = L[0]?.[1]; if (but == null) but = arches.sort((a, b) => R.D[a] - R.D[b])[0]; if (R.D[but] > 1e8) { const T = c.depuis(P.i, { dons: P.dons }); return T.route(arches.sort((a, b) => T.D[a] - T.D[b])[0])[0] ?? -1; }
+  // passé 90 pas, il sort : un pas gratuit ne doit pas le faire tourner en rond, et il ne change plus d'arche
+  L.sort((a, b) => b[0] - a[0]); let but = c.but = P.pas > 90 ? null : L[0]?.[1]; if (but == null) { but = arches.sort((a, b) => R.D[a] - R.D[b])[0]; } if (P.pas > 90 || R.D[but] > 1e8) { const T = c.depuis(P.i, { dons: P.dons }), a = arches.sort((a, b) => T.D[a] - T.D[b])[0]; return T.route(P.pas > 90 ? c.cible ??= a : a)[0] ?? -1; }
   const d = R.route(but)[0] ?? -1, p = d >= 0 && c.pas(P.i, d); if (soin && p && M.has(p.a) && !M.has(P.i) && c.objets.get(p.a)?.k !== 'arche') return -1; return d;
 }
