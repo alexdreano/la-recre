@@ -37,6 +37,11 @@ const POSES = {
     cale(dt => b.anime(dt, { h: .16, pieds: [[-.36, -.16, .2, .2], [.36, -.16, .2, .2]], mains: [[-.42, 1.0, .1], [.42, 1.0, .1]], humeur: 'joie', calme: 1, tete: [0, 0, 0], vite: 22 }), 60); b.g.position.set(0, .98, -.02);
     return { o: groupe(T, o.g, b.g), az: 12, el: 4, fond: '#1a9fb4', rond: '#c9f4f6', haut: .93, larg: .9 };
   },
+  async dring(T) {
+    const { creerPeuple } = await import('../dring/peuple.js'), { CLIENTS } = await import('../dring/betes.js'), { modele } = await import('../dring/biens.js'), g = new T.Group(), p = creerPeuple(g, false, 0), i = CLIENTS.indexOf('koala'), cam = new T.PerspectiveCamera(); p.monter(i); cam.position.set(0, 1, 4); cam.updateMatrixWorld();
+    const k = { espece: 'koala', x: 0, z: 0, cap: 0, va: 0, t: 1.2, chapeau: 8, tenue: 4, teinte: '#e8604c', geste: 'porte', joie: 1 }; cale((dt, t) => p.vivre([k], dt, t, cam), 60); let y = .5; for (const [b, h, r] of [['pain', .17, .2], ['fromage', .2, 0], ['tomate', .2, .1]]) { const m = modele(b); m.position.set(.0, y, .6); m.rotation.y = r; g.add(m); y += h; }
+    return { o: g, az: 16, el: 4, coupe: .8, fond: '#2f9f7a', rond: '#c8f2da', haut: .94, larg: .9 };
+  },
   async oups(T) {
     const { creerBete } = await import('../oups/betes.js'), { creerPlateau3D, creerPlat } = await import('../oups/plats.js'), b = creerBete('pingouin', false, true), p = creerPlateau3D(), g = creerPlat('gateau'), m = creerPlat('melon');
     b.hum = 'surpris'; b.regard.set(-.4, 2.6, 1); cale(b.tick, 60); for (const x of [g, m]) x.halo.visible = false; for (const q of b.bras) q.scale.y = .92; b.tete.scale.setScalar(1.12); p.scale.set(3, 3, 3); p.position.set(0, 2.52, 0); p.rotation.z = -.12; g.position.set(-.28, .01, 0); g.scale.set(1.15, .62, 1.15); m.position.set(.4, .02, .05); m.scale.setScalar(1.35); p.add(g, m);

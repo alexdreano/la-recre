@@ -20,3 +20,4 @@
 @media (orientation:landscape) and (max-height:480px){.dr-lieux{max-width:340px}.dr-lieux span{display:none}}
 .t-zone{width:100%}.t-base{opacity:.42}
 @media (prefers-reduced-motion:reduce){.capsule.hop,.dr-evt .capsule{animation:none}}
+.dr-evt{transition:opacity .25s}.dring:not([data-st=play]) .dr-evt{opacity:0}
