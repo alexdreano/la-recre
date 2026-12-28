@@ -8,16 +8,16 @@ let graine = 1; // hasard répétable : une clairière se redessine toujours par
 export const semer = n => { graine = (n * 7919 + 17) % 2147483646 + 1; for (let i = 0; i < 3; i++) alea(); }, alea = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647; }, rnd = (a, b) => a + alea() * (b - a), choix = L => L[alea() * L.length | 0];
 
 /* ── La lumière du moment, lue par toutes les matières ──
-   uFeu : les flammes (place et force), uFeuC : leur couleur ; uVu : ce que la lanterne a déjà éclairé, le reste dort en bleu */
+   uFeu : les flammes (place et force), uFeuC : leur couleur ; uVu : ce que la lanterne a déjà éclairé, le reste dort en bleu ; uGeant : le gardien (x, z), toujours éveillé */
 export const FEUX = 9, COTE = 1.4;
 export const U = { uT: { value: 0 }, uH: { value: 800 }, uHaut: { value: C('#fff') }, uBas: { value: C('#fff') }, uSol: { value: C('#fff') }, uTerre: { value: C('#fff') }, uNuit: { value: C('#4a5cc0') }, uAstre: { value: V(-.5, .6, .3).normalize() }, uEveil: { value: 0 },
-  uFeu: { value: Array.from({ length: FEUX }, () => new THREE.Vector4()) }, uFeuC: { value: Array.from({ length: FEUX }, () => C('#ffb058')) }, uVu: { value: null }, uCadre: { value: new THREE.Vector4(0, 0, 1, 1) }, uPlan: { value: null },
+  uFeu: { value: Array.from({ length: FEUX }, () => new THREE.Vector4()) }, uFeuC: { value: Array.from({ length: FEUX }, () => C('#ffb058')) }, uVu: { value: null }, uGeant: { value: new THREE.Vector3(0, 0, 0) }, uCadre: { value: new THREE.Vector4(0, 0, 1, 1) }, uPlan: { value: null },
   uS1: { value: C('#2a8a66') }, uS2: { value: C('#175a58') }, uS3: { value: C('#8fe070') }, uEau1: { value: C('#1f6fd0') }, uEau2: { value: C('#7fe8f0') }, uMonde: { value: 0 } };
 export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} vec2 b2(vec2 p){return vec2(b1(p),b1(p+37.3));} float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(b1(i),b1(i+vec2(1,0)),f.x),mix(b1(i+vec2(0,1)),b1(i+1.),f.x),f.y);} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}
 float pierres(vec2 p,out float id){ vec2 i=floor(p),f=fract(p); float a=9.,b=9.; id=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),o=b2(i+g)*.7+.15; float d=length(g+o-f); if(d<a){b=a;a=d;id=b1(i+g+5.);} else if(d<b)b=d; } return b-a; }\n`;
-export const LUMIERE = `uniform float uT,uEveil,uMonde; uniform vec3 uHaut,uBas,uSol,uTerre,uAstre,uNuit; uniform vec4 uFeu[${FEUX}],uCadre; uniform vec3 uFeuC[${FEUX}]; uniform sampler2D uVu;
+export const LUMIERE = `uniform float uT,uEveil,uMonde; uniform vec3 uHaut,uBas,uSol,uTerre,uAstre,uNuit; uniform vec3 uGeant; uniform vec4 uFeu[${FEUX}],uCadre; uniform vec3 uFeuC[${FEUX}]; uniform sampler2D uVu;
 vec3 feux(vec3 p,vec3 n){ vec3 s=vec3(0.); for(int i=0;i<${FEUX};i++){ float f=uFeu[i].w; if(f<.01) continue; vec3 d=uFeu[i].xyz-p; float l=length(d); s+=uFeuC[i]*(f/(1.+l*l*.5)*smoothstep(7.,1.,l)*(.34+.66*max(dot(n,d/max(l,.001)),0.))); } return s; }
-float vu(vec3 p){ return mix(texture2D(uVu,(p.xz-uCadre.xy)*uCadre.zw).r,1.,uEveil); }\n`;
+float vu(vec3 p){ return mix(max(texture2D(uVu,(p.xz-uCadre.xy)*uCadre.zw).r,uGeant.z*smoothstep(4.2,2.,distance(p.xz,uGeant.xy))),1.,uEveil); }\n`;
 // la touche finale commune : liseré, flammes voisines, puis la nuit bleue sur ce qui n'est pas encore éclairé
 export const FINIR = 'vec3 nM=inverseTransformDirection(normal,viewMatrix); float fz=1.-max(dot(normalize(cameraPosition-vM),nM),0.); outgoingLight+=mix(uSol,uHaut,.4)*(.3+.7*max(nM.y,0.))*fz*fz*fz*.45*(diffuseColor.rgb*.75+.25); outgoingLight+=diffuseColor.rgb*uTerre*.10; float eV=vu(vM); vec3 fe=feux(vM,nM); outgoingLight+=diffuseColor.rgb*fe; { float g=dot(outgoingLight,vec3(.3,.55,.15)); outgoingLight=mix(mix(vec3(g),outgoingLight,.35)*uNuit*1.15+uNuit*.035,outgoingLight,clamp(eV+dot(fe,vec3(.33)),0.,1.)); }';
 export function greffe(m, { sommet = '', couleur = '', relief = '', rugueux = '', sortie = '', entete = '', enteteV = '', uni = {} }) {
