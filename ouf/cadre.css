@@ -1,0 +1,83 @@
+/* Cadre commun : page plein écran, navigation, fiches, commandes tactiles.
+   Chaque jeu règle seulement --ink (sa couleur foncée), --vif (sa couleur de carte sur l'accueil) et .charge (fond du chargement). */
+*{box-sizing:border-box;margin:0}
+:root{--ink:#17121f;--vif:#fff;--police:Grandstander,"Comic Sans MS",system-ui,sans-serif;--voile:color-mix(in srgb,var(--ink) 46%,transparent);
+  --l:max(18px,env(safe-area-inset-left));--r:max(18px,env(safe-area-inset-right));--b:max(18px,env(safe-area-inset-bottom));--t:max(16px,env(safe-area-inset-top))}
+.touch{--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--b:max(12px,env(safe-area-inset-bottom));--t:max(10px,env(safe-area-inset-top))}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:#fff;font-family:var(--police);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 4px var(--ink)}
+#scene{position:fixed;inset:0;overflow:hidden}
+#scene>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.jeu{position:absolute;inset:0;overflow:hidden;color:#fff;font-family:var(--police);font-weight:600}
+.charge{position:absolute;inset:0;display:grid;place-items:center;background:var(--ink);font-size:24px;font-weight:800}
+
+/* Navigation, au même endroit dans tous les jeux : l'accueil à gauche, la pause et le son à droite */
+.rond,.maison{position:fixed;top:var(--t);z-index:40;height:46px;border-radius:23px;background:#fff;color:var(--ink);display:grid;place-items:center;text-decoration:none;touch-action:manipulation;box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 38%,transparent);-webkit-tap-highlight-color:transparent}
+.rond{width:46px}.son{right:var(--r)}.pause{right:calc(var(--r) + 56px)}
+.maison{left:var(--l);display:flex;align-items:center;gap:8px;padding:0 18px 0 14px;font-size:18px;font-weight:800;line-height:1}.maison span{padding-top:.18em}
+.rond svg,.maison svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;display:block}
+.rond:active,.maison:active{translate:0 2px;box-shadow:none}
+@media (hover:hover){.rond:hover,.maison:hover{background:var(--vif)}}
+body:not([data-st=play]) .pause,body:is([data-st=play],[data-st=dying]) .maison{display:none}
+
+/* Tableau de bord : une capsule translucide par information (vies, score, jauge…) */
+.capsule{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 16px;border-radius:23px;background:color-mix(in srgb,var(--ink) 58%,transparent);box-shadow:inset 0 0 0 2px #ffffff38,0 4px 14px color-mix(in srgb,var(--ink) 30%,transparent);color:#fff;font:900 28px/1 var(--police);font-variant-numeric:tabular-nums;white-space:nowrap}
+.capsule svg{display:block;width:30px;height:30px;flex:none}
+.touch .capsule{height:40px;padding:0 13px;border-radius:20px;gap:6px;font-size:23px}.touch .capsule svg{width:25px;height:25px}
+
+/* Fiches : départ, pause, fin */
+.panneau{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none}
+.jeu:is([data-st=intro],[data-st=choix],[data-st=pause],[data-st=end]) .panneau{background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 88%,transparent),color-mix(in srgb,var(--ink) 52%,transparent) 36%,transparent 66%)}
+.carte{pointer-events:auto;margin-left:clamp(32px,8vw,120px);max-width:min(560px,86vw);font-size:20px;line-height:1.35;animation:carte .4s cubic-bezier(.2,.8,.3,1)}
+@keyframes carte{from{transform:translateX(-24px);opacity:0}}
+.carte h2{font-size:84px;line-height:.95;font-weight:900;letter-spacing:-.02em;margin:0 0 14px}.carte h2.phrase{font-size:58px}
+.carte p+p{margin-top:8px}.carte .record{margin-top:14px;font-weight:800;color:var(--vif)}.carte h2+.record{margin-top:0}
+.carte dl{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;margin:18px 0 0;align-items:center}.carte dt{font-weight:800;white-space:nowrap}.carte dd{margin:0}
+.jeu kbd{font:800 15px/1 var(--police);display:inline-block;padding:7px 9px 4px;margin-right:4px;border-radius:8px;background:#fff;color:var(--ink)}
+.carte .go{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
+.carte .go button,.carte .choix button{border-radius:18px;background:#ffffff30;color:#fff;font-weight:800;line-height:1;font-size:calc(20px/var(--z,1));min-height:calc(54px/var(--z,1));padding:.18em calc(22px/var(--z,1)) 0;transition:translate .15s,background .15s}
+.carte .go .main{background:var(--vif);color:var(--ink);padding-inline:calc(30px/var(--z,1))}
+.carte .go kbd{font-size:12px;background:none;color:inherit;padding:0;margin:0 0 0 6px;opacity:.65}
+@media (hover:hover){.carte .go button:hover{translate:0 -3px}}.carte .go button:active{translate:0 2px}
+.carte .choix{display:flex;gap:8px;margin-top:18px}.carte .choix button.on{background:#fff;color:var(--ink)}
+@media (max-height:620px){html:not(.touch) .carte{zoom:.78}}
+
+/* Écran debout : la scène en haut, la fiche en bas */
+@media (orientation:portrait){
+  .panneau{align-items:flex-end}
+  .jeu:is([data-st=intro],[data-st=choix],[data-st=pause],[data-st=end]) .panneau{background:linear-gradient(0deg,color-mix(in srgb,var(--ink) 94%,transparent),color-mix(in srgb,var(--ink) 78%,transparent) 34%,transparent 62%)}
+  .carte{margin:0 24px calc(var(--b) + 14px);width:calc(100vw - 48px);max-width:560px;font-size:18px;animation-name:carte-bas}
+  .carte h2{font-size:62px;margin-bottom:10px}.carte h2.phrase{font-size:42px}
+  .carte .go button{flex:1 1 auto}.carte .go .main{flex-basis:100%;min-height:calc(60px/var(--z,1));font-size:calc(23px/var(--z,1))}
+  .carte .choix button{flex:1;padding-inline:8px}
+}
+@keyframes carte-bas{from{transform:translateY(24px);opacity:0}}
+
+/* Doigt */
+.touch,.touch body{touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.touch body{position:fixed;inset:0}
+.touch .carte .go button,.touch .carte .choix button{touch-action:manipulation}
+@media (orientation:landscape){
+  .touch .carte{position:absolute;left:max(32px,env(safe-area-inset-left));top:calc(50% + 28px);translate:0 -50%;transform-origin:left center;margin:0;max-height:none}
+  .touch .carte h2{font-size:58px;margin-bottom:10px}.touch .carte h2.phrase{font-size:42px}.touch .carte .go{margin-top:18px}.touch .carte dl{margin-top:12px}
+}
+@media (orientation:portrait){.touch .carte{position:absolute;left:0;bottom:0;min-width:min(calc(100vw - 48px),560px);transform-origin:left bottom}}
+.t-pad{position:fixed;inset:0;z-index:30;pointer-events:none;padding:var(--t) var(--r) var(--b) var(--l)}
+.t-pad.off>*{visibility:hidden}.t-pad.off *{pointer-events:none!important}.t-kbd .t-pad{display:none}
+.t-pad>*{pointer-events:auto;touch-action:none}
+.t-zone{position:absolute;left:0;top:0;bottom:0;width:46%}
+.t-base{position:absolute;left:calc(var(--l) + 74px);bottom:var(--b);width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;background:color-mix(in srgb,var(--ink) 28%,transparent);border:3px solid #ffffff8c;opacity:.75;pointer-events:none}
+.t-base i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffffe6}
+.t-zone.in .t-base{opacity:1}
+.t-btn{position:absolute;display:grid;place-items:center;border-radius:50%;background:var(--voile);border:3px solid #ffffffb8;color:#fff;font:800 18px/1 var(--police);text-align:center}
+.t-btn span{display:grid;place-items:center;width:100%;padding-top:.16em}
+.t-btn.in{background:#fff;color:var(--ink);border-color:var(--ink)}
+.t-btn.b1{width:98px;height:98px;right:calc(var(--r) + 6px);bottom:var(--b);font-size:20px}
+.t-btn.b2{width:78px;height:78px;right:calc(var(--r) + 110px);bottom:calc(var(--b) + 2px)}
+.t-btn.b3{width:78px;height:78px;right:calc(var(--r) + 40px);bottom:calc(var(--b) + 108px)}
+@media (orientation:portrait){.t-btn.b1{bottom:calc(var(--b) + 24px)}.t-btn.b2{right:calc(var(--r) + 74px);bottom:calc(var(--b) + 122px)}.t-btn.b3{right:var(--r);bottom:calc(var(--b) + 196px)}.t-base{bottom:calc(var(--b) + 24px)}}
+.t-full{position:absolute;inset:0}
+
+.retour{position:fixed;left:0;right:0;top:12%;z-index:45;text-align:center;pointer-events:none;color:#fff;font:900 110px/1 var(--police);text-shadow:0 3px 24px var(--ink)}.touch .retour{top:14%;font-size:72px}
+@media (prefers-reduced-motion:reduce){.carte{animation:none}}

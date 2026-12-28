@@ -5,6 +5,7 @@ import { creerTirage } from '../portail/tirage.js';
 import { idDe } from '../portail/carnet.js';
 import { chiffres, chiffresGardes } from '../portail/tris.js';
 import { installee } from '../portail/installer.js';
+import '../portail/theme.js';
 import { creerReserve } from './hors-ligne.js';
 const racine = document.documentElement.dataset.racine = new URL('../', location.href).pathname, P = await lireJeux(racine); let C = chiffresGardes();
 const { carte, informer } = cartes(P, () => C, racine), fiche = creerFiche({ P, racine, chiffres: () => C }); 
