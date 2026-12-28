@@ -18,7 +18,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 
 | Chemin | Rôle |
 |---|---|
-| `index.html`, `projets.json`, `portail/` | l'accueil, une table de jeu en 3D : un cube en bois par jeu, à toucher, lancer ou empiler (`cubes.js`) ; table et lumières (`cubes-scene.js`), jouets (`cubes-objets.js`), bois (`cubes-bois.js`), sons (`cubes-sons.js`) ; la liste des jeux, ses images et leurs miniatures (`img/mini/`), la lecture des chiffres (`donnees.js`). `cubes.html` redirige vers l'accueil |
+| `index.html`, `projets.json`, `portail/` | l'accueil, une table de jeu en 3D : un cube en bois par jeu, à toucher, lancer ou empiler (`cubes.js`) ; table et lumières (`cubes-scene.js`), jouets (`cubes-objets.js`), bois (`cubes-bois.js`), sons (`cubes-sons.js`) ; la liste des jeux, ses images, leurs miniatures (`img/mini/`) et les images des cubes (`img/cubes/`), la lecture des chiffres (`donnees.js`). `cubes.html` redirige vers l'accueil |
 | `chiffres/` | « Les chiffres », les statistiques du site, publiques ; voir « Mesure des parties » |
 | `patatras/` | « Patatras », un animal tiré au hasard en planche dans un parc fleuri, au matin, au couchant ou le soir : figures, grinds et règles (`jeu.js`), relief et obstacles sans dessin (`plan.js`), chutes (`chute.js`), modules (`parc.js`), sol peint (`sol.js`), massifs, fresque et lampions (`jardin.js`), ciel, ville et heures (`ciel.js`), lumière (`scene.js`), flou et lueurs (`image.js`), poussière, étoiles et pétales (`effets.js`), animaux (`perso.js`), planches (`planche.js`), matières et outils (`formes.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`) |
 | `paf/` | « Paf », padel entre animaux tirés au hasard : un match, 3 niveaux ; règles et balle (`jeu.js`), court et rendu (`terrain.js`), quatre lieux tirés au hasard (`decor-*.js`), animaux en fourrure et raquettes (`perso.js`), végétation et lanternes (`flore.js`), matières, fourrure et outils (`formes.js`), flou et lueurs (`image.js`), bruitages et lecture de la musique (`musique.js` lit `musique/*.m4a`, un morceau par lieu, enregistrés avec `orchestre.js`) |
@@ -38,7 +38,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `gloups/` | « Gloups », le serpent en chenille : règles sur grille sans affichage (`grille.js`), chenille, cocon et papillon (`chenille.js`), fruits et obstacles (`fruits.js`), jardin (`jardin.js`), lumière et caméra (`scene.js`), musique (`musique.js`) |
 | `oups/` | « Oups », un serveur porte un plateau de plus en plus chargé : ce que font les plats sur le plateau (`plateau.js`) et la salle, ses obstacles et la difficulté (`salle.js`), tous deux sans affichage ; trois lieux (`lieux.js`), obstacles et tables (`meubles.js`), plats (`plats.js`), serveurs et clients (`betes.js`), feuillages (`flore.js`), flou et lueurs (`image.js`), musique (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
 | `grenouille/`, `skate/`, `padel/` | anciennes adresses de Plouf, Patatras et Paf, simples redirections |
-| `outils/` | vérification et objets 3D pour les vignettes ; rien n'est utilisé par le site |
+| `outils/` | vérification, objets 3D pour les vignettes, photos des cubes (`cubes.mjs`, `studio-cubes.js`) et leur planche (`planche-cubes.html`) ; rien n'est utilisé par le site |
 
 Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles) → `cadre.js` (`lancer`) → `jeu.js` (`start`) → décor et personnages.
 
@@ -89,6 +89,11 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - **Lumière** : chaude, venant du haut à gauche, un liseré clair qui détache le héros, une ombre douce sous lui. Couleurs franches, jamais de grande zone vide, noire ou blanche.
 - Ni texte, ni interface, ni humain (sauf la poupée de Froufrou). La dominante s'accorde à la `couleur` de la carte.
 - La juger en petit (300 px de large), au milieu des autres, sur ordinateur et sur téléphone.
+
+**Images des cubes** (`portail/img/cubes/`, WebP de 780 × 450, moins de 60 Ko) : sur l'accueil, un cube fait 80 à 130 px de large ; la vignette y serait illisible.
+- Un seul héros, le vrai objet 3D du jeu, à 75–93 % de la hauteur, liseré crème, disque clair derrière, fond uni vif accordé à la `couleur`. Pas de décor, un accessoire au plus. Une grosse tête se lit mieux qu'un corps entier (`coupe`).
+- La pose se décrit dans `POSES` de `outils/studio-cubes.js`, puis `node outils/cubes.mjs mon-jeu` prend la photo (`tout` : toutes ; sans nom : celles qui manquent). Juger sur `outils/planche-cubes.html` et sur l'accueil, `?heure=jour`, `soir` et `nuit`.
+- Facultative : sans elle, le cube montre la miniature, puis la vignette.
 
 **Avant de montrer un jeu**
 1. Comparer ses captures à celles de `chut/`, `miam/` et `hop/` : s'il paraît plus pauvre à côté, il n'est pas fini.
@@ -187,5 +192,6 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié) ; les redirections n'en ont pas.
 5. Décrire son score et ses choix dans `chiffres/noms.js`.
 6. L'ajouter au tableau ci-dessus, puis lancer `node outils/minis.mjs` (miniatures de l'accueil, à relancer aussi quand une vignette change) et le vérificateur.
+7. Dessiner son image de cube, voir « Images des cubes » dans le standard.
 
 Pour une vignette, ouvrir un jeu avec `?test`, placer l'objet et la caméra depuis la console (`await import('/outils/vignettes.js')` fournit `skate()`, `balle()` et `cache()`, qui masque l'interface), puis capturer en 1280 × 800.
