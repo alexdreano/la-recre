@@ -7,7 +7,6 @@ import { creerEau } from './eau.js';
 import { troncon } from './rives.js';
 import { nenuphar, matFeuille, lotus, champignon, tortue, libellule } from './flore.js';
 import { frelon, carnivore, brochet } from './dangers.js';
-import '../../commun/rendu/lumieres.js';
 export { creerGrenouille } from './perso.js';
 export { THREE, PAS, FLEURS, AMB, rangAmbiance };
 

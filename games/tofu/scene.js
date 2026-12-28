@@ -7,7 +7,6 @@ import { creerCuisinier } from './cuisinier.js';
 import { creerTofu, Slash } from './tofu.js';
 import { creerEffets } from './effets.js';
 import { creerImage } from './image.js';
-import '../../commun/rendu/lumieres.js';
 export { THREE, Slash, ORDRE };
 
 export async function creerScene(root, leger) {

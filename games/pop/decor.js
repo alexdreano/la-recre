@@ -4,7 +4,6 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { THREE, U, BRUIT, PI, FLEURS, rnd, C, V, peint, pose, greffe, fourrure, LISERE } from './formes.js';
 import { creerImage } from './image.js';
 import { EAU, nenuphar, matFeuille, lotus, rives, glycine, poteau, guirlandes, lampion } from './flore.js';
-import '../../commun/rendu/lumieres.js';
 export { THREE, EAU };
 
 // un ciel par niveau : haut, milieu, horizon, montagnes, soleil, eau, lumière du ciel, lumière du sol, force soleil, force ciel, nuit, soleil x et y

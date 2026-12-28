@@ -6,7 +6,6 @@ import { creerLieux } from './lieux.js';
 import { creerObstacles } from './obstacles.js';
 import { creerEffets } from './effets.js';
 import { creerImage } from './image.js';
-import '../../commun/rendu/lumieres.js';
 export { THREE, U, V };
 
 export async function creerScene(root, leger, avance) {

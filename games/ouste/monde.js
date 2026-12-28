@@ -1,5 +1,4 @@
 // Le rendu et le temps qu'il fait : l'humeur des Ronchons, c'est la météo. uGai vaut 0 sous l'orage, 1 quand tout le monde a retrouvé le sourire.
-import '../../commun/rendu/lumieres.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, FIN, BRUIT, rond, mel, oublier } from './formes.js';
 import { creerImage } from './image.js';

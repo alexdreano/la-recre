@@ -3,7 +3,6 @@ import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, FIN, BRUIT, greffe, matiere, peint, rnd, borne, mel, doux, rond, boule, oublier } from './formes.js';
 import { creerImage } from './image.js';
 import { LIEUX } from './lieux.js';
-import '../../commun/rendu/lumieres.js';
 
 export function creerMonde(root, leger) {
   const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);

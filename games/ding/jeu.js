@@ -9,7 +9,6 @@ import { creerEffets, creerTrainee } from './effets.js';
 import { creerPhysique, robot } from './physique.js';
 import { RB, LETTRES, ROUE, BUMPERS, TRAMPO, ENTREES } from './plateau.js';
 import { musique, bruit } from './musique.js';
-import '../../commun/rendu/lumieres.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 /* ── Réglages faciles à retoucher ── */

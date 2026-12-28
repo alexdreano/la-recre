@@ -12,7 +12,6 @@ import { creerBiens, hauteur, modele } from './biens.js';
 import { source, etal, atelier, caisse, plateauPieces, caisson as bacCaisson, creerPorc, deco, objet, PLACES, PLATEAU, COULEURS, Tas, guirlande, fanion } from './postes.js';
 import { creerPieces, creerGrains, creerPhotos, creerBulles, creerZones, creerFleche, cercleSol, piece, court } from './effets.js';
 import { creerMusique, bruit } from './musique.js';
-import '../../commun/rendu/lumieres.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 const nf = v => Math.round(v).toLocaleString('fr-FR'), IDS = BOUTIQUES.map(b => b.id), CLE = 'dring:partie:', TEINTE = { village: '#e8604c', port: '#2f9fb0', montagne: '#4f7fd8', marche: '#8a5ae0' };

@@ -1,5 +1,4 @@
 // Le monde de « Clac » : le rendu, la lumière de chaque lieu et la caméra. Un lieu est monté à sa première visite, puis gardé.
-import '../../commun/rendu/lumieres.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, FIN, BRUIT, greffe, matiere, peint, rnd, borne, mel, doux, rond, boule, oublier } from './formes.js';
 import { creerImage } from './image.js';

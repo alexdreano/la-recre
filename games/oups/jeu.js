@@ -10,7 +10,6 @@ import { creerPeuple } from './peuple.js';
 import { creerPlat, animer, renverse, creerPlateau3D } from './plats.js';
 import { creerReserve, creerMobilier, creerAlertes, bulle } from './meubles.js';
 import { creerMusique, bruit } from './musique.js';
-import '../../commun/rendu/lumieres.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 const nf = v => Math.round(v).toLocaleString('fr-FR'), SV = .245; // taille du serveur

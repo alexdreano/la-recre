@@ -8,7 +8,6 @@ import { creerBete, ESPECES } from './bete.js';
 import { creerImage } from './image.js';
 import { LARG, HAUT, R as RB } from './physique.js';
 import { PIECES } from './pieces.js';
-import '../../commun/rendu/lumieres.js';
 export { THREE, AMB };
 
 export function creerScene(racine, leger) {

@@ -6,7 +6,6 @@ import { AMB, NOMS, creerCiel, creerNuages, creerVille } from './ciel.js';
 import { monterJardin, creerAir } from './jardin.js';
 import { creerImage } from './image.js';
 import { creerEffets } from './effets.js';
-import '../../commun/rendu/lumieres.js';
 export { THREE, AMB, NOMS };
 
 export async function creerScene(root, leger) {

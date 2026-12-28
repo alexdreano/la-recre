@@ -1,5 +1,6 @@
 // Lumières de Three.js r170, même image et moins de calculs : une lampe éteinte ou trop loin, une face tournée de l'autre côté et un point tout à l'ombre
-// n'ajoutaient que des zéros, après le calcul complet du reflet et des ombres. À importer une fois par jeu, avant de créer le rendu ; la version de Three.js est vérifiée.
+// n'ajoutaient que des zéros, après le calcul complet du reflet et des ombres. À importer avant de créer le rendu ; la version de Three.js est vérifiée.
+// Seulement dans les jeux où une mesure le justifie : 5 à 11 % de gagné dans But, Gloups, Hop, Ouf, Scritch et Zou, 2 % dans Toc Toc, mais 2 à 6 % de perdu dans Dodo, Tofu ou Psst, où le tri coûte plus que ce qu'il évite.
 import { ShaderChunk } from 'three';
 
 const remplace = (t, a, b) => { if (!t.includes(a)) throw new Error('lumieres.js : Three.js a changé, « ' + a.slice(0, 40) + ' » est introuvable'); return t.replaceAll(a, b); };

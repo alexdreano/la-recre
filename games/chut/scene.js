@@ -6,7 +6,6 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { THREE, Maquette, matiere, toile, PI, C, V, rnd, borne, mel, doux } from './formes.js';
 import { MEUBLES, PETITS, veilleuses } from './meubles.js';
 import { LP, PP, MUR, rayon } from './nuits.js';
-import '../../commun/rendu/lumieres.js';
 export { THREE };
 
 /* ── Couleurs des pièces : [sol, sol 2, papier peint, motif, soubassement] ── */

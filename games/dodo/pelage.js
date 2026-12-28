@@ -41,7 +41,8 @@ export function reglerPelage(o = {}) { // ce que partagent toutes les parties d'
 }
 const brancher = (m, U, vert, frag, cle, fin = '') => { m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { uLune: LUNE }); s.vertexShader = COMMUN + vert[0] + s.vertexShader.replace('#include <begin_vertex>', vert[1]).replace('#include <beginnormal_vertex>', vert[2] || '#include <beginnormal_vertex>'); s.fragmentShader = GLSL + 'varying vec4 vG,vE; varying float vP; uniform vec3 uLune;\n' + frag[0] + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag[1]).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (frag[2] || '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (frag[3] || '')).replace('#include <opaque_fragment>', fin + '\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'dodo-' + cle; return m; };
 
-const SALIR = /* glsl */`float bo=smoothstep(.32,.5,vE.x+(n3(vG.xyz*9.)-.5)*.5+(n3(vG.xyz*26.)-.5)*.16), pu=smoothstep(.34,.46,vP+(n3(vG.xyz*11.+5.)-.5)*.5);`;
+// un bébé propre et sec se passe du calcul des taches : elles vaudraient zéro
+const SALIR = /* glsl */`float bo=0.,pu=0.; if(vE.x>0.) bo=smoothstep(.32,.5,vE.x+(n3(vG.xyz*9.)-.5)*.5+(n3(vG.xyz*26.)-.5)*.16); if(vP>.09) pu=smoothstep(.34,.46,vP+(n3(vG.xyz*11.+5.)-.5)*.5);`;
 const UF = 'uniform vec3 uBoue,uPuree,uPointe,uTon; uniform float uD,uBoucle,uBril,uRose,uT;\n';
 
 export function matieresPelage(U, { lisse = false, rugueux = .8 } = {}) {
@@ -62,7 +63,7 @@ export function matieresPelage(U, { lisse = false, rugueux = .8 } = {}) {
       float lg=uL*grain.w*(1.+uGonf*etat.w)*mix(1.,.62,mou)*mix(1.,.6,sale)*(1.-.62*ap)*(1.-.35*so);
       vec3 di=normalize(nw+pli*couche*.95); di+=nw*max(0.,.12-dot(di,nw)); transformed+=(transpose(mw)*di)/ec*lg*couche;`],
     [UF + 'varying float vH;\n', SALIR + /* glsl */`
-      float mou=vE.z*(1.-vE.w), hu=step(.42,mou+(n3(vG.xyz*7.)-.5)*.3); if(vG.w<.02) discard;
+      float mou=vE.z*(1.-vE.w), hu=0.; if(vG.w<.02) discard; if(mou>.27) hu=step(.42,mou+(n3(vG.xyz*7.)-.5)*.3);
       vec3 q=vG.xyz*uD*mix(1.,.5,max(hu,bo)); if(uBoucle>0.){ float an=vH*(5.+3.*n3(vG.xyz*6.))*uBoucle; q+=vec3(cos(an),sin(an),sin(an*1.3))*.34*vH*uBoucle; }
       vec3 i=floor(q),f=fract(q)-.5,h=h33(i); f-=(h-.5)*.5; float t=.42+.58*h.x, br=.57*sqrt(max(0.,1.-vH/t))-length(f);
       if(vH>.001){ diffuseColor.a=clamp(br/max(fwidth(br),.02)+.5,0.,1.); if(diffuseColor.a<.1) discard; }

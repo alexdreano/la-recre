@@ -3,7 +3,6 @@ import { enZones } from '../../commun/rendu/zones.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { creerLueurs } from '../../commun/rendu/lueurs.js';
 import { THREE, PI, rnd, C, V, borne, doux, graine, toile, boule, rouleau, tourne, tuyau, anneau, decoupe, pave, Etabli, MAT, LUEUR, peint, mergeGeometries, planche, Feuilles } from './formes.js';
-import '../../commun/rendu/lumieres.js';
 
 // à quelle hauteur règne chaque ambiance : ciel haut, milieu, horizon, soleil, lumière du ciel, lumière du sol, forces (soleil, ciel), étoiles
 const AMB = [

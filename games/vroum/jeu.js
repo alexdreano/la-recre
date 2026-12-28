@@ -10,7 +10,6 @@ import { REG, nouveau, poser, avancer, heurts, piloter, elan, angle } from './ph
 import { creerObjets, OBJETS } from './objets.js';
 import { effets } from './effets.js';
 import { musique, bruit } from './musique.js';
-import '../../commun/rendu/lumieres.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
 
 /* ── Réglages faciles à retoucher ── */

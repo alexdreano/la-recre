@@ -1,5 +1,4 @@
 // « Pfiou » : la lumière, le ciel, la caméra, et tout ce qui vit dans la clairière. Les règles disent ce qui se passe, ici on le montre.
-import '../../commun/rendu/lumieres.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, M, BRUIT, FEUX, COTE, matiere, matFeuilles, seul, borne, mou, doux, mel } from './formes.js';
 import { LARG, DIRS, MONDES } from './regles.js';

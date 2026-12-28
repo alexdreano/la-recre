@@ -3,7 +3,6 @@ import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, MONDE, FIN, rnd, borne, toile, rond, halo, greffe, matiere, peint, pose, fusion, pave, plaque, tour, tuyau, oublier, BRUIT as BR } from './formes.js';
 import { creerImage } from './image.js';
 import { lire, ecrire } from './son.js';
-import '../../commun/rendu/lumieres.js';
 export const X = 5, Z = 10, NET = .92; // demi-largeur, demi-longueur, hauteur du filet (partagés avec le jeu)
 
 // Chaque décor exporte `reglages` (lumière, couleurs du court, image) et `monter(outils)`, qui renvoie son animation (T, dt).
