@@ -75,8 +75,7 @@ function palmares(R) {
 function coulisses() {
   return fiche('Comment on compte', '', 'large', E('div', '',
     E('p', '', 'Personne n\'est reconnu : ni compte, ni cookie, ni identifiant, ni adresse IP enregistrée. Deux visites de la même personne sont juste deux visites.'),
-    E('h3', '', 'Ce qui est noté'), E('ul', 'clair', E('li', '', 'le jeu ouvert, puis le début et la fin de chaque partie, avec sa durée, son score et les réglages choisis'), E('li', '', 'le temps de chargement et la fluidité, pour repérer les jeux à améliorer'), E('li', '', 'à l\'arrivée sur le site : le pays, le type d\'appareil et de navigateur, et la famille du site d\'où l\'on vient')),
-    E('p', '', 'Cloudflare, qui héberge ce compteur, mesure aussi le nombre de visites, sans cookie.')));
+    E('h3', '', 'Ce qui est noté'), E('ul', 'clair', E('li', '', 'le jeu ouvert, puis le début et la fin de chaque partie, avec sa durée, son score et les réglages choisis'), E('li', '', 'le temps de chargement et la fluidité, pour repérer les jeux à améliorer'), E('li', '', 'à l\'arrivée sur le site : le pays, le type d\'appareil et de navigateur, et la famille du site d\'où l\'on vient')))));
 }
 
 /* ── Les deux vues ── */

@@ -11,14 +11,15 @@ export const styleEn = (z, d = 0) => { const j = Math.max(0, Math.floor(-z / TR)
 // un plat à la fois pour commencer, puis on mélange ; toujours un peu plus exigeant, sans plafond
 const DEBUT = [['soupe'], ['gateau'], ['soupe', 'gateau'], ['melon'], ['soupe', 'soupe'], ['gateau', 'melon'], ['soupe', 'gateau']];
 export const commande = n => DEBUT[n] ?? (n < 10 || n % 3 === 0 ? pick([['soupe', 'gateau'], ['melon', 'soupe'], ['gateau', 'gateau'], ['gateau', 'melon']]) : [pick(['soupe', 'melon']), 'gateau', pick(['soupe', 'soupe', 'melon'])]);
-export const exigence = n => .42 + .06 * n + .006 * n * n;
+export const exigence = n => .85 + .09 * n + .008 * n * n;
 // ce qui peut se mettre en travers, et à partir de quelle tournée
-const APPARAIT = { ilot: 1, leve: 1, ballons: 2, petit: 3, danse: 4, chariot: 5, flaque: 6, lampions: 7, haie: 8 };
+const APPARAIT = { ilot: 1, leve: 1, flaque: 2, ballons: 3, petit: 4, danse: 5, chariot: 6, lampions: 7, haie: 8 };
+const GLISSE = 9, PRUDENT = 1.7; // sous cette vitesse, on traverse une flaque sans déraper ; GLISSE : secousse du plateau (m/s²)
 
 export function creerService(dire = () => { }, depart = 0) {
-  const G = { t: 0, n: -1, x: 0, z: 0, vx: 0, vz: 0, ux: 0, uz: 0, haut: 0, score: 0, oups: 0, serie: 0, servis: 0, sauves: 0, depart, obst: [], tables: [], gens: [], comptoirs: [], pourboire: 1, chrono: 0, glisse: false, fini: false, zmin: 0, ralenti: 1, propre: true };
+  const G = { t: 0, n: -1, x: 0, z: 0, vx: 0, vz: 0, ux: 0, uz: 0, haut: 0, score: 0, oups: 0, serie: 0, servis: 0, sauves: 0, depart, obst: [], tables: [], gens: [], comptoirs: [], pourboire: 1, chrono: 0, glisse: null, derape: 0, force: 0, sens: 1, chutes: 0, glissades: 0, fini: false, zmin: 0, ralenti: 1, propre: true };
   const P = G.P = creerPlateau((nom, p, v) => {
-    if (nom === 'chute') { G.oups++; G.serie = 0; G.propre = false; const c = G.gens.find(c => c.sert === p); if (c) { c.etat = 'triste'; c.sert = null; } emouvoir('surpris', 9); dire('chute', p); if (G.oups >= OUPS) { G.fini = true; dire('fin'); } }
+    if (nom === 'chute') { G.oups++; G.chutes++; G.serie = 0; G.propre = false; const c = G.gens.find(c => c.sert === p); if (c) { c.etat = 'triste'; c.sert = null; } emouvoir('surpris', 9); dire('chute', p); if (G.oups >= OUPS) { G.fini = true; dire('fin'); } }
     else { if (nom === 'sauve') { G.sauves++; G.score += 5; emouvoir('bravo', 5); } else if (nom === 'vacille') emouvoir('surpris', 5); dire(nom, p, v); }
   });
   // les convives alentour réagissent
@@ -40,7 +41,7 @@ export function creerService(dire = () => { }, depart = 0) {
     else if (k === 'petit') { const g = debout({ x: s * 2.85, z, cap: -s * Math.PI / 2, t: .62, geste: 'balle' }); G.obst.push({ k, g, x: g.x, z, r: .26, corps: 1, s, v: 1.7 * vite, ph: 0, tt: 0, balle: { x: s * 2.4, y: .2, z: z + .1, a: 0, c: Math.floor(Math.random() * 3) } }); }
     else if (k === 'danse') { const x = s * hasard(.8, 1.4), o = { k, x, z, r: .82, corps: 1, a: hasard(0, 6), s }; o.duo = [0, 1].map(() => debout({ x, z, geste: 'danse' })); G.obst.push(o); }
     else if (k === 'chariot') { const g = debout({ x: s * 2, z, geste: 'pousse' }); G.obst.push({ k, g, x: s * 1.9, z, r: .5, corps: 1, bas: 1, s: -s, l: 1.9, v: .7 * vite, att: hasard(0, 1), L: styleEn(z, depart) }); }
-    else if (k === 'flaque') G.obst.push({ k, x: s * hasard(.9, 1.5), z, r: hasard(.95, 1.2), L: styleEn(z, depart), a: hasard(0, 6), v: Math.floor(Math.random() * 3) });
+    else if (k === 'flaque') { const f = (x, z) => G.obst.push({ k, x, z, r: hasard(1, 1.25) + Math.min(.35, n * .03), L: styleEn(z, depart), a: hasard(0, 6), v: Math.floor(Math.random() * 3) }); f(s * hasard(.7, 1.4), z); if (n > 6 && Math.random() < .6) f(-s * hasard(1, 1.6), z - 2.1); } // plus tard, deux flaques à contourner en zigzag
     else if (k === 'lampions') G.obst.push({ k, x: 0, z, w: 9.2, d: .3, hauts: 1, L: styleEn(z, depart) });
     else if (k === 'haie') { // passage large d'un côté, passage étroit au milieu pour qui lève son plateau
       const bouts = s < 0 ? [[-2.95, -.75], [.2, .85]] : [[-.85, -.2], [.75, 2.95]]; for (const [p, q] of bouts) G.obst.push({ k: 'haie', x: (p + q) / 2, z, w: q - p, d: .3, corps: 1, bas: 1, L: styleEn(z, depart) }); }
@@ -100,8 +101,11 @@ export function creerService(dire = () => { }, depart = 0) {
 
   // mx, mz : la commande, de -1 à 1 ; lever : vrai si l'action est tenue
   G.avance = (dt, mx, mz, lever) => {
-    if (G.fini) return; const bas = P.plats.some(p => p.bascule > 0); G.ralenti += ((bas ? .55 : 1) - G.ralenti) * Math.min(1, dt * 10); dt *= G.ralenti; G.t += dt; const m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; }
-    G.glisse = false; for (const o of G.obst) if (o.k === 'flaque' && Math.hypot(o.x - G.x, o.z - G.z) < o.r) G.glisse = true; const k = 1 - Math.exp(-dt / (REG.elan * (G.glisse ? 2 : 1))), av = [G.vx, G.vz];
+    if (G.fini) return; const bas = P.plats.some(p => p.bascule > 0); G.ralenti += ((bas ? .7 : 1) - G.ralenti) * Math.min(1, dt * 10); dt *= G.ralenti; G.t += dt; const m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; }
+    const sous = G.obst.find(o => o.k === 'flaque' && Math.hypot(o.x - G.x, o.z - G.z) < o.r) || null, allure = Math.hypot(G.vx, G.vz);
+    // entrer vite sur l'eau ou la glace : les pieds partent, on ne dirige presque plus et le plateau valse. La glace emmène plus loin.
+    if (sous && sous !== G.glisse && allure > PRUDENT) { G.force = borne(.45 + .55 * (allure - PRUDENT) / (REG.vmax * .9 - PRUDENT), 0, 1); G.derape = G.duree = sous.L === 2 ? 1.15 : .85; G.sens = Math.random() < .5 ? -1 : 1; G.glissades++; dire('derape', sous, G.force); } else if (sous && !G.glisse) dire('clapote', sous);
+    G.glisse = sous; G.derape = Math.max(0, G.derape - dt); const k = 1 - Math.exp(-dt / (REG.elan * (G.derape ? 7 : sous ? 1.8 : 1))), av = [G.vx, G.vz];
     G.ux += (mx * REG.vmax - G.ux) * k; G.uz += (mz * REG.vmax - G.uz) * k; G.vx += (G.ux - G.vx) * k; G.vz += (G.uz - G.vz) * k; let ax = (G.vx - av[0]) / dt, az = (G.vz - av[1]) / dt; G.x += G.vx * dt; G.z += G.vz * dt; appui[0] = appui[1] = 0;
     let but = lever ? 1 : 0; for (const o of G.obst) {
       const d = G.z - o.z; if (d > 16 || d < -9) continue; if (o.g || o.duo) vivre(o, dt); if (Math.abs(d) > 3) continue;
@@ -111,6 +115,7 @@ export function creerService(dire = () => { }, depart = 0) {
     }
     const h = G.haut; G.haut += borne(but - G.haut, -dt * 3.6, dt * 3.6); if (!lever && G.haut - h > dt * 3 && G.haut < .12) P.choc(0, .7);
     if (Math.abs(G.x) > L - CORPS) cogne(-Math.sign(G.x), 0, Math.abs(G.x) - L + CORPS, { k: 'mur' }); if (G.z > G.zmin + 13) cogne(0, -1, G.z - G.zmin - 13, { k: 'retour' });
+    if (G.derape) { const u = 1 - G.derape / G.duree, q = G.force * GLISSE * borne(1.75 / P.dur, 1, 1.6) * (1 - u * .55), a = u * G.duree * 6; ax += G.sens * Math.cos(a) * q; az += Math.sin(a) * q * .6; G.vx += G.sens * Math.cos(a) * G.force * 3.4 * dt; } P.allure = Math.hypot(G.vx, G.vz); P.valse = G.derape ? G.force : 0;
     ax += appui[0] / dt; az += appui[1] / dt; P.avance(dt, borne(ax, -16, 16), borne(az, -16, 16), G.haut); if (G.fini) return; G.chrono += dt; for (const g of G.gens) if (g.tEmoi > 0 && (g.tEmoi -= dt) <= 0) g.emoi = '';
     G.zmin = Math.min(G.zmin, G.z); etendre(); if (G.zmin < (G.net ?? 0) - 4) { G.net = G.zmin; const f = o => o.z < G.zmin + 24; G.obst = G.obst.filter(f); G.tables = G.tables.filter(f); G.gens = G.gens.filter(f); G.comptoirs = G.comptoirs.filter(f); }
     const c = attendus(); G.pourboire = c.length ? borne(1.3 - .75 * G.chrono / 14, .4, 1) : 1;
@@ -120,9 +125,9 @@ export function creerService(dire = () => { }, depart = 0) {
 
   // joueur automatique : adresse de 0 (fonce sans regarder le plateau) à 1 (dose, rattrape et contourne de loin)
   G.robot = (adresse = 1) => {
-    const c = G.cible(); if (!c) return [0, -1, 0]; const v = .62 + .38 * (1 - adresse), la = !c.comptoir && Math.abs(G.z - c.z) < 2.2, loin = 1.6 + 2.2 * adresse, obs = G.obst.filter(o => o.corps && !(o.w && o.k === 'comptoir' && G.x > -1.8) && G.z - o.z > -.5 && G.z - o.z < (la ? .9 : loin + 1.5)), tz = c.z; let tx = Math.abs(G.z - tz) < 5 && !c.comptoir ? c.x * .75 : borne(G.x, -1.9, 1.9), mieux = 1e9, choix = tx;
-    for (let x = -2.6; x <= 2.61; x += .4) { let q = Math.abs(x - tx) * .5 + Math.abs(x - G.x) * .35; for (const o of obs) { if (Math.abs(G.z - o.z) < (o.d1 || 0) + (o.r || .3) + .2 && (G.x - o.x) * (x - o.x) < 0) q += 9; const r = (o.r || o.w / 2) + CORPS + .22, ox = o.x + (o.vx || (o.ph === 2 ? -o.s * o.v : 0)) * .5; if (Math.abs(x - ox) < r) q += 6 * (r - Math.abs(x - ox)) + 2; } if (q < mieux) { mieux = q; choix = x; } }
-    let dx = (choix - G.x) * 1.3, dz = -1; if (G.z < tz - .4 && !c.comptoir) dz = .6; const bloc = obs.some(o => G.z - o.z < 1.2 + (o.d1 || 0) + (o.r || .3) && G.z - o.z > 0 && Math.abs(o.x - G.x) < (o.r || o.w / 2) + CORPS + .05); if (la && Math.abs(c.x - G.x) > 1.2) dz *= .3; if (bloc && adresse > .2) dz = Math.abs(dx) > .15 ? -.25 : .3; const d = Math.hypot(dx, dz) || 1; if (d > 1) { dx /= d; dz /= d; } dx *= v; dz *= v;
+    const c = G.cible(); if (!c) return [0, -1, 0]; const v = .62 + .38 * (1 - adresse), la = !c.comptoir && Math.abs(G.z - c.z) < 2.2, loin = 1.6 + 2.2 * adresse, obs = G.obst.filter(o => o.corps && !(o.w && o.k === 'comptoir' && G.x > -1.8) && G.z - o.z > -.5 && G.z - o.z < (la ? .9 : loin + 1.5)), tz = c.z; const eaux = G.obst.filter(o => o.k === 'flaque' && G.z - o.z > -o.r && G.z - o.z < loin + 1.5); let tx = Math.abs(G.z - tz) < 5 && !c.comptoir ? c.x * .75 : borne(G.x, -1.9, 1.9), mieux = 1e9, choix = tx;
+    for (let x = -2.6; x <= 2.61; x += .4) { let q = Math.abs(x - tx) * .5 + Math.abs(x - G.x) * .35; for (const o of obs) { if (Math.abs(G.z - o.z) < (o.d1 || 0) + (o.r || .3) + .2 && (G.x - o.x) * (x - o.x) < 0) q += 9; const r = (o.r || o.w / 2) + CORPS + .22, ox = o.x + (o.vx || (o.ph === 2 ? -o.s * o.v : 0)) * .5; if (Math.abs(x - ox) < r) q += 6 * (r - Math.abs(x - ox)) + 2; } for (const o of eaux) if (Math.abs(x - o.x) < o.r + .1) q += 2.5 * adresse; if (q < mieux) { mieux = q; choix = x; } }
+    let dx = (choix - G.x) * 1.3, dz = -1; if (G.z < tz - .4 && !c.comptoir) dz = .6; const bloc = obs.some(o => G.z - o.z < 1.2 + (o.d1 || 0) + (o.r || .3) && G.z - o.z > 0 && Math.abs(o.x - G.x) < (o.r || o.w / 2) + CORPS + .05); if (la && Math.abs(c.x - G.x) > 1.2) dz *= .3; if (bloc && adresse > .2) dz = Math.abs(dx) > .15 ? -.25 : .3; const d = Math.hypot(dx, dz) || 1; if (d > 1) { dx /= d; dz /= d; } dx *= v; dz *= v; if (adresse > .3 && eaux.some(o => Math.hypot(o.x - G.x, o.z - G.z) < o.r + .7)) { dx *= .5; dz *= .5; }
     let sx = 0, sz = 0; for (const p of P.plats) if (p.k === 'melon') { sx += p.vx * .35; sz += p.vz * .35; } else { sx += (p.lx + p.mx * .1) * 1.6; sz += (p.lz + p.mz * .1) * 1.6; } const h = P.plats.some(p => p.bascule > 0) ? .3 + .7 * (1 - adresse) : 1; return [dx * h + sx * adresse, dz * h + sz * adresse, G.obst.some(o => o.k === 'haie' && Math.abs(o.z - G.z) < 1.8 && Math.abs(o.x - G.x) < o.w / 2 + 1) ? adresse > .3 : 0];
   };
   return G;

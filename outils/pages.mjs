@@ -14,7 +14,7 @@ const PAGES = [ // fichier, clé, titre, description
   ['carnet/index.html', 'carnet', 'Mon carnet · La Récré', 'Tes jeux explorés, tes records et les secrets que tu as trouvés.'],
   ['aide/index.html', 'aide', 'Aide · La Récré', 'Les touches, le son, le téléphone : les réponses aux petits soucis.'],
   ['installer/index.html', 'installer', 'Installer La Récré', 'Mettre La Récré dans son téléphone ou son ordinateur, et jouer sans réseau.'],
-  ['vie-privee/index.html', 'vie-privee', 'Vie privée · La Récré', 'Ce que le site garde, ce qu\'il compte, et qui l\'héberge.'],
+  ['vie-privee/index.html', 'vie-privee', 'Vie privée · La Récré', 'Ce que le site garde, et ce qu\'il compte.'],
   ['404.html', 'perdu', 'Page introuvable · La Récré', 'Cette page n\'existe pas.'],
 ];
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), fine = t => esc(t).replace(/ ([!?:;…])/g, '&nbsp;$1'), id = p => p.lien.replace(/\/$/, ''), mini = p => p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp');
