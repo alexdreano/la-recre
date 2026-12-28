@@ -1,0 +1,12 @@
+// Contrôle de « Pfiou » : node games/pfiou/parcours.mjs [parties] [lampions déjà allumés]. Des robots montent vers la lune et disent jusqu'où ils arrivent ; chaque clairière doit pouvoir se finir.
+import { Partie, Clairiere, robot, VALEUR, acquis, hasard, TOUR, LARG, CADEAUX } from './regles.js';
+const nb = +process.argv[2] || 400, types = ['simple', 'feu', 'coffre', 'hibou', 'calme']; let faux = 0, essais = 0, tours = Array(TOUR).fill(0);
+for (let n = 0; n < TOUR * 4; n++) for (let g = 1; g <= 60; g++) { const c = new Clairiere(n, types[g % 5], g * 37); essais = Math.max(essais, c.essais); if (n < TOUR) tours[n] += c.tour / 60; const D = c.depuis(c.depart).D; if ([...c.objets].some(([i]) => D[i] > 1e8) || [...c.objets].filter(([, o]) => o.k === 'lampion').length !== 3) faux++; }
+console.log(`${TOUR * 4 * 60} clairières, ${faux} impossibles, ${essais} essais au pire ; pas pour tout allumer : ${tours.map(t => t.toFixed(0)).join(' ')}`);
+export function jouer(graine, adresse, total, plafond = TOUR * 4) {
+  const h = hasard(graine * 3 + 1), P = new Partie({ graine, total }); let pas = 0; const prendre = (n, s) => { const L = P.offre(n, s); if (!L.length) return null; return h.r() < adresse ? L.sort((a, b) => VALEUR.indexOf(a) - VALEUR.indexOf(b))[0] : h.un(L); };
+  while (P.passees < plafond) { P.jouer(robot(P, adresse, h.r)); if (++pas > 20000) throw new Error('robot perdu, graine ' + graine); if (P.fini === 'eteinte') break; if (P.pause) { const k = prendre(3, 7); if (P.pause === 'hibou') { if (k && P.flamme > 9) P.troquer(k); else P.pause = null; } else if (k) P.prendre(k); else P.pause = null; } if (P.fini) { const k = prendre(P.allumes); if (k) P.prendre(k); P.suivante(); } }
+  return { P, pas };
+}
+for (const total of process.argv[3] ? [+process.argv[3]] : [0, 60, 400]) for (const a of [0, .4, .7, 1]) { const L = []; let lune = 0, lamp = 0, pas = 0; for (let g = 1; g <= nb; g++) { const { P, pas: p } = jouer(g, a, total); L.push(P.passees); lune += P.passees >= TOUR; lamp += P.lampions; pas += p; } L.sort((x, y) => x - y); const q = [1, 3, 6, 9].map(k => (L.filter(x => x >= k).length / nb * 100).toFixed(0)); console.log(`découvertes ${String(acquis(total).n).padStart(2)}, adresse ${a} : ${(L.reduce((x, y) => x + y) / nb).toFixed(1)} clairières (de ${L[nb * .1 | 0]} à ${L[nb * .9 | 0]}), passent 1/3/6/9 : ${q.join(' ')} %, lune ${(lune / nb * 100).toFixed(0)} %, ${(lamp / nb).toFixed(0)} lampions, ${(pas / nb).toFixed(0)} pas`); }
+if (faux) process.exit(1);
