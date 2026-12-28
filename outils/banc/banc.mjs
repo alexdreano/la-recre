@@ -19,7 +19,9 @@ const FORMATS = { petit: { viewport: { width: 480, height: 272 }, deviceScaleFac
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.wasm': 'application/wasm', '.m4a': 'audio/mp4', '.woff2': 'font/woff2' };
 // Three.js tire au hasard un nom pour chaque objet : on lui donne son propre hasard, sinon un objet de plus changerait toute la scène
 const neutre = t => t.replace(/Math\.random\(\)\s*\*\s*(0xffffffff|4294967295)/g, '((globalThis.nomme=(globalThis.nomme||1)*16807%2147483647)/2147483647)*$1').replace(/4294967295\*Math\.random\(\)/g, '4294967295*((globalThis.nomme=(globalThis.nomme||1)*16807%2147483647)/2147483647)');
-const sert = site => new Promise(ok => { const s = createServer((q, r) => { try { let f = normalize(join(resolve(site), decodeURIComponent(q.url.split('?')[0]))); if (statSync(f).isDirectory()) f = join(f, 'index.html'); r.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }).end(/three\.(module|core|min)[\w.]*js$/.test(f) ? neutre(readFileSync(f, 'utf8')) : readFileSync(f)); } catch { r.writeHead(404).end(); } }); s.listen(0, '127.0.0.1', () => ok({ port: s.address().port, fin: () => s.close() })); });
+// TRI=z : essai du dessin de l'avant vers l'arrière, toutes matières confondues, au lieu de matière par matière (deuxième site seulement)
+const trie = t => process.env.TRI === 'z' ? t.replace(/t\.material\.id!==e\.material\.id\?t\.material\.id-e\.material\.id:t\.z!==e\.z\?t\.z-e\.z:/, 't.z!==e.z?t.z-e.z:') : t;
+const sert = (site, essai) => new Promise(ok => { const s = createServer((q, r) => { try { let f = normalize(join(resolve(site), decodeURIComponent(q.url.split('?')[0]))); if (statSync(f).isDirectory()) f = join(f, 'index.html'); r.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }).end(/three\.(module|core|min)[\w.]*js$/.test(f) ? (essai ? trie : t => t)(neutre(readFileSync(f, 'utf8'))) : readFileSync(f)); } catch { r.writeHead(404).end(); } }); s.listen(0, '127.0.0.1', () => ok({ port: s.address().port, fin: () => s.close() })); });
 const jeuxDe = (site, l) => !l || l === 'tout' ? readdirSync(join(site, 'games')).filter(j => existsSync(join(site, 'games', j, 'index.html'))) : l.split(',');
 
 // Ouvre un jeu, le mène jusqu'à l'accueil. `densite` : la photo n'a pas besoin de la finesse d'un vrai écran, la mesure si.
@@ -30,7 +32,7 @@ async function ouvre(port, jeu, format, densite, n = nav) {
 }
 const pas = (page, n, dt) => page.evaluate(([n, dt]) => { for (let i = 0; i < n; i++) banc.pas(dt); }, [n, dt]);
 async function joue(page, jeu) {
-  if (jeu === 'froufrou') return; for (let i = 0; i < 5 && await page.evaluate(() => banc.etat() !== 'play'); i++) { await page.evaluate(() => banc.touche('Space')); await dors(1500); /* la musique se décode sans suivre l'horloge figée */ await pas(page, 2, 16); }
+  if (jeu === 'froufrou') return; for (let i = 0; i < 5 && await page.evaluate(() => banc.etat() !== 'play'); i++) { await page.evaluate(() => banc.touche('Space')); for (let k = 0, v = 0; k < 400 && v < 12; k++) { await dors(50); v = await page.evaluate(() => banc.route) ? 0 : v + 1; } /* la musique se charge et se décode sans suivre l'horloge figée */ await pas(page, 2, 16); }
 }
 
 if (ordre === 'photos') {
@@ -54,7 +56,7 @@ if (ordre === 'compare') {
 }
 
 if (ordre === 'temps') { // avant, après, avant, après… : ce qui ralentit l'ordinateur un moment ralentit les deux
-  const [avant, apres, l, format = 'pc'] = A, S = [await sert(avant), await sert(apres)];
+  const [avant, apres, l, format = 'pc'] = A, S = [await sert(avant), await sert(apres, true)];
   for (const jeu of jeuxDe(apres, l)) try { const P = []; for (const s of S) { const o = await ouvre(s.port, jeu, format); await joue(o.page, jeu); await pas(o.page, 20); P.push(o); } const m = [1e9, 1e9], js = [], c = [];
     for (let t = 0; t < 5; t++) for (const i of t % 2 ? [1, 0] : [0, 1]) { const r = await P[i].page.evaluate(() => { banc.raz(); const ms = banc.mesure(20, 2); return { ms, js: banc.js / 40, c: banc.c, t: banc.toile().width + '×' + banc.toile().height }; }); m[i] = Math.min(m[i], r.ms); js[i] = Math.min(js[i] ?? 1e9, r.js); c[i] = r; }
     console.log(`${jeu.padEnd(9)} ${format} ${c[1].t} | ${m[0].toFixed(2)} → ${m[1].toFixed(2)} ms (${((m[1] / m[0] - 1) * 100).toFixed(0)} %) | calcul ${js[0].toFixed(2)} → ${js[1].toFixed(2)} | dessins ${c[0].c.dessins / 40 | 0} → ${c[1].c.dessins / 40 | 0} | triangles ${c[0].c.triangles / 4e4 | 0}k → ${c[1].c.triangles / 4e4 | 0}k | envois ${c[0].c.octets / 40960 | 0} → ${c[1].c.octets / 40960 | 0} Ko${P[1].dits.length ? ' | ✗ ' + P[1].dits[0] : ''}`); for (const o of P) await o.page.close();
