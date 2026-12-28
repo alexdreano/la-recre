@@ -8,7 +8,7 @@ permissions: { contents: read }
 concurrency: { group: "cloudflare-${{ github.ref_name }}", cancel-in-progress: false }
 jobs:
   publier:
-    if: vars.CLOUDFLARE_ACCOUNT_ID != '' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    if: vars.CLOUDFLARE_ACCOUNT_ID != '' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/claude/project-thread-9swo3o') # essai avant fusion : cette branche ne va que sur le site de développement, à la main ; à retirer avant de fusionner
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -17,9 +17,9 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
       - run: node outils/verifier.mjs
-      - run: node outils/cloudflare/publier.mjs ${{ github.ref == 'refs/heads/dev' && '--dev' || '' }}
+      - run: node outils/cloudflare/publier.mjs ${{ github.ref != 'refs/heads/main' && '--dev' || '' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          ADRESSE: ${{ github.ref == 'refs/heads/dev' && vars.ADRESSE_DEV || github.ref == 'refs/heads/main' && vars.ADRESSE || '' }}
+          ADRESSE: ${{ github.ref != 'refs/heads/main' && vars.ADRESSE_DEV || github.ref == 'refs/heads/main' && vars.ADRESSE || '' }}
           BALISE_AUDIENCE: ${{ github.ref == 'refs/heads/main' && vars.BALISE_AUDIENCE || '' }}
