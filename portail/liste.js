@@ -4,6 +4,8 @@ import { idDe, joues, favoris, basculerFavori } from './carnet.js';
 import { TRIS, FILTRES, trier, filtrer, nombre, nouveautes } from './tris.js';
 export const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
 export const E = (t, c, ...d) => { const e = document.createElement(t); if (c) e.className = c; e.append(...d.filter(x => x != null && x !== '')); return e; };
+// natif : l'application des magasins, où tout est embarqué (attribut posé par outils/embarquer.mjs). Une adresse de dossier n'y mène nulle part : il faut nommer la page.
+export const natif = 'natif' in document.documentElement.dataset, page = lien => natif ? lien + 'index.html' : lien;
 export const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = t => (t || '').replace(/ ([!?:;…])/g, '\u00a0$1');
 export const mini = (p, racine = document.documentElement.dataset.racine) => racine + p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp');
 export async function lireJeux(racine) { return (await fetch(racine + 'projets.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => [])).filter(p => !p.bientot); }
@@ -29,7 +31,7 @@ export function cartes(P, chiffres, racine) {
 export function monterListe({ P, chiffres, racine, carte, informer, surprise = () => { } }) {
   const u = new URLSearchParams(location.search), et = { q: u.get('q') || '', tri: TRIS[u.get('tri')] ? u.get('tri') : 'choix', f: FILTRES[u.get('voir')] ? u.get('voir') : 'tous' }, ch = $('#champ'), vide = $('.champ:has(#champ) .vide'), g = $('.grille'), C = new Map($$('.carte', g).map(c => [c.dataset.id, c])); let ordre = null;
   for (const p of P) if (!C.has(idDe(p))) C.set(idDe(p), carte(p));
-  const puces = (d, L, cle) => d.append(...Object.entries(L).map(([k, t]) => { const b = E('button', 'puce', t); b.type = 'button'; b.dataset.k = k; b.onclick = () => { et[cle] = k; if (cle === 'tri') ordre = null; montrer(true); }; return b; })); puces($('#tris'), TRIS, 'tri'); puces($('#filtres'), FILTRES, 'f');
+  const puces = (d, L, cle) => d.append(...Object.entries(L).map(([k, t]) => { const b = E('button', 'puce', t); b.type = 'button'; b.dataset.k = k; b.onclick = () => { et[cle] = k; if (cle === 'tri') ordre = null; montrer(true); }; return b; })); puces($('#tris'), natif ? Object.fromEntries(Object.entries(TRIS).filter(([k]) => k !== 'joues' && k !== 'relance')) : TRIS, 'tri'); puces($('#filtres'), FILTRES, 'f');
   const VIDE = { favoris: ['Aucun favori pour l\'instant', 'Touche le cœur d\'un jeu pour le retrouver ici.'], deja: ['Rien d\'exploré pour l\'instant', 'Les jeux que tu ouvres se rangeront ici.'], pas: ['Tu as tout exploré !', 'Il ne reste plus qu\'à battre tes records.'] };
   function montrer(anime) {
     ordre ||= trier(P, et.tri, chiffres()); const F = filtrer(ordre, et.f), L = et.q.trim() ? chercher(et.q, F).map(r => r.p) : F, avant = anime && !calme ? new Map([...C].map(([k, c]) => [k, c.isConnected ? c.getBoundingClientRect() : null])) : null;

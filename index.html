@@ -22,14 +22,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);
 (h => { let t; try { t = localStorage.getItem('recre:theme'); } catch { /* stockage indisponible */ } h.dataset.choix = t === 'clair' || t === 'sombre' ? t : 'systeme'; h.dataset.theme = t === 'sombre' || t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'; if (h.dataset.theme === 'sombre') document.querySelector('meta[name=theme-color]').content = '#10262d'; })(document.documentElement);</script>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Paytone+One&display=swap">
+<link rel="stylesheet" href="commun/polices/site.css">
 <link rel="stylesheet" href="portail/site.css">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+  "three": "./commun/three-0.170.0/build/three.module.min.js",
+  "three/addons/": "./commun/three-0.170.0/jsm/",
+  "rapier": "./commun/rapier-0.14.0/rapier.es.js"
 } }
 </script>
 <!-- /commun:tete -->
@@ -56,9 +55,9 @@
   <ul class="eventail" id="neufs">
 <!-- commun:nouveaux -->
   <li class="carte" data-id="ouf" style="--c:#ff8f86"><div class="vue"><img src="portail/img/mini/ouf.webp" alt="" width="760" height="475"></div><h3><a href="ouf/">Ouf</a></h3><p>Un chat perché, un gâteau en feu, un piano qui tombe… Vite, pompier&nbsp;!</p><div class="infos"></div></li>
+  <li class="carte" data-id="scritch" style="--c:#ffc861"><div class="vue"><img src="portail/img/mini/scritch.webp" alt="" width="760" height="475"></div><h3><a href="scritch/">Scritch</a></h3><p>Crayons, craies, gouache, paillettes… Dessine tout ce que tu veux, et mets-en partout&nbsp;!</p><div class="infos"></div></li>
   <li class="carte" data-id="psst" style="--c:#c9a7ff"><div class="vue"><img src="portail/img/mini/psst.webp" alt="" width="760" height="475"></div><h3><a href="psst/">Psst</a></h3><p>Psst… Quelqu'un chuchote dans le coffre&nbsp;! Fouille, bricole et perce le mystère.</p><div class="infos"></div></li>
   <li class="carte" data-id="cling" style="--c:#c3ecff"><div class="vue"><img src="portail/img/mini/cling.webp" alt="" width="760" height="475"></div><h3><a href="cling/">Cling</a></h3><p>Un rail, un ressort, une cuillère… Construis le chemin et envoie la bille dans la tasse&nbsp;!</p><div class="infos"></div></li>
-  <li class="carte" data-id="scritch" style="--c:#ffc861"><div class="vue"><img src="portail/img/mini/scritch.webp" alt="" width="760" height="475"></div><h3><a href="scritch/">Scritch</a></h3><p>Crayons, craies, gouache, paillettes… Dessine tout ce que tu veux, et mets-en partout&nbsp;!</p><div class="infos"></div></li>
   <li class="carte" data-id="oups" style="--c:#ffc9a3"><div class="vue"><img src="portail/img/mini/oups.webp" alt="" width="760" height="475"></div><h3><a href="oups/">Oups</a></h3><p>Un gâteau qui penche, un melon qui roule… Porte le plateau sans rien faire tomber&nbsp;!</p><div class="infos"></div></li>
 <!-- /commun:nouveaux -->
   </ul>

@@ -9,11 +9,10 @@ export async function creerReserve(racine) {
     O.prets = new Set(base ? Object.keys(M.jeux).filter(k => M.jeux[k].every(f => la.has(cle(f)))) : []); O.part = b ? a / b : 0; O.fini = a === b; return O;
   }
   if (actif) compter(actif);
-  async function polices(css) { for (const [, u] of css.matchAll(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g)) if (!la.has(u)) { const r = await fetch(u); if (r.ok) { await C.put(u, r); la.add(u); } } }
   async function prendre(f) {
     const u = cle(f), dehors = /^https/.test(f[0]); for (let essai = 0; ; essai++) try {
       const r = await fetch(u, { cache: dehors ? 'default' : 'no-store' }); if (!r.ok) throw new Error(`${f[0]} : ${r.status}`); const b = await r.blob(); if (!dehors && b.size !== f[2]) throw new Error(`${f[0]} : taille inattendue`); // le site est en train d'être publié : on réessaiera
-      if (/fonts\.googleapis/.test(u)) await polices(await b.text()); await C.put(u, new Response(b, { headers: { 'content-type': r.headers.get('content-type') || b.type } })); la.add(u); return;
+      await C.put(u, new Response(b, { headers: { 'content-type': r.headers.get('content-type') || b.type } })); la.add(u); return;
     } catch (e) { if (e.name === 'QuotaExceededError' || essai === 2 || !navigator.onLine) throw e; await new Promise(r => setTimeout(r, 700 * (essai + 1))); }
   }
   const activer = async M => { await C.put(racine + ACTIF, new Response(JSON.stringify(M), { headers: { 'content-type': 'application/json' } })); actif = M; (await navigator.serviceWorker.ready).active?.postMessage('change'); };
@@ -24,7 +23,7 @@ export async function creerReserve(racine) {
       if (premier) await activer(M); const vus = new Set(), file = tout(M).filter(f => !vus.has(cle(f)) && vus.add(cle(f)) && !la.has(cle(f))); let t = 0; const montrer = () => { if (premier) compter(M); dire(O); }; montrer();
       let faute = null, stop = false; await Promise.all(Array.from({ length: 6 }, async () => { while (file.length && !stop) { try { await prendre(file.shift()); } catch (e) { faute ||= e; stop = e.name === 'QuotaExceededError' || !navigator.onLine; } // un fichier en défaut n'empêche pas les autres d'arriver
         if (performance.now() - t > 200) { t = performance.now(); montrer(); } } })); if (faute) { montrer(); throw faute; }
-      if (!premier) await activer(M); const garder = new Set(tout(M).map(cle)); for (const r of await C.keys()) if (/\?v=/.test(r.url) && !garder.has(r.url)) { await C.delete(r); la.delete(r.url); } // l'ancien ne sert plus
+      if (!premier) await activer(M); const garder = new Set(tout(M).map(cle)); for (const r of await C.keys()) if (/\?v=|^https:\/\/(cdn\.jsdelivr\.net|fonts\.g)/.test(r.url) && !garder.has(r.url)) { await C.delete(r); la.delete(r.url); } // l'ancien ne sert plus
       compter(M); O.va = false; dire(O); return premier ? 'premier' : 'maj';
     } finally { O.va = false; }
   }
