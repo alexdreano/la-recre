@@ -1,4 +1,5 @@
 // Ce qu'on sauve, ce qui tombe et ce qui gêne : poussins, étoiles, ballons, meubles, linge, abeilles, pigeons, nuages…
+import { sommeil } from '../../commun/rendu/sommeil.js';
 import { THREE, PI, C, F, unir, pave, boule, tour, tube, rouleau, tore, nappe, maille, greffe, LISERE, VERNIS, MAT, BOIS, eclat, rnd, borne, lueur } from './formes.js';
 import { ETOILE } from './effets.js';
 export const DUVET = greffe(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, envMapIntensity: .5 }), { couleur: 'diffuseColor.rgb*=.86+.2*bn(vM.xy*46.+vM.z*40.)+.08*bn(vM.xy*110.);', sortie: LISERE + 'outgoingLight+=mix(uSol,vec3(1.),.4)*fz*fz*.28*diffuseColor.rgb;' });
@@ -48,4 +49,4 @@ export function creerFleur(i) {
   let o = 0; g.vie = (T, soif, boit) => { o += ((1 - soif) - o) * .12; const pli = (1 - o) ** 1.2 * .5; S.forEach((s, k) => { s.rotation.z = (i % 2 ? 1 : -1) * pli * (k > 1 ? 1 : .35) + Math.sin(T * 2 + k * .6 + i) * .02; const e = .72 + .38 * o; s.scale.set(k ? 1 : 1, k ? 1 : e, 1); }); t.scale.setScalar(.75 + .6 * o); P.forEach(p => { p.q.rotation.x = (1 - o) * 1.25; }); v.cligne(T); g.position.x = (g.x0 || 0) + (boit ? Math.sin(T * 50) * .012 : 0); g.tete ||= t; }; return g;
 }
 // une réserve : on prend un objet, on le rend, rien n'est construit en chemin
-export function creerReserve(S) { const L = {}; return { prendre(k) { const l = L[k] ||= []; let o = l.find(o => !o.visible); if (!o) { o = FAIRE[k](); o.k = k; o.ph = rnd(0, 6); l.push(o); S.add(o); } o.visible = true; o.scale.setScalar(1); o.rotation.set(0, 0, 0); return o; }, rendre(o) { o.visible = false; }, avance(k, n) { const l = Array.from({ length: n }, () => this.prendre(k)); l.forEach(o => this.rendre(o)); }, L }; }
+export function creerReserve(S) { const L = {}; return { prendre(k) { const l = L[k] ||= []; let o = l.find(o => !o.visible); if (!o) { o = FAIRE[k](); o.k = k; o.ph = rnd(0, 6); l.push(o); S.add(sommeil(o)); } o.visible = true; o.scale.setScalar(1); o.rotation.set(0, 0, 0); return o; }, rendre(o) { o.visible = false; }, avance(k, n) { const l = Array.from({ length: n }, () => this.prendre(k)); l.forEach(o => this.rendre(o)); }, L }; }

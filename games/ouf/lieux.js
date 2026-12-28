@@ -1,4 +1,5 @@
 // Les quinze situations : le décor de chacune, et ceux qui attendent le pompier. Les places viennent de secours.js : ici on les habille.
+import { sommeil } from '../../commun/rendu/sommeil.js';
 import { THREE, U, PI, P3, C, F, rnd, tire, unir, boule, tour, tube, rouleau, pave, tore, nappe, maille, MAT, peint, pose, vers } from './formes.js';
 import { arbre, buisson, TONS } from './flore.js';
 import { chantier, finir, maison, fenetre, toit, cheminee, porte, pot, banc } from './ville.js';
@@ -68,7 +69,7 @@ const DECORS = {
 };
 
 export function creerLieux(S, leger) {
-  const L = {}; return { L, noms: Object.keys(DECORS), monter(id) { const G = new THREE.Group(), T = chantier(); DECORS[id](T, G, leger ? .55 : 1, leger); finir(G, T); G.visible = false; S.add(G); L[id] = G; },
+  const L = {}; return { L, noms: Object.keys(DECORS), monter(id) { const G = new THREE.Group(), T = chantier(); DECORS[id](T, G, leger ? .55 : 1, leger); finir(G, T); G.visible = false; S.add(sommeil(G)); L[id] = G; },
     // hum : 'attend', 'content' ou 'triste' ; les témoins réagissent, les fleurs boivent, le dragon hoquette
     vie(id, M, T, dt, hum) {
       const G = L[id]; for (const o of G.trucs || []) o.vie?.(T); G.lampes?.forEach(e => { e.material.opacity = .2 + U.uNuit.value * .5; });

@@ -1,4 +1,5 @@
 // Autour et dans le skatepark : arbres, massifs, haies, bassin, fresque, guirlandes de lampions, collines et lac.
+import { enZones } from '../../commun/rendu/zones.js';
 import { THREE, PI, P3, C, TON, U, BRUIT, Tas, Feuilles, FEUILLAGE, LAQUE, MAT, PLANCHER, LISERE, mergeGeometries, greffe, nappe, versHaut, boule, bloc, fut, tour, peint, pose, toile, alea, rnd, tire, borne, doux } from './formes.js';
 import { ILOTS, CLOTURE, LIM } from './plan.js';
 import { BX, BZ, clartes } from './sol.js';
@@ -19,7 +20,7 @@ function modele(espece, q) {
   return { t: unir(T), f: F.fini() };
 }
 const O = new THREE.Object3D();
-function planter(S, espece, q, L, ombre) { if (!L.length) return; const m = modele(espece, q); for (const [g, k] of [[m.t, MAT], [m.f, FEUILLAGE()]]) { const i = new THREE.InstancedMesh(g, k, L.length); L.forEach(([x, z, s, y], n) => { O.position.set(x, y ?? relief(x, z) - .1, z); O.rotation.set(0, n * 2.4 + x, 0); O.scale.set(s, s * (.92 + .16 * ((n * .37) % 1)), s); O.updateMatrix(); i.setMatrixAt(n, O.matrix); i.setColorAt(n, C('#fff').offsetHSL(0, 0, 0).multiplyScalar(.88 + .16 * ((n * .61) % 1))); }); i.castShadow = ombre; i.receiveShadow = ombre; i.frustumCulled = false; S.add(i); } }
+function planter(S, espece, q, L, ombre) { if (!L.length) return; const m = modele(espece, q); for (const [g, k] of [[m.t, MAT], [m.f, FEUILLAGE()]]) { const i = new THREE.InstancedMesh(g, k, L.length); L.forEach(([x, z, s, y], n) => { O.position.set(x, y ?? relief(x, z) - .1, z); O.rotation.set(0, n * 2.4 + x, 0); O.scale.set(s, s * (.92 + .16 * ((n * .37) % 1)), s); O.updateMatrix(); i.setMatrixAt(n, O.matrix); i.setColorAt(n, C('#fff').offsetHSL(0, 0, 0).multiplyScalar(.88 + .16 * ((n * .61) % 1))); }); i.castShadow = ombre; i.receiveShadow = ombre; S.add(enZones(i)); } }
 
 /* ── Herbes et fleurs ── */
 let mats; function matieres() { if (mats) return mats; const VENT = 'float ve=uT*1.3+vM.x*.35+vM.z*.28;';
@@ -28,7 +29,7 @@ let mats; function matieres() { if (mats) return mats; const VENT = 'float ve=uT
   const brins = []; for (let i = 0; i < 7; i++) { const a = i * 2.4, l = rnd(.6, 1), p = rnd(.12, .34), w = .04; brins.push(pose(peint(nappe((u, v) => [(v - .5) * w * 2 * (1 - u * u), u * l, p * u * u], 2, 1), '#fff', (q, x, y) => q.setScalar(.5 + y * .62)), Math.cos(a) * .13, 0, Math.sin(a) * .13, a)); } const touffe = mergeGeometries(brins); { const n = touffe.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * .3, 1, n.getZ(i) * .3); }
   const pt = []; for (let i = 0; i < 6; i++) pt.push(peint(nappe((u, v) => { const r = .03 + u * .13, k = (v - .5) * .1 * Math.sin(PI * (.15 + .75 * u)), a = i / 6 * 2 * PI; return [Math.cos(a) * r - Math.sin(a) * k, .02 + u * u * .05, Math.sin(a) * r + Math.cos(a) * k]; }, 2, 2), '#fff', (q, x, y, z) => q.setScalar(.82 + Math.hypot(x, z) * 1.3))); pt.push(pose(peint(new THREE.SphereGeometry(.045, 6, 4), '#ffd24a'), 0, .035, 0)); pt.push(pose(peint(new THREE.CylinderGeometry(.008, .012, .5, 4), '#5f9a4a'), 0, -.24, 0));
   return mats = { herbe, pre, touffe, fleur: mergeGeometries(pt.map(nu)), petale: greffe(new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, roughness: .6 }), { sommet: VENT + 'transformed.x+=sin(ve*1.3)*.03;', sortie: 'outgoingLight+=diffuseColor.rgb*.08*(1.-uNuit*.6);' }) }; }
-function semis(S, herbes, fleurs) { const m = matieres(), f = (g, k, L, fl) => { if (!L.length) return; const i = new THREE.InstancedMesh(g, k, L.length); L.forEach(([x, y, z, e, c], n) => { O.position.set(x, y + (fl ? .36 * e : 0), z); O.rotation.set(fl ? rnd(.1, .7) : rnd(-.12, .12), rnd(0, 6), rnd(-.2, .2)); fl ? O.scale.setScalar(e) : O.scale.set(e * 1.5, e, e * 1.5); O.updateMatrix(); i.setMatrixAt(n, O.matrix); i.setColorAt(n, C(c)); }); i.receiveShadow = true; i.frustumCulled = false; S.add(i); }; f(m.touffe, m.herbe, herbes); f(m.fleur, m.petale, fleurs, true); }
+function semis(S, herbes, fleurs) { const m = matieres(), f = (g, k, L, fl) => { if (!L.length) return; const i = new THREE.InstancedMesh(g, k, L.length); L.forEach(([x, y, z, e, c], n) => { O.position.set(x, y + (fl ? .36 * e : 0), z); O.rotation.set(fl ? rnd(.1, .7) : rnd(-.12, .12), rnd(0, 6), rnd(-.2, .2)); fl ? O.scale.setScalar(e) : O.scale.set(e * 1.5, e, e * 1.5); O.updateMatrix(); i.setMatrixAt(n, O.matrix); i.setColorAt(n, C(c)); }); i.receiveShadow = true; S.add(enZones(i)); }; f(m.touffe, m.herbe, herbes); f(m.fleur, m.petale, fleurs, true); }
 const HERBES = ['#8bd043', '#66bd4c', '#b2e052', '#4eae5c'], FLEURS = ['#ff8fb1', '#ffffff', '#ffd45e', '#b79bff', '#ff7a5e', '#9fc8ff'];
 
 /* ── La fresque : collines, fleurs géantes, soleil et animaux qui filent sur leur planche ── */

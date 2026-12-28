@@ -1,4 +1,5 @@
 // Outils communs aux modèles de « Gloups ».
+import { enZones } from '../../commun/rendu/zones.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 export { THREE };
@@ -25,7 +26,7 @@ export const verni = (o = {}) => new THREE.MeshPhysicalMaterial({ roughness: .38
 export function maille(g, m, ombre = true) { const q = new THREE.Mesh(g, m); q.castShadow = q.receiveShadow = ombre; return q; }
 // beaucoup d'exemplaires d'un même modèle : liste de { p, r, s, c }
 const O = new THREE.Object3D();
-export function semis(geo, m, liste, { ombre = false, recoit = true } = {}) { const q = new THREE.InstancedMesh(geo, m, Math.max(1, liste.length)); q.count = liste.length; liste.forEach((e, i) => { O.position.set(...e.p); O.rotation.set(...(e.r || [0, 0, 0])); Array.isArray(e.s) ? O.scale.set(...e.s) : O.scale.setScalar(e.s ?? 1); O.updateMatrix(); q.setMatrixAt(i, O.matrix); if (e.c) q.setColorAt(i, C(e.c)); }); q.castShadow = ombre; q.receiveShadow = recoit; q.frustumCulled = false; return q; }
+export function semis(geo, m, liste, { ombre = false, recoit = true } = {}) { const q = new THREE.InstancedMesh(geo, m, Math.max(1, liste.length)); q.count = liste.length; liste.forEach((e, i) => { O.position.set(...e.p); O.rotation.set(...(e.r || [0, 0, 0])); Array.isArray(e.s) ? O.scale.set(...e.s) : O.scale.setScalar(e.s ?? 1); O.updateMatrix(); q.setMatrixAt(i, O.matrix); if (e.c) q.setColorAt(i, C(e.c)); }); q.castShadow = ombre; q.receiveShadow = recoit; return enZones(q); }
 // le vent : tout ce qui est haut se balance
 export function vent(m, force = .1, herbe = false) { m.onBeforeCompile = s => { s.uniforms.uT = U.t; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   #ifdef USE_INSTANCING

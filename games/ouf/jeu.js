@@ -1,4 +1,5 @@
 // « Ouf » : un pompier, une ville, et toutes les petites catastrophes du jour. Les règles sont dans secours.js ; ici, la mise en scène, le son et les commandes.
+import { sommeil } from '../../commun/rendu/sommeil.js';
 import { audio } from './son.js';
 import { E, bouton } from './cadre.js';
 import { creerTournee, COEURS, LANCE, TAPIS, TEMPS, TOILE_Y, NOMS } from './secours.js';
@@ -32,7 +33,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   // les petits et les dames : construits d'avance, rangés par famille
   const CHATS = [{}, { c: '#8f8aa8', m: '#ffffff', raye: '#6a6488', fn: (q, x, y) => { if (y > .35 && Math.abs(x) < .5 && Math.sin(x * 17) > .35) q.set('#6a6488'); } }, { c: '#3a3448', m: '#ffffff', fn: null }, { c: '#fff1de', m: '#ffffff', fn: (q, x, y) => { if (y > .45 && x > .1) q.set('#ff9a45'); if (y > .5 && x < -.2) q.set('#4a3f4f'); } }, { c: '#ffcf9a', m: '#fff6e8', fn: null }];
   const FAMILLES = { chat: [7, i => creerBete('chat', { leger: tactile, petit: true, robe: CHATS[i % 5] }), .235], balcon: [5, i => creerBete(['lapin', 'ours', 'souris', 'cochon', 'renard'][i], { leger: tactile, petit: true, tenue: 'mamie' }), .3], ballons: [4, i => creerBete(['souris', 'lapin', 'panda', 'cochon'][i], { leger: tactile, petit: true, tenue: 'fillette' }), .235], danseuse: [2, () => creerBete('hippo', { leger: tactile, petit: true, tenue: 'danseuse' }), .33] };
-  function cage(f, i) { const [, faire, s] = FAMILLES[f], b = faire(i); b.f = f; b.s0 = s; b.g.scale.setScalar(s); b.g.visible = false; S.add(b.g); if (f === 'ballons') { b.bal = reserve.prendre('ballons'); b.bal.visible = false; } (cages[f] ||= []).push(b); }
+  function cage(f, i) { const [, faire, s] = FAMILLES[f], b = faire(i); b.f = f; b.s0 = s; b.g.scale.setScalar(s); b.g.visible = false; S.add(sommeil(b.g)); if (f === 'ballons') { b.bal = reserve.prendre('ballons'); b.bal.visible = false; } (cages[f] ||= []).push(b); }
   function prendre(f) { const l = cages[f]; let b = l.find(b => !b.g.visible); if (!b) { const s = sauves.find(s => s.b?.f === f); if (!s) return l[0]; b = s.b; sauves.splice(sauves.indexOf(s), 1); } b.g.visible = true; b.e = 0; b.g.rotation.set(0, 0, 0); b.bras2 = 3; b.hum = 'surpris'; return b; }
   const rendre = a => { if (a.b) { a.b.g.visible = false; if (a.b.bal) a.b.bal.visible = false; } else reserve.rendre(a.o); };
   const poseA = (a, x, y, z, s = 1) => { const g = a.b ? a.b.g : a.o; g.position.set(x, y, z); g.scale.setScalar((a.b ? a.b.s0 : 1) * s); };
