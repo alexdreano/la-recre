@@ -65,7 +65,7 @@ function proche(q, m, dernier) {
 const fiches = new WeakMap();
 function fiche(p) { // les mots d'un jeu et leur poids, préparés une seule fois
   let f = fiches.get(p); if (f) return f; const poids = new Map(), mettre = (L, v) => { for (const m of L) if (!VIDES.has(m) && (poids.get(m) || 0) < v) poids.set(m, v); };
-  mettre([...mots(p.titre), ...mots(p.lien), mots(p.titre).join('')], 1); mettre(mots(p.mots || ''), .8); mettre((p.mots || '').split(' ').filter(m => m.includes('-')).map(m => mots(m).join('')), .8); mettre(mots((p.tags || []).join(' ')), .8); mettre(mots(p.texte || ''), .62); mettre(mots(p.detail || ''), .4);
+  mettre([...mots(p.titre), ...mots(p.lien.replace(/^games\//, '')), mots(p.titre).join('')], 1); mettre(mots(p.mots || ''), .8); mettre((p.mots || '').split(' ').filter(m => m.includes('-')).map(m => mots(m).join('')), .8); mettre(mots((p.tags || []).join(' ')), .8); mettre(mots(p.texte || ''), .62); mettre(mots(p.detail || ''), .4);
   const connus = new Set([...poids.keys()].map(singulier)); for (const g of FAMILLES) if (g.cles.some(c => connus.has(singulier(c)))) mettre(g.tous, .42);
   f = [...poids]; fiches.set(p, f); return f;
 }

@@ -20,10 +20,10 @@ function suivre(f, S) {
 }
 function externes(L) {
   const t = src(L), S = new Set(); if (/(from|import)\s*\(?\s*['"]three['"]/.test(t)) suivre(THREE + 'build/three.module.min.js', S); for (const [, a] of t.matchAll(/['"]three\/addons\/([^'"]+\.js)['"]/g)) suivre(THREE + 'jsm/' + a, S);
-  if (/(from|import)\s*\(?\s*['"]rapier['"]/.test(t)) suivre(RAPIER, S); for (const [, a] of t.matchAll(/href="(?:\.\.\/)?(commun\/polices\/[^"]+\.css)"/g)) suivre(a, S); return [...S].map(marque);
+  if (/(from|import)\s*\(?\s*['"]rapier['"]/.test(t)) suivre(RAPIER, S); for (const [, a] of t.matchAll(/href="(?:\.\.\/)*(commun\/polices\/[^"]+\.css)"/g)) suivre(a, S); return [...S].map(marque);
 }
 
-const jeux = {}, vus = new Map(); for (const p of P) { const d = p.lien.replace(/\/$/, ''), T0 = lister(d), S0 = src(T0.filter(f => !NON.test(f))), L = T0.filter(f => !NON.test(f) || S0.includes(`'./${f.split('/').pop()}'`)), id = d; jeux[id] = [...L.map(marque), ...(p.scenes || []).map((_, i) => `portail/img/scenes/${id}-${i + 1}.webp`).filter(existsSync).map(marque), marque(p.image), ...externes(L)]; for (const [f] of jeux[id]) vus.set(f, (vus.get(f) || 0) + 1); }
+const jeux = {}, vus = new Map(); for (const p of P) { const d = p.lien.replace(/\/$/, ''), T0 = lister(d), S0 = src(T0.filter(f => !NON.test(f))), L = T0.filter(f => !NON.test(f) || S0.includes(`'./${f.split('/').pop()}'`)), id = d.replace(/^games\//, ''); jeux[id] = [...L.map(marque), ...(p.scenes || []).map((_, i) => `portail/img/scenes/${id}-${i + 1}.webp`).filter(existsSync).map(marque), marque(p.image), ...externes(L)]; for (const [f] of jeux[id]) vus.set(f, (vus.get(f) || 0) + 1); }
 const app = ['app/index.html', 'app/app.js', 'app/hors-ligne.js', 'app/app.css', 'manifest.webmanifest', 'projets.json', 'chiffres/noms.js', ...['site.css', 'liste.js', 'fiche.js', 'tirage.js', 'carnet.js', 'tris.js', 'recherche.js', 'donnees.js', 'mesure.js', 'installer.js', 'theme.js', 'img/icone.svg', 'img/icone-192.png'].map(f => 'portail/' + f), ...P.map(p => p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp'))].filter(existsSync);
 const communs = [...vus].filter(([, n]) => n > 1).map(([f]) => f), commun = communs.map(f => Object.values(jeux).flat().find(x => x[0] === f)); for (const k in jeux) jeux[k] = jeux[k].filter(([f]) => !communs.includes(f));
 const O = { version: '', app: [...app.map(marque), ...externes(['app/index.html'].filter(existsSync))].filter(([f]) => !communs.includes(f)), commun, jeux }; O.version = createHash('sha1').update(JSON.stringify(O)).digest('hex').slice(0, 10);
