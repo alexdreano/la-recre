@@ -2,7 +2,7 @@
 import { lireChiffres } from '../portail/donnees.js';
 import { JEUX } from './noms.js';
 
-const $ = s => document.querySelector(s), tout = $('#tout'), bulle = $('#bulle'), BLEU = '#1f6d76', CORAIL = '#e07a3c';
+const $ = s => document.querySelector(s), tout = $('#tout'), bulle = $('#bulle'), BLEU = 'var(--bleu)', CORAIL = 'var(--corail)';
 const E = (t, c, ...d) => { const e = document.createElement(t); if (c) e.className = c; e.append(...d.filter(x => x != null && x !== '')); return e; };
 const nf = n => Math.round(n).toLocaleString('fr-FR'), un = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 }), s = (n, mot) => `${nf(n)} ${mot}${Math.round(n) > 1 ? 's' : ''}`, pc = (a, b) => b ? Math.min(100, Math.round(100 * a / b)) + ' %' : '–';
 const duree = t => t >= 36000 ? nf(t / 3600) + ' h' : t >= 3600 ? `${Math.floor(t / 3600)} h ${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}` : t >= 60 ? `${Math.floor(t / 60)} min${t < 600 ? ' ' + String(Math.floor(t % 60)).padStart(2, '0') : ''}` : `${Math.round(t)} s`;
@@ -51,7 +51,7 @@ function parcours(g) {
 }
 function semaine(L) {
   const M = Array.from({ length: 7 }, () => Array(24).fill(0)), N = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'], P = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']; for (const j of L) for (const g of Object.values(D.jours[j]?.jeux || {})) g.heures?.forEach((n, h) => { M[(new Date(j).getUTCDay() + 6) % 7][h] += n; });
-  const max = Math.max(1, ...M.flat()), d = E('div', 'chaud'); M.forEach((l, i) => { d.append(E('span', '', N[i])); l.forEach((n, h) => { const c = E('i'); c.style.background = n ? `color-mix(in oklab, ${BLEU} ${Math.round(14 + 86 * n / max)}%, #fff)` : '#eff5f5'; d.append(dire(c, `${P[i]}, ${h} h : ${s(n, 'partie')}`)); }); });
+  const max = Math.max(1, ...M.flat()), d = E('div', 'chaud'); M.forEach((l, i) => { d.append(E('span', '', N[i])); l.forEach((n, h) => { const c = E('i'); c.style.background = n ? `color-mix(in oklab, ${BLEU} ${Math.round(14 + 86 * n / max)}%, var(--carte))` : 'var(--vide)'; d.append(dire(c, `${P[i]}, ${h} h : ${s(n, 'partie')}`)); }); });
   d.append(E('span'), ...[0, 6, 12, 18].map(h => E('span', 'h', h + ' h'))); return d;
 }
 const appareils = A => table(['', 'Chargement', 'Images par seconde', 'Parties qui rament'], [['tactile', 'Téléphone, tablette'], ['ordinateur', 'Ordinateur']].filter(([k]) => A?.[k]).map(([k, t]) => { const a = A[k]; return [t, a.attentes ? un(a.attente / a.attentes) + ' s' : '–', a.mesurees ? nf(a.ips / a.mesurees) : '–', pc(a.rament || 0, a.mesurees)]; }));

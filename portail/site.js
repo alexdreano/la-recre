@@ -5,6 +5,7 @@ import { trier, vitrine, chiffres, chiffresGardes } from './tris.js';
 import { $, $$, E, mini, fine, calme, lireJeux, cartes, monterListe } from './liste.js';
 import { creerFiche } from './fiche.js';
 import { creerTirage } from './tirage.js';
+import './theme.js';
 import { monterInstaller } from './installer.js';
 
 const H = document.documentElement, racine = H.dataset.racine = new URL(H.dataset.racine || './', document.baseURI).pathname, page = H.dataset.page, P = await lireJeux(racine);
