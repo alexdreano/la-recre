@@ -162,7 +162,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `portail/donnees.js` lit les chiffres, pour cette page et pour l'accueil (étoile du jeu du moment, parties jouées dans l'étiquette). Le site doit rester parfait sans eux : compteurs vides ou serveur en panne.
 - `outils/mesure/` est le programme Cloudflare gratuit : `serveur.js` reçoit les parties et rend `GET /accueil` et `GET /stats?jours=30`, sans clé ; `schema.sql` décrit la base D1. Les nouvelles lignes de `parties` sont ajoutées toutes les minutes au plus à `resume` (un total par jour), à la demande : il n'y a rien à lancer. Il se publie à part, depuis ce dossier : `npx wrangler deploy`. Une nouvelle colonne s'ajoute dans `schema.sql` et, avant de publier, par un `ALTER TABLE` sur la base en ligne. Repartir de zéro : vider les deux tables.
 - Essai en local : `npx wrangler dev --port 8799`, puis `?serveur=http://localhost:8799` sur l'accueil ou `chiffres/`.
-- `?moi=1` sur un jeu publié, ou le bouton en bas de `chiffres/` : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule.
+- `?moi=1` sur un jeu publié : cet appareil n'est plus compté (`recre:moi`), ni pour les parties ni pour les visites ; `?moi=0` annule.
 
 ## Froufrou
 

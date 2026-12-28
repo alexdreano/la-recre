@@ -1,5 +1,5 @@
 // Page publique des chiffres : tout vient de GET /stats (un résumé par jour), relu chaque minute. #plouf ouvre le détail d'un jeu.
-import { SERVEUR, lireChiffres } from '../portail/donnees.js';
+import { lireChiffres } from '../portail/donnees.js';
 import { JEUX } from './noms.js';
 
 const $ = s => document.querySelector(s), tout = $('#tout'), bulle = $('#bulle'), BLEU = '#1f6d76', CORAIL = '#e07a3c';
@@ -73,15 +73,10 @@ function palmares(R) {
   return fiche('Le palmarès', 'Touche un jeu pour voir tous ses chiffres.', 'large', pilules(Object.entries(TRIS).map(([k, t]) => [k, t[0]]), tri, k => { tri = k; const y = scrollY; montrer(); scrollTo(0, y); }), L.length ? E('ol', 'rangs', ...L.map(([p, g], i) => { const im = E('img'), b = E('i', 'barre'); im.src = mini(p); im.alt = ''; im.loading = 'lazy'; b.style.width = 100 * f(g) / max + '%'; const r = E('button', 'rang', E('em', '', String(i + 1)), im, E('span', '', p.titre), b, E('b', '', dit(g))); r.type = 'button'; r.onclick = () => { location.hash = idDe(p); }; return E('li', '', r); })) : rien());
 }
 function coulisses() {
-  let moi = null; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
-  const b = E('button', 'pilule action', moi ? 'Compter à nouveau cet appareil' : 'Ne pas compter cet appareil'); b.type = 'button'; b.onclick = () => { try { moi ? localStorage.removeItem('recre:moi') : localStorage.setItem('recre:moi', '1'); } catch { /* stockage indisponible */ } const y = scrollY; montrer(); scrollTo(0, y); };
-  const lien = (t, h) => { const a = E('a', '', t); a.href = h; return a; };
   return fiche('Comment on compte', '', 'large', E('div', '',
     E('p', '', 'Personne n\'est reconnu : ni compte, ni cookie, ni identifiant, ni adresse IP enregistrée. Deux visites de la même personne sont juste deux visites.'),
     E('h3', '', 'Ce qui est noté'), E('ul', 'clair', E('li', '', 'le jeu ouvert, puis le début et la fin de chaque partie, avec sa durée, son score et les réglages choisis'), E('li', '', 'le temps de chargement et la fluidité, pour repérer les jeux à améliorer'), E('li', '', 'à l\'arrivée sur le site : le pays, le type d\'appareil et de navigateur, et la famille du site d\'où l\'on vient')),
-    E('p', '', 'Cloudflare, qui héberge ce compteur, mesure aussi le nombre de visites, sans cookie.'),
-    E('h3', '', 'Tout est ouvert'), E('p', '', 'Ces chiffres sont à tout le monde : ', lien('les données complètes', SERVEUR + '/stats?jours=3660'), ' et ', lien('le code du site', 'https://github.com/alexdreano/la-recre'), '. Les bloqueurs de publicité peuvent empêcher de compter certaines parties, et les heures sont celles de Paris.'),
-    moi ? E('p', 'dit', 'Cet appareil n\'est pas compté.') : '', b));
+    E('p', '', 'Cloudflare, qui héberge ce compteur, mesure aussi le nombre de visites, sans cookie.')));
 }
 
 /* ── Les deux vues ── */
