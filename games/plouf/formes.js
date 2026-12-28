@@ -1,4 +1,5 @@
 // Outils communs au décor et aux personnages de « Plouf » : lumière partagée, formes peintes, feuillages.
+import { BN } from '../../commun/rendu/bruit.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { couches as hauteurs } from '../../commun/rendu/couches.js';
@@ -10,7 +11,7 @@ export const U = { uT: { value: 0 }, uHaut: { value: C('#fff') }, uBas: { value:
 // l'horizon s'arrondit doucement (vue du jeu et reflet dans l'eau, pas les ombres)
 export const COURBE = 'mvPosition.y-=.0022*mvPosition.z*mvPosition.z;';
 THREE.ShaderChunk.project_vertex += '\nif (projectionMatrix[2][3] < -.5) { ' + COURBE + ' gl_Position = projectionMatrix * mvPosition; }\n';
-export const BRUIT = `float b1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(b1(i),b1(i+vec2(1,0)),f.x),mix(b1(i+vec2(0,1)),b1(i+1.),f.x),f.y);} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<5;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}\n`;
+export const BRUIT = `float b1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} ${BN} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<5;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}\n`;
 
 export const peint = (g, c, fn) => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k); const p = g.attributes.position, a = new Float32Array(p.count * 3), q = new THREE.Color(), b = C(c); for (let i = 0; i < p.count; i++) { q.copy(b); fn?.(q, p.getX(i), p.getY(i), p.getZ(i)); q.toArray(a, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
 export const pose = (g, x, y, z, ry = 0, s = 1, rx = 0, rz = 0) => { g.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), typeof s === 'number' ? V(s, s, s) : V(...s))); return g; };

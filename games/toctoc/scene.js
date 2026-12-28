@@ -1,4 +1,5 @@
 // « Toc Toc » : la lumière, le ciel, la mer ronde comme une petite planète, les lointains et la caméra qui tourne autour de l'île.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, M, BRUIT, Tas, Feuilles, semer, rnd, alea, choix, borne, doux, mel, mou, boule, tore, seul, HT, onde, droit, caseDe, COTE, HETAGE, CAS, cone, fut, plaque } from './formes.js';
 import { N, niv } from './regles.js';
@@ -14,7 +15,7 @@ const RP = 44, PLAT = 13.5; export const chute = r => r > PLAT ? -((r - PLAT) **
 const { min, max, abs, hypot, sin, cos } = Math;
 
 export function creerScene(racine, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; racine.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; racine.prepend(R.domElement);
   const img = creerImage(R, leger), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 3, 260); S.fog = new THREE.Fog('#bfe4ff', 60, 150);
 
   /* ── Lumières ── */

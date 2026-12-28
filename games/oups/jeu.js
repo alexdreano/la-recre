@@ -1,4 +1,5 @@
 // « Oups » : servir sans rien faire tomber. Les règles sont dans salle.js et plateau.js ; ici, l'affichage, le son et les commandes.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { audio } from './son.js';
 import { E, bouton } from './cadre.js';
 import { creerService, OUPS } from './salle.js';
@@ -21,7 +22,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   let st = 'load', raf = 0, last = 0, over = false, dead = false, record = best, T = 0, G, fin = 0; const setSt = s => { st = s; ui.dataset.st = s; }, sonAt = {};
 
   /* ── Scène ── */
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.35 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.35 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .5, 420), img = creerImage(R, tactile), vu = P3(); let lieux, peuple, mobilier, objets, alertes, serveur, nomServeur, plateau, rond, depart = Math.random() * 3 | 0, ambiant = -1, nObst = null, demi = false;
   const objs = new Map(), plats = new Map(), volent = [], reves = [], miettes = []; let cap = PI, pas = 0, camX = 0, camZ = 0, secoue = 0, patine = 0, tangage = 0;
   const MI = 90, grains = new THREE.InstancedMesh(boule(.05, 8), new THREE.MeshStandardMaterial({ roughness: .4 }), MI), O = new THREE.Object3D(); grains.frustumCulled = false; grains.castShadow = true; O.scale.setScalar(0); O.updateMatrix(); for (let i = 0; i < MI; i++) { grains.setMatrixAt(i, O.matrix); grains.setColorAt(i, C('#fff')); }

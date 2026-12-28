@@ -1,4 +1,5 @@
 // « But » : la scène. Lumières, sol peint par calcul (herbe drue, sable, neige), lignes, miroir d'eau, et le changement de lieu.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, MONDE, FIN, borne, rnd, rond, halo, greffe, matiere, BRUIT as BR } from './formes.js';
 import { creerImage } from './image.js';
@@ -19,7 +20,7 @@ export const LIGNES = `float trait(float d,float h){ float w=fwidth(d)*.8+.002; 
 float lignes(vec2 p){ float a=trait(abs(p.y),.055)*step(abs(p.x),8.2); vec2 q=abs(vec2(p.x,p.y)); a=max(a,trait(max(abs(q.x-3.9)-0.,0.),.05)*step(p.y,3.05)*step(0.,p.y)); a=max(a,trait(abs(p.y-3.),.05)*step(q.x,3.95)); a=max(a,trait(abs(q.x-7.1),.05)*step(p.y,13.05)*step(0.,p.y)); a=max(a,trait(abs(p.y-13.),.05)*step(q.x,7.15)); float r=length(p-vec2(0.,10.)); a=max(a,trait(r,.1)); a=max(a,trait(abs(r-4.6),.05)*step(13.,p.y)); return a; }`;
 
 export function creerScene(root, leger = false) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .3, 900), img = creerImage(R, leger), lueur = rond(); S.fog = new THREE.Fog('#fff', 60, 400);
   const hemi = new THREE.HemisphereLight('#fff', '#fff', 1), sol = new THREE.DirectionalLight('#fff', 3), contre = new THREE.DirectionalLight('#fff', 1), face = new THREE.DirectionalLight('#fff', 1); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -11, right: 11, top: 13, bottom: -11, near: 1, far: 70 }); sol.shadow.bias = -.0004; sol.shadow.normalBias = .03; sol.shadow.radius = leger ? 3 : 4.5; sol.target.position.set(0, 0, 4); S.add(hemi, sol, sol.target, contre, face); for (const l of [hemi, sol, contre, face]) l.layers.enable(1);
   R.shadowMap.autoUpdate = !leger; let G = null, anime = null, D = null, miroir = null, tic = 0, nom = null, q = 1, net = 26, arriere = null;

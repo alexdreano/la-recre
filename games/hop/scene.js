@@ -1,4 +1,5 @@
 // « Hop » : rendu, lumières, ombres ; monte et démonte les mondes.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, PI, C, U, borne } from './formes.js';
 import { terrain } from './terrain.js';
 import { AMB, ciel, habiller } from './decor.js';
@@ -13,7 +14,7 @@ import '../../commun/rendu/lumieres.js';
 export { THREE, MONDES, AMB };
 
 export async function creerScene(root, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement); cuireNuages(R); const img = creerImage(R, leger);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement); cuireNuages(R); const img = creerImage(R, leger);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 900); S.fog = new THREE.Fog(0xffffff, 34, 150);
   const hemi = new THREE.HemisphereLight(), sol = new THREE.DirectionalLight(), contre = new THREE.DirectionalLight('#fff', .5); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -21, right: 21, top: 20, bottom: -20, near: 1, far: 70 }); sol.shadow.normalBias = .05; sol.shadow.bias = -.0005; sol.shadow.radius = 3; S.add(hemi, sol, sol.target, contre, contre.target);
   const lampe = new THREE.PointLight('#ffe2b0', 0, 15, 1.5), rel = [0, 1, 2].map(() => new THREE.PointLight('#fff', 0, 13, 1.6)); S.add(lampe, ...rel);

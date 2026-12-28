@@ -1,4 +1,5 @@
 // Le rendu et le temps qu'il fait : l'humeur des Ronchons, c'est la météo. uGai vaut 0 sous l'orage, 1 quand tout le monde a retrouvé le sourire.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, FIN, BRUIT, rond, mel, oublier } from './formes.js';
 import { creerImage } from './image.js';
@@ -8,7 +9,7 @@ const FORCE = { sol: [1.1, 3.4], ciel: [.95, .7], contre: [1.5, 1.1], face: [.55
 const ciel = q => `uniform float uGai; vec3 ciel(vec3 v){ float y=max(v.y,0.),a=max(dot(v,uAstre),0.); ${q} return c; }`;
 
 export function creerMonde(root, leger, premier) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement);
   const S = new THREE.Scene(), img = creerImage(R, leger), lueur = rond(), cam = new THREE.PerspectiveCamera(32, 1, .4, 900); S.fog = new THREE.Fog('#fff', 60, 300);
   const hemi = new THREE.HemisphereLight(), sol = new THREE.DirectionalLight(), contre = new THREE.DirectionalLight(), face = new THREE.DirectionalLight(); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); sol.shadow.bias = -.0004; sol.shadow.normalBias = .03; sol.shadow.radius = leger ? 3 : 4.5; Object.assign(sol.shadow.camera, { left: -13, right: 13, top: 12, bottom: -12, near: 1, far: 70 }); S.add(hemi, sol, sol.target, contre, contre.target, face, face.target);
   U.uAstre.value.set(.55, .34, -1).normalize(); U.uTrans.value = 1;

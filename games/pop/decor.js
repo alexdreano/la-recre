@@ -1,4 +1,5 @@
 // Le lac au bord duquel pousse la glycine : ciel, montagnes, eau qui reflète tout, lotus et canard.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { THREE, U, BRUIT, PI, FLEURS, rnd, C, V, peint, pose, greffe, fourrure, LISERE } from './formes.js';
@@ -16,7 +17,7 @@ const AMB = [
 ].map(a => a.map(v => typeof v === 'string' ? C(v) : v));
 
 export function creerDecor(root, leger = false) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); const img = creerImage(R, leger), dessus = new THREE.Scene(); R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.04; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); const img = creerImage(R, leger), dessus = new THREE.Scene(); R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.04; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 1, 700); S.fog = new THREE.Fog(0xffffff, 48, 215); const A = AMB[0].map(v => v.clone?.() ?? v), uMont = { value: A[3] }, uEau = { value: A[5] }, uAur = { value: 0 }; let but = 0;
   U.uHaut.value = A[0]; U.uBas.value = A[2]; U.uProf.value = A[5]; U.uClair.value = A[1]; U.uSol.value = A[4]; U.uRonds.value.forEach(v => v.set(0, 0, -99));
   const hemi = new THREE.HemisphereLight(), sol = new THREE.DirectionalLight(), face = new THREE.DirectionalLight(); sol.position.set(-13, 20, 13); sol.target.position.set(0, 2, -6); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 20, bottom: -18, near: 1, far: 70 }); sol.shadow.normalBias = .06; sol.shadow.bias = -.0005; sol.shadow.radius = 4; face.position.set(6, 5, 22); S.add(hemi, sol, sol.target, face);

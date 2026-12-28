@@ -1,4 +1,5 @@
 // « Couic » : rendu, caméra, ambiance ; réunit la cuisine, le paysage, le cuisinier et le tofu.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, PI, C, U, POIL, rnd, bloc, maille, LISERE, greffe } from './formes.js';
 import { eclairer, ORDRE } from './ambiances.js';
 import { monterPaysage } from './paysage.js';
@@ -10,7 +11,7 @@ import { creerImage } from './image.js';
 export { THREE, Slash, ORDRE };
 
 export async function creerScene(root, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement); if (leger) POIL.couches = 9;
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement); if (leger) POIL.couches = 9;
   const souffle = () => new Promise(r => setTimeout(r, 0)), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .5, 700), img = creerImage(R, leger);
   const lum = eclairer(S, R, leger); await souffle(); const pay = monterPaysage(S, R, leger); await souffle(); const cui = monterCuisine(S, leger); await souffle(); const chef = creerCuisinier(), tofu = creerTofu(); S.add(chef.g, tofu.g); const fx = creerEffets(S, leger);
 

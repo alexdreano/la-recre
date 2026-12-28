@@ -1,4 +1,5 @@
 // Rendu, lumières, ombres et passage d'un moment de la journée à l'autre.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, C, P3, U, POIL, semer, borne } from './formes.js';
 import { construire } from './parc.js';
 import { creerSol } from './sol.js';
@@ -10,7 +11,7 @@ export { THREE, AMB, NOMS };
 
 export async function creerScene(root, leger) {
   await Promise.race([document.fonts.load('900 40px Grandstander'), new Promise(r => setTimeout(r, 1500))]).catch(() => { }); semer(11); if (leger) POIL.couches = 8; else POIL.couches = 12;
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement); const img = creerImage(R, leger), pause = () => new Promise(r => setTimeout(r, 0));
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; root.prepend(R.domElement); const img = creerImage(R, leger), pause = () => new Promise(r => setTimeout(r, 0));
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .15, 1000); S.fog = new THREE.Fog('#fff', 80, 420); cam.position.set(-27, 2, 9);
   const ciel = creerCiel(leger), nua = creerNuages(R), ville = creerVille(leger), air = creerAir(leger); S.add(ciel, nua.o, ville.G); await pause();
   const sol = creerSol(R, leger); construire(S, sol.m); await pause(); monterJardin(S, leger); S.add(air); const fx = creerEffets(S, leger);

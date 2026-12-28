@@ -1,4 +1,5 @@
 // « Ding » : un flipper dont le plateau est une fête foraine. On allume les quatre attractions, puis la grande roue offre trois billes.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { audio } from './son.js';
 import { E, bouton } from './cadre.js';
 import { THREE, PI, TON, ARC, V, C, U, rnd, borne, mou, UA, GR, lueur, toile, greffe, LISERE } from './formes.js';
@@ -32,7 +33,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const souffle = () => new Promise(r => { let ok = 0; const f = () => ok++ || r(); requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 80); });
   (async () => {
     await Promise.race([document.fonts?.load('900 100px Grandstander', 'DING×') ?? 0, new Promise(r => setTimeout(r, 1500))]).catch(() => { });
-    R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); dpr0 = R.getPixelRatio(); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; img = creerImage(R, tactile); root.prepend(R.domElement);
+    R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); dpr0 = R.getPixelRatio(); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; img = creerImage(R, tactile); root.prepend(R.domElement);
     S = new THREE.Scene(); S.fog = new THREE.Fog('#fff', 70, 260); cam = new THREE.PerspectiveCamera(30, 1, 1, 700); voute = ciel(S); hemi = new THREE.HemisphereLight(); sol = new THREE.DirectionalLight(); contre = new THREE.DirectionalLight(); foyer = new THREE.PointLight('#ffb066', 0, 16, 1.5); foyer.position.copy(V(0, 11.5, 3.2)); heure(0); S.environment = reflets(R, voute); await souffle();
     sol.position.set(-15, 19, -4); sol.target.position.set(.5, 0, -10); contre.position.set(9, 8, 16); sol.castShadow = true; const c = sol.shadow.camera; c.left = -15; c.right = 15; c.top = 14; c.bottom = -14; c.far = 60; sol.shadow.mapSize.setScalar(tactile ? 1024 : 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .03; sol.shadow.radius = 4; S.add(hemi, sol, sol.target, contre, foyer);
     D = monter(S, tactile); await souffle(); A = creerAttractions(S); fx = creerEffets(S, tactile); if (dead) return;

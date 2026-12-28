@@ -1,4 +1,5 @@
 // « Cling » : le panneau, la lumière à travers la fenêtre, la caméra, les objets et les billes à l'écran.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, PI, C, V, U, TB, peint, pose, fusion, bloc, boule, maille, borne, mou, mel, rond, LAQUE, BOIS, METAL, TISSU } from './formes.js';
 import { bois, passe, BRUIT as B2 } from './bois.js';
 import { AMB, monterLieu } from './lieux.js';
@@ -11,7 +12,7 @@ import { PIECES } from './pieces.js';
 export { THREE, AMB };
 
 export function creerScene(racine, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; racine.prepend(R.domElement); const img = creerImage(R, leger);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; racine.prepend(R.domElement); const img = creerImage(R, leger);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 1, 260), T = leger ? 1024 : 2048;
   TB.uBois.value = bois(R, { px: 1024, py: 1024, dim: [5, 5], clair: '#fff6e8', moyen: '#ecd0ac', fonce: '#b07a4a', seed: 4 }); TB.uRel.value = bois(R, { px: 1024, py: 1024, dim: [5, 5], clair: '#fff', moyen: '#fff', fonce: '#fff', seed: 4, relief: true });
 

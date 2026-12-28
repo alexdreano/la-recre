@@ -1,4 +1,5 @@
 // « Dring » : tenir l'épicerie et la faire grandir. Les règles sont dans economie.js ; ici, l'affichage, le son, les écrans et la sauvegarde.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { audio, lire, ecrire } from './son.js';
 import { E, bouton } from './cadre.js';
 import { THREE, U, PI, C, P3, rnd, borne, tire, eclat } from './formes.js';
@@ -24,7 +25,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   let st = 'load', raf = 0, last = 0, over = false, dead = false, T = 0, G = null, B = null, demo = false, silence = false; const setSt = s => { st = s; ui.dataset.st = s; };
 
   /* ── Scène ── */
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); const dpr0 = Math.min(devicePixelRatio, tactile ? 1.35 : 1.5); R.setPixelRatio(dpr0); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R); const dpr0 = Math.min(devicePixelRatio, tactile ? 1.35 : 1.5); R.setPixelRatio(dpr0); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .5, 420), img = creerImage(R, tactile), photos = creerPhotos(R), grains = creerGrains(S), fleche = creerFleche(S), vu = P3(), oeil = P3(), rond = cercleSol('#fff2c0'); S.add(rond); const SOCLE = new Set(S.children);
   let lieu = null, peuple = null, biens = null, pieces = null, bulles = null, zones = null, porc = null, bac = null, trouS = null, monImg = null; const vues = new Map(), vols = []; let heros = null, espece = null, suivi = P3(), choc = 0, bourseVue = 0, serie = 0, serieT = 0, versT = 0, conseil = null, conseilT = 0, saut = 0, sauve = 0, fini = null;
   photos.faire = b => photos.prendre('b:' + b, () => modele(b), { env: S.environment, ry: .3 });

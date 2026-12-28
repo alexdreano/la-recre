@@ -1,4 +1,5 @@
 // « Pfiou » : la lumière, le ciel, la caméra, et tout ce qui vit dans la clairière. Les règles disent ce qui se passe, ici on le montre.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, M, BRUIT, FEUX, COTE, matiere, matFeuilles, seul, borne, mou, doux, mel } from './formes.js';
 import { LARG, DIRS, MONDES } from './regles.js';
@@ -14,7 +15,7 @@ import { creerEffets, F } from './effets.js';
 const { min, max, abs, hypot, sin, cos, tan, floor, random } = Math, BRAS = V(0, -.27, .05);
 
 export function creerScene(racine, leger) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; racine.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NeutralToneMapping; racine.prepend(R.domElement);
   const img = creerImage(R, leger), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .6, 220); S.fog = new THREE.Fog('#6f86e0', 26, 60);
   const lum = new THREE.DirectionalLight('#fff', 1.5), hemi = new THREE.HemisphereLight('#fff', '#fff', 1); lum.castShadow = true; lum.shadow.mapSize.setScalar(leger ? 1536 : 3072); Object.assign(lum.shadow.camera, { left: -11, right: 11, top: 13, bottom: -13, near: 5, far: 60 }); lum.shadow.radius = leger ? 2.5 : 4; lum.shadow.bias = -.0006; lum.shadow.normalBias = .035; S.add(lum, lum.target, hemi);
   const pm = new THREE.PMREMGenerator(R); let envRT = null;

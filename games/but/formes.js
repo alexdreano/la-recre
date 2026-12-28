@@ -1,4 +1,5 @@
 // Outils communs au court, aux décors et aux animaux de « But » : lumière partagée, formes peintes, feuillages, fourrure, tubes souples.
+import { BN_289 } from '../../commun/rendu/bruit.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { couches as hauteurs } from '../../commun/rendu/couches.js';
@@ -8,7 +9,7 @@ export const borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mel = (a,
 
 /* ── Lumière du moment, lue par toutes les matières : ciel, sol, soleil (ou lune) et sa direction ── */
 export const U = { uT: { value: 0 }, uH: { value: 800 }, uHaut: { value: C('#fff') }, uBas: { value: C('#fff') }, uSol: { value: C('#fff') }, uAstre: { value: V(-.4, .4, -1).normalize() }, uTrans: { value: 1 } };
-export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(b1(i),b1(i+vec2(1,0)),f.x),mix(b1(i+vec2(0,1)),b1(i+1.),f.x),f.y);} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}\n`;
+export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} ${BN_289} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}\n`;
 export const FIN = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n', MONDE = 'varying vec3 vM; void main(){ vec4 q=modelMatrix*vec4(position,1.); vM=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }';
 // ajoute des lignes aux shaders d'un matériau : { sommet, couleur, rugueux, normale, sortie, entete, enteteV, uni }
 export function greffe(m, { sommet = '', couleur = '', rugueux = '', normale = '', sortie = '', entete = '', enteteV = '', uni = {} }) {

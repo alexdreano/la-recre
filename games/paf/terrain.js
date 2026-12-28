@@ -1,4 +1,5 @@
 // Le court (sol, filet, vitres, grillage, lampes), commun à tous les décors, et le rendu final. Le décor est tiré au hasard à chaque ouverture.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, MONDE, FIN, rnd, borne, toile, rond, halo, greffe, matiere, peint, pose, fusion, pave, plaque, tour, tuyau, oublier, BRUIT as BR } from './formes.js';
 import { creerImage } from './image.js';
@@ -20,7 +21,7 @@ function creerMiroir(R, S, cam, y, leger) {
 
 export async function buildCourt(root, leger = false) {
   const nom = tirerDecor(), { reglages: D, monter } = await DECORS[nom]();
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = D.expo ?? 1; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = D.expo ?? 1; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .5, 900), img = creerImage(R, leger); S.fog = new THREE.Fog(D.brume[0], D.brume[1], D.brume[2]);
   U.uHaut.value.set(D.haut); U.uBas.value.set(D.bas); U.uSol.value.set(D.sol[0]); U.uAstre.value.set(...D.astre).normalize(); U.uTrans.value = D.trans ?? 1;
   // lumières : ciel et sol, astre principal avec ses ombres, contre-jour coloré, et un peu de clarté côté joueur

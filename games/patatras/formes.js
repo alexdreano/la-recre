@@ -1,4 +1,5 @@
 // Outils communs au dessin de « Patatras » : lumière partagée, matières, volumes regroupés, feuillages, fourrure.
+import { BN_289 } from '../../commun/rendu/bruit.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -11,7 +12,7 @@ export const P3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = c => 
 export const TON = { creme: '#fff0da', corail: '#f0604f', peche: '#ffa877', petrole: '#1c7f8e', menthe: '#5cc7a9', lilas: '#a78ae6', prune: '#6a4a9e', miel: '#eaa652', rose: '#f78db0', nuit: '#2b2a72' };
 // lumière du moment, lue par toutes les matières ; uLampes est une carte du parc vue de dessus : la clarté des lampions au sol
 export const U = { uT: { value: 0 }, uH: { value: 800 }, uHaut: { value: C('#fff') }, uMil: { value: C('#fff') }, uBas: { value: C('#fff') }, uSol: { value: C('#fff') }, uNuit: { value: 0 }, uAstre: { value: P3(.6, .4, .6).normalize() }, uLampes: { value: null }, uPerso: { value: P3() } };
-export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(b1(i),b1(i+vec2(1,0)),f.x),mix(b1(i+vec2(0,1)),b1(i+1.),f.x),f.y);} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}\n`;
+export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} ${BN_289} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}\n`;
 const TETE = 'varying vec3 vM; uniform float uT,uNuit; uniform vec3 uHaut,uMil,uBas,uSol,uAstre;\n';
 export const LAMPES = 'outgoingLight+=diffuseColor.rgb*texture2D(uLampes,(vM.xz+vec2(64.,48.))/vec2(128.,96.)).rgb*uNuit*smoothstep(8.,.5,vM.y); if(uNuit>.01){ vec3 dp=vM-uPerso; outgoingLight+=diffuseColor.rgb*vec3(1.,.66,.40)*uNuit*.3/(1.+dot(dp,dp)*.5); }';
 // ajoute des lignes aux shaders d'une matière : { sommet, couleur, sortie, entete, enteteV, uni }

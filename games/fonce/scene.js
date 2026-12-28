@@ -1,4 +1,5 @@
 // « Fonce » : le rendu. Le coureur reste au centre du monde ; c'est le chemin qui se courbe et qui défile sous lui.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, U, NC, PI, C, V, borne, mou, doux, DECOR, FEUILLE } from './formes.js';
 import { PASN } from './parcours.js';
 import { AMB, creerCiel, lieuEn, eclairer } from './ciel.js';
@@ -9,7 +10,7 @@ import { creerImage } from './image.js';
 export { THREE, U, V };
 
 export async function creerScene(root, leger, avance) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1; root.prepend(R.domElement); const img = creerImage(R, leger);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R, true); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1; root.prepend(R.domElement); const img = creerImage(R, leger);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .3, 900), hemi = new THREE.HemisphereLight(), sol = new THREE.DirectionalLight(), contre = new THREE.DirectionalLight();
   sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -17, right: 17, top: 20, bottom: -16, near: 1, far: 90 }); sol.shadow.normalBias = .06; sol.shadow.bias = -.0006; sol.shadow.radius = 3; S.add(hemi, sol, sol.target, contre, contre.target);
   const lampe = new THREE.PointLight('#ffd8a0', 0, 14, 1.4); S.add(lampe); // la nuit, une lueur suit le coureur

@@ -1,4 +1,5 @@
 // Scène de « Plouf » : lumière, heures du jour, plateformes et petites vies. Le ciel, l'eau, les rives et les personnages ont leur fichier.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, U, PI, LONG, NB, PAS, FLEURS, COURBE, rnd, C, V, toile, greffe, LISERE, lathe, peint, pose, mergeGeometries } from './formes.js';
 import { AMB, rangAmbiance } from './ambiances.js';
 import { creerImage } from './image.js';
@@ -11,7 +12,7 @@ export { creerGrenouille } from './perso.js';
 export { THREE, PAS, FLEURS, AMB, rangAmbiance };
 
 export async function creerScene(root, leger = false) {
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); const img = creerImage(R, leger); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); const img = creerImage(R, leger); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(48, 1, .1, 900); cam.layers.enable(1); S.fog = new THREE.Fog(0xffffff, 26, 122); let but = 0;
   const A = Object.fromEntries(Object.entries(AMB[0]).map(([k, v]) => [k, v.clone?.() ?? v])), CLES = Object.keys(A).filter(k => typeof A[k] !== 'string'), vers = (n, k) => { for (const c of CLES) { const v = AMB[n][c]; v.isColor ? A[c].lerp(v, k) : A[c] += (v - A[c]) * k; } };
   const hemi = new THREE.HemisphereLight(), sol = new THREE.DirectionalLight(); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -20, right: 20, top: 22, bottom: -16, near: 1, far: 70 }); sol.shadow.normalBias = .05; sol.shadow.bias = -.0004; sol.shadow.radius = 4; const face = new THREE.DirectionalLight(); S.add(hemi, sol, sol.target, face, face.target);

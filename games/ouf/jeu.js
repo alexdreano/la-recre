@@ -1,4 +1,5 @@
 // « Ouf » : un pompier, une ville, et toutes les petites catastrophes du jour. Les règles sont dans secours.js ; ici, la mise en scène, le son et les commandes.
+import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { sommeil } from '../../commun/rendu/sommeil.js';
 import { audio } from './son.js';
 import { E, bouton } from './cadre.js';
@@ -25,7 +26,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   let st = 'load', raf = 0, last = 0, over = false, dead = false, record = best, T = 0, fin = 0, clavier = false; const setSt = s => { st = s; ui.dataset.st = s; }, sonAt = {};
 
   /* ── Scène ── */
-  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.35 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
+  const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); brancherBruit(R); R.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.35 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.02; root.prepend(R.domElement);
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .5, 420), img = creerImage(R, tactile), vu = P3(), v1 = P3(), v2 = P3(), mus = creerMusique();
   let ville, lieux, camion, echelle, nacelle, toile, tapis, lance, jet, tuy, reserve, feux, fumee, conf, P, nomP, G, x0 = -PAS, xp = -PAS, idAv = null, idM = null, cx = -PAS, secoue = 0, bout = P3(), siege = '', dep = P3(), su = 1, pas = 0, tour = 0, recul = 0, dernierFeu = 0;
   const acteurs = new Map(), cages = {}, gene = new Map(), sauves = [], vols = [];

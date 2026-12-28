@@ -1,4 +1,5 @@
 // Outils de dessin de « Toc Toc » : lumière du moment, matière unique de l'île, volumes regroupés, feuillages.
+import { BN_289 } from '../../commun/rendu/bruit.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { N } from './regles.js';
@@ -20,7 +21,7 @@ export const HETAGE = 1.42;
 /* ── Lumière du moment, lue par toutes les matières ── */
 export const U = { uT: { value: 0 }, uH: { value: 800 }, uHaut: { value: C('#fff') }, uBas: { value: C('#fff') }, uSol: { value: C('#fff') }, uTerre: { value: C('#fff') }, uSoir: { value: 0 }, uNeige: { value: 0 }, uAstre: { value: V(-.5, .5, .4).normalize() }, uBond: { value: null }, uCarte: { value: null }, uCarte0: { value: null }, uPasse: { value: 1 }, uLum: { value: null },
   uH1: { value: C('#86e048') }, uH2: { value: C('#2fae4e') }, uH3: { value: C('#c8ee72') }, uSable: { value: C('#ffe2b0') }, uRoc1: { value: C('#d98f63') }, uRoc2: { value: C('#8d4a4a') }, uBrumeC: { value: C('#bfe4ff') }, uPave: { value: C('#e8cfae') } };
-export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} vec2 b2(vec2 p){return vec2(b1(p),b1(p+37.3));} float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(b1(i),b1(i+vec2(1,0)),f.x),mix(b1(i+vec2(0,1)),b1(i+1.),f.x),f.y);} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}
+export const BRUIT = `float b1(vec2 p){p=mod(p,vec2(289.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} vec2 b2(vec2 p){return vec2(b1(p),b1(p+37.3));} ${BN_289} float bf(vec2 p){float a=.5,r=0.;for(int i=0;i<4;i++){r+=a*bn(p);p=p*2.03+7.1;a*=.5;}return r;}
 float pierres(vec2 p,out float id){ vec2 i=floor(p),f=fract(p); float a=9.,b=9.; id=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),o=b2(i+g)*.7+.15; float d=length(g+o-f); if(d<a){b=a;a=d;id=b1(i+g+5.);} else if(d<b)b=d; } return b-a; }\n`;
 // ce qui rebondit : une petite carte dit, pour chaque case, de combien l'étirer et la soulever
 export const BOND = 'vec4 bo=texelFetch(uBond,ivec2(int(mod(pied.w+.5,48.)),int((pied.w+.5)/48.)),0); transformed.y=pied.y+(transformed.y-pied.y)*(1.+bo.y)+bo.x; transformed.xz=pied.xz+(transformed.xz-pied.xz)*(1.+bo.z);';
