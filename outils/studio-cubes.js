@@ -125,6 +125,11 @@ const POSES = {
     const { preparer } = await import('../psst/formes.js'); preparer(R, false); const { creerCoffre } = await import('../psst/objets.js'), c = creerCoffre(); c.remplir(5, true); cale((dt, t) => c.tick(dt, t, new T.Vector3(2, 3, 9)), 40);
     return { o: c.g, az: 20, el: 14, fond: '#6a45c4', rond: '#e9dcff', haut: .9, larg: .8, R: true };
   },
+  async fonce(T) {
+    const { creerCoureur } = await import('../fonce/coureurs.js'), S = new T.Scene(), c = creerCoureur(S, 'autruche'); c.G.removeFromParent(); c.pose(3);
+    cale(dt => c.tick(dt, { x: 0, y: 0, vy: 3, v: 15, sol: false, gl: 0, vol: 0, melon: 0, mode: 'court', f: 0, dur: false, regard: 0, grace: 0, joie: true }), 40); c.G.rotation.y = PI; c.tete.scale.setScalar(1.35);
+    return { o: groupe(T, c.G), az: 20, el: 4, coupe: .8, fond: '#e2557f', rond: '#ffe0ea', haut: .93, larg: .9 };
+  },
   async froufrou() {
     const T = await import('../froufrou/vendor/three.min.js'), { Doll } = await import('../froufrou/js/doll.js'), { byKey } = await import('../froufrou/js/catalog.js'), d = new Doll('f'), O = {};
     d.setLook({ skin: '#f0bf9c', eyes: '#3f9a6b', lips: '#d9486a', hair: 'ondule', fringe: 'sans', hairColor: '#7e4a28', hairTip: '#c8945a', height: .5, girth: .25 });
