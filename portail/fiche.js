@@ -32,7 +32,7 @@ export function creerFiche({ P, racine, chiffres = () => null }) {
     const v = depuis?.isConnected && depuis.checkVisibility?.() ? depuis : null, cubes = document.documentElement.dataset.mode === 'cubes';
     if (calme || cubes || !v || !document.startViewTransition) { f(); return Promise.resolve(); }
     const noms = (a, b) => { a.style.viewTransitionName = 'jeu-vu'; b.style.viewTransitionName = ''; }, F = $('.f-vues', d); vers ? noms(v, F) : noms(F, v);
-    const t = document.startViewTransition(() => { f(); vers ? noms(F, v) : noms(v, F); }); return t.finished.catch(() => { }).then(() => { v.style.viewTransitionName = F.style.viewTransitionName = ''; });
+    const t = document.startViewTransition(() => { f(); vers ? noms(F, v) : noms(v, F); }); t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); return t.finished.catch(() => { }).then(() => { v.style.viewTransitionName = F.style.viewTransitionName = ''; });
   }
   function precharger() { // pendant qu'on lit, le jeu arrive déjà
     coupe?.abort(); coupe = new AbortController(); const s = coupe.signal, id = idDe(p);

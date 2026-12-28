@@ -76,5 +76,5 @@ export function chercher(texte, projets) {
   const colle = Q.length > 1 ? Q.join('') : null;
   const notes = projets.map(p => { const F = fiche(p), une = (q, d) => { let n = 0; for (const [m, v] of F) { const s = proche(q, m, d) * (.35 + .65 * v); if (s > n) n = s; } return n; }; const L = Q.map((q, i) => une(q, i === Q.length - 1)); let note = L.reduce((a, b) => a + b, 0) / Q.length; if (colle) note = Math.max(note, une(colle, true) * .95); return { p, note, tous: L.every(n => n > .3) || (colle && une(colle, false) > .6) }; });
   let R = notes.filter(r => r.tous); if (!R.length) R = notes.filter(r => r.note * Q.length > .45); if (!R.length) return [];
-  R.sort((a, b) => b.note - a.note); const haut = R[0].note; return R.filter(r => r.note > haut * (haut > .8 ? .52 : .6)); // un mot bien écrit écarte les ressemblances lointaines
+  R.sort((a, b) => b.note - a.note); const haut = R[0].note; return R.filter(r => r.note > haut * (haut > .8 ? .56 : .6)); // un mot bien écrit écarte les ressemblances lointaines
 }
