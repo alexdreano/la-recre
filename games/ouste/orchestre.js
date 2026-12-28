@@ -1,15 +1,49 @@
-// « Ouste » : la partition et l'orchestre des deux airs originaux, le sentier et la dispute. Le jeu ne charge pas ce fichier : il a servi à enregistrer musique/*.m4a.
-// Pour refaire un morceau : dans la console du navigateur, (await import('/games/ouste/orchestre.js')).wav('sentier') rend un fichier WAV
-// (une demi-seconde de marge de chaque côté de la boucle), puis : afconvert -f m4af -d aac -b 112000 sentier.wav games/ouste/musique/sentier.m4a
-// Si la durée d'un morceau change, la recopier dans durees.js (partition('fete').duree).
+// « Ouste » : la partition et l'orchestre de sept airs originaux, un par pays (val, plage, grotte, cimes, nuages), la dispute et les chefs. Le jeu ne charge pas ce fichier : il a servi à enregistrer musique/*.m4a.
+// Pour refaire un morceau : dans la console du navigateur, (await import('/games/ouste/orchestre.js')).wav('val') rend un fichier WAV
+// (une demi-seconde de marge de chaque côté de la boucle), puis : afconvert -f m4af -d aac -b 112000 val.wav games/ouste/musique/val.m4a
+// Si la durée d'un morceau change, la recopier dans durees.js (partition('val').duree).
 const midi = n => 440 * Math.pow(2, (n - 69) / 12), TAUX = 44100, PI = Math.PI;
 
 /* ── Partitions : ac accords (un par mesure), ch chant et co contrechant (note:durée en temps, r = silence), qui les joue ; nu : nuance du début à la fin ── */
 // le thème : trois amis qui marchent d'un bon pas (ré majeur) ; la dispute en est l'ombre, en ré mineur, qui sautille et finit par sourire
 const SA = 'D5:1 F#5:.5 A5:.5 A5:1.5 F#5:.5 G5:1 E5:.5 G5:.5 B5:2 A5:1 F#5:.5 D5:.5 E5:1 F#5:.5 G5:.5 F#5:2 E5:2 D5:1 F#5:.5 A5:.5 A5:1.5 B5:.5 C6:1 B5:.5 A5:.5 G5:2 F#5:1 A5:.5 F#5:.5 E5:1 C#5:1 D5:3 r:1', SAc = 'D Em7 D/F# Bm7>A D D7>G D/A>A7 D', SAo = 'F#4:2 A4:2 B4:2 G4:2 A4:2 F#4:2 D4:2 C#4:2 F#4:2 A4:2 F#4:2 B4:2 A4:2 G4:2 F#4:4';
 const DA = 'D5:.5 r:.5 D5:.5 F5:.5 A5:1 G5:.5 F5:.5 E5:.5 r:.5 E5:.5 G5:.5 A#5:1 A5:1 F5:.5 A5:.5 D5:1 G5:.5 F5:.5 E5:1 C#5:.5 E5:.5 A5:1 A4:2 D5:.5 r:.5 D5:.5 F5:.5 A5:1 G5:.5 F5:.5 G5:.5 A5:.5 A#5:1 D6:1 A#5:1 A5:.5 G5:.5 F5:1 E5:.5 D5:.5 C#5:1 D5:2 D5:1 r:1', DAc = 'Dm C7 Dm>Gm A7 Dm Gm7 Dm/A>A7 Dm', DAo = 'A4:2 F4:2 G4:2 E4:2 F4:2 A#4:2 G4:2 C#4:2 A4:2 F4:2 D4:2 G4:2 A4:2 G4:2 F4:4';
+// la plage : une barcarolle en fa majeur, à trois temps, qui se balance
+const PA = 'C5:1 F5:1 A5:1 G5:2 E5:1 F5:1 A5:1 D6:1 C6:3 A#5:1 D6:1 C6:1 A5:2 F5:1 G5:1 A5:1 A#5:1 G5:3 C5:1 F5:1 A5:1 C6:2 A#5:1 A5:1 F5:1 A5:1 C6:2 A5:1 D6:1 C6:1 A#5:1 A5:1 G5:1 E5:1 F5:3 r:3', PAc = 'F C7/E Dm Am A#maj7 F/A Gm7 C7 F C7/E Dm Am A#maj7 C7 F F', PAo = 'F4:3 G4:3 A4:3 E4:3 D4:3 C4:3 D4:3 E4:3 F4:3 E4:3 D4:3 C4:3 D4:3 E4:3 F4:3 F4:3';
+// la grotte : une ronde lente en la mineur, des lames qui gouttent et un chœur au loin
+const GA = 'E5:1 A5:1 B5:1 C6:1 A5:2 E5:1 F5:1 G5:1.5 E5:.5 C5:1 E5:1 D5:3 B4:1 C5:1 E5:1 A5:1 C6:1 B5:1 A5:1 F5:2 A5:1 B5:1 G#5:1 E5:1 A5:3 r:1', GAc = 'Am Fmaj7 C G/B Am F E7sus4>E7 Am', GAo = 'A4:4 C5:4 G4:4 G4:4 A4:4 A4:4 B4:2 G#4:2 A4:4';
+// les cimes : une promenade en traîneau, sol majeur
+const CA = 'G5:1 D5:.5 G5:.5 B5:1.5 A5:.5 A5:1 F#5:.5 A5:.5 D6:2 B5:1 G5:.5 B5:.5 E6:1 D6:1 C6:1.5 B5:.5 G5:2 D5:.5 G5:.5 B5:1 D6:1 B5:1 C6:1 B5:.5 A5:.5 E5:2 F#5:1 A5:1 C6:.5 B5:.5 A5:1 G5:3 r:1', CAc = 'G D/F# Em7 Cmaj7 G/B Am7 D7 G', CAo = 'B4:4 A4:4 G4:4 E4:4 D4:4 E4:4 F#4:4 G4:4';
+// les nuages : une valse suspendue, ré majeur
+const NA = 'F#5:2 A5:1 C#6:2 A5:1 B5:2 D6:1 A5:3 G5:2 B5:1 A5:1 G5:1 E5:1 F#5:3 D5:3 G5:1 F#5:1 G5:1 B5:2 D6:1 E6:2 D6:1 C#6:1 B5:1 A5:1 D6:3 B5:2 G5:1 A5:3 r:3', NAc = 'D F#m7 G D/F# Em7 A7 Dmaj7 Bm7 Em7 G A7sus4 A7 D G D D', NAo = 'A4:3 A4:3 B4:3 A4:3 G4:3 G4:3 F#4:3 F#4:3 E4:3 D4:3 E4:3 E4:3 F#4:3 G4:3 F#4:3 F#4:3';
+// les chefs : un gros pas de géant en sol mineur, plus drôle que méchant
+const BA = 'G4:1 A#4:.5 D5:.5 G5:1 D5:1 F#5:1.5 A5:.5 D5:2 G5:.5 F5:.5 D5:1 A#4:1 D5:1 D#5:1.5 G5:.5 A#5:2 C6:1 A#5:.5 G5:.5 D#5:1 G5:1 A#5:1 A5:.5 G5:.5 D5:2 E5:1 G5:.5 E5:.5 F#5:1 A5:1 G5:2 D5:1 G4:1', BAc = 'Gm D7/F# Gm/F D#maj7 Cm7 Gm/D A7>D7 Gm', BAo = 'D4:2 G4:2 A4:2 F#4:2 D4:2 F4:2 G4:2 D#4:2 D#4:2 G4:2 G4:2 D4:2 G4:2 F#4:2 D4:4';
 const AIRS = {
-  sentier: { bpm: 104, tps: 4, parties: [
+  plage: { bpm: 138, tps: 3, parties: [
+    { ac: PAc, ch: PA, qui: { clarinette: .85 }, cordes: .4, arpege: .45, basse: .7, nu: [.8, .95] },
+    { ac: PAc, ch: PA, qui: { flute: .85, lames: .3 }, co: PAo, par: { celli: .5 }, cordes: .6, basse: .9, danse: .5 },
+    { ac: 'Dm Gm7 C7 F A#maj7 Gm7 A7 Dm Gm7 C7 F Dm Gm7 C7 F C7', ch: 'D5:1.5 E5:.5 F5:1 G5:2 A#5:1 A5:1 G5:1 E5:1 F5:3 D5:1 F5:1 A#5:1 D6:2 A#5:1 A5:1 G5:1 E5:1 D5:3 A#5:1.5 A5:.5 G5:1 E5:1 G5:1 C6:1 A5:2 C6:1 D6:2 A5:1 A#5:1 A5:1 G5:1 E5:1 D5:1 E5:1 F5:3 r:3', qui: { violons: .85 }, co: 'A4:3 D4:3 E4:3 A4:3 F4:3 G4:3 C#4:3 F4:3 D4:3 E4:3 C4:3 D4:3 D4:3 C4:3 F4:3 E4:3', par: { cors: .5 }, cordes: .95, arpege: .5, basse: 1, nu: [.8, 1.1] },
+    { ac: PAc, ch: PA, qui: { violons: .65, clarinette: .5, lames: .3 }, co: PAo, par: { cors: .5, celli: .45 }, cordes: .9, basse: 1, danse: .6, choeur: .3, nu: [1.05, .82] }] },
+  grotte: { bpm: 88, tps: 4, parties: [
+    { ac: GAc, ch: GA, qui: { lames: .75, flute: .3 }, cordes: .45, choeur: .3, basse: .7, nu: [.8, .95] },
+    { ac: GAc, ch: GA, qui: { clarinette: .8 }, co: GAo, par: { celli: .55 }, cordes: .6, arpege: .45, basse: .85, perles: .35 },
+    { ac: 'F G Em7 Am7 Dm7 G7 Cmaj7 E7', ch: 'C6:1.5 A5:.5 F5:2 B5:1.5 G5:.5 D5:2 G5:1 B5:1 D6:1 B5:1 C6:3 A5:1 F5:1 A5:1 C6:1 A5:1 B5:1 G5:1 D5:1 F5:1 E5:2 G5:2 G#5:2 B5:2', qui: { violons: .8 }, co: 'A4:4 B4:4 G4:4 E4:4 F4:4 D4:4 G4:4 E4:4', par: { cors: .5 }, cordes: 1, choeur: .45, basse: 1, arpege: .4, nu: [.8, 1.1] },
+    { ac: GAc, ch: GA, qui: { violons: .55, lames: .5 }, co: GAo, par: { celli: .5, cors: .35 }, cordes: .85, choeur: .5, basse: .9, danse: .3, perles: .3, nu: [1.02, .8] }] },
+  cimes: { bpm: 100, tps: 4, parties: [
+    { ac: CAc, ch: CA, qui: { lames: .55, flute: .6 }, cordes: .4, basse: .8, danse: .4, nu: [.8, .95] },
+    { ac: CAc, ch: CA, qui: { clarinette: .85, lames: .25 }, co: CAo, par: { celli: .5 }, cordes: .6, basse: .95, danse: .65, perles: .25 },
+    { ac: 'Cmaj7 D Bm7 Em7 Am7 D7sus4 G D7', ch: 'E5:1 G5:1 B5:1 C6:1 A5:2 F#5:1 A5:1 D6:1.5 B5:.5 F#5:1 B5:1 G5:3 E5:1 A5:1 C6:1 E6:1 C6:1 D6:1 C6:1 A5:1 G5:1 B5:2 G5:2 A5:1 F#5:1 D5:2', qui: { violons: .85 }, co: 'G4:4 F#4:4 F#4:4 E4:4 E4:4 G4:4 D4:4 F#4:4', par: { cors: .55 }, cordes: 1, arpege: .45, basse: 1, nu: [.8, 1.1] },
+    { ac: CAc, ch: CA, qui: { violons: .65, flute: .5, lames: .25 }, co: CAo, par: { cors: .55, celli: .45 }, cordes: .95, basse: 1, danse: .75, choeur: .3, timbale: .35, nu: [1.05, .85] }] },
+  nuages: { bpm: 112, tps: 3, parties: [
+    { ac: NAc, ch: NA, qui: { flute: .85 }, cordes: .5, arpege: .5, basse: .6, choeur: .25, nu: [.8, .95] },
+    { ac: 'Bm7 G D A Bm7 G Em7 A7 F#m7 Bm7 G D/F# Em7 A7 D A7', ch: 'D6:2 C#6:1 B5:3 A5:2 F#5:1 E5:3 D5:1 F#5:1 B5:1 D6:2 B5:1 G5:2 B5:1 A5:3 A5:1 C#6:1 E6:1 D6:2 B5:1 G5:1 B5:1 D6:1 A5:2 F#5:1 G5:1 F#5:1 E5:1 C#5:1 E5:1 G5:1 F#5:3 E5:3', qui: { violons: .8 }, co: 'F#4:3 D4:3 F#4:3 E4:3 F#4:3 G4:3 G4:3 E4:3 C#4:3 D4:3 B4:3 A4:3 G4:3 E4:3 D4:3 C#4:3', par: { cors: .5 }, cordes: .95, arpege: .45, basse: .9, nu: [.85, 1.08] },
+    { ac: NAc, ch: NA, qui: { violons: .6, flute: .45, lames: .3 }, co: NAo, par: { celli: .5, cors: .4 }, cordes: .95, choeur: .5, basse: 1, danse: .35, perles: .3, nu: [1.05, .8] }] },
+  chef: { bpm: 118, tps: 4, parties: [
+    { ac: BAc, ch: BA, qui: { celli: .85, bois: .5 }, cordes: .45, basse: 1, danse: .8, timbale: .6, nu: [.85, 1] },
+    { ac: BAc, ch: BA, qui: { violons: .75, clarinette: .4 }, co: BAo, par: { cors: .55 }, cordes: .75, basse: 1, danse: .9, timbale: .65 },
+    { ac: 'D#maj7 F A#maj7 Gm7 Cm7 F7 A#>D7 Gm>D7', ch: 'A#5:1.5 G5:.5 D#5:2 A5:1.5 F5:.5 C5:2 D5:1 F5:1 A5:1 A#5:1 G5:3 D5:1 D#5:1 G5:1 A#5:1 C6:1 A5:1 C6:1 F5:1 A5:1 A#5:2 A5:1 F#5:1 G5:2 F#5:2', qui: { flute: .75, celli: .5 }, co: 'G4:4 F4:4 F4:4 D4:4 G4:4 D#4:4 D4:4 D4:4', par: { cors: .5 }, cordes: 1, choeur: .4, basse: 1, danse: .6, nu: [.85, 1.1] },
+    { ac: BAc, ch: BA, qui: { violons: .7, lames: .35, bois: .35 }, co: BAo, par: { cors: .6, celli: .5 }, cordes: .95, choeur: .35, basse: 1, danse: 1, timbale: .75, nu: [1.05, .95] }] },
+  val: { bpm: 104, tps: 4, parties: [
     { ac: SAc, ch: SA, qui: { flute: .9 }, cordes: .4, arpege: .4, basse: .7, nu: [.8, .95] },
     { ac: SAc, ch: SA, qui: { clarinette: .85, lames: .3 }, co: SAo, par: { celli: .55 }, cordes: .65, basse: .95, danse: .5 },
     { ac: 'G A/G F#m7 Bm7 Em7 A7 F#7 Bm7>A7', ch: 'B5:2 G5:1 D5:1 C#5:1 E5:1 A5:2 A5:1.5 F#5:.5 C#5:1 E5:1 D5:3 F#5:1 G5:1.5 F#5:.5 E5:1 B4:1 C#5:1 E5:1 G5:1 B5:1 A#5:1.5 F#5:.5 C#5:1 E5:1 D5:1 F#5:1 E5:1 C#5:1', qui: { violons: .85 }, co: 'D4:2 B4:2 A4:2 C#5:2 C#5:2 A4:2 F#4:2 B4:2 B4:2 G4:2 G4:2 E4:2 F#4:2 A#4:2 F#4:2 G4:2', par: { cors: .5 }, cordes: 1, arpege: .45, basse: 1, nu: [.8, 1.1] },
