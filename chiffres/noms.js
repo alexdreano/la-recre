@@ -6,6 +6,7 @@ export const JEUX = {
   paf: { unite: 'jeux', choix: { Niveaux: liste('Facile', 'Moyen', 'Difficile') } },
   scritch: { choix: { Supports: liste('Papier', 'Carton', 'Toile', 'Tableau noir', 'Vitre embuée', 'Galet') } },
   cling: { unite: 'étoiles', choix: { Lieux: liste('La chambre', 'La cuisine', "L'atelier", 'Le jardin', 'Bac libre') } },
+  psst: { unite: 'énigmes' },
   hop: { unite: 'étoiles', choix: { Mondes: liste('La clairière', 'Le grand vent', 'Le lac gelé', 'La grotte', 'La fête') } },
   vroum: { unite: 'temps', mieux: 'bas', choix: { Circuits: liste('Prairie', 'Lagon', 'Banquise', 'Cosmos', 'Ville'), Vitesses: liste('Doux', 'Rapide', 'Turbo') } },
   tralala: { choix: { Morceaux: { ode: 'Hymne à la joie', cancan: 'Cancan', roi: 'Le roi de la montagne', lune: 'Au clair de la lune', huit: 'Grand Huit' } } },
