@@ -1,0 +1,39 @@
+:root{--ink:#24245c;--vif:#ffd06a}
+.charge{background:radial-gradient(circle at 50% 40%,#ffe9b8,#ffb98a 45%,#7f6ad0);color:var(--ink)}
+.but{touch-action:none;cursor:default}.but[data-st=play]:is([data-ph=vise]){cursor:grab}.but[data-st=play]:is([data-ph=vise]):active{cursor:grabbing}.but[data-st=play]:is([data-ph=elan],[data-ph=leurvol]){cursor:none}
+/* tableau de bord */
+.bt-haut{position:absolute;left:var(--l);top:var(--t);display:flex;gap:10px;transition:translate .5s cubic-bezier(.2,1.3,.4,1),opacity .3s}
+.but:not([data-st=play]) .bt-haut{translate:0 -90px;opacity:0}.but:not([data-st=play]) :is(.bt-appel,.bt-astuce,.bt-affiche){visibility:hidden}
+.bt-haut b{padding-top:.14em;min-width:.7em;text-align:center}.bt-haut .capsule{transition:box-shadow .3s,scale .3s;transform-origin:left center}
+.bt-haut .la{box-shadow:inset 0 0 0 3px var(--vif),0 4px 14px #24245c4d}
+.tete{display:inline-block;flex:none;width:44px;height:44px;border-radius:50%;background:url(img/betes.webp) calc(var(--i)*100%/7) 0/800% 100%;box-shadow:0 0 0 3px #fff,0 3px 8px #24245c70}
+.bt-eux{padding-left:6px!important}.bt-eux .tete{width:40px;height:40px;margin:-6px 2px -6px -4px}
+.pts{display:flex;gap:5px}.pts i{width:15px;height:15px;border-radius:50%;background:#ffffff24;box-shadow:inset 0 0 0 2px #ffffff42}
+.pts .ici{box-shadow:inset 0 0 0 3px var(--vif);animation:bt-ici 1s ease-in-out infinite alternate}@keyframes bt-ici{to{scale:1.25}}
+.pts .oui{background:radial-gradient(circle at 34% 28%,#e9ffd0,#6fd64a 60%);box-shadow:0 0 9px #7fe05a;animation:bt-pop .45s cubic-bezier(.3,1.8,.5,1)}.pts .non{background:radial-gradient(circle at 34% 28%,#ffd0cc,#f0524a 60%);box-shadow:none;scale:.8}
+@keyframes bt-pop{from{scale:0}}
+.bt-vies{gap:3px}.bt-vies i{display:block;transition:.4s cubic-bezier(.3,1.8,.5,1)}.bt-vies .vide{opacity:.28;scale:.7;filter:grayscale(1)}
+.bt-mult{color:#ffd98a;animation:bt-pop .4s cubic-bezier(.3,1.8,.5,1)}
+/* annonces */
+.bt-appel{position:absolute;left:0;right:0;top:19%;text-align:center;pointer-events:none}
+.bt-appel .c{animation:bt-mot .5s cubic-bezier(.25,1.6,.45,1)}.bt-appel span{display:block;font-size:clamp(44px,6.6vw,92px);line-height:1.05;font-weight:900;letter-spacing:-.02em;filter:drop-shadow(0 4px 1px #24245c80) drop-shadow(0 4px 24px #24245c90)}.bt-appel small{display:inline-block;margin-top:4px;font-size:clamp(20px,2.4vw,30px);font-weight:800;filter:drop-shadow(0 2px 1px #24245c90) drop-shadow(0 2px 12px #24245c)}
+.bt-appel .bon span{color:#ffe07a}.bt-appel .non span{color:#ffd6dc}.bt-appel .petit{animation:bt-mot .5s cubic-bezier(.25,1.6,.45,1),bt-part .4s 1.7s forwards}.bt-appel .petit span{font-size:clamp(32px,4.4vw,58px)}
+@keyframes bt-mot{from{transform:translateY(26px) scale(.5) rotate(-4deg);opacity:0}}@keyframes bt-part{to{opacity:0;transform:translateY(-22px)}}
+.bt-astuce{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));translate:-50% 0;pointer-events:none}.bt-astuce .capsule{font-size:19px;font-weight:800;padding-top:.15em;animation:bt-tip .4s cubic-bezier(.25,1.4,.45,1)}@keyframes bt-tip{from{transform:translateY(30px);opacity:0}}
+/* la rencontre qui vient */
+.bt-affiche{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.fiche{padding:20px 30px 18px;border-radius:32px;background:#24245ce0;box-shadow:inset 0 0 0 3px #ffffff30,0 14px 50px #24245c80;animation:bt-mot .55s cubic-bezier(.25,1.5,.45,1)}
+.duel{display:flex;align-items:center;gap:20px}.duel .tete{width:124px;height:124px;box-shadow:0 0 0 5px #fff,0 8px 18px #14143c80}.duel small{display:block;font-size:22px;font-weight:800;color:var(--vif)}.duel strong{display:block;font-size:46px;line-height:1.05;font-weight:900;letter-spacing:-.02em}
+.etapes{display:flex;justify-content:center;gap:8px;margin-bottom:16px}.etapes span{width:58px;height:12px;border-radius:6px;background:#ffffff26;display:grid;place-items:center;font-size:17px;line-height:1;color:#fff}.etapes .ok{background:var(--vif)}.etapes .ici{background:#fff}
+.etapes .ok{color:#fff;text-shadow:0 1px 3px #a05a00}
+/* ralenti */
+.bt-film{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}.bt-film::before,.bt-film::after{content:'';position:absolute;left:0;right:0;height:8%;background:#17173f;transition:scale .35s;scale:1 0}.bt-film::before{top:0;transform-origin:top}.bt-film::after{bottom:0;transform-origin:bottom}.bt-film.on{opacity:1}.bt-film.on::before,.bt-film.on::after{scale:1 1}.bt-film .capsule{position:absolute;right:var(--r);bottom:calc(8% + 14px);font-size:19px;font-weight:800;padding-top:.15em}
+/* rideau rond */
+.bt-rideau{position:absolute;inset:-2px;display:grid;place-items:center;background:radial-gradient(circle,#5a4fc0,#24245c 75%);clip-path:circle(0 at 50% 50%);transition:clip-path .42s cubic-bezier(.6,0,.3,1);pointer-events:none}.bt-rideau.on{clip-path:circle(75% at 50% 50%)}.bt-rideau svg{width:96px;height:96px;display:block;animation:bt-roule .8s linear infinite}@keyframes bt-roule{to{rotate:360deg}}
+.bt-eclair{display:none}
+.carte .res{display:flex;align-items:center;gap:14px;font-size:60px;font-weight:900;line-height:1;margin:4px 0 8px;font-variant-numeric:tabular-nums}.carte .res b{padding-top:.14em}.carte .res svg{width:64px;height:64px}.carte .res .tete{width:72px;height:72px}
+/* doigt */
+.touch .bt-haut{gap:6px}.touch .pts i{width:12px;height:12px}.touch .bt-haut svg{width:24px;height:24px}.touch .bt-appel{top:20%}.touch .bt-appel span{font-size:46px}.touch .bt-appel .petit span{font-size:34px}.touch .bt-astuce .capsule{font-size:16px;height:36px}.touch .carte .res{font-size:42px}.touch .carte .res svg{width:44px;height:44px}.touch .carte .res .tete{width:52px;height:52px}
+.touch .duel .tete{width:92px;height:92px}.touch .duel strong{font-size:34px}.touch .duel small{font-size:18px}.touch .fiche{padding:16px 22px}
+@media (orientation:portrait){.bt-appel span{font-size:52px;padding:0 10px}.touch .bt-haut{flex-wrap:wrap;max-width:calc(100vw - 150px)}.touch .bt-appel{top:21%}.touch .bt-moi,.touch .bt-eux{gap:5px;font-size:21px;padding-right:10px}}
+@media (prefers-reduced-motion:reduce){.bt-appel .c,.fiche,.pts i,.bt-astuce .capsule{animation:none}}
