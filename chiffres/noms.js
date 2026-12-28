@@ -10,6 +10,7 @@ export const JEUX = {
   psst: { unite: 'énigmes' },
   dring: { unite: 'clients ravis', choix: { Boutiques: { village: 'Le village', port: 'Le port', montagne: 'La montagne', marche: 'Le marché de nuit' } } },
   fonce: { unite: 'mètres', choix: { Départs: liste('Le marché', 'Le port', 'Les vignes', 'Le village sous la neige', 'La fête de nuit') } },
+  ouste: { unite: 'Ronchons calmés' },
   dodo: { unite: 'bébés endormis' },
   but: { unite: 'points', choix: { Modes: { coupe: 'La coupe', defis: 'Les défis' } } },
   clac: { unite: 'victoires', choix: { Joueurs: { biscotte: 'Biscotte', cacahuete: 'Cacahuète', nougat: 'Nougat', tartine: 'Tartine', flocon: 'Flocon', reglisse: 'Réglisse', roupille: 'Roupille', paprika: 'Paprika', filou: 'Maître Filou' } } },
