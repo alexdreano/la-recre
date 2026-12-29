@@ -39,6 +39,8 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 - Sur téléphone, l'ombre des animaux n'est refaite qu'une image sur deux, comme dans le jeu actuel. La maquette la refaisait à chaque image : les mesures sur iPhone du tableau datent d'avant cette correction, et d'avant A3 : à refaire.
 - Paf allégé vise d'abord le téléphone. Sur ordinateur, garder l'image actuelle là où l'allègement se voit.
 
+- **Un seul moteur Rust partout, web compris** (souhait de l'utilisateur). Dès B2, le code commun ne dépend d'aucune plateforme : Metal, MetalFX, fenêtre, son et fichiers restent dans des parties séparées, activées selon la cible. Le moteur doit toujours compiler aussi pour `wasm32-unknown-unknown`. Sur le web : WebGPU, repli sur WebGL 2 si l'image le permet, sinon le jeu JavaScript. L'ordre des étapes et la règle de A6 ne changent pas.
+
 ## Étapes
 
 - [x] **Mesurer Paf** : `couts.mjs`.
@@ -66,6 +68,7 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 - [ ] **B5. Le jeu en Rust** : règles, balle, adversaires et animation portés de `jeu.js` et `perso.js`. Fini quand une partie rejouée avec les mêmes commandes donne la même trajectoire et le même score qu'en JavaScript.
 - [ ] **B6. Jeu complet**, au bord de mer : commandes, son, tableau de bord, pause, record, rotation de l'écran.
 - [ ] **B7. iPhone et Android** : bibliothèque native et plugin Capacitor en plein écran. Compilée par un workflow séparé, déclenché par un push sur cette seule branche (GitHub n'offre le lancement à la main que pour un workflow déjà présent sur `main`), sans toucher à `applications.yml` ni aux clés, et sans envoi.
+- [ ] **B7 bis. Le même moteur sur le web** : compilé en WebAssembly, ouvert dans une page d'essai de `outils/scene-test/`, sans remplacer le jeu publié. Fini quand la page affiche le bord de mer comme la version native et que le poids à télécharger est noté. La vitesse se compare à Paf allégé sur un vrai téléphone, dans le même navigateur.
 - [ ] **B8. Mesures sur téléphone**, même définition, 10 minutes chacun, puis conclusion. Demande l'utilisateur : ne pas l'attendre pour finir le reste.
 
 ## Après le moteur Rust : à évoquer avec l'utilisateur
