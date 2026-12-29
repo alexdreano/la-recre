@@ -13,18 +13,18 @@ impl Lecteur {
         let scene = Scene::lire(&json, bin).map_err(non)?; let perdue = std::sync::Arc::new(std::sync::Mutex::new(String::new())); { let p = perdue.clone(); app.set_device_lost_callback(move |_, m| *p.lock().unwrap() = if m.is_empty() { "sans explication".into() } else { m }); } let garde = app.push_error_scope(wgpu::ErrorFilter::Validation); let moteur = Moteur::nouveau(&app, &file, &scene, reglage.format); if let Some(e) = garde.pop().await { return Err(non(e)); }
         let n = c.get_info(); Ok(Lecteur { app, file, surface, reglage, scene, moteur, carte: format!("{} {} {:?}", n.name, n.driver, n.backend), perdue })
     }
-    #[wasm_bindgen(getter)] pub fn images(&self) -> usize { self.scene.d.images.nombre }
+    #[wasm_bindgen(getter)] pub fn images(&self) -> usize { self.scene.nombre() }
     /// pourquoi la carte graphique a lâché ; vide si tout va bien
     #[wasm_bindgen(getter)] pub fn perdue(&self) -> String { self.perdue.lock().unwrap().clone() }
     #[wasm_bindgen(getter)] pub fn carte(&self) -> String { self.carte.clone() }
     /// dessine une image à l'écran ; faux si l'écran n'était pas prêt
     pub fn dessiner(&mut self, f: usize) -> bool {
         use wgpu::CurrentSurfaceTexture::*; let t = match self.surface.get_current_texture() { Success(t) | Suboptimal(t) => t, _ => { self.surface.configure(&self.app, &self.reglage); return false; } };
-        let v = t.texture.create_view(&Default::default()); self.moteur.dessiner(&self.app, &self.file, &self.scene, f % self.scene.d.images.nombre, (self.reglage.width, self.reglage.height), Etape::Finale, Some(&v)); self.file.present(t); true
+        let v = t.texture.create_view(&Default::default()); self.moteur.dessiner(&self.app, &self.file, &self.scene, &self.scene.image(f % self.scene.nombre()), (self.reglage.width, self.reglage.height), Etape::Finale, Some(&v)); self.file.present(t); true
     }
     /// l'image finie, relue dans la carte graphique (rouge, vert, bleu, alpha) : pour les vérifications, là où une toile ne se relit pas
     pub async fn pixels(&mut self, f: usize) -> Result<Vec<u8>, JsError> {
-        let (w, h) = (self.reglage.width, self.reglage.height); let pas = (w * 4).next_multiple_of(256); let garde = self.app.push_error_scope(wgpu::ErrorFilter::Validation); let t = self.moteur.dessiner(&self.app, &self.file, &self.scene, f, (w, h), Etape::Finale, None).ok_or_else(|| non("pas d'image"))?;
+        let (w, h) = (self.reglage.width, self.reglage.height); let pas = (w * 4).next_multiple_of(256); let garde = self.app.push_error_scope(wgpu::ErrorFilter::Validation); let t = self.moteur.dessiner(&self.app, &self.file, &self.scene, &self.scene.image(f), (w, h), Etape::Finale, None).ok_or_else(|| non("pas d'image"))?;
         let b = self.app.create_buffer(&wgpu::BufferDescriptor { label: None, size: (pas * h) as u64, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false }); let mut e = self.app.create_command_encoder(&Default::default());
         e.copy_texture_to_buffer(t.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &b, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(pas), rows_per_image: None } }, wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 }); self.file.submit([e.finish()]); if let Some(e) = garde.pop().await { return Err(non(e)); }
         let c = b.clone(); wasm_bindgen_futures::JsFuture::from(js_sys::Promise::new(&mut |ok, _| c.map_async(wgpu::MapMode::Read, ..,  move |r| { let _ = ok.call1(&JsValue::NULL, &JsValue::from_str(&format!("{r:?}"))); }))).await.ok().and_then(|r| r.as_string()).filter(|r| r.starts_with("Ok")).ok_or_else(|| non("lecture refusée par la carte graphique"))?;

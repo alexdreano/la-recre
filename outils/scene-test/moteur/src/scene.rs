@@ -23,7 +23,9 @@ pub struct Matiere {
 #[derive(Deserialize, Clone, Debug)]
 pub struct Part { pub debut: u32, pub nombre: u32, pub matiere: usize }
 #[derive(Deserialize, Clone, Debug)]
-pub struct Objet { pub genre: String, pub geometrie: usize, pub parts: Vec<Part>, pub ordre: f32, pub miroir: bool, pub jette: bool, pub recoit: bool, pub squelette: Option<usize>, pub matrice: Option<[f32; 16]> }
+pub struct Objet { pub genre: String, pub geometrie: usize, pub parts: Vec<Part>, pub ordre: f32, pub miroir: bool, pub jette: bool, pub recoit: bool, pub squelette: Option<usize>, pub matrice: Option<[f32; 16]>,
+    /// la couleur du sommet dépend de celle du camp : couleur + alpha × teinte
+    #[serde(default)] pub teinte: bool }
 #[derive(Deserialize, Clone, Debug)]
 pub struct Squelette { pub articulations: usize }
 #[derive(Deserialize, Clone, Debug)]
@@ -49,14 +51,30 @@ pub struct TexturesCommunes { pub bruit: usize, pub env: usize, pub ombre: usize
 pub struct Description {
     pub taille: [u32; 2], /// hauteur de l'eau qui reflète
     pub miroir: Option<f32>, pub communs: Communs, pub hemi: Hemi, #[serde(rename = "image")] pub finale: Finale, pub soleils: Vec<Soleil>, pub ombre: Ombre,
-    pub geometries: Vec<Geometrie>, pub matieres: Vec<Matiere>, pub squelettes: Vec<Squelette>, pub objets: Vec<Objet>, pub images: Images, pub comptes: HashMap<String, [u64; 3]>,
+    pub geometries: Vec<Geometrie>, pub matieres: Vec<Matiere>, pub squelettes: Vec<Squelette>, pub objets: Vec<Objet>, #[serde(default)] pub images: Option<Images>, #[serde(default)] pub comptes: HashMap<String, [u64; 3]>,
+    /// ce qui n'appartient qu'à un jeu : lu par lui seul
+    #[serde(default)] pub jeu: serde_json::Value,
     #[serde(rename = "textures")] pub toutes: Vec<Texture>, pub places: TexturesCommunes,
 }
 
 pub struct Scene { pub d: Description, pub bin: Vec<u8> }
 
-/// Ce qui change à une image donnée
-pub struct Image<'a> { pub vue: [f32; 16], pub projection: [f32; 16], pub oeil: [f32; 3], pub pres: f32, pub loin: f32, pub temps: f32, scene: &'a Scene, f: usize }
+/// Ce qui change d'une image à l'autre : lu dans un enregistrement (`Scene::image`), ou tenu à jour par un jeu (`Scene::repos`, puis ses champs)
+#[derive(Clone)]
+pub struct Etat {
+    pub vue: [f32; 16], pub projection: [f32; 16], pub oeil: [f32; 3], pub pres: f32, pub loin: f32, pub temps: f32,
+    pub vus: Vec<bool>, pub matrices: Vec<[f32; 16]>, /// une suite de matrices par squelette ; vide : personne ne s'en sert
+    pub os: Vec<Vec<f32>>, /// (matière, nombres) des réglages que le jeu change en route
+    pub uniformes: Vec<(usize, Vec<f32>)>, pub attributs: Vec<Forme>,
+    /// par objet : couleur du camp, et exemplaires dessinés (les derniers ; None : tous)
+    pub teintes: Vec<[f32; 3]>, pub couches: Vec<Option<u32>>, /// distance où commencent les lointains flous ; None : celle de la scène
+    pub net: Option<f32>, /// refaire l'ombre et le reflet à cette image
+    pub ombre: bool, pub reflet: bool, /// autre lumière que celle de la scène, sur un fond uni
+    pub studio: Option<Studio>,
+}
+/// une forme qui change ; `change` : à renvoyer à la carte graphique
+#[derive(Clone)] pub struct Forme { pub geometrie: usize, pub nom: String, pub nombres: Vec<f32>, pub change: bool }
+#[derive(Clone)] pub struct Studio { pub fond: [f32; 3], pub hemi: Hemi, pub soleils: Vec<Soleil> }
 
 impl Scene {
     pub fn lire(json: &str, bin: Vec<u8>) -> Result<Self, String> {
@@ -64,29 +82,31 @@ impl Scene {
         let s = Scene { d, bin };
         // aucune place ne doit sortir du fichier
         let attributs = s.d.geometries.iter().flat_map(|g| g.attributs.values().map(|a| &a.donnees).chain(g.indices.iter().map(|i| &i.donnees)));
-        for p in attributs.chain(s.d.toutes.iter().map(|t| &t.donnees)).chain([&s.d.images.donnees]) { if p.octets + p.taille > s.bin.len() { return Err(format!("scene.bin est trop court : {p:?}")); } }
+        for p in attributs.chain(s.d.toutes.iter().map(|t| &t.donnees)).chain(s.d.images.iter().map(|i| &i.donnees)) { if p.octets + p.taille > s.bin.len() { return Err(format!("scene.bin est trop court : {p:?}")); } }
         Ok(s)
     }
     pub fn octets(&self, p: &Donnees) -> &[u8] { &self.bin[p.octets..p.octets + p.taille] }
-    pub fn image(&self, f: usize) -> Image<'_> {
-        let mut i = Image { vue: [0.; 16], projection: [0.; 16], oeil: [0.; 3], pres: 0., loin: 0., temps: 0., scene: self, f };
-        let c = i.piste("camera", |_| true).expect("camera"); i.vue.copy_from_slice(&c[..16]); i.projection.copy_from_slice(&c[16..32]); i.oeil.copy_from_slice(&c[32..35]); (i.pres, i.loin) = (c[35], c[36]); i.temps = i.piste("temps", |_| true).unwrap()[0]; i
+    pub fn nombre(&self) -> usize { self.d.images.as_ref().map_or(0, |i| i.nombre) }
+    /// tout à sa place de départ, rien de caché, caméra à placer
+    pub fn repos(&self) -> Etat {
+        let n = self.d.objets.len(); const UN: [f32; 16] = [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
+        Etat { vue: UN, projection: UN, oeil: [0.; 3], pres: 0.5, loin: 900., temps: 0., vus: vec![true; n], matrices: self.d.objets.iter().map(|o| o.matrice.unwrap_or(UN)).collect(), os: vec![vec![]; self.d.squelettes.len()], uniformes: vec![], attributs: vec![], teintes: vec![[0.; 3]; n], couches: vec![None; n], net: None, ombre: true, reflet: true, studio: None }
     }
-}
-impl Image<'_> {
-    fn lire(&self, p: &Piste) -> Vec<f32> { let g = &self.scene.d.images; let o = g.donnees.octets + (self.f * g.flottants + p.debut) * 4; bytemuck::pod_collect_to_vec(&self.scene.bin[o..o + p.taille * 4]) }
-    pub fn piste(&self, quoi: &str, bon: impl Fn(&Piste) -> bool) -> Option<Vec<f32>> { self.scene.d.images.pistes.iter().find(|p| p.quoi == quoi && bon(p)).map(|p| self.lire(p)) }
-    pub fn visibles(&self) -> Vec<bool> { self.piste("visibles", |_| true).unwrap().iter().map(|v| *v > 0.5).collect() }
-    pub fn matrice(&self, o: usize) -> Option<[f32; 16]> { self.scene.d.objets[o].matrice.or_else(|| self.piste("matrice", |p| p.objet == Some(o)).map(|v| v.try_into().unwrap())) }
-    pub fn articulations(&self, s: usize) -> Vec<f32> { self.piste("articulations", |p| p.squelette == Some(s)).unwrap() }
-    /// (matière, nombres) des réglages que le jeu change en route
-    pub fn uniformes(&self) -> impl Iterator<Item = (usize, Vec<f32>)> { self.scene.d.images.pistes.iter().filter(|p| p.quoi == "uniformes" && p.taille > 0).map(|p| (p.matiere.unwrap(), self.lire(p))) }
-    /// (forme, attribut, nombres) de ce qui change de forme
-    pub fn attributs(&self) -> impl Iterator<Item = (usize, &str, Vec<f32>)> { self.scene.d.images.pistes.iter().filter(|p| p.quoi == "attribut").map(|p| (p.geometrie.unwrap(), p.nom.as_deref().unwrap(), self.lire(p))) }
+    /// l'image `f` de la partie enregistrée avec la scène
+    pub fn image(&self, f: usize) -> Etat { self.enregistree(self.d.images.as_ref().expect("scène sans images enregistrées"), &self.bin, f) }
+    pub fn enregistree(&self, g: &Images, bin: &[u8], f: usize) -> Etat {
+        let mut e = self.repos(); for p in &g.pistes {
+            let o = g.donnees.octets + (f * g.flottants + p.debut) * 4; let v: Vec<f32> = bytemuck::pod_collect_to_vec(&bin[o..o + p.taille * 4]);
+            match p.quoi.as_str() {
+                "camera" => { e.vue.copy_from_slice(&v[..16]); e.projection.copy_from_slice(&v[16..32]); e.oeil.copy_from_slice(&v[32..35]); (e.pres, e.loin) = (v[35], v[36]); }
+                "temps" => e.temps = v[0], "visibles" => e.vus = v.iter().map(|v| *v > 0.5).collect(), "matrice" => e.matrices[p.objet.unwrap()].copy_from_slice(&v), "articulations" => e.os[p.squelette.unwrap()] = v,
+                "uniformes" => if !v.is_empty() { e.uniformes.push((p.matiere.unwrap(), v)) }, "attribut" => e.attributs.push(Forme { geometrie: p.geometrie.unwrap(), nom: p.nom.clone().unwrap(), nombres: v, change: true }), q => panic!("piste {q} inconnue") }
+        } e
+    }
     /// dessins, triangles et points, comptés comme Three.js : une matière transparente vue des deux côtés est dessinée deux fois
-    pub fn compter(&self, opaques: bool) -> [u64; 3] {
-        let (d, mut n, vus) = (&self.scene.d, [0; 3], self.visibles());
-        for (o, _) in d.objets.iter().zip(vus).filter(|(_, v)| *v) { for p in &o.parts { let (m, g) = (&d.matieres[p.matiere], &d.geometries[o.geometrie]); if opaques && (m.transparente || m.base == "propre") { continue; } let k = 1 + m.en_deux_fois as u64; n[0] += k; if o.genre == "points" { n[2] += k * p.nombre as u64; } else { n[1] += k * (p.nombre / 3) as u64 * g.exemplaires as u64; } } }
+    pub fn compter(&self, e: &Etat, opaques: bool) -> [u64; 3] {
+        let (d, mut n) = (&self.d, [0; 3]);
+        for (i, o) in d.objets.iter().enumerate().filter(|(i, _)| e.vus[*i]) { for p in &o.parts { let (m, g) = (&d.matieres[p.matiere], &d.geometries[o.geometrie]); if opaques && (m.transparente || m.base == "propre") { continue; } let k = 1 + m.en_deux_fois as u64; n[0] += k; if o.genre == "points" { n[2] += k * p.nombre as u64; } else { n[1] += k * (p.nombre / 3) as u64 * e.couches[i].unwrap_or(g.exemplaires) as u64; } } }
         n
     }
 }
