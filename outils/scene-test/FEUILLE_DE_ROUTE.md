@@ -18,6 +18,8 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
+Passage en cours depuis 2026-12-29 00:08 UTC (A3).
+
 A1, A2 et A2 bis finies. **Prochaine étape : A3**, dans `leger.js` d'abord (jamais dans `perso.js` avant A4) : après `alleger`, parcourir `me.g` et `him.g`, réunir par matière les pièces rigides qui ont le même parent et ne bougent pas l'une par rapport à l'autre (les repérer comme `bouge` dans `leger.js` : comparer leurs matrices locales sur une partie de robot), puis retirer `castShadow` des plus petites. Comparer avec `node compare.mjs debout dossier mer 150`, puis 600 et 1100.
 
 À demander à l'utilisateur, sans l'attendre : sur l'iPhone, le nouveau bouton « Comprendre ce qui freine » de `telephone/` (7 essais de 20 s, 5 minutes environ).
