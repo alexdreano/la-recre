@@ -25,8 +25,9 @@ fn ciel(d: vec3f, r: f32) -> vec3f {
 // ombre adoucie sur quatre cases de côté, comme PCFSoftShadowMap. La carte est rangée de haut en bas, Three.js compte de bas en haut
 fn ombre(m: vec3f, n: vec3f) -> f32 {
   let p = V.ombre * vec4f(m + n * V.divers.w, 1.); let q = vec3f(p.xy * .5 + .5, p.z); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.)) || q.z + V.divers.z > 1.) { return 1.; }
-  let N = V.divers.y; let t = q.xy * N + .5; let c = floor(t); let f = t - c; let i = vec2i(c) - 2; let bas = i32(N) - 1; let z = q.z + V.divers.z; let wx = vec4f(1. - f.x, 1., 1., f.x); let wy = vec4f(1. - f.y, 1., 1., f.y); var s = 0.;
-  for (var y = 0; y < 4; y++) { for (var x = 0; x < 4; x++) { let k = clamp(i + vec2i(x, y), vec2i(0), vec2i(bas)); if (textureLoad(ombreT, vec2i(k.x, bas - k.y), 0) >= z) { s += wx[x] * wy[y]; } } } return s / 9.;
+  // seize cases de poids (1 - f, 1, 1, f) par axe : quatre lectures bien placées de la carte graphique donnent exactement la même somme
+  let N = V.divers.y; let t = q.xy * N + .5; let c = floor(t); let f = t - c; let z = q.z + V.divers.z; let pa = 2. - f; let pb = 1. + f; let a = (c - 1.5 + 1. / pa) / N; let b = (c + .5 + f / pb) / N;
+  return (textureSampleCompareLevel(ombreT, ombreS, vec2f(a.x, 1. - a.y), z) * pa.x * pa.y + textureSampleCompareLevel(ombreT, ombreS, vec2f(b.x, 1. - a.y), z) * pb.x * pa.y + textureSampleCompareLevel(ombreT, ombreS, vec2f(a.x, 1. - b.y), z) * pa.x * pb.y + textureSampleCompareLevel(ombreT, ombreS, vec2f(b.x, 1. - b.y), z) * pb.x * pb.y) / 9.;
 }
 fn ombreCuite(m: vec3f) -> f32 { let u = (m.xz - V.zone.xy) / V.zone.zw; let s = textureSampleLevel(cuiteT, filtre, u, 0.).r; return select(1., s, all(u >= vec2f(0.)) && all(u <= vec2f(1.))); }
 

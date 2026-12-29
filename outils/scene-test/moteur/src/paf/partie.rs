@@ -34,6 +34,12 @@ fn poser(p: V, r: R3, s: V) -> [f32; 16] { sortir(&Rep { r: echelle(r, s), p }) 
 const UN: V = [1.; 3];
 fn de_face() -> animal::Etat { animal::Etat { vx: 0., vz: 0., arme: 0., coup: 0., genre: Coup::Rien, lobe: false, droit: false, balle: None, frappe: [0., 1., 0.6], joie: 0., tient: false, pose: 1., regard: Some([0., 1.15, 3.]) } }
 
+/// formes que `Partie` réécrit en route : la peau souple de chaque espèce, le sillage, les grains, le filet et sa bande
+pub fn changeants(d: &crate::scene::Description) -> Vec<(usize, String)> {
+    let Ok(l) = serde_json::from_value::<Legende>(d.jeu.clone()) else { return vec![]; }; let geo = |o: usize| d.objets[o].geometrie; let p = |o: usize, n: &str| (geo(o), n.to_string());
+    let mut v: Vec<_> = l.especes.iter().flat_map(|e| [p(e.souple, "position"), p(e.souple, "normal")]).collect(); for (o, n) in [("sillage", "position"), ("grains", "position"), ("grains", "a"), ("filet", "position"), ("bande", "position")] { v.push(p(l.roles[o], n)); } v
+}
+
 impl Partie {
     pub fn nouvelle(s: &Scene, hasard: Hasard) -> Result<Self, String> {
         let l: Legende = serde_json::from_value(s.d.jeu.clone()).map_err(|e| format!("scène sans légende de Paf : {e}"))?; let mut etat = s.repos(); let geo = |o: usize| s.d.objets[o].geometrie;

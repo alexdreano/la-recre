@@ -89,6 +89,8 @@ impl Scene {
         Ok(s)
     }
     pub fn octets(&self, p: &Donnees) -> &[u8] { &self.bin[p.octets..p.octets + p.taille] }
+    /// (forme, attribut) réécrits d'une image à l'autre ; tout le reste ne bouge jamais dans la mémoire de la carte graphique
+    pub fn changeants(&self) -> std::collections::HashSet<(usize, String)> { let mut v: std::collections::HashSet<_> = crate::paf::partie::changeants(&self.d).into_iter().collect(); if let Some(i) = &self.d.images { v.extend(i.pistes.iter().filter(|p| p.quoi == "attribut").map(|p| (p.geometrie.unwrap(), p.nom.clone().unwrap()))); } v }
     pub fn nombre(&self) -> usize { self.d.images.as_ref().map_or(0, |i| i.nombre) }
     /// tout à sa place de départ, rien de caché, caméra à placer
     pub fn repos(&self) -> Etat {
