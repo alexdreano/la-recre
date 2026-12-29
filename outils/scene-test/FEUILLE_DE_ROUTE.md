@@ -50,6 +50,8 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 
 - **Un seul moteur Rust partout, web compris** (souhait de l'utilisateur). Dès B2, le code commun ne dépend d'aucune plateforme : Metal, MetalFX, fenêtre, son et fichiers restent dans des parties séparées, activées selon la cible. Le moteur doit toujours compiler aussi pour `wasm32-unknown-unknown`. Sur le web : WebGPU, repli sur WebGL 2 si l'image le permet, sinon le jeu JavaScript. L'ordre des étapes et la règle de A6 ne changent pas.
 
+- **Livrer chaque étape testable sans attendre de retour** (demande de l'utilisateur, 29 décembre 2026) : une page privée claude.ai, « Paf, JavaScript contre Rust », `https://claude.ai/artifact/UatyuYJEJFi7ME97Wwvq1D`, à mettre à jour avec le contenu de `web/paquet/`. Aucune mise en ligne du site.
+
 ## Étapes
 
 - [x] **Mesurer Paf** : `couts.mjs`.
@@ -77,7 +79,7 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 - [ ] **B5. Le jeu en Rust** : règles, balle, adversaires et animation portés de `jeu.js` et `perso.js`. Fini quand une partie rejouée avec les mêmes commandes donne la même trajectoire et le même score qu'en JavaScript.
 - [ ] **B6. Jeu complet**, au bord de mer : commandes, son, tableau de bord, pause, record, rotation de l'écran.
 - [ ] **B7. iPhone et Android** : bibliothèque native et plugin Capacitor en plein écran. Compilée par un workflow séparé, déclenché par un push sur cette seule branche (GitHub n'offre le lancement à la main que pour un workflow déjà présent sur `main`), sans toucher à `applications.yml` ni aux clés, et sans envoi.
-- [ ] **B7 bis. Le même moteur sur le web** : compilé en WebAssembly, ouvert dans une page d'essai de `outils/scene-test/`, sans remplacer le jeu publié. Fini quand la page affiche le bord de mer comme la version native et que le poids à télécharger est noté. La vitesse se compare à Paf allégé sur un vrai téléphone, dans le même navigateur.
+- [x] **B7 bis. Le même moteur sur le web** : compilé en WebAssembly, ouvert dans une page d'essai de `outils/scene-test/`, sans remplacer le jeu publié. Fini quand la page affiche le bord de mer comme la version native et que le poids à télécharger est noté. La vitesse se compare à Paf allégé sur un vrai téléphone, dans le même navigateur.
 - [ ] **B8. Mesures sur téléphone**, même définition, 10 minutes chacun, puis conclusion. Demande l'utilisateur : ne pas l'attendre pour finir le reste.
 
 ## Dès que le jeu est complètement terminé : la galerie 3D
@@ -143,4 +145,7 @@ MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique compr
 - Dans le cloud : `npm i meshoptimizer` dans un dossier temporaire, y lier le Playwright déjà installé dans `node_modules/playwright`, puis `PW=ce/dossier DENSITE=2`. Une paire de photos prend une trentaine de secondes ; en lancer trois ou quatre à la fois. La vitesse n'y est pas mesurée.
 - `telephone/` : `version-essai` dans l'adresse (`leger-demi`, `-animaux`, `-image`, `-calcul`, `-rien`). `travail` est le temps médian passé dans le code à chaque image ; le reste de l'intervalle est de l'attente. `-image` retire aussi les bords lissés.
 - `node betes.mjs dossier` : chaque espèce de face, avant et après `regrouper`, écart chiffré et planche `betes.jpg` (un peu plus d'une minute dans le cloud).
+- Web : `exporter.mjs`, puis `cargo build --release --lib --target wasm32-unknown-unknown`, `node web/assembler.mjs`, et `CHROME=/opt/pw-browsers/chromium xvfb-run -a node web/verifier.mjs dossier`. Un Chromium sans écran perd la carte graphique dès qu'une toile WebGPU s'affiche : la page mesurait alors du vide à 60 images par seconde. `Lecteur.perdue` l'arrête maintenant. Chrome est plus strict que wgpu sur le WGSL.
+- Sur un iPhone, WebGPU demande une page en `https` : le serveur local de `telephone/` ne suffit pas pour Rust.
+- `node pwa.mjs` : Paf dans la réserve de l'application, serveur coupé.
 - Pièges rencontrés en cuisant : une matière vue d'un seul côté doit le rester, sinon elle bouche le miroir ; Three.js retourne la lumière des faces vues de dos ; une ombre au milieu d'une longue pièce demande des sommets (`decouper`) ; la simplification se juge sur la racine de la lumière, plus proche de l'œil.

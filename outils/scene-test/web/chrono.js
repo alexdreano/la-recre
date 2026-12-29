@@ -10,4 +10,4 @@ export async function mesurer({ duree, dessiner, finir }) {
   return { ips: +(F.length / F.reduce((a, b) => a + b, 0) * 1000).toFixed(1), mediane: q(.5), p95: q(.95), p99: q(.99), code: +(tri(T)[T.length >> 1] || 0).toFixed(2), rafale: +tri(couts)[2].toFixed(1), tranches, caches };
 }
 export const P = new URLSearchParams(location.search), duree = +P.get('duree') || 30;
-export const lancer = f => f().then(r => dire({ etat: 'fini', ...r }), e => dire({ etat: 'erreur', texte: String(e?.stack || e).slice(0, 700) }));
+export const lancer = f => f().then(r => dire({ etat: 'fini', ...r }), e => (console.error(e), dire({ etat: 'erreur', texte: String(e?.stack || e).slice(0, 700) })));

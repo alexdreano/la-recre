@@ -1,5 +1,6 @@
 // Ajouté à la page de Paf par assembler.mjs : un robot joue le vrai jeu allégé, au bord de mer, et chrono.js mesure.
 import { mesurer, lancer, dire, duree } from './chrono.js';
+if (new URLSearchParams(location.search).has('duree')) {
 addEventListener('error', e => dire({ etat: 'erreur', texte: String(e.message) }));
 lancer(async () => {
   dire({ etat: 'chargement' }); for (let i = 0; !window.jeu || jeu.dbg.st === 'load' || !jeu.dbg.sc; i++) { if (i > 900) throw new Error('le jeu ne se charge pas'); await new Promise(r => setTimeout(r, 100)); }
@@ -7,3 +8,4 @@ lancer(async () => {
   const dessiner = () => { const t = performance.now(), dt = Math.min(.04, (t - avant) / 1000); avant = t; if (d.st !== 'play') d.pick(1); else if (d.B?.hold === d.me || d.B?.last === 1) d.swing('drive'); d.frame(dt); sc.rendre(); };
   const r = await mesurer({ duree, dessiner, finir: async () => { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, un); } }); return { ...r, ouverture, toile: [gl.canvas.width, gl.canvas.height] };
 });
+}
