@@ -1,5 +1,5 @@
 // Pour comparer les autres versions de Paf : dit, hors de l'échange, laquelle tourne vraiment, en combien de temps elle était prête et ses images par seconde. Les mêmes nombres que mesure.js, donc comptés pareil partout.
-const NOMS = { leger: 'JavaScript allégé', rust: 'Moteur Rust', unity: 'Moteur Unity' }, H = document.documentElement;
+const NOMS = { leger: 'JavaScript allégé', rust: 'Moteur Rust' }, H = document.documentElement;
 export const version = H.dataset.version || '';
 const raison = p => /WebGPU|gpu absent/.test(p) ? 'Rust demande un navigateur plus récent' : /aucune carte/.test(p) ? 'ce navigateur ne donne pas accès à la carte graphique' : /trop long/.test(p) ? 'Rust a mis trop de temps à démarrer, recharge la page' : 'Rust a rencontré une erreur, touche ici pour la lire';
 export function annoncer() {

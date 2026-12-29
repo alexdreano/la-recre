@@ -7,7 +7,6 @@ export const JEUX = {
   paf: { unite: 'jeux', choix: { Niveaux: liste('Facile', 'Moyen', 'Difficile') } },
   'paf-leger': { unite: 'jeux', choix: { Niveaux: liste('Facile', 'Moyen', 'Difficile') } },
   'paf-rust': { unite: 'jeux', choix: { Niveaux: liste('Facile', 'Moyen', 'Difficile') } },
-  'paf-unity': { unite: 'jeux', choix: { Niveaux: liste('Facile', 'Moyen', 'Difficile') } },
   scritch: { choix: { Supports: liste('Papier', 'Carton', 'Toile', 'Tableau noir', 'Vitre embuée', 'Galet') } },
   cling: { unite: 'étoiles', choix: { Lieux: liste('La chambre', 'La cuisine', "L'atelier", 'Le jardin', 'Bac libre'), 'Difficulté': liste('Facile', 'Moyen', 'Difficile') } },
   psst: { unite: 'énigmes' },

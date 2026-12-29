@@ -1,0 +1,21 @@
+# À faire
+
+Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand quelque chose est remis à plus tard, l'ajouter.
+
+**À corriger**
+- Paf en Rust ne démarre pas sur un MacBook Pro M2 (« trop long ») : lire le journal « v2 » dans la bande en haut du jeu.
+
+**À mesurer**
+- Paf JS contre Paf JS allégé, sur ordinateur et sur téléphone. Décider ensuite si l'allégé devient la norme des jeux JS.
+- Paf en Rust sur un vrai iPhone : images par seconde, puis dix minutes de jeu.
+
+**Paf en Rust**
+- Ombre sous les pieds, grillage qui vibre, sons selon la force du coup.
+- Queue encore trop vive pendant quelques gros coups.
+- Les trois autres lieux : serre, aurore, océan.
+- La visière des animaux.
+- Le moteur natif dans l'application Android.
+
+**À décider ensemble**
+- Le prochain jeu à passer en Rust, s'il y en a un.
+- Des animaux et des décors communs à plusieurs jeux (`outils/scene-test/CATALOGUE.md`).

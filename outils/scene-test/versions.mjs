@@ -1,5 +1,5 @@
-// Les quatre Paf à comparer, chacun depuis sa page : ouvre, joue quelques secondes avec de vraies touches, met en pause, photographie, et dit quelle version a vraiment tourné. Carte graphique imitée : rien sur la vitesse.
-//   PW=… CHROME=… xvfb-run -a node versions.mjs dossier paf|paf-leger|paf-rust|paf-unity [pc]
+// Les trois Paf à comparer, chacun depuis sa page : ouvre, joue quelques secondes avec de vraies touches, met en pause, photographie, et dit quelle version a vraiment tourné. Carte graphique imitée : rien sur la vitesse.
+//   PW=… CHROME=… xvfb-run -a node versions.mjs dossier paf|paf-leger|paf-rust [pc]
 import { serveur, chrome } from './commun.mjs'; import { mkdirSync } from 'node:fs'; import { join } from 'node:path';
 const [, , d, jeu, pc] = process.argv; mkdirSync(d, { recursive: true }); const s = await serveur({}, true), n = await chrome(true), E = []; let ok = true;
 const p = await n.newPage(pc ? { viewport: { width: 960, height: 540 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); p.on('pageerror', e => E.push(String(e))); p.on('console', m => m.type() === 'error' && E.push(m.text())); const F = []; p.on('response', r => r.status() >= 400 && F.push(r.url()));

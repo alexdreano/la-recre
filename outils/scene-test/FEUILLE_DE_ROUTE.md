@@ -7,7 +7,7 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## Règles
 
-- Travailler sur la branche `claude/scene-test-wgpu` seulement. **Jamais de push sur `main` ni `dev`** : elles publient le site et les applications. Pas de pull request, pas de fusion, pas d'envoi TestFlight ni Play Store, pas de crédit payant.
+- Partir de `dev` à jour, sur une nouvelle branche. **Rien sur `main` ni `dev` sans accord** : elles publient le site et les applications. Pas d'envoi TestFlight ni Play Store, pas de crédit payant.
 - Sur cette branche, on peut modifier `games/paf/`, `commun/rendu/` et `outils/scene-test/`. Les autres jeux gardent exactement leur image. Le dépôt est public : aucune clé, aucun nom, aucun chemin personnel.
 - Suivre `CLAUDE.md` : textes, code et commits en français ; `node outils/hors-ligne.mjs` puis `node outils/verifier.mjs` après un changement de fichier du site.
 - **Ne rien attendre de l'utilisateur.** Devant un choix, prendre le plus prudent, l'écrire dans « Décisions », continuer. Si une étape bloque après deux passages, noter pourquoi et passer à une autre qui peut avancer.
@@ -18,9 +18,11 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
+**Tout ce travail est dans `dev` et `main` depuis le 29 décembre 2026.** Ce qui reste : `A_FAIRE.md`, à la racine. La suite de cette partie est gardée pour mémoire.
+
 **Dernier passage : 29 décembre 2026, 14 h 06 à 15 h 10 UTC.** Prochaine étape, sans appareil : relancer l'essai des deux applications iPhone (`gh api -X POST repos/alexdreano/la-recre/actions/runs/52542669248/rerun-failed-jobs`) et regarder les photos ; GitHub n'avait plus de Mac libre. Ensuite, tout attend un vrai téléphone : B4 (MetalFX), B8 (dix minutes de mesures), et la confirmation que l'allègement suffit.
 
-**L'utilisateur a choisi Rust (29 décembre 2026).** La suite du jeu est dans [REFONTE_RUST.md](REFONTE_RUST.md), sur la branche `claude/paf-rust-refonte`. Ici restent les vrais téléphones, et le branchement du moteur natif dans La Récré (`natif/LISEZMOI.md`). Les applications sont prêtes ; leur envoi attend la variable `APPLICATIONS` du dépôt, que seul l'utilisateur peut changer.
+**L'utilisateur a choisi Rust (29 décembre 2026).** La suite du jeu est dans [REFONTE_RUST.md](REFONTE_RUST.md). Ici restent les vrais téléphones, et le branchement du moteur natif dans La Récré (`natif/LISEZMOI.md`). Les applications sont prêtes ; leur envoi attend la variable `APPLICATIONS` du dépôt, que seul l'utilisateur peut changer.
 
 - **Trop lent sur TestFlight** (version 1.0.0 (7), signalé par l'utilisateur) : Rust y passait par la page web. Deux réponses, **pas encore mesurées sur un vrai téléphone** : le moteur natif est branché dans l'application iPhone, et chaque image coûte bien moins (ci-dessous). Si l'appareil peine quand même, la finesse baisse seule : 100, 84, 71 puis 60 % (`Rythme`, `natif.rs`). L'étiquette donne les images par seconde du moteur et la finesse.
 - **Moteur allégé, même image** (écart moyen 0,5 sur 255) : ombre lue 4 fois par point au lieu de 16 ; pelage éclairé par sommet ; profondeur jamais gardée en mémoire ; 10 envois de données au lieu de 66.
@@ -55,11 +57,10 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 
 ## Décisions
 
-- **Quatre Paf côte à côte, puis `dev`** (demande de l'utilisateur, 29 décembre 2026) : `games/paf/` (version actuelle), `games/paf-leger/`, `games/paf-rust/`, `games/paf-unity/`, chacun avec sa carte. Même lieu (mer), mêmes sons, même définition ; une étiquette (`games/paf/version.js`) dit la version qui tourne, son temps de chargement et ses images par seconde. Sur `dev`, puis `main` à la demande de l'utilisateur (« termine tout, et la prod »). La page de Paf garde ses quatre lieux et la version actuelle (`data-version`) ; les trois autres se jouent au bord de mer (`data-decor`).
-- `games/paf-unity/` est la version web fabriquée sur `claude/paf-unity` (`unity/web/`), avec `unity/page/jeu.js` aux chemins adaptés et les fichiers `.br` et `.gz` renommés `.brotli` et `.gzip`, car Android transforme les `.gz`. À recopier quand cette branche change.
+- **Trois Paf côte à côte, puis `dev`** (demande de l'utilisateur, 29 décembre 2026) : `games/paf/` (version actuelle), `games/paf-leger/`, `games/paf-rust/`, chacun avec sa carte. Même lieu (mer), mêmes sons, même définition ; une étiquette (`games/paf/version.js`) dit la version qui tourne, son temps de chargement et ses images par seconde. Sur `dev`, puis `main` à la demande de l'utilisateur (« termine tout, et la prod »). La page de Paf garde ses quatre lieux et la version actuelle (`data-version`) ; les deux autres se jouent au bord de mer (`data-decor`).
 - **Défaut corrigé, trouvé par l'utilisateur sur `dev`** : l'image Rust restait figée sur l'accueil pendant le match. Un portrait refait l'image de travail, l'image finale lisait encore l'ancienne ; `pixels()` et un changement de taille cachaient le défaut aux essais. Règle : vérifier ce qui s'affiche par une vraie capture d'écran (`versions.mjs`), jamais seulement par `pixels()`.
 - **La vraie application est essayée sans clé** par le workflow (`app-ios`, `app-android`) : `natif/application/visite.js` y visite seule l'accueil et cinq jeux. Dans l'application iPhone, Rust dessine maintenant avec Metal, sans la page web (voir plus bas) ; sur Android, il passe encore par la page, avec le JavaScript en secours.
-- `node versions.mjs dossier paf-rust [pc]` ouvre une des quatre pages, joue et photographie.
+- `node versions.mjs dossier paf-rust [pc]` ouvre une des trois pages, joue et photographie.
 - **Rapport et film demandés par l'utilisateur** (29 décembre 2026) : `rapport/index.html`, tenu à jour sur `https://claude.ai/artifact/5MbQjic4dEWbwwXUtu79Mo` ; `film/` (36 s, vertical), tout refait par `faire.mjs` et `musique.mjs`. Rien n'y est inventé : quand une mesure de Rust sur iPhone arrive, corriger les deux.
 - **La page privée compare trois versions** : actuelle (`&leger=0`), allégée, Rust. Chacune joue un vrai match, deux fois.
 - **La galerie va dans l'application de La Récré**, demandé par l'utilisateur le 29 décembre 2026 : page dédiée aux personnages, `app/animaux/`, ouverte depuis l'accueil. Faite sur cette branche ; c'est pourquoi `app/`, `outils/hors-ligne.mjs`, `outils/verifier.mjs` et `CLAUDE.md` y ont changé. En ligne seulement avec son accord. Les personnages d'autres jeux s'y ajouteront.

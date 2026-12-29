@@ -14,7 +14,7 @@ const APART = ['games/froufrou']; // jeu sans les fichiers communs : il a sa pro
 
 // 1. chaque script se lit sans erreur (copié en .mjs pour être lu comme un module)
 const tmp = mkdtempSync(join(tmpdir(), 'recre-'));
-for (const dossier of [...jeux, 'games/paf-unity', ...APART.map(j => j + '/js'), 'commun/rendu', 'portail', 'app', 'app/animaux', 'chiffres', 'outils', 'outils/banc']) for (const f of readdirSync(dossier).filter(f => /\.m?js$/.test(f))) {
+for (const dossier of [...jeux, ...APART.map(j => j + '/js'), 'commun/rendu', 'portail', 'app', 'app/animaux', 'chiffres', 'outils', 'outils/banc']) for (const f of readdirSync(dossier).filter(f => /\.m?js$/.test(f))) {
   const src = readFileSync(join(dossier, f), 'utf8'), copie = join(tmp, 'x.mjs'); writeFileSync(copie, src);
   try { execFileSync(process.execPath, ['--check', copie], { stdio: 'pipe' }); } catch (e) { dire(`${dossier}/${f} : ${String(e.stderr).split('\n').slice(0, 5).join('\n  ')}`); }
   for (const [, chemin] of src.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) if (!existsSync(join(dossier, chemin))) dire(`${dossier}/${f} importe ${chemin}, qui n'existe pas`);

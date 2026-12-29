@@ -58,7 +58,7 @@ Pas encore vérifié : le ralenti du smash et la caméra en mouvement, vus par u
 
 ## Règles
 
-- Branche `claude/paf-rust-suite`, créée depuis `dev` à jour (ne pas pousser l'ancienne `claude/paf-rust-refonte`). Ne pousser que sur elle. Jamais `main` ni `dev`, ni pull request, ni envoi d'application, sans accord exprès. Le dépôt est public : aucun nom, aucune clé, aucun chemin personnel.
+- Partir de `dev` à jour, sur une nouvelle branche. Jamais `main` ni `dev`, ni pull request, ni envoi d'application, sans accord exprès. Le dépôt est public : aucun nom, aucune clé, aucun chemin personnel.
 - Suivre `CLAUDE.md`, surtout « Le standard » : matin, couchant ou nuit précis, vraies matières, trois plans, animaux ronds et attachants, rien de générique. Textes et commits en français.
 - **On n'imite plus le JavaScript** : `games/paf/jeu.js` reste la version de secours, sans changement. Les essais qui comparent Rust au JavaScript (`suivre`, `rejouer`, `gestes`) ne sont plus la référence dès qu'une règle ou un geste change : les remplacer par les contrôles ci-dessous, ne pas les faire taire.
 - **Toujours une version jouable.** Une amélioration à la fois : photo avant, photo après, essais, commit. Pousser au moins toutes les 45 minutes.

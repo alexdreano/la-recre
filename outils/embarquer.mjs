@@ -12,7 +12,7 @@ try { execFileSync(process.execPath, ['outils/hors-ligne.mjs', '--verifier'], { 
 
 rmSync(S, { recursive: true, force: true }); mkdirSync(S, { recursive: true }); writeFileSync(join(S, MARQUE), '');
 const M = JSON.parse(readFileSync('hors-ligne.json', 'utf8')), HORS = ['manifest.webmanifest', 'app/hors-ligne.js']; // propres au site
-const L = new Set([...M.app, ...M.commun, ...Object.values(M.jeux).flat()].map(([f]) => f === '' || f.endsWith('/') ? f + 'index.html' : f).filter(f => !HORS.includes(f) && !/\.brotli$/.test(f) && !/\/manifest\.webmanifest$/.test(f)));
+const L = new Set([...M.app, ...M.commun, ...Object.values(M.jeux).flat()].map(([f]) => f === '' || f.endsWith('/') ? f + 'index.html' : f).filter(f => !HORS.includes(f) && !/\/manifest\.webmanifest$/.test(f)));
 for (const f of existsSync('commun') ? readdirSync('commun', { recursive: true }) : []) if (/LICEN[CS]E/.test(f) && [...L].some(x => x.startsWith(dirname('commun/' + f)))) L.add(('commun/' + f).replace(/\\/g, '/'));
 for (const f of L) { mkdirSync(dirname(join(S, f)), { recursive: true }); cpSync(f, join(S, f)); }
 
