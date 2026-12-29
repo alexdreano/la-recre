@@ -8,7 +8,7 @@ const NIVEAUX = ['Facile', 'Moyen', 'Difficile'], PTS = ['0', '15', '30', '40'],
 const JOUEUR = new URL('./Build/', import.meta.url).href;
 // les fichiers d'Unity sont livrés compressés (unity/outils/assembler.mjs) et ouverts ici : aucun réglage à demander à l'hébergeur
 const sait = f => { try { new DecompressionStream(f); return true; } catch { return false; } };
-async function ouvrir(nom, type) { const br = sait('brotli'), r = await fetch(JOUEUR + nom + (br ? '.brotli' : '.gzip')); if (!r.ok) throw new Error(nom + ' : ' + r.status); return URL.createObjectURL(await new Response(r.body.pipeThrough(new DecompressionStream(br ? 'brotli' : 'gzip')), { headers: { 'content-type': type } }).blob()); }
+async function ouvrir(nom, type) { const br = sait('brotli') && !('natif' in document.documentElement.dataset), r = await fetch(JOUEUR + nom + (br ? '.brotli' : '.gzip')); if (!r.ok) throw new Error(nom + ' : ' + r.status); return URL.createObjectURL(await new Response(r.body.pipeThrough(new DecompressionStream(br ? 'brotli' : 'gzip')), { headers: { 'content-type': type } }).blob()); }
 
 export function start(root, { best = 0, garder, tactile, done }) {
   const camp = c => `<div class="capsule ${c}"><span class="tete"></span><b>0</b><span class="jeux">${'<i></i>'.repeat(JEUX)}</span></div>`, ui = E('jeu padel', `<canvas class="unity" id="unity-canvas" tabindex="-1"></canvas><div class="pd-board">${camp('me')}${camp('foe')}</div><div class="pd-call"></div><div class="pd-tip"></div><div class="panneau"></div><div class="charge">On gonfle les balles…</div>`); root.append(ui);

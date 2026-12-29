@@ -169,7 +169,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 
 - `app/animaux/` : la page « Les animaux », ouverte par la patte en haut de l'application. Elle montre les vrais modèles et gestes de `games/paf/perso.js` (à relire si leurs états changent dans `jeu.js`) et marche sans réseau. `?atelier` ajoute ralenti, finesse et comparaison avant/après (`outils/scene-test/galerie/serveur.mjs`).
 - `outils/hors-ligne.mjs` écrit `hors-ligne.json` : chaque fichier avec son empreinte et sa taille. **À relancer après tout changement**, sinon l'application ne le verra pas ; le vérificateur le contrôle.
-- `app/hors-ligne.js` télécharge, vérifie la taille, puis bascule d'un coup sur la nouvelle version ; seuls les fichiers changés sont repris. `sw.js` ne fait que servir ces fichiers à l'application et aux jeux ; le site passe toujours par le réseau.
+- `app/hors-ligne.js` télécharge, vérifie la taille, puis bascule d'un coup sur la nouvelle version ; seuls les fichiers changés sont repris. Ordre : la fiche ouverte, les jeux joués ou aimés, les autres, la musique en dernier ; tout s'arrête dès qu'un jeu s'ouvre, et `sw.js` garde ce que ce jeu demande. La liste des jeux est écrite dans `app/index.html` par `outils/pages.mjs`. Après un changement : `PW=… node outils/essai-reserve.mjs`. `sw.js` ne fait que servir ces fichiers à l'application et aux jeux ; le site passe toujours par le réseau.
 - Une fois l'application ouverte sur un appareil, ses jeux viennent de cette réserve : en développant, travailler dans un navigateur où elle n'a pas été téléchargée, ou effacer les données du site.
 
 ## Le paquet Android et iOS

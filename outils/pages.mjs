@@ -15,6 +15,7 @@ const PAGES = [ // fichier, clé, titre, description
   ['aide/index.html', 'aide', 'Aide · La Récré', 'Les touches, le son, le téléphone : les réponses aux petits soucis.'],
   ['installer/index.html', 'installer', 'Installer La Récré', 'Mettre La Récré dans son téléphone ou son ordinateur, et jouer sans réseau.'],
   ['vie-privee/index.html', 'vie-privee', 'Vie privée · La Récré', 'Ce que le site garde, et ce qu\'il compte.'],
+  ['app/index.html', 'app', '', ''], // seulement la liste des jeux : elle s'affiche avant tout script
   ['404.html', 'perdu', 'Page introuvable · La Récré', 'Cette page n\'existe pas.'],
 ];
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), fine = t => esc(t).replace(/ ([!?:;…])/g, '&nbsp;$1'), id = p => p.lien.replace(/^games\/|\/$/g, ''), mini = p => p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp');
@@ -86,7 +87,7 @@ if (location.hostname === 'alexdreano.github.io' && !moi) {
 </script>`;
 const carte = (r, tot) => (p, i) => `  <li class="carte" data-id="${id(p)}" style="--c:${p.couleur}"><div class="vue"><img src="${r}${mini(p)}" alt="" width="760" height="475"${i < tot ? '' : ' loading="lazy"'}></div><h3><a href="${r}${p.lien}">${esc(p.titre)}</a></h3><p>${fine(p.texte)}</p><div class="infos"></div></li>`;
 const neufs = P.map((p, i) => [p, i]).sort((a, b) => Date.parse(b[0].ajoute) - Date.parse(a[0].ajoute) || a[1] - b[1]).slice(0, 5).map(x => x[0]); // les mêmes que nouveautes() dans portail/tris.js
-const BLOCS = { tete, haut, bas, scripts, jeux: (_, r) => P.map(carte(r, 6)).join('\n'), preferes: (_, r) => P.filter(p => !neufs.includes(p)).slice(0, 6).map(carte(r, 0)).join('\n'), nouveaux: (_, r) => neufs.map(carte(r, 5)).join('\n'), nombre: () => String(P.length), poids: () => { try { const M = JSON.parse(readFileSync('hors-ligne.json', 'utf8')); return `${Math.ceil([...M.app, ...M.commun, ...Object.values(M.jeux).flat()].reduce((a, f) => a + f[2], 0) / 1e7) * 10}&nbsp;Mo`; } catch { return '60&nbsp;Mo'; } } };
+const BLOCS = { tete, haut, bas, scripts, jeux: (_, r) => P.map(carte(r, 6)).join('\n'), preferes: (_, r) => P.filter(p => !neufs.includes(p)).slice(0, 6).map(carte(r, 0)).join('\n'), nouveaux: (_, r) => neufs.map(carte(r, 5)).join('\n'), nombre: () => String(P.length), poids: () => { try { const M = JSON.parse(readFileSync('hors-ligne.json', 'utf8')); return `${Math.ceil([...M.app, ...M.commun, ...Object.values(M.jeux).flat()].filter(f => !/\.gzip$/.test(f[0])).reduce((a, f) => a + f[2], 0) / 1e7) * 10}&nbsp;Mo`; } catch { return '60&nbsp;Mo'; } } };
 
 let retard = 0;
 for (const page of PAGES) {

@@ -2,7 +2,7 @@
 import { $, $$, fine, lireJeux, cartes, monterListe, natif } from '../portail/liste.js';
 import { creerFiche } from '../portail/fiche.js';
 import { creerTirage } from '../portail/tirage.js';
-import { idDe } from '../portail/carnet.js';
+import { idDe, joues, favoris } from '../portail/carnet.js';
 import { chiffres, chiffresGardes } from '../portail/tris.js';
 import { installee } from '../portail/installer.js';
 import '../portail/theme.js';
@@ -27,13 +27,14 @@ function peindre(e) { // e : { part, fini, va, erreur }
 async function telecharger() {
   if (R.va) return; navigator.storage?.persist?.().catch(() => { });
   try { const neuf = await R.telecharger(e => { prets = e.prets; peindre(e); griser(); }); if (neuf === 'premier') dire('C\'est prêt ! Tous les jeux marchent sans réseau.'); else if (neuf === 'maj') dire('Il y a du nouveau !', 'Voir', () => location.reload()); }
-  catch (e) { peindre({ part: R.part, va: false }); dire(e.name === 'QuotaExceededError' ? 'Il n\'y a plus assez de place dans l\'appareil.' : navigator.onLine ? 'Le téléchargement s\'est arrêté. Il reprendra tout seul.' : 'Plus de réseau : la suite viendra au retour.'); }
+  catch (e) { peindre({ part: R.part, va: false }); if (e.name === 'AbortError') return; dire(e.name === 'QuotaExceededError' ? 'Il n\'y a plus assez de place dans l\'appareil.' : navigator.onLine ? 'Le téléchargement s\'est arrêté. Il reprendra tout seul.' : 'Plus de réseau : la suite viendra au retour.'); }
 }
 etat.onclick = () => { if (R.fini) dire(`Les ${P.length} jeux sont dans ton appareil. Tu peux jouer partout !`); else if (R.va) dire('Les jeux arrivent. Tu peux déjà jouer !'); else telecharger(); };
 if (!natif && 'serviceWorker' in navigator && 'caches' in window) try {
-  await navigator.serviceWorker.register(racine + 'sw.js', { scope: racine }); R = await creerReserve(racine); prets = R.prets; peindre(R); griser();
+  await navigator.serviceWorker.register(racine + 'sw.js', { scope: racine }); R = await creerReserve(racine, () => [...favoris(), ...joues()]); prets = R.prets; peindre(R); griser();
   // Une fois l'application posée sur l'écran d'accueil, ou déjà commencée, tout se télécharge et se met à jour sans rien demander
-  if (navigator.onLine && (installee() || R.commence) && !navigator.connection?.saveData) setTimeout(telecharger, 900);
+  if (navigator.onLine && (installee() || R.commence) && !navigator.connection?.saveData) setTimeout(telecharger, 2500); // la liste d'abord
+  addEventListener('fiche', e => R.dabord(e.detail)); addEventListener('pagehide', () => R.arreter()); addEventListener('pageshow', e => { if (e.persisted && R.commence && !R.fini) telecharger(); }); // un jeu s'ouvre : tout le réseau est pour lui
 } catch (e) { console.warn('Sans réserve hors ligne :', e); }
 if (new URLSearchParams(location.search).has('test')) window.app = { get R() { return R; }, telecharger, get prets() { return prets; } };
 document.documentElement.dataset.pret = '1';
