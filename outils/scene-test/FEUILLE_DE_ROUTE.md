@@ -11,8 +11,8 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 - Sur cette branche, on peut modifier `games/paf/`, `commun/rendu/` et `outils/scene-test/`. Les autres jeux gardent exactement leur image. Le dépôt est public : aucune clé, aucun nom, aucun chemin personnel.
 - Suivre `CLAUDE.md` : textes, code et commits en français ; `node outils/hors-ligne.mjs` puis `node outils/verifier.mjs` après un changement de fichier du site.
 - **Ne rien attendre de l'utilisateur.** Devant un choix, prendre le plus prudent, l'écrire dans « Décisions », continuer. Si une étape bloque après deux passages, noter pourquoi et passer à une autre qui peut avancer.
-- Une étape, ou un morceau d'étape, par passage. Finir par : essais, case cochée ici, « État » mis à jour, commit, push sur cette branche. Enregistrer aussi en cours de route, pour ne rien perdre si le passage est coupé.
-- Au début d'un passage, écrire « Passage en cours depuis (heure UTC) » dans « État » et pousser ; le retirer à la fin. Si un autre passage est marqué depuis moins de 3 heures et a poussé depuis moins d'une heure, s'arrêter là.
+- Un passage démarre juste après chaque remise à zéro du quota, environ toutes les 5 heures : **enchaîner les étapes tant qu'il reste du travail utile**, sans s'arrêter après la première. Finir chaque étape par : essais, case cochée ici, « État » mis à jour, commit, push sur cette branche. Enregistrer aussi en cours de route, pour ne rien perdre si le passage est coupé.
+- Au début d'un passage, écrire « Passage en cours depuis (heure UTC) » dans « État » et pousser ; le retirer à la fin. Si un autre passage est marqué depuis moins de 5 heures et a poussé depuis moins d'une heure, s'arrêter là. Pousser au moins toutes les 45 minutes, pour que cette règle marche.
 - Une machine du cloud n'a pas de vraie carte graphique : y vérifier que l'image est juste, **jamais y mesurer la vitesse**. Ne jamais inventer un chiffre, ni dire qu'un essai a été fait s'il ne l'a pas été.
 - Tout fini, ou plus rien à avancer sans appareil : l'écrire en tête d'« État », et ne plus rien changer aux passages suivants.
 
