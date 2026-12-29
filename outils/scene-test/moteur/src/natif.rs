@@ -11,8 +11,7 @@ fn surface(i: &wgpu::Instance, s: *mut c_void) -> Result<wgpu::Surface<'static>,
     #[cfg(not(any(target_vendor = "apple", target_os = "android")))] { let _ = (i, s); Err("pas de surface sur cette plateforme".into()) }
 }
 pub struct Prise { i: wgpu::Instance, j: Jeu }
-fn ouvrir(s: *mut c_void, l: u32, h: u32, fichier: &[u8]) -> Result<Prise, String> { let mut r = wgpu::InstanceDescriptor::new_without_display_handle(); r.flags |= wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE; // sans cela, wgpu essaie à l'ouverture une fonction de Metal que le simulateur d'iPhone punit en fermant l'application ; Paf ne s'en sert pas
-    let i = wgpu::Instance::new(r); let f = surface(&i, s)?; let mut j = pollster::block_on(Jeu::ouvrir(&i, f, (l, h), fichier, hasard()))?; j.avancer(0., 0); j.dessiner(); let p = j.perdue(); if p.is_empty() { Ok(Prise { i, j }) } else { Err(p) } }
+fn ouvrir(s: *mut c_void, l: u32, h: u32, fichier: &[u8]) -> Result<Prise, String> { let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let f = surface(&i, s)?; let mut j = pollster::block_on(Jeu::ouvrir(&i, f, (l, h), fichier, hasard()))?; j.avancer(0., 0); j.dessiner(); let p = j.perdue(); if p.is_empty() { Ok(Prise { i, j }) } else { Err(p) } }
 /// un arrêt brutal du moteur devient une explication, tant que l'application est construite avec `panic = "unwind"` : la page garde alors le JavaScript au lieu de se fermer
 fn sans_casse<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> { std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|e| Err(e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_else(|| "arrêt du moteur".into()))) }
 
