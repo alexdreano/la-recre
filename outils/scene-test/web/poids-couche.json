@@ -1,0 +1,23 @@
+{
+ "actuel": {
+  "dessins": 232,
+  "triangles": 705964,
+  "envoyes": 88105,
+  "telecharge": 970373,
+  "telechargeComprime": 304327
+ },
+ "allege": {
+  "dessins": 123,
+  "triangles": 424022,
+  "envoyes": 97811,
+  "telecharge": 2851485,
+  "telechargeComprime": 2156853
+ },
+ "rust": {
+  "dessins": 108,
+  "triangles": 420820,
+  "envoyes": 107917,
+  "telecharge": 4321365,
+  "telechargeComprime": 3234311
+ }
+}
