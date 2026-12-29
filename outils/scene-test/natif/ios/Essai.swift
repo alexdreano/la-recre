@@ -20,12 +20,7 @@ final class Page: UIViewController, WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { noter("\(m.body)") }
     override func viewDidLoad() {
         super.viewDidLoad(); let www = Bundle.main.bundleURL.appendingPathComponent("www"), c = WKWebViewConfiguration(); c.setURLSchemeHandler(Fichiers(www), forURLScheme: "recre"); c.mediaTypesRequiringUserActionForPlayback = []; c.userContentController.add(self, name: "noter")
-        let robot = """
-        const N = t => webkit.messageHandlers.noter.postMessage(String(t)); addEventListener('error', e => N('✗ ' + e.message)); addEventListener('unhandledrejection', e => N('✗ ' + (e.reason?.message || e.reason)));
-        (async () => { const dors = s => new Promise(r => setTimeout(r, s * 1000)); for (let i = 0; i < 600 && !(window.jeu && jeu.dbg.st === 'choix'); i++) await dors(.1); const d = jeu.dbg; N('ouvert ' + (document.documentElement.dataset.moteur || 'js') + ' ' + (document.documentElement.dataset.panne || '') + ' ' + (d.moteur?.carte || '')); d.vis.off = true; await dors(8); N('portraits ' + document.querySelectorAll('.pd-board canvas').length); N('ETAPE accueil'); await dors(6);
-          d.vis.tout = true; d.pick(1); N('jeu ' + d.st); let long = 0; for (let i = 0; i < 300 && d.st === 'play'; i++) { d.robot(); long = Math.max(long, d.M?.echange || 0); if (i === 120) N('ETAPE jeu'); await dors(.1); } N('échange le plus long ' + long + ', points ' + d.M.p.join('-') + ', jeux ' + d.M.g.join('-'));
-          jeu.pause(); await dors(.5); const a = d.moteur.tableau().join(); await dors(1); N('pause ' + (d.st === 'pause' && a === d.moteur.tableau().join())); N('ETAPE pause'); await dors(5); jeu.reprendre(); await dors(1); N('reprise ' + d.st); N('FIN'); })();
-        """
+        let robot = "const NOTER = t => webkit.messageHandlers.noter.postMessage(String(t));\n" + ((try? String(contentsOf: www.appendingPathComponent("robot.js"), encoding: .utf8)) ?? "NOTER('✗ robot absent')")
         c.userContentController.addUserScript(WKUserScript(source: robot, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         web = WKWebView(frame: view.bounds, configuration: c); web.autoresizingMask = [.flexibleWidth, .flexibleHeight]; web.scrollView.contentInsetAdjustmentBehavior = .never; view.addSubview(web); moteur = PafMoteur(page: web, racine: www)
         web.load(URLRequest(url: URL(string: "recre://localhost/games/paf/index.html?test&tactile&decor=mer&moteur=rust&finesse=1")!)); Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in if let s = self { s.noter("images dessinées \(s.moteur.images)") } }

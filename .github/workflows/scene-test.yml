@@ -6,9 +6,10 @@ on:
     branches: [claude/scene-test-wgpu]
     paths: ["outils/scene-test/moteur/**", "outils/scene-test/natif/**", "games/paf/rust/**", ".github/workflows/scene-test.yml"]
 permissions: { contents: read }
-concurrency: { group: scene-test, cancel-in-progress: true }
 jobs:
+  # un nouvel envoi ne remplace pas un Mac déjà obtenu : l'attente peut être longue
   ios:
+    concurrency: { group: scene-test-ios, cancel-in-progress: false }
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -22,3 +23,30 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with: { name: paf-ios, path: "${{ runner.temp }}/paf-ios", retention-days: 7, if-no-files-found: warn }
+
+  android:
+    concurrency: { group: scene-test-android, cancel-in-progress: true }
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - run: rustup toolchain install stable --profile minimal && rustup default stable && rustup target add aarch64-linux-android x86_64-linux-android
+      - run: bash outils/scene-test/natif/android/construire.sh "$RUNNER_TEMP/paf-android"
+      - name: Démarrer un téléphone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | sdkmanager --licenses > /dev/null || true; sdkmanager --install emulator platform-tools "system-images;android-35;google_apis;x86_64" > /dev/null
+          echo no | avdmanager create avd -n essai -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          nohup emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature Vulkan -memory 4096 -cores 4 > "$RUNNER_TEMP/emulateur.txt" 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; adb shell settings put global window_animation_scale 0
+      - run: bash outils/scene-test/natif/android/essayer.sh "$RUNNER_TEMP/paf-android"
+      - name: Garder les photos
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with: { name: paf-android, path: "${{ runner.temp }}/paf-android", retention-days: 7, if-no-files-found: warn }
