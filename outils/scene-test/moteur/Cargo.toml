@@ -32,8 +32,9 @@ js-sys = "0.3"
 web-sys = { version = "0.3", features = ["HtmlCanvasElement"] }
 [target.'cfg(target_vendor = "apple")'.dependencies]
 wgpu = { version = "31", default-features = false, features = ["metal"] }
+# MetalFX n'existe pas dans le simulateur
+[target.'cfg(all(target_vendor = "apple", not(target_abi = "sim")))'.dependencies]
 objc2 = "0.6"
-objc2-foundation = "0.3"
 objc2-metal = "0.3"
 objc2-metal-fx = "0.3"
 

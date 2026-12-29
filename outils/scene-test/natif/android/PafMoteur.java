@@ -58,6 +58,8 @@ public final class PafMoteur implements SurfaceHolder.Callback, Choreographer.Fr
       case "frapper": frapper(jeu, m.optBoolean("lob"), m.optInt("touches")); break;
       case "touches": touches = m.optInt("touches"); break;
       case "marche": marche = m.optBoolean("oui"); tout = m.optBoolean("tout"); avant = 0; aRedessiner = true; break;
+      case "reduire": reduire(jeu, (float) m.optDouble("k", 1)); aRedessiner = true; break;
+      case "moyen": repondre(id, moyen(jeu), null); break;
       case "camp": repondre(id, camp(jeu, m.optInt("i")), null); break;
       case "portrait": { int c = Math.min(512, Math.max(1, m.optInt("cote"))); byte[] v = new byte[c * c * 4]; if (portrait(jeu, m.optInt("i"), c, v)) repondre(id, Base64.encodeToString(v, Base64.NO_WRAP), null); else repondre(id, null, "portrait impossible"); break; }
       default:
@@ -93,6 +95,8 @@ public final class PafMoteur implements SurfaceHolder.Callback, Choreographer.Fr
   private static native void fermer(long t);
   private static native boolean surface(long t, Surface s);
   private static native void tailler(long t, int l, int h);
+  private static native void reduire(long t, float k);
+  private static native String moyen(long t);
   private static native void choisir(long t);
   private static native void commencer(long t, int niveau);
   private static native void frapper(long t, boolean lob, int touches);

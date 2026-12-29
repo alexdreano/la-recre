@@ -1,23 +1,29 @@
 //! Paf prêt à jouer : une surface d'écran, la scène, la partie. Le navigateur (`web.rs`) et les téléphones (`natif.rs`) ne font qu'appeler ceci : toute règle ou image commune va ici, rien de propre à une plateforme.
-use crate::{paf::{partie::*, regles::*}, rendu::{Etape, Moteur}, scene::{Etat, Scene}}; use std::sync::{Arc, Mutex};
+use crate::{agrandir::Agrandir, paf::{partie::*, regles::*}, rendu::{Etape, Moteur}, scene::{Etat, Scene}}; use std::sync::{Arc, Mutex};
 /// une surface et sa carte graphique
-pub struct Ecran { pub app: wgpu::Device, pub file: wgpu::Queue, surface: wgpu::Surface<'static>, reglage: wgpu::SurfaceConfiguration, moteur: Moteur, pub carte: String, perdue: Arc<Mutex<String>> }
+pub struct Ecran { pub app: wgpu::Device, pub file: wgpu::Queue, surface: wgpu::Surface<'static>, reglage: wgpu::SurfaceConfiguration, moteur: Moteur, reduction: f32, agrandir: Option<Agrandir>, pub carte: String, perdue: Arc<Mutex<String>> }
 fn dit(e: impl std::fmt::Display) -> String { e.to_string() }
 impl Ecran {
     pub async fn ouvrir(i: &wgpu::Instance, surface: wgpu::Surface<'static>, (l, h): (u32, u32), scene: &Scene) -> Result<Ecran, String> {
         let c = i.request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }).await.map_err(dit)?; let (app, file) = c.request_device(&Default::default()).await.map_err(dit)?;
         // sans conversion automatique : l'image finale fait déjà le passage aux couleurs de l'écran
         let mut reglage = surface.get_default_config(&c, l.max(1), h.max(1)).ok_or("surface refusée")?; reglage.format = reglage.format.remove_srgb_suffix(); surface.configure(&app, &reglage); let perdue = Arc::new(Mutex::new(String::new())); { let p = perdue.clone(); app.set_device_lost_callback(move |_, m| *p.lock().unwrap() = if m.is_empty() { "sans explication".into() } else { m }); }
-        let garde = app.push_error_scope(wgpu::ErrorFilter::Validation); let moteur = Moteur::nouveau(&app, &file, scene, reglage.format); if let Some(e) = garde.pop().await { return Err(dit(e)); } let n = c.get_info(); Ok(Ecran { app, file, surface, reglage, moteur, carte: format!("{} {} {:?}", n.name, n.driver, n.backend), perdue })
+        let garde = app.push_error_scope(wgpu::ErrorFilter::Validation); let moteur = Moteur::nouveau(&app, &file, scene, reglage.format); if let Some(e) = garde.pop().await { return Err(dit(e)); } let n = c.get_info(); Ok(Ecran { app, file, surface, reglage, moteur, reduction: 1., agrandir: None, carte: format!("{} {} {:?}", n.name, n.driver, n.backend), perdue })
     }
     pub fn taille(&self) -> (u32, u32) { (self.reglage.width, self.reglage.height) }
     pub fn tailler(&mut self, l: u32, h: u32) { let t = (l.max(1), h.max(1)); if self.taille() != t { (self.reglage.width, self.reglage.height) = t; self.surface.configure(&self.app, &self.reglage); } }
+    /// calcule l'image à cette part de sa taille (0,5 ou 0,67), puis l'agrandit ; 1 : directement
+    pub fn reduire(&mut self, k: f32) { self.reduction = if k.is_finite() { k.clamp(0.34, 1.) } else { 1. }; if self.reduction >= 1. { self.agrandir = None; } }
+    /// comment l'image est agrandie, une fois la première dessinée
+    pub fn moyen(&self) -> &'static str { self.agrandir.as_ref().map_or("directe", |a| a.moyen()) }
     /// l'écran a une nouvelle surface (application revenue au premier plan) : tout le reste est gardé
     pub fn changer(&mut self, s: wgpu::Surface<'static>) { s.configure(&self.app, &self.reglage); self.surface = s; }
     /// faux si l'écran n'était pas prêt
     fn dessiner(&mut self, s: &Scene, e: &Etat) -> bool {
         use wgpu::CurrentSurfaceTexture::*; let t = match self.surface.get_current_texture() { Success(t) | Suboptimal(t) => t, _ => { self.surface.configure(&self.app, &self.reglage); return false; } };
-        let v = t.texture.create_view(&Default::default()); self.moteur.dessiner(&self.app, &self.file, s, e, self.taille(), Etape::Finale, Some(&v)); self.file.present(t); true
+        let v = t.texture.create_view(&Default::default()); let g = self.taille(); if self.reduction >= 1. { self.moteur.dessiner(&self.app, &self.file, s, e, g, Etape::Finale, Some(&v)); } else {
+            let p = ((g.0 as f32 * self.reduction).round().max(1.) as u32, (g.1 as f32 * self.reduction).round().max(1.) as u32); if self.agrandir.as_ref().is_none_or(|a| !a.convient(p, g)) { self.agrandir = Some(Agrandir::nouveau(&self.app, self.reglage.format, p, g)); }
+            if let (Some(i), Some(a)) = (self.moteur.dessiner(&self.app, &self.file, s, e, p, Etape::Finale, None), &self.agrandir) { a.passer(&self.app, &self.file, i, &v); } } self.file.present(t); true
     }
 }
 /// Touches : 1 gauche, 2 droite, 4 haut, 8 bas

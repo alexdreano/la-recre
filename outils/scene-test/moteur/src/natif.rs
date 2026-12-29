@@ -25,6 +25,10 @@ prise! {
     paf_tailler(p, l: u32, h: u32) { p.j.ecran.tailler(l, h); }
     /// l'application est revenue au premier plan avec une nouvelle surface ; faux si elle est refusée
     paf_surface(p, couche: *mut c_void) -> bool { surface(&p.i, couche).map(|s| p.j.ecran.changer(s)).is_ok() }
+    /// image calculée à cette part de sa taille puis agrandie (MetalFX si possible) ; 1 : directement
+    paf_reduire(p, k: f32) { p.j.ecran.reduire(k); }
+    /// « directe », « MetalFX » ou « lissage »
+    paf_moyen(p) -> *mut c_char { texte(p.j.ecran.moyen().into()) }
     paf_choisir(p) { p.j.partie.choisir(); }
     paf_commencer(p, niveau: u32) { p.j.partie.commencer(niveau.min(2) as usize); }
     paf_frapper(p, lob: bool, t: u8) { p.j.frapper(lob, t); }

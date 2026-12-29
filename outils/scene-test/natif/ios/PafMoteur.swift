@@ -49,6 +49,8 @@ final class PafMoteur: NSObject {
         case "frapper": paf_frapper(j, oui("lob"), UInt8(truncatingIfNeeded: n("touches")))
         case "touches": touches = UInt8(truncatingIfNeeded: n("touches"))
         case "marche": marche = oui("oui"); tout = oui("tout"); avant = 0; aRedessiner = true
+        case "reduire": paf_reduire(j, (m["k"] as? NSNumber)?.floatValue ?? 1); aRedessiner = true
+        case "moyen": repondre(id, prendre(paf_moyen(j)), nil)
         case "camp": repondre(id, prendre(paf_camp(j, UInt32(max(0, n("i"))))), nil)
         case "portrait":
             let c = min(512, max(1, n("cote"))); var v = [UInt8](repeating: 0, count: c * c * 4)

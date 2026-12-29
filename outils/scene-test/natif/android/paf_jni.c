@@ -17,6 +17,8 @@ F(jlong, ouvrir)(JNIEnv *e, jclass c, jobject surface, jint l, jint h, jbyteArra
 F(void, fermer)(JNIEnv *e, jclass c, jlong t) { paf_fermer(P); ANativeWindow_release(((Tenue *)t)->f); free((void *)t); }
 F(jboolean, surface)(JNIEnv *e, jclass c, jlong t, jobject s) { ANativeWindow *f = ANativeWindow_fromSurface(e, s); if (!f) return 0; jboolean r = paf_surface(P, f); if (r) { ANativeWindow_release(((Tenue *)t)->f); ((Tenue *)t)->f = f; } else ANativeWindow_release(f); return r; }
 F(void, tailler)(JNIEnv *e, jclass c, jlong t, jint l, jint h) { paf_tailler(P, l, h); }
+F(void, reduire)(JNIEnv *e, jclass c, jlong t, jfloat k) { paf_reduire(P, k); }
+F(jstring, moyen)(JNIEnv *e, jclass c, jlong t) { return dire(e, paf_moyen(P)); }
 F(void, choisir)(JNIEnv *e, jclass c, jlong t) { paf_choisir(P); }
 F(void, commencer)(JNIEnv *e, jclass c, jlong t, jint n) { paf_commencer(P, n); }
 F(void, frapper)(JNIEnv *e, jclass c, jlong t, jboolean lob, jint k) { paf_frapper(P, lob, k); }
