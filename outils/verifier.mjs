@@ -14,7 +14,7 @@ const APART = ['games/froufrou']; // jeu sans les fichiers communs : il a sa pro
 
 // 1. chaque script se lit sans erreur (copié en .mjs pour être lu comme un module)
 const tmp = mkdtempSync(join(tmpdir(), 'recre-'));
-for (const dossier of [...jeux, ...APART.map(j => j + '/js'), 'commun/rendu', 'portail', 'app', 'chiffres', 'outils', 'outils/banc']) for (const f of readdirSync(dossier).filter(f => /\.m?js$/.test(f))) {
+for (const dossier of [...jeux, ...APART.map(j => j + '/js'), 'commun/rendu', 'portail', 'app', 'app/animaux', 'chiffres', 'outils', 'outils/banc']) for (const f of readdirSync(dossier).filter(f => /\.m?js$/.test(f))) {
   const src = readFileSync(join(dossier, f), 'utf8'), copie = join(tmp, 'x.mjs'); writeFileSync(copie, src);
   try { execFileSync(process.execPath, ['--check', copie], { stdio: 'pipe' }); } catch (e) { dire(`${dossier}/${f} : ${String(e.stderr).split('\n').slice(0, 5).join('\n  ')}`); }
   for (const [, chemin] of src.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) if (!existsSync(join(dossier, chemin))) dire(`${dossier}/${f} importe ${chemin}, qui n'existe pas`);
@@ -41,7 +41,7 @@ for (const p of projets.filter(p => !p.bientot)) { for (const [k, ok] of [['mots
 for (const o of [['pages.mjs', '--verifier'], ['hors-ligne.mjs', '--verifier'], ['essai-recherche.mjs']]) try { execFileSync(process.execPath, [join('outils', o[0]), ...o.slice(1)], { stdio: 'pipe' }); } catch (e) { dire(String(e.stdout || e.stderr).trim()); }
 
 // 5. rien ne vient d'un autre site : bibliothèques et lettres sont dans commun/
-for (const f of [...[...jeux, ...APART, 'app'].map(d => d + '/index.html'), 'index.html', '404.html']) if (/https:\/\/(cdn\.|fonts\.g|unpkg)/.test(readFileSync(f, 'utf8'))) dire(`${f} charge un fichier d'un autre site : le mettre dans commun/`);
+for (const f of [...[...jeux, ...APART, 'app', 'app/animaux'].map(d => d + '/index.html'), 'index.html', '404.html']) if (/https:\/\/(cdn\.|fonts\.g|unpkg)/.test(readFileSync(f, 'utf8'))) dire(`${f} charge un fichier d'un autre site : le mettre dans commun/`);
 
 console.log(erreurs.length ? erreurs.map(e => '✗ ' + e).join('\n') : `✓ ${jeux.length + APART.length} jeux vérifiés : ${[...jeux, ...APART].map(j => j.slice(6)).join(', ')}`);
 process.exit(erreurs.length ? 1 : 0);
