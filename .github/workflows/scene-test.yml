@@ -25,7 +25,7 @@ jobs:
         with: { name: paf-ios, path: "${{ runner.temp }}/paf-ios", retention-days: 7, if-no-files-found: warn }
 
   android:
-    concurrency: { group: scene-test-android, cancel-in-progress: true }
+    concurrency: { group: scene-test-android, cancel-in-progress: false }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
