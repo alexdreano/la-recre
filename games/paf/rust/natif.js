@@ -18,6 +18,7 @@ export class Jeu {
   frapper(lob, t) { poster({ quoi: 'frapper', lob, touches: t }); }
   avancer(dt, t) { if (t !== this.touches) poster({ quoi: 'touches', touches: this.touches = t }); }
   marche(oui, tout) { poster({ quoi: 'marche', oui, tout: !!tout }); } // tout : dire le tableau à chaque image, pour le robot des essais
+  passer(images) { return demander({ quoi: 'passer', images }); } // avance sans dessiner, pour les essais
   dessiner() { return true; }
   faits() { const f = this.f; this.f = []; return JSON.stringify(f); }
   tableau() { return this.t; }

@@ -51,6 +51,7 @@ final class PafMoteur: NSObject {
         case "marche": marche = oui("oui"); tout = oui("tout"); avant = 0; aRedessiner = true
         case "reduire": paf_reduire(j, (m["k"] as? NSNumber)?.floatValue ?? 1); aRedessiner = true
         case "moyen": repondre(id, prendre(paf_moyen(j)), nil)
+        case "passer": for _ in 0..<min(600, max(0, n("images"))) { paf_avancer(j, 1.0 / 60, touches); page?.evaluateJavaScript("PafNatif.etat({partie:\(partie),\(prendre(paf_dire(j)).dropFirst()))") }; repondre(id, "", nil)
         case "camp": repondre(id, prendre(paf_camp(j, UInt32(max(0, n("i"))))), nil)
         case "portrait":
             let c = min(512, max(1, n("cote"))); var v = [UInt8](repeating: 0, count: c * c * 4)
@@ -87,7 +88,7 @@ final class PafMoteur: NSObject {
         // la page n'est prévenue que s'il y a du nouveau : seuls les neuf premiers nombres du tableau l'intéressent
         let dit = prendre(paf_dire(j)), cle = tout || !dit.hasPrefix("{\"faits\":[]") ? nil : dit.range(of: "\"tableau\":[").map { d in dit[d.upperBound...].split(separator: ",").prefix(9).joined(separator: ",") }
         if let cle { if cle == dernier, dit.hasSuffix("\"perdue\":\"\"}") { return }; dernier = cle } else { dernier = "" }
-        page?.evaluateJavaScript("PafNatif.etat({partie:\(partie),\(dit.dropFirst())")
+        page?.evaluateJavaScript("PafNatif.etat({partie:\(partie),\(dit.dropFirst()))")
     }
 
     private func tailler(_ j: OpaquePointer, _ l: Int, _ h: Int) { (couche?.layer as? CAMetalLayer)?.drawableSize = CGSize(width: max(1, l), height: max(1, h)); paf_tailler(j, UInt32(max(1, l)), UInt32(max(1, h))); aRedessiner = true }
