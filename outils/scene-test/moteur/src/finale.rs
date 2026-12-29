@@ -17,7 +17,7 @@ impl Finale {
     }
     pub fn image(&self) -> Option<&wgpu::Texture> { self.t.as_ref().and_then(|t| t.sortie.as_ref()) }
     #[allow(clippy::too_many_arguments)]
-    pub fn dessiner(&mut self, app: &wgpu::Device, file: &wgpu::Queue, e: &mut wgpu::CommandEncoder, (scene, refaites): (&wgpu::TextureView, u32), taille: (u32, u32), r: &scene::Finale, expo: f32, ecran: Option<&wgpu::TextureView>) {
+    pub fn dessiner(&mut self, app: &wgpu::Device, file: &wgpu::Queue, e: &mut wgpu::CommandEncoder, (scene, refaites): (&wgpu::TextureView, u32), taille: (u32, u32), r: &scene::Finale, expo: f32, decoupe: bool, ecran: Option<&wgpu::TextureView>) {
         if self.t.as_ref().is_none_or(|t| t.taille != taille || t.refaites != refaites || // un portrait est passé entre-temps : l'ancienne image de travail n'est plus dessinée
              ecran.is_none() && t.sortie.is_none()) {
             let dim: Vec<_> = [1, 3, 3, 4, 4, 12, 12].iter().map(|k| ((taille.0 / k).max(2), (taille.1 / k).max(2))).chain([taille]).collect(); let sortie = ecran.is_none().then(|| cible(app, taille, self.format)); let mut vues = vec![scene.clone()]; for d in &dim[1..7] { vues.push(cible(app, *d, COULEUR).create_view(&Default::default())); } if let Some(s) = &sortie { vues.push(s.create_view(&Default::default())); }
@@ -28,7 +28,7 @@ impl Finale {
         }
         let t = self.t.as_mut().unwrap(); let inv = |i: usize| (1. / t.dim[i].0 as f32, 1. / t.dim[i].1 as f32); let (q, h) = (inv(3), inv(5)); let px = [(0., 0.), inv(1), inv(0), (q.0, 0.), (0., q.1), (1.6 * h.0, 0.), (0., 1.6 * h.1), (0., 0.)];
         for (i, p) in PASSES.iter().enumerate() {
-            let u: [f32; 20] = [0., 0., px[i].0, px[i].1, 0., 0., 0., 0., r.ombre[0], r.ombre[1], r.ombre[2], 0., r.eclat, r.sat, r.flou * t.dim[1].1 as f32 / 400., expo, taille.0 as f32, taille.1 as f32, 0., 0.]; if t.dits[i] != u { t.dits[i] = u; file.write_buffer(&t.tampons[i], 0, bytemuck::cast_slice(&u)); }
+            let u: [f32; 20] = [0., 0., px[i].0, px[i].1, 0., 0., 0., 0., r.ombre[0], r.ombre[1], r.ombre[2], 0., r.eclat, r.sat, r.flou * t.dim[1].1 as f32 / 400., expo, taille.0 as f32, taille.1 as f32, decoupe as u8 as f32, 0.]; if t.dits[i] != u { t.dits[i] = u; file.write_buffer(&t.tampons[i], 0, bytemuck::cast_slice(&u)); }
             let mut passe = e.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("image finale"), color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: if p.2 == 7 { ecran.unwrap_or_else(|| &t.vues[7]) } else { &t.vues[p.2] }, depth_slice: None, resolve_target: None, ops: Default::default() })], ..Default::default() }); passe.set_pipeline(&self.tuyaux[p.0]); passe.set_bind_group(0, &t.un[i], &[]); passe.set_bind_group(1, if p.0 == 4 { &t.deux } else { &t.bref }, &[]); passe.draw(0..3, 0..1);
         }
     }

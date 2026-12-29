@@ -25,7 +25,8 @@ pub struct Part { pub debut: u32, pub nombre: u32, pub matiere: usize }
 #[derive(Deserialize, Clone, Debug)]
 pub struct Objet { pub genre: String, pub geometrie: usize, pub parts: Vec<Part>, pub ordre: f32, pub miroir: bool, pub jette: bool, pub recoit: bool, pub squelette: Option<usize>, pub matrice: Option<[f32; 16]>,
     /// la couleur du sommet dépend de celle du camp : couleur + alpha × teinte
-    #[serde(default)] pub teinte: bool }
+    #[serde(default)] pub teinte: bool, /// gardé pour son rang seulement : rien à dessiner (animaux.bin)
+    #[serde(default)] pub absent: bool }
 #[derive(Deserialize, Clone, Debug)]
 pub struct Squelette { pub articulations: usize }
 #[derive(Deserialize, Clone, Debug)]
@@ -75,7 +76,8 @@ pub struct Etat {
 }
 /// une forme qui change ; `change` : à renvoyer à la carte graphique
 #[derive(Clone)] pub struct Forme { pub geometrie: usize, pub nom: String, pub nombres: Vec<f32>, pub change: bool }
-#[derive(Clone)] pub struct Studio { pub fond: [f32; 3], pub hemi: Hemi, pub soleils: Vec<Soleil> }
+#[derive(Clone)] pub struct Studio { pub fond: [f32; 3], pub hemi: Hemi, pub soleils: Vec<Soleil>, /// rien derrière : l'image finie est transparente là où il n'y a pas d'objet, et les objets se font de l'ombre
+    pub decoupe: bool }
 
 impl Scene {
     pub fn lire(json: &str, bin: Vec<u8>) -> Result<Self, String> {

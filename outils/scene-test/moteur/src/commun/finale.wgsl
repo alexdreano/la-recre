@@ -16,8 +16,13 @@ fn lire(v: vec2f) -> vec4f { return textureSampleLevel(tC, s, v, 0.); }
 @fragment fn vif(e: S) -> @location(0) vec4f { var c = vec3f(0.); for (var i = 0; i < 4; i++) { let a = min(lire(e.v + U.px * vec2f(select(1., -1., i < 2), select(1., -1., i == 0 || i == 2))).rgb, vec3f(8.)); let m = max(a.r, max(a.g, a.b)); c += a * lisse(.92, 1.7, m) / (1. + m * .25); } return vec4f(c * .25, 1.); }
 @fragment fn gauss(e: S) -> @location(0) vec4f { let p = U.px; var c = lire(e.v).rgb * .2; c += (lire(e.v + p * 1.4).rgb + lire(e.v - p * 1.4).rgb) * .24; c += (lire(e.v + p * 3.3).rgb + lire(e.v - p * 3.3).rgb) * .115; c += (lire(e.v + p * 5.3).rgb + lire(e.v - p * 5.3).rgb) * .045; return vec4f(c, 1.); }
 fn neutre(k: vec3f) -> vec3f { var c = k * U.expo; let x = min(c.r, min(c.g, c.b)); c -= select(.04, x - 6.25 * x * x, x < .08); let pic = max(c.r, max(c.g, c.b)); let a = .76; if (pic < a) { return c; } let d = 1. - a; let n = 1. - d * d / (pic + d - a); c *= n / pic; return mix(c, vec3f(n), 1. - 1. / (.15 * (pic - n) + 1.)); }
+// l'objet seul, sans fond : la couleur est remise à plat avant la courbe, puis multipliée par ce que l'objet couvre, sinon les poils auraient un bord clair
+fn detoure(n: vec4f, v: vec2f) -> vec4f {
+  let a = clamp(1. - n.a, 0., 1.); var c = n.rgb / max(a, .02); c += (textureSampleLevel(tQ, s, v, 0.).rgb * .4 + textureSampleLevel(tH, s, v, 0.).rgb * .5) * U.eclat; let y = dot(c, vec3f(.25, .6, .15)); c = max(mix(vec3f(y), c, U.sat), vec3f(0.));
+  c = clamp(neutre(c), vec3f(0.), vec3f(1.)); c = select(1.055 * pow(c, vec3f(1. / 2.4)) - .055, c * 12.92, c <= vec3f(.0031308)); return vec4f(c * a, a);
+}
 @fragment fn fin(e: S) -> @location(0) vec4f {
-  let n = lire(e.v); var c = n.rgb; let l = n.a; let f = textureSampleLevel(tL, s, e.v, 0.); if (f.a > .01) { c = mix(c, f.rgb / f.a, lisse(.02, .45, l)); }
+  let n = lire(e.v); var c = n.rgb; let l = n.a; if (U.vide.x > .5) { return detoure(n, e.v); } let f = textureSampleLevel(tL, s, e.v, 0.); if (f.a > .01) { c = mix(c, f.rgb / f.a, lisse(.02, .45, l)); }
   c += (textureSampleLevel(tQ, s, e.v, 0.).rgb * .55 + textureSampleLevel(tH, s, e.v, 0.).rgb * .75) * U.eclat; let y = dot(c, vec3f(.25, .6, .15)); c = max(mix(vec3f(y), c, U.sat), vec3f(0.)); c = mix(c, c * c * (3. - 2. * min(c, vec3f(1.))), .16 * step(max(c.r, max(c.g, c.b)), 1.));
   let w = (e.v - .5) * vec2f(min(U.taille.x / U.taille.y, 1.4), 1.); c = mix(c, c * mix(U.ombre.rgb, vec3f(1.), .45), lisse(.42, 1., length(w)) * .55); c = clamp(neutre(c), vec3f(0.), vec3f(1.)); c = select(1.055 * pow(c, vec3f(1. / 2.4)) - .055, c * 12.92, c <= vec3f(.0031308));
   let g = vec2f(e.p.x, U.taille.y - e.p.y); return vec4f(c + (fract(sin(dot(g, vec2f(12.98, 78.2))) * 43758.5) - .5) / 255., 1.);

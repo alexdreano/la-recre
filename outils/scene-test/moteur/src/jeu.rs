@@ -1,5 +1,5 @@
 //! Paf prêt à jouer : une surface d'écran, la scène, la partie. Le navigateur (`web.rs`) et les téléphones (`natif.rs`) ne font qu'appeler ceci : toute règle ou image commune va ici, rien de propre à une plateforme.
-use crate::{agrandir::Agrandir, paf::{partie::*, regles::*}, rendu::{Etape, Moteur}, scene::{Etat, Scene}}; use std::sync::{Arc, Mutex}; pub use vitrine::Vue;
+use crate::{agrandir::Agrandir, paf::{partie::*, regles::*}, rendu::{Etape, Moteur}, scene::{Etat, Scene}}; use std::sync::{Arc, Mutex}; pub use vitrine::{Fond, Vue, lumiere};
 /// une surface et sa carte graphique
 pub struct Ecran { pub app: wgpu::Device, pub file: wgpu::Queue, surface: wgpu::Surface<'static>, reglage: wgpu::SurfaceConfiguration, moteur: Moteur, reduction: f32, agrandir: Option<Agrandir>, /// MetalFX permis : seulement si on l'a demandé, il n'a encore tourné sur aucun appareil
     fx: bool, pub carte: String, perdue: Arc<Mutex<String>> }
@@ -17,6 +17,8 @@ impl Ecran {
     }
     pub fn taille(&self) -> (u32, u32) { (self.reglage.width, self.reglage.height) }
     pub fn tailler(&mut self, l: u32, h: u32) { let t = (l.max(1), h.max(1)); if self.taille() != t { (self.reglage.width, self.reglage.height) = t; self.surface.configure(&self.app, &self.reglage); } }
+    /// laisse voir ce qui est derrière la toile là où rien n'est dessiné (galerie)
+    pub fn transparente(&mut self) { self.reglage.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied; self.surface.configure(&self.app, &self.reglage); }
     /// calcule l'image à cette part de sa taille (0,5 ou 0,67), puis l'agrandit ; 1 : directement
     pub fn reduire(&mut self, k: f32) { self.reduction = if k.is_finite() { k.clamp(0.34, 1.) } else { 1. }; if self.reduction >= 1. { self.agrandir = None; } }
     pub fn permettre(&mut self, fx: bool) { if self.fx != fx { self.fx = fx; self.agrandir = None; } }
@@ -57,9 +59,11 @@ impl Jeu {
     /// la galerie : l'animal à montrer (rangs dans `Partie::catalogue`)
     pub fn exposer(&mut self, espece: usize, camp: usize, visiere: bool) { self.vitrine = Some(self.partie.vitrine(espece, camp, visiere)); }
     /// avance et dessine l'animal exposé ; `fond` : une couleur unie, ou le bord de mer
-    pub fn montrer(&mut self, dt: f64, geste: usize, vue: vitrine::Vue, fond: Option<[f32; 3]>) -> bool { let (l, h) = self.ecran.taille(); let aspect = l as f64 / h as f64; self.partie.avancer(dt, touches(0), aspect); let Some(v) = &mut self.vitrine else { return false; }; v.avancer(dt.min(0.05), geste, &vue, &mut || 0.5); let e = self.partie.montrer(v, &vue, aspect, fond); self.ecran.dessiner(&self.scene, &e) }
-    /// la tête d'une espèce, en carré, sur une couleur
-    pub fn vignette(&mut self, espece: usize, cote: u32, fond: [f32; 3]) -> Result<impl Future<Output = Result<Vec<u8>, String>> + use<>, String> { let e = self.partie.vignette(espece, fond); let x = &mut self.ecran; x.moteur.dessiner(&x.app, &x.file, &self.scene, &e, (cote, cote), Etape::Scene, None); let l = x.moteur.relire(&x.app, &x.file, Etape::Scene)?; Ok(async move { Ok(crate::rendu::brut(&l.await?)) }) }
+    pub fn montrer(&mut self, dt: f64, geste: usize, vue: vitrine::Vue, fond: vitrine::Fond) -> bool { let (l, h) = self.ecran.taille(); let aspect = l as f64 / h as f64; if matches!(fond, vitrine::Fond::Terrain) { self.partie.avancer(dt, touches(0), aspect); } let Some(v) = &mut self.vitrine else { return false; }; v.avancer(dt.min(0.05), geste, &vue, &mut || 0.5); let e = self.partie.montrer(v, &vue, aspect, &fond, self.scene.d.soleils[0].vers); self.ecran.dessiner(&self.scene, &e) }
+    /// hauteur du saut en cours : l'ombre au sol la suit
+    pub fn saut(&self) -> f64 { self.vitrine.as_ref().map_or(0., |v| v.saut()) }
+    /// une photo détourée de l'animal exposé, tel qu'il est, à la taille voulue (rouge, vert, bleu déjà multipliés par alpha)
+    pub fn photo(&mut self, vue: vitrine::Vue, (l, h): (u32, u32), lumiere: [[f32; 3]; 4]) -> Result<impl Future<Output = Result<Vec<u8>, String>> + use<>, String> { let v = self.vitrine.as_ref().ok_or("personne en vitrine")?; let e = self.partie.montrer(v, &vue, l as f64 / h as f64, &vitrine::Fond::Vide(lumiere), self.scene.d.soleils[0].vers); let x = &mut self.ecran; x.moteur.dessiner(&x.app, &x.file, &self.scene, &e, (l, h), Etape::Finale, None); let bleu = matches!(x.reglage.format, wgpu::TextureFormat::Bgra8Unorm); let l = x.moteur.relire(&x.app, &x.file, Etape::Finale)?; Ok(async move { let mut r = l.await?; if bleu { for p in r.chunks_mut(4) { p.swap(0, 2); } } Ok(r) }) }
     /// l'image finie, relue dans la carte graphique (rouge, vert, bleu, alpha) : pour les vérifications
     pub async fn pixels(&mut self) -> Result<Vec<u8>, String> {
         let mut e = self.partie.etat.clone(); (e.ombre, e.reflet) = (true, true); let x = &mut self.ecran; let garde = x.app.push_error_scope(wgpu::ErrorFilter::Validation); x.moteur.dessiner(&x.app, &x.file, &self.scene, &e, x.taille(), Etape::Finale, None); let l = x.moteur.relire(&x.app, &x.file, Etape::Finale)?; if let Some(e) = garde.pop().await { return Err(dit(e)); }

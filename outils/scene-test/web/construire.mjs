@@ -6,4 +6,5 @@ if (process.argv.includes('--scene') || !existsSync(join(M, 'jeu/scene.json'))) 
 lancer('wasm-bindgen', ['--target', 'web', '--no-typescript', '--out-name', 'moteur', '--out-dir', V, join(M, 'target/wasm32-unknown-unknown/release/scene_paf.wasm')]); const w = join(V, 'moteur_bg.wasm');
 // pas le wasm-opt d'Ubuntu (108) : trop ancien, il mélange les tables du module
 try { lancer('node', [join(process.env.PW || S, 'node_modules/binaryen/bin/wasm-opt'), '-O3', '--enable-bulk-memory', '--enable-nontrapping-float-to-int', '--enable-sign-ext', '--enable-mutable-globals', '--enable-reference-types', '--enable-multivalue', w, '-o', w]); } catch { console.log('binaryen absent (npm i binaryen dans PW) : moteur un peu plus lourd'); }
-cpSync(join(M, 'jeu/paf.bin'), join(V, 'paf.bin')); console.log(`✓ games/paf/rust : moteur ${(statSync(w).size / 1e6).toFixed(2)} Mo, scène ${(statSync(join(V, 'paf.bin')).size / 1e6).toFixed(2)} Mo`);
+for (const f of ['paf.bin', 'animaux.bin']) cpSync(join(M, 'jeu', f), join(V, f)); try { lancer('node', ['galerie/photos.mjs']); } catch { console.log('✗ photos de la galerie non refaites (navigateur absent ?) : xvfb-run -a node galerie/photos.mjs'); }
+console.log(`✓ games/paf/rust : moteur ${(statSync(w).size / 1e6).toFixed(2)} Mo, scène ${(statSync(join(V, 'paf.bin')).size / 1e6).toFixed(2)} Mo`);
