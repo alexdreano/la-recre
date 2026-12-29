@@ -3,6 +3,7 @@
 //   const L = await alleger(jeu.dbg, MeshoptSimplifier)   L.rendre() remplace sc.rendre() ; L.lots sert à l'export vers Rust
 import * as THREE from 'three';
 import { LISERE } from '../../games/paf/formes.js';
+import { regrouper } from './animaux.js';
 const { ShaderChunk } = THREE, MAX = 4, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PCAM = [0, 5.7, 16.6], VISE = [0, 1.1, .4]; // d'où la lumière est calculée : la place moyenne de la caméra pendant un échange
 const LARGE = [-17, -18, 34, 33], FIN_OMBRE = 50; // x, z, largeur, longueur du sol dont l'ombre du décor peut être gardée dans une image ; pixels par mètre
@@ -110,10 +111,12 @@ export async function alleger(d, Simp, { simplifier = true } = {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(prend(P, 3, G), 3)); g.setAttribute('cuit', new THREE.BufferAttribute(K2, 4, true)); if (f) g.setAttribute('uv', new THREE.BufferAttribute(prend(UV, 2, G), 2)); g.setIndex(new THREE.BufferAttribute(J, 1));
     const o = new THREE.Mesh(g, f ? mf : dessins[nom] ? matCuite(null, dessins[nom].deux, dessins[nom]) : /Deux$/.test(nom) ? md : mo); o.frustumCulled = false; o.renderOrder = f ? 1 : 0; if (/loin/i.test(nom)) o.layers.enable(1); S.add(o); rendus[nom] = o;
   }
+  // les animaux changent à chaque match : ils sont réunis à leur première image
+  const faits = new WeakSet(), animaux = () => { for (const o of [d.me, d.him]) if (o && !faits.has(o.s)) { faits.add(o.s); regrouper(o.s); } }; animaux();
   const image = creerImageLegere(R, sc), D = sc.reglages.image; let tic = 0; R.setRenderTarget(null); R.setClearColor(0, 1);
   // miroir : la baie change lentement, une image sur huit suffit
   const miroir = S.children.find(o => o.material?.uniforms?.tMir), rendre = sc.rendre, voir = miroirDe(sc, rendre);
-  return { bilan, rendus, uV, tv, U, sol, sols, bande, miroir, zone: ZONE, matCuite: { mo, md, mf }, image, rendre() { const n = tic++; if (n % 8 === 0) voir(); if (!auto && n % 2 === 0) R.shadowMap.needsUpdate = true; /* sur téléphone, une image sur deux, comme le jeu ; toujours après le miroir, qui la vide */ image.rendre(S, cam, 29, D); } };
+  return { bilan, rendus, uV, tv, U, sol, sols, bande, miroir, zone: ZONE, matCuite: { mo, md, mf }, image, rendre() { animaux(); const n = tic++; if (n % 8 === 0) voir(); if (!auto && n % 2 === 0) R.shadowMap.needsUpdate = true; /* sur téléphone, une image sur deux, comme le jeu ; toujours après le miroir, qui la vide */ image.rendre(S, cam, 29, D); } };
 }
 function trouverU(S) { let U; S.traverse(o => { const u = o.material?.uniforms; if (u?.uAstre && u.uT) U = u; }); return U; }
 // le jeu garde son miroir pour lui : on laisse son propre rendu le mettre à jour, tout le reste étant caché
