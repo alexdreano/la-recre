@@ -43,6 +43,9 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 
 ## Décisions
 
+- **Quatre Paf côte à côte, puis `dev`** (demande de l'utilisateur, 29 décembre 2026) : `games/paf/` (version actuelle), `games/paf-leger/`, `games/paf-rust/`, `games/paf-unity/`, chacun avec sa carte. Même lieu (mer), mêmes sons, même définition ; une étiquette (`games/paf/version.js`) dit la version qui tourne, son temps de chargement et ses images par seconde. À envoyer sur `dev` pour comparer sur de vrais appareils. **Pas sur `main`** : le choix d'une seule version vient avant. La page de Paf force la mer (`data-decor`) et la version actuelle (`data-version`) : retirer les deux ce jour-là.
+- `games/paf-unity/` est la version web fabriquée sur `claude/paf-unity` (`unity/web/`), avec `unity/page/jeu.js` aux chemins adaptés et les fichiers `.br` et `.gz` renommés `.brotli` et `.gzip`, car Android transforme les `.gz`. À recopier quand cette branche change.
+- `node versions.mjs dossier paf-rust [pc]` ouvre une des quatre pages, joue et photographie.
 - **Rapport et film demandés par l'utilisateur** (29 décembre 2026) : `rapport/index.html`, tenu à jour sur `https://claude.ai/artifact/5MbQjic4dEWbwwXUtu79Mo` ; `film/` (36 s, vertical), tout refait par `faire.mjs` et `musique.mjs`. Rien n'y est inventé : quand une mesure de Rust sur iPhone arrive, corriger les deux.
 - **La page privée compare trois versions** : actuelle (`&leger=0`), allégée, Rust. Chacune joue un vrai match, deux fois.
 - **La galerie va dans l'application de La Récré**, demandé par l'utilisateur le 29 décembre 2026 : page dédiée aux personnages, `app/animaux/`, ouverte depuis l'accueil. Faite sur cette branche ; c'est pourquoi `app/`, `outils/hors-ligne.mjs`, `outils/verifier.mjs` et `CLAUDE.md` y ont changé. En ligne seulement avec son accord. Les personnages d'autres jeux s'y ajouteront.

@@ -5,4 +5,4 @@
 <button data-d="60" data-e="actuel,leger,actuel,leger">Lancer (5 minutes)</button><button data-d="20" data-e="leger,leger-demi,leger-animaux,leger-image,leger-calcul,actuel-rien,leger">Comprendre ce qui freine (5 minutes)</button><button data-d="600" data-e="actuel,leger">Test long (21 minutes)</button>
 <small>Réglages, Luminosité et affichage, Verrouillage auto : Jamais.<br>Économie d'énergie coupée.</small>
 <script>if (new URLSearchParams(location.search).has('fini')) { t.textContent = 'Terminé, merci !'; p.textContent = 'Les mesures sont enregistrées. Tu peux fermer cette page.'; }
-for (const b of document.querySelectorAll('button')) b.onclick = () => { location.href = `/games/paf/index.html?test&tactile&decor=mer&finesse=1${b.dataset.e.startsWith('leger') ? '' : '&leger=0'}&essai=${b.dataset.e}&duree=${b.dataset.d}&serie=${Date.now()}`; };</script></body></html>
+for (const b of document.querySelectorAll('button')) b.onclick = () => { location.href = `/games/paf/index.html?test&tactile&decor=mer&finesse=1${b.dataset.e.startsWith('leger') ? '&leger=1' : '&leger=0'}&essai=${b.dataset.e}&duree=${b.dataset.d}&serie=${Date.now()}`; };</script></body></html>

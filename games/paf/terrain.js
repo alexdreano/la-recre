@@ -8,8 +8,8 @@ export const X = 5, Z = 10, NET = .92; // demi-largeur, demi-longueur, hauteur d
 
 // Chaque décor exporte `reglages` (lumière, couleurs du court, image) et `monter(outils)`, qui renvoie son animation (T, dt).
 const DECORS = { mer: () => import('./decor-mer.js'), serre: () => import('./decor-serre.js'), aurore: () => import('./decor-aurore.js'), ocean: () => import('./decor-ocean.js') };
-// jamais deux fois de suite le même ; ?decor=serre force un décor
-function tirerDecor() { const noms = Object.keys(DECORS), force = new URLSearchParams(location.search).get('decor'), avant = lire('padel:decor'), reste = noms.filter(n => n !== avant), nom = noms.includes(force) ? force : reste[Math.random() * reste.length | 0]; ecrire('padel:decor', nom); return nom; }
+// jamais deux fois de suite le même ; ?decor=serre force un décor, data-decor sur la page aussi
+function tirerDecor() { const noms = Object.keys(DECORS), force = new URLSearchParams(location.search).get('decor') || document.documentElement.dataset.decor, avant = lire('padel:decor'), reste = noms.filter(n => n !== avant), nom = noms.includes(force) ? force : reste[Math.random() * reste.length | 0]; ecrire('padel:decor', nom); return nom; }
 
 /* ── Miroir d'eau ou de glace : l'arrière-plan (calque 1) est redessiné à l'envers, en petit ── */
 function creerMiroir(R, S, cam, y, leger) {
@@ -19,9 +19,10 @@ function creerMiroir(R, S, cam, y, leger) {
       const a = R.shadowMap.autoUpdate, b = R.shadowMap.needsUpdate; R.shadowMap.autoUpdate = R.shadowMap.needsUpdate = false; R.setRenderTarget(rt); R.clear(); R.render(S, c); R.setRenderTarget(null); R.shadowMap.autoUpdate = a; R.shadowMap.needsUpdate = b; } };
 }
 
-// Sur téléphone, un lieu déjà cuit (`reglages.cuit`) s'affiche depuis son fichier. À la moindre erreur, tout est construit comme avant. ?leger=0 : jamais
+// Sur téléphone, un lieu déjà cuit (`reglages.cuit`) s'affiche depuis son fichier. À la moindre erreur, tout est construit comme avant. ?leger=0 : jamais. La page games/paf-leger/ l'emploie aussi sur ordinateur ; celle de la version actuelle, seulement avec ?leger=1
+const allege = tactile => { const v = document.documentElement.dataset.version, q = /[?&]leger=([01])/.exec(location.search)?.[1]; return q ? tactile && q === '1' : v === 'leger' || tactile && v !== 'ancien'; };
 export async function buildCourt(root, leger = false) {
-  const nom = tirerDecor(), decor = await DECORS[nom](); if (leger && decor.reglages.cuit && !/[?&]leger=0/.test(location.search)) { const o = {}; try { const L = await import('./leger.js'); return await construire(root, leger, nom, decor, { ...await L.lireDecor(nom), ...L }, o); } catch (e) { console.warn('Paf : décor complet, faute de décor cuit.', e); o.defaire?.(); } }
+  const nom = tirerDecor(), decor = await DECORS[nom](); if (allege(leger) && decor.reglages.cuit) { const o = {}; try { const L = await import('./leger.js'); return await construire(root, leger, nom, decor, { ...await L.lireDecor(nom), ...L }, o); } catch (e) { console.warn('Paf : décor complet, faute de décor cuit.', e); o.defaire?.(); } }
   return construire(root, leger, nom, decor);
 }
 // cuit : le contenu du fichier, sinon rien

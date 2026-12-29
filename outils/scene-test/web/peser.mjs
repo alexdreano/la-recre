@@ -1,7 +1,7 @@
 // Compare les trois versions web de Paf (actuelle, allégée, Rust) sur ce qui se compte sans vraie carte graphique : dessins, triangles et octets envoyés par image pendant un vrai échange, et octets à télécharger. Aucune vitesse : elle ne voudrait rien dire ici.
 //   PW=dossier CHROME=/opt/pw-browsers/chromium xvfb-run -a node web/peser.mjs [debout|couche]      écrit web/poids-<format>.json
 import { serveur, chrome, FORMATS, ICI } from '../commun.mjs'; import { writeFileSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { join } from 'node:path';
-const f = process.argv[2] || 'debout', s = await serveur({}, true), n = await chrome(true), V = { actuel: '&leger=0', allege: '', rust: '&moteur=rust' }, R = {};
+const f = process.argv[2] || 'debout', s = await serveur({}, true), n = await chrome(true), V = { actuel: '&leger=0', allege: '&leger=1', rust: '&moteur=rust' }, R = {};
 for (const [nom, plus] of Object.entries(V)) {
   const c = await n.newContext({ ...FORMATS[f], deviceScaleFactor: 1 }), p = await c.newPage(), L = []; p.on('response', r => L.push(r)); await p.addInitScript(() => {
     const C = window.COMPTE = { dessins: 0, triangles: 0, envoyes: 0 }, met = (P, k, f) => { const v = P?.[k]; if (v) P[k] = function (...a) { f(a, this); return v.apply(this, a); }; }, G = globalThis.WebGL2RenderingContext?.prototype, tri = (n, i = 1) => { C.dessins++; C.triangles += n / 3 * i; };

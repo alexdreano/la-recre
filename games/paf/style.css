@@ -22,3 +22,5 @@
 .touch .pd-call .c{font-size:40px}.touch .pd-tip{bottom:10px}.touch .pd-tip .capsule{font-size:15px;height:36px}.touch .carte .res{font-size:42px}.touch .carte .res canvas{width:54px;height:54px}
 @media (orientation:portrait){.touch .pd-board{gap:6px;margin-left:4px}.touch .pd-board .capsule{padding:0 8px 0 34px;gap:5px;font-size:20px}.touch .pd-board .tete{width:36px;height:36px}.touch .pd-board b{min-width:1.15em}.touch .pd-tip{bottom:auto;top:calc(var(--t) + 58px);width:max-content;max-width:calc(100vw - 24px)}.touch .pd-tip .capsule{white-space:normal;text-align:center;display:block;height:auto;padding:7px 14px;font-size:15px;line-height:1.75;border-radius:20px;text-wrap:balance}}
 @media (prefers-reduced-motion:reduce){.pd-board b.hop,.pd-call .c,.pd-tip .capsule{animation:none}}
+.version{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 68px);width:max-content;transform:translateX(-50%);z-index:9;margin:0;padding:5px 12px;border-radius:12px;background:#2b2a72d9;color:#fff;font:700 13px/1.3 Grandstander,system-ui,sans-serif;text-align:center;max-width:calc(100vw - 24px);pointer-events:none}
+body[data-st=play] .version{display:none}

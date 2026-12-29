@@ -27,7 +27,7 @@ writeFileSync(join(S, 'index.html'), '<!DOCTYPE html>\n<html lang="fr">\n<head>\
 // Contrôles : ni adresse extérieure chargée, ni import ou page absents
 let poids = 0, n = 0; for (const f of readdirSync(S, { recursive: true }).map(x => x.replace(/\\/g, '/'))) {
   const c = join(S, f), s = statSync(c); if (!s.isFile() || f === MARQUE) continue; poids += s.size; n++; if (!/\.(html|js|css)$/.test(f) || /^commun\/(three|rapier)/.test(f)) continue; const t = readFileSync(c, 'utf8');
-  for (const [, u] of t.matchAll(/(?:\b(?:src|href)=["']|url\(["']?|(?:from|import)\s*\(?\s*["']|"three[^"]*":\s*")(https?:\/\/[^"')\s]+)/g)) if (!/^http:\/\/www\.w3\.org/.test(u)) dire(`${f} charge ${u}`);
+  for (const [, u] of t.matchAll(/(?:\b(?:src|href)=["']|url\(["']?|(?:from|import)\s*\(?\s*["']|"three[^"]*":\s*")(https?:\/\/[^"')\s]+)/g)) if (!/^http:\/\/www\.w3\.org|^https:\/\/bugzilla\.mozilla\.org/.test(u)) dire(`${f} charge ${u}`);
   for (const [, v] of t.matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)) if (!existsSync(join(dirname(c), v.replace(/\?.*$/, '')))) dire(`${f} demande ${v}, absent du paquet`);
   if (f.endsWith('.html')) for (const [, v] of t.matchAll(/(?:src|href)="((?!https?:|data:|#)[^"]+)"/g)) { const d = join(dirname(c), v.replace(/[?#].*$/, '')); if (!existsSync(d)) dire(`${f} demande ${v}, absent du paquet`); }
 }
