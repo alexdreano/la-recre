@@ -4,7 +4,7 @@ name: Essai du moteur Rust
 on:
   push:
     branches: [claude/scene-test-wgpu]
-    paths: ["outils/scene-test/moteur/**", "outils/scene-test/natif/**", "games/paf/rust/**", ".github/workflows/scene-test.yml"]
+    paths: ["outils/scene-test/moteur/**", "outils/scene-test/natif/**", "games/paf/rust/**", "games/paf-unity/**", ".github/workflows/scene-test.yml"]
 permissions: { contents: read }
 jobs:
   # un nouvel envoi ne remplace pas un Mac déjà obtenu : l'attente peut être longue
@@ -52,3 +52,49 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with: { name: paf-android, path: "${{ runner.temp }}/paf-android", retention-days: 7, if-no-files-found: warn }
+
+  # la vraie application La Récré, sans clé ni envoi : elle visite seule l'accueil et quelques jeux
+  app-ios:
+    concurrency: { group: scene-test-app-ios, cancel-in-progress: false }
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: cd natif && npm ci --ignore-scripts && node scripts/version.mjs --verifier && node ../outils/embarquer.mjs && node ../outils/scene-test/natif/application/visite.mjs && npx cap sync ios
+      - run: bash outils/scene-test/natif/application/ios.sh "$RUNNER_TEMP/app-ios"
+      - name: Garder les photos
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with: { name: app-ios, path: "${{ runner.temp }}/app-ios", retention-days: 7, if-no-files-found: warn }
+
+  app-android:
+    concurrency: { group: scene-test-app-android, cancel-in-progress: false }
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - run: cd natif && npm ci --ignore-scripts && node scripts/version.mjs --verifier && node ../outils/embarquer.mjs && node ../outils/scene-test/natif/application/visite.mjs && npx cap sync android
+      - run: cd natif/android && ./gradlew assembleDebug --no-daemon -q
+      - name: Démarrer un téléphone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME" # sinon avdmanager et emulator ne regardent pas au même endroit
+          yes | sdkmanager --licenses > /dev/null || true; sdkmanager --install emulator platform-tools "system-images;android-35;google_apis;x86_64" > /dev/null
+          echo no | avdmanager create avd -n essai -k "system-images;android-35;google_apis;x86_64" -d pixel_6; emulator -accel-check; ls -la /dev/kvm; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          nohup emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/emulateur.txt" 2>&1 &
+          for i in $(seq 1 100); do sleep 5; if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then echo "prêt après $((i * 5)) s"; adb shell settings put secure immersive_mode_confirmations confirmed; exit 0; fi; done
+          echo "l'émulateur ne démarre pas"; adb devices; tail -60 "$RUNNER_TEMP/emulateur.txt"; exit 1
+      - run: sudo apt-get install -y imagemagick > /dev/null && bash outils/scene-test/natif/application/android.sh "$RUNNER_TEMP/app-android"
+      - name: Garder les photos
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with: { name: app-android, path: "${{ runner.temp }}/app-android", retention-days: 7, if-no-files-found: warn }
