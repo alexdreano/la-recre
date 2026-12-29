@@ -9,13 +9,17 @@ import { present, Jeu as Natif } from './natif.js';
 const NIVEAUX = ['Facile', 'Moyen', 'Difficile'], JEUX = 2, PTS = ['0', '15', '30', '40'], G = 1, D = 2, H = 4, B = 8, PORTRAIT = 144;
 
 const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1.75 : 2, Math.sqrt((doigt ? 1.2e6 : 3.1e6) / (l * h))) * q; return [Math.max(1, Math.floor(l * r)), Math.max(1, Math.floor(h * r))]; };
+// wgpu réclame à l'appareil la liste complète des limites, noms récents compris ; un navigateur qui n'en connaît pas un, ou offre 15 au lieu de 16, refuse tout. Paf tient dans les limites d'origine : ne rien réclamer
+function sansReclamer() { const A = globalThis.GPUAdapter?.prototype, f = A?.requestDevice; if (!f || f.simple) return; A.requestDevice = function (d) { const { requiredLimits, ...reste } = d || {}; return f.call(this, reste); }; A.requestDevice.simple = true; }
+// ce que l'appareil dit de lui, pour comprendre un refus
+async function etatGpu() { try { if (!navigator.gpu) return `navigator.gpu absent${isSecureContext ? '' : ', page non sécurisée'}`; const a = await navigator.gpu.requestAdapter(); if (!a) return 'aucune carte proposée'; return ['maxTextureDimension2D', 'maxInterStageShaderVariables', 'maxColorAttachmentBytesPerSample', 'maxUniformBufferBindingSize'].map(k => a.limits[k]).join('/') + ' ' + [...a.features].length; } catch (e) { return String(e?.message || e); } }
 // charge tout et dessine une première image : un appareil qui n'y arrive pas se voit ici, avant la partie. Rend la fonction `start` du jeu
 export async function preparer(root) {
   if (!present && !navigator.gpu) throw new Error('pas de WebGPU'); const attente = E('jeu padel', '<div class="charge">On gonfle les balles…</div>'); root.append(attente); const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = taille(root.clientWidth || innerWidth, root.clientHeight || innerHeight);
   try {
-    const trop = new Promise((_, non) => setTimeout(non, 30000, new Error('trop long'))), charger = async () => { if (present) return Natif.ouvrir(toile); const [b, M] = await Promise.all([fetch(new URL('paf.bin', import.meta.url)).then(r => { if (!r.ok) throw new Error('paf.bin : ' + r.status); return r.arrayBuffer(); }), import('./moteur.js').then(async M => { await M.default(); return M; })]), j = await M.Jeu.ouvrir(toile, new Uint8Array(b)); j.avancer(0, 0); j.dessiner(); await j.attendre(); if (j.perdue) throw new Error(j.perdue); return j; };
+    const trop = new Promise((_, non) => setTimeout(non, 30000, new Error('trop long'))), charger = async () => { if (present) return Natif.ouvrir(toile); const [b, M] = await Promise.all([fetch(new URL('paf.bin', import.meta.url)).then(r => { if (!r.ok) throw new Error('paf.bin : ' + r.status); return r.arrayBuffer(); }), import('./moteur.js').then(async M => { sansReclamer(); await M.default(); return M; })]), j = await M.Jeu.ouvrir(toile, new Uint8Array(b)); j.avancer(0, 0); j.dessiner(); await j.attendre(); if (j.perdue) throw new Error(j.perdue); return j; };
     const j = await Promise.race([charger(), trop]); return (r, o) => start(r, o, j, toile);
-  } catch (e) { toile.remove(); throw e; } finally { attente.remove(); }
+  } catch (e) { toile.remove(); throw new Error(`${e?.message || e} [${await etatGpu()}]`, { cause: e }); } finally { attente.remove(); }
 }
 
 function start(root, { best = 0, garder, tactile, done }, moteur, toile) {
