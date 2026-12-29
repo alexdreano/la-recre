@@ -11,12 +11,14 @@ fn surface(i: &wgpu::Instance, s: *mut c_void) -> Result<wgpu::Surface<'static>,
     #[cfg(not(any(target_vendor = "apple", target_os = "android")))] { let _ = (i, s); Err("pas de surface sur cette plateforme".into()) }
 }
 pub struct Prise { i: wgpu::Instance, j: Jeu }
-fn ouvrir(s: *mut c_void, l: u32, h: u32, fichier: &[u8]) -> Result<Prise, String> { let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let f = surface(&i, s)?; let j = pollster::block_on(Jeu::ouvrir(&i, f, (l, h), fichier, hasard()))?; Ok(Prise { i, j }) }
+fn ouvrir(s: *mut c_void, l: u32, h: u32, fichier: &[u8]) -> Result<Prise, String> { let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let f = surface(&i, s)?; let mut j = pollster::block_on(Jeu::ouvrir(&i, f, (l, h), fichier, hasard()))?; j.avancer(0., 0); j.dessiner(); let p = j.perdue(); if p.is_empty() { Ok(Prise { i, j }) } else { Err(p) } }
+/// un arrêt brutal du moteur devient une explication, tant que l'application est construite avec `panic = "unwind"` : la page garde alors le JavaScript au lieu de se fermer
+fn sans_casse<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> { std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|e| Err(e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_else(|| "arrêt du moteur".into()))) }
 
 /// `couche` : CAMetalLayer (iOS) ou ANativeWindow (Android). Rend null et explique dans `erreur` si le téléphone n'y arrive pas
 /// # Safety
 /// `fichier` désigne `n` octets lisibles ; `couche` vit plus longtemps que le jeu
-#[unsafe(no_mangle)] pub unsafe extern "C" fn paf_ouvrir(couche: *mut c_void, l: u32, h: u32, fichier: *const u8, n: usize, erreur: *mut *mut c_char) -> *mut Prise { let o = unsafe { std::slice::from_raw_parts(fichier, n) }; match ouvrir(couche, l, h, o) { Ok(p) => Box::into_raw(Box::new(p)), Err(e) => { if !erreur.is_null() { unsafe { *erreur = texte(e) }; } ptr::null_mut() } } }
+#[unsafe(no_mangle)] pub unsafe extern "C" fn paf_ouvrir(couche: *mut c_void, l: u32, h: u32, fichier: *const u8, n: usize, erreur: *mut *mut c_char) -> *mut Prise { let o = unsafe { std::slice::from_raw_parts(fichier, n) }; match sans_casse(|| ouvrir(couche, l, h, o)) { Ok(p) => Box::into_raw(Box::new(p)), Err(e) => { if !erreur.is_null() { unsafe { *erreur = texte(e) }; } ptr::null_mut() } } }
 macro_rules! prise { ($($(#[$d:meta])* $nom:ident($p:ident $(, $a:ident: $t:ty)*) $(-> $r:ty)? $corps:block)*) => { $($(#[$d])*
 /// # Safety
 /// `p` vient de `paf_ouvrir` et n'est pas fermé

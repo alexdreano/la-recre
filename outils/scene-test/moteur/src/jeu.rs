@@ -10,6 +10,8 @@ impl Ecran {
         let (app, file) = c.request_device(&wgpu::DeviceDescriptor { required_limits: wgpu::Limits::default().or_worse_values_from(&c.limits()), ..Default::default() }).await.map_err(dit)?;
         // sans conversion automatique : l'image finale fait déjà le passage aux couleurs de l'écran
         let mut reglage = surface.get_default_config(&c, l.max(1), h.max(1)).ok_or("surface refusée")?; reglage.format = reglage.format.remove_srgb_suffix(); surface.configure(&app, &reglage); let perdue = Arc::new(Mutex::new(String::new())); { let p = perdue.clone(); app.set_device_lost_callback(move |_, m| *p.lock().unwrap() = if m.is_empty() { "sans explication".into() } else { m }); }
+        // dans une application, une erreur de la carte graphique ne doit pas tout fermer : on la note, et la page reprend la main
+        #[cfg(not(target_arch = "wasm32"))] { let p = perdue.clone(); app.on_uncaptured_error(Arc::new(move |e: wgpu::Error| { let mut p = p.lock().unwrap(); if p.is_empty() { *p = e.to_string(); } })); }
         let garde = app.push_error_scope(wgpu::ErrorFilter::Validation); let moteur = Moteur::nouveau(&app, &file, scene, reglage.format); if let Some(e) = garde.pop().await { return Err(dit(e)); } let n = c.get_info(); Ok(Ecran { app, file, surface, reglage, moteur, reduction: 1., agrandir: None, carte: format!("{} {} {:?}", n.name, n.driver, n.backend), perdue })
     }
     pub fn taille(&self) -> (u32, u32) { (self.reglage.width, self.reglage.height) }
