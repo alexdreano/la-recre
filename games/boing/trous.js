@@ -1,0 +1,58 @@
+// « Boing » : les dix-huit trous, sans affichage. Trois parcours de six : le potager, le goûter, les étoiles. Un gag par trou.
+// Chaque trou : pistes (forme, relief, bords ouverts), obstacles qui bougent (`corps`, en fonction du temps), machines (`rails`), départ, trou, étoile et chemin suivi par la caméra.
+// Après un changement : node games/boing/parcours.mjs
+import { preparer } from './physique.js';
+const { sin, cos, PI, abs, max } = Math, H = 1.3;
+const rond = (x, z, r, o = {}) => ({ a: [x, z], b: [x, z], r, y0: 0, y1: H, ...o }), mur = (x0, z0, x1, z1, r = .2, o = {}) => ({ a: [x0, z0], b: [x1, z1], r, y0: 0, y1: H, ...o }), mod = (v, m) => ((v % m) + m) % m;
+// une bosse qui sort et rentre : 0 rentrée, 1 sortie
+export const TAUPES = [[-2.1, -4], [0, -5.6], [2.1, -4], [-1.5, -8.3], [1.6, -8.2], [0, -11], [-2.4, -11.6], [2.4, -11.4]], sortie = (i, t) => { const u = mod(t * .3 + i * .37, 1); return u < .06 ? u / .06 : u < .42 ? 1 : u < .5 ? (.5 - u) / .08 : 0; };
+export const FLANS = [[-1.9, -4.8, .75], [1.9, -4.8, .75], [0, -7.5, .9], [-2.5, -10, .75], [2.5, -10, .75], [0, -11.6, .5]];
+export const PLANETES = [{ x: -2.1, z: -5.4, r: 4.2, f: 20, c: .85 }, { x: 2.3, z: -10.2, r: 4.4, f: 22, c: 1 }];
+export const PORTES = [{ de: [-2.3, -5.4], vers: [2.3, -10.7, 0], c: '#ff8fb8' }, { de: [0, -5.8], vers: [0, 1.4, 0], c: '#ffd45c' }, { de: [2.3, -5.4], vers: [-2.3, -10.7, 0], c: '#6fe3d6' }];
+export const moulin = t => t * .72, fraise = (i, t) => { const a = t * .55 + i * PI * 2 / 3; return [cos(a) * 3.25, -10 + sin(a) * 3.25, a]; }, grillePain = t => 1.35 * sin(t * .8), escargot = t => 1.25 * sin(t * .5), radeau = (i, t) => 1.75 * sin(t * .75 + i * PI), soucoupe = t => [1.5 * sin(t * .8), -5.6 + .7 * sin(t * 1.6)], baladeur = t => [2.5 * sin(t * .5), -14.2 + 1.1 * sin(t)], comete = (i, t) => (i ? -1 : 1) * t * 1.15;
+const boucle = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * 2 * PI; boucle.push([-.45 + i / 14 * .9, 1.85 * (1 - cos(a)), -8 - 1.85 * sin(a)]); }
+
+export const LIEUX = [{ id: 'potager', nom: 'Le potager' }, { id: 'gouter', nom: 'Le goûter' }, { id: 'etoiles', nom: 'Les étoiles' }];
+export const TROUS = [
+  /* ── Le potager ── */
+  { id: 'escargot', nom: "L'escargot pressé", par: 2, depart: [0, 0], trou: [0, -12.6], etoile: [1.4, 0, -11.2], pistes: [{ forme: [['l', [[0, 0], [0, -12.4]], 4.4]], relief: [['dos', -5.2, 2.3, .55]] }],
+    corps: t => { const x = escargot(t), v = 1.25 * .5 * cos(t * .5); return [mur(x - .42, -9.2, x + .42, -9.2, .4, { va: [v, 0], vb: [v, 0], e: .5, id: 'escargot', genre: 'mou' })]; } },
+  { id: 'moulin', nom: 'Le moulin', par: 2, depart: [0, 0], trou: [5.7, -12.9], etoile: [-1.3, 0, -9.4], route: [[0, 0], [0, -12.9], [5.7, -12.9]], pistes: [{ forme: [['l', [[0, 0], [0, -12.9], [5.6, -12.9]], 4]] }],
+    corps: t => { const L = [mur(-2.1, -6.9, -1.3, -6.9, .68, { y1: 4 }), mur(1.3, -6.9, 2.1, -6.9, .68, { y1: 4 }), mur(-2.2, -11.3, 1.1, -14.6, .16)], a = mod(moulin(t) + PI / 4, PI / 2) - PI / 4; if (abs(a) < .55) { const v = 2.6 * .72 * cos(a); L.push(rond(2.6 * sin(a), -5.7, .26, { va: [v, 0], vb: [v, 0], e: .4, id: 'aile', genre: 'bois' })); } return L; } },
+  { id: 'taupes', nom: 'Les taupes', par: 2, depart: [0, .4], trou: [0, -14], etoile: [2.7, 0, -14], pistes: [{ forme: [['r', 0, -7, 7.4, 17, 1.8]] }],
+    corps: t => TAUPES.flatMap(([x, z], i) => { const s = sortie(i, t); return s > .3 ? [rond(x, z, .5 * s, { boing: 4.6, id: i, genre: 'taupe', y1: .9 })] : []; }) },
+  { id: 'arrosoir', nom: "L'arrosoir", par: 2, depart: [0, 0], trou: [1, -19.6], etoile: [-1.9, 0, -19.4], route: [[0, 0], [0, -7], [0, -17], [1, -19.6]], eau: -.5,
+    pistes: [{ forme: [['l', [[0, 0], [0, -6]], 4.2]] }, { forme: [['d', 0, -18.6, 3.5]], relief: [['cuve', 1, -19.6, 3, .28]] }], corps: () => [mur(-2.1, -5.6, -.95, -7.5, .2), mur(2.1, -5.6, .95, -7.5, .2)],
+    rails: [{ id: 'arrosoir', genre: 'tuyau', entre: { x: 0, z: -7.5, r: .75 }, sens: [0, -1], v: 7, sort: 3, garde: .38, sortie: [0, -.25, -1], pts: [[0, 0, -7.4], [0, .25, -9], [0, .9, -10.6], [0, 2.1, -12], [0, 3, -13.2]] }] },
+  { id: 'plongeon', nom: 'Le grand saut', par: 2, depart: [0, .2], trou: [0, -19.4], etoile: [1, 2.5, -10.2], vole: true, eau: -.5,
+    pistes: [{ forme: [['r', 0, -3.4, 3.6, 9.4, .5]], relief: [['tremplin', 0, -4.6, 0, -8.1, 1.25]], ouvert: [['r', 0, -8.2, 3.2, 1.2, .1]] }, { forme: [['r', 0, -16.7, 5.6, 10, 1.6]], relief: [['cuve', 0, -19.4, 3.4, .3]], ouvert: [['r', 0, -11.8, 4.2, 1.4, .1]] }] },
+  { id: 'citrouille', nom: 'La citrouille qui tourne', par: 3, depart: [0, .4], trou: [0, -15.6], etoile: [-6.7, 0, -8], pistes: [{ forme: [['l', [[0, .4], [0, -6]], 3.2], ['d', 0, -8, 3.7], ['l', [[0, -8], [-6.8, -8]], 2.5], ['l', [[0, -8], [6.4, -8]], 2.5], ['l', [[0, -8], [0, -15.6]], 2.8]] }],
+    maneges: [{ x: 0, z: -8, r: 3.4, w: .85 }], sols: [{ genre: 'elan', forme: ['r', 5, -8, 2.2, 2, .3], v: [-8, 0] }], corps: () => [rond(0, -8, 1.35, { y1: 2, genre: 'mou', e: .7 })] },
+  /* ── Le goûter ── */
+  { id: 'flans', nom: 'Les flans', par: 2, depart: [0, .6], trou: [0, -14], etoile: [-3, 0, -13.4], pistes: [{ forme: [['l', [[0, .6], [0, -3]], 3.4], ['r', 0, -8.8, 8.4, 13.6, 2.6]] }], corps: () => FLANS.map(([x, z, r], i) => rond(x, z, r, { boing: 6.4, id: i, genre: 'flan' })) },
+  { id: 'grille', nom: 'Le grille-pain', par: 2, depart: [0, 0], trou: [0, -21, 2.2], etoile: [2.2, 2.2, -18.6], route: [[0, 0], [0, -8], [0, -17], [0, -21]], pistes: [{ forme: [['r', 0, -3.4, 6, 10, 1.4]] }, { y: 2.2, forme: [['d', 0, -19.4, 3.9]], relief: [['cuve', 0, -21, 3, .25]] }],
+    corps: t => { const x = grillePain(t), v = 1.35 * .8 * cos(t * .8), o = { va: [v, 0], vb: [v, 0], y1: 2.1, genre: 'metal' }; return [mur(x - 1.35, -7.5, x - .85, -7.5, .45, o), mur(x + .85, -7.5, x + 1.35, -7.5, .45, o), mur(x - 1, -8.3, x + 1, -8.3, .3, o)]; },
+    rails: [{ id: 'grille', genre: 'grille', entre: t => ({ x: grillePain(t), z: -7.3, r: .62 }), attend: 1.15, de: t => [grillePain(t + 1.15), 2.35, -7.9], vers: t => [grillePain(t + 1.15) * 1.25, 2.2, -17.4], t: 1.35 }] },
+  { id: 'tasses', nom: 'La valse des tasses', par: 3, depart: [-1, .4], trou: [0, -17.8], etoile: [4.9, 0, -13], route: [[-1, .4], [-1, -3.6], [2.6, -7.5], [0, -17.8]], pistes: [{ forme: [['l', [[-1, .4], [-1, -5]], 3.2], ['d', -1, -6.6, 3], ['d', 2.7, -11.4, 3], ['l', [[-1, -6.6], [2.7, -11.4]], 2.2], ['l', [[2.7, -11.4], [0, -17.6]], 2.8]] }],
+    maneges: [{ x: -1, z: -6.6, r: 2.8, w: .9 }, { x: 2.7, z: -11.4, r: 2.8, w: -1.05 }], corps: () => [rond(-1, -6.6, 1, { y1: 1.6, genre: 'tasse' }), rond(2.7, -11.4, 1, { y1: 1.6, genre: 'tasse' })] },
+  { id: 'donut', nom: 'Le donut géant', par: 2, depart: [0, .6], trou: [.45, -18.8], etoile: [-1.2, 0, -5.2], pistes: [{ forme: [['l', [[0, .6], [0, -16]], 3.6], ['d', 0, -18.2, 3.4]], relief: [['cuve', .45, -18.8, 2.6, .35]] }], sols: [{ genre: 'elan', forme: ['r', 0, -4, 1.7, 2, .3], v: [0, -12.8] }],
+    corps: () => [mur(-1.8, -6, -.95, -7.4, .2), mur(1.8, -6, .95, -7.4, .2), mur(-1.8, -9.6, -.2, -9.6, .3), mur(1.2, -9.6, 1.8, -9.6, .15)], rails: [{ id: 'donut', genre: 'boucle', entre: { x: 0, z: -7.5, r: .8 }, sens: [0, -1], libre: true, pts: [[-.2, 0, -7.2], ...boucle, [.45, 0, -9.4]] }] },
+  { id: 'biscuits', nom: 'Les biscuits flottants', par: 3, depart: [0, 0], trou: [0, -18.4], etoile: [2.3, 0, -16], eau: -.5,
+    pistes: [{ forme: [['r', 0, -2.2, 6, 7.6, 1]], ouvert: [['r', 0, -6, 5.4, 1.2, .1]] }, ...[0, 1].map(i => ({ biscuit: 1, forme: [['r', 0, -7.7 - i * 3.2, 3.2, 3, .3]], ouvert: [['r', 0, -6.2 - i * 3.2, 2.9, 1, .1], ['r', 0, -9.2 - i * 3.2, 2.9, 1, .1]], bouge: t => [radeau(i, t), 0, 0] })), { forme: [['r', 0, -16.6, 7, 8, 1.4]], ouvert: [['r', 0, -12.8, 5, 1.2, .1]], relief: [['cuve', 0, -18.4, 3, .25]] }] },
+  { id: 'gateau', nom: 'La pièce montée', par: 3, depart: [0, .6], trou: [0, -10, 1.2], etoile: [0, .65, -13.25], pistes: [{ forme: [['l', [[0, .6], [0, -7]], 3.8], ['d', 0, -10, 6.4]], relief: [['gateau', 0, -10, [[3.8, 5, .65], [1.6, 2.7, .55]]]] }],
+    corps: t => [0, 1, 2].map(i => { const [x, z, a] = fraise(i, t), v = [-sin(a) * 1.79, cos(a) * 1.79]; return rond(x, z, .34, { y0: .6, y1: 1.5, va: v, vb: v, genre: 'mou', id: i }); }) },
+  /* ── Les étoiles ── */
+  { id: 'planetes', nom: 'Les planètes', par: 2, depart: [0, .4], trou: [-1.8, -15.2], etoile: [3.2, 0, -14.4], astres: PLANETES, pistes: [{ forme: [['r', 0, -8, 9, 19, 3]] }], corps: () => PLANETES.map(p => rond(p.x, p.z, p.c, { y1: 2, e: .55, genre: 'mou' })) },
+  { id: 'cometes', nom: 'La piste des comètes', par: 2, depart: [0, 0], trou: [-.6, -19.6], etoile: [6.2, 0, -14.6], route: [[0, 0], [0, -7], [5, -10.5], [5, -15.5], [-.6, -19.6]], pistes: [{ forme: [['l', [[0, 0], [0, -7], [5, -10.5], [5, -15.5], [-.4, -19.4]], 3.8]], relief: [['talus', .45, 1.1]] }],
+    sols: [{ genre: 'elan', forme: ['r', 0, -3.6, 1.7, 2, .3], v: [0, -9.5] }, { genre: 'elan', forme: ['r', 2.6, -8.8, 1.7, 2, .3, .96], v: [7, -4.9] }, { genre: 'elan', forme: ['r', 5, -13, 1.7, 2, .3], v: [0, -8] }] },
+  { id: 'canon', nom: 'Le canon à confettis', par: 2, depart: [0, .4], trou: [0, -20], etoile: [-7.3, 0, -17], route: [[0, .4], [0, -6], [0, -20]], bas: -3,
+    pistes: [{ forme: [['l', [[0, .4], [0, -5]], 4.4]] }, { forme: [['d', 0, -19.4, 3.3], ['d', -7.2, -17, 2.5], ['d', 7.2, -17, 2.5], ['l', [[-7.2, -17], [0, -19.4]], 1.9], ['l', [[7.2, -17], [0, -19.4]], 1.9]], relief: [['cuve', 0, -20, 3, .4], ['cuve', -7.2, -17, 2.4, .25], ['cuve', 7.2, -17, 2.4, .25]] }],
+    corps: () => [mur(-2.2, -4.6, -1, -6.4, .2), mur(2.2, -4.6, 1, -6.4, .2)], rails: [{ id: 'canon', genre: 'canon', entre: { x: 0, z: -6.2, r: .85 }, sens: [0, -1], v: 5, pts: [[0, 0, -6.1], [0, .5, -6.6], [0, .4, -7]], canon: { x: 0, y: .3, z: -7.2, angle: t => .72 * sin(t * 1.15), v: 8.1, vy: 8.2 } }] },
+  { id: 'soucoupe', nom: 'La soucoupe volante', par: 2, depart: [0, .6], trou: [0, -19.6], etoile: [2.3, 0, -18.4], route: [[0, .6], [0, -6], [0, -17], [0, -19.6]], bas: -3, pistes: [{ forme: [['r', 0, -3.2, 6, 10.4, 1.8]] }, { forme: [['d', 0, -18.8, 3.7]], relief: [['cuve', 0, -19.6, 3.2, .4]] }],
+    rails: [{ id: 'soucoupe', genre: 'soucoupe', entre: t => { const [x, z] = soucoupe(t); return { x, z, r: 1.05 }; }, v: 8.5, sort: .01, sortie: [0, 0, 0], vole: (p, t) => { const X = p[0] * 1.3; return [p, [p[0], 1.6, p[2]], [p[0], 3, p[2] - 1], [X, 3.4, -12], [X, 3, -18], [X, 1.2, -18.8]]; } }] },
+  { id: 'portes', nom: 'Les portes magiques', par: 2, depart: [0, .6], trou: [-2.2, -17.2], etoile: [2.5, 0, -16.9], route: [[0, .6], [2.3, -5.4], [2.3, -5.5], [-2.3, -10.7], [-2.2, -17.2]], bas: -3, pistes: [{ forme: [['r', 0, -2.4, 7.4, 9.4, 1.8]] }, { forme: [['r', 0, -14, 7.4, 9.6, 1.8]] }],
+    corps: () => [mur(.3, -13.6, 3.6, -13.6, .22), mur(-1.15, -3.2, -1.15, -6, .16), mur(1.15, -3.2, 1.15, -6, .16)], rails: PORTES.map((p, i) => ({ id: i, genre: 'porte', entre: { x: p.de[0], z: p.de[1], r: .6 }, sens: [0, -1], porte: i === 1 ? [p.vers[0], p.vers[1], 0] : p.vers })) },
+  { id: 'baladeur', nom: "Le trou qui s'enfuit", par: 2, depart: [0, .8], trou: baladeur, etoile: [0, 0, -9.6], route: [[0, .8], [0, -14.2]], pistes: [{ forme: [['r', 0, -7.6, 8.6, 19.6, 2.8]] }],
+    corps: t => [0, 1].flatMap(i => { const a = comete(i, t), w = i ? -1.15 : 1.15, x = i ? 2.05 : -2.05, z = -6.4, l = 1.35, c = cos(a) * l, s = sin(a) * l, V = [-s * w, c * w]; return [mur(x - c, z - s, x + c, z + s, .24, { va: [-V[0], -V[1]], vb: V, y1: 1, genre: 'mou', id: i })]; }) },
+];
+TROUS.forEach((T, i) => { T.n = i; T.lieu = LIEUX[i / 6 | 0].id; T.corps ||= () => []; const f = typeof T.trou === 'function' ? T.trou(0) : T.trou; T.route ||= [T.depart, [f[0], f[1]]]; preparer(T); });
