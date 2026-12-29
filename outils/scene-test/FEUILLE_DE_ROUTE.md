@@ -18,6 +18,8 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
+Passage en cours depuis le 29 décembre 2026, 05:48 UTC (B7 bis).
+
 **Voie A finie (A1 à A6), sans mesure du téléphone sur la version finale. Voie B : B1, B2 et B3 finies ; prochaine étape : B5** (ou B7 bis, qui se vérifie aussi dans le cloud). Sur téléphone et au bord de mer, le vrai jeu affiche maintenant le décor cuit ; `?leger=0` montre l'image complète. Rien n'est publié : tout est sur cette branche.
 
 Le moteur Rust redessine 120 images enregistrées, sans fenêtre, à l'identique de Paf allégé à l'œil. Il compile pour Linux et pour `wasm32-unknown-unknown` ; il n'a encore jamais tourné sur un Mac ni sur un téléphone, et sa vitesse n'est pas connue.
