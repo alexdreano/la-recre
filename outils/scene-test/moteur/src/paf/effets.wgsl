@@ -2,7 +2,8 @@
 struct S { @builtin(position) ecran: vec4f, @location(0) m: vec3f, @location(1) c: vec4f, @location(2) q: vec2f, @location(3) r: f32 }
 const COINS = array<vec2f, 6>(vec2f(0., 0.), vec2f(1., 0.), vec2f(1., 1.), vec2f(0., 0.), vec2f(1., 1.), vec2f(0., 1.));
 fn sortie(m: vec3f, c: vec4f, q: vec2f) -> S { return S(V.vp * vec4f(m, 1.), m, c, q, 0.); }
-fn poser(p: vec3f) -> vec3f { return (O.place * vec4f(p, 1.)).xyz; }
+var<private> numero: u32; // l'objet en cours, posé par l'entrée du programme
+fn poser(p: vec3f) -> vec3f { return (objets[numero].place * vec4f(p, 1.)).xyz; }
 // un point de `t` pixels, dessiné comme un carré ; q compte de haut en bas, comme gl_PointCoord
 fn carre(m: vec3f, taille: f32, facteur: f32, i: u32, c: vec4f, r: f32) -> S { let k = COINS[i]; let v = (V.vue * vec4f(m, 1.)).z; var e = V.vp * vec4f(m, 1.); let t = taille * facteur * V.ecran.y * .5 / -v; e += vec4f((k - .5) * vec2f(2., -2.) * t / V.ecran.xy * e.w, 0., 0.); return S(e, m, c, k, r); }
 
@@ -26,7 +27,7 @@ fn fs_mer(s: S) -> vec4f {
   let mo = lisse(.55, .1, abs(bord - .7 - .5 * sin(t * .7 + bn(p * .4) * 7.))) * .85 + lisse(.4, .05, abs(bord - 2.6 - .7 * sin(t * .5 + bn(p * .3) * 6.))) * .5 * bn(p * 2.); c = mix(c, vec3f(1., .86, .76), mo * .75 * lisse(.2, .6, bn(p * 2.6 + t * .2))); return vec4f(mix(c, V.bas.rgb * vec3f(1., .8, .74), lisse(130., 520., l) * .7), recul(s.ecran));
 }
 /* halos : une image tournée vers la caméra, ou des points */
-fn vs_halo(i: u32) -> S { let k = COINS[i]; let t = vec2f(length(O.place[0].xyz), length(O.place[1].xyz)); let c = O.place[3].xyz; let d = (k - .5) * t; let x = vec3f(V.vue[0].x, V.vue[1].x, V.vue[2].x); let y = vec3f(V.vue[0].y, V.vue[1].y, V.vue[2].y); return sortie(c + x * d.x + y * d.y, vec4f(1.), k); }
+fn vs_halo(i: u32) -> S { let k = COINS[i]; let t = vec2f(length(objets[numero].place[0].xyz), length(objets[numero].place[1].xyz)); let c = objets[numero].place[3].xyz; let d = (k - .5) * t; let x = vec3f(V.vue[0].x, V.vue[1].x, V.vue[2].x); let y = vec3f(V.vue[0].y, V.vue[1].y, V.vue[2].y); return sortie(c + x * d.x + y * d.y, vec4f(1.), k); }
 fn fs_halo(s: S) -> vec4f { return M.couleur * textureSample(carteT, carteS, s.q); }
 fn vs_halos(e: E, i: u32) -> S { var s = carre(poser(e.position), M.lueur.w, 1., i, vec4f(1.), 0.); s.q.y = 1. - s.q.y; return s; }
 fn fs_halos(s: S) -> vec4f { return fs_halo(s); }

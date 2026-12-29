@@ -16,8 +16,9 @@ struct Objet { place: mat4x4f, normale: mat4x4f, divers: vec4f }
 @group(1) @binding(0) var<uniform> M: Matiere;
 @group(1) @binding(1) var carteT: texture_2d<f32>;
 @group(1) @binding(2) var carteS: sampler;
-@group(2) @binding(0) var<uniform> O: Objet;
+@group(2) @binding(0) var<uniform> quel: vec4u; // numéro de l'objet, pour ce qui se dessine en plusieurs exemplaires ; ailleurs, c'est le rang de l'exemplaire
 @group(2) @binding(1) var<uniform> os: array<mat4x4f, 64>;
+@group(2) @binding(2) var<uniform> objets: array<Objet, NOMBRE_OBJETS>;
 
 fn lisse(a: f32, b: f32, x: f32) -> f32 { let t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); } // accepte a > b, contrairement à smoothstep
 // rangé dans l'alpha de la scène : de 0, net, à 1, tout à fait flou. L'image finale n'a pas besoin de la profondeur, quatre fois plus lourde à garder
