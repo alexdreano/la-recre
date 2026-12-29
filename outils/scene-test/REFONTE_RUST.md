@@ -13,7 +13,7 @@ Demande de l'utilisateur, 29 décembre 2026 : **Rust est le moteur choisi.** Par
 
 ## Tenir la vitesse
 
-But : 60 images par seconde après 10 minutes sur iPhone. Noter avant de commencer, puis à chaque étape : millisecondes par image sur la vraie carte graphique de cet ordinateur, dessins, triangles, poids à télécharger (`web/peser.mjs`). Une amélioration qui coûte plus de 10 % se paie ailleurs, ou se réserve à l'ordinateur. Poids total visé : moins de 6 Mo hors musique.
+But : 60 images par seconde après 10 minutes sur iPhone. **La première version était trop lente sur un vrai iPhone** ; le moteur a été allégé depuis : partir de `dev` à jour, et ne pas rendre ce qui a été gagné (`node outils/scene-test/appels.mjs` compte les appels par image : 556, dont 10 envois). Pelage éclairé par sommet, ombre à 4 lectures, profondeur jamais gardée : à conserver. Noter avant de commencer, puis à chaque étape : millisecondes par image sur la vraie carte graphique de cet ordinateur, dessins, triangles, poids à télécharger (`web/peser.mjs`). Une amélioration qui coûte plus de 10 % se paie ailleurs, ou se réserve à l'ordinateur. Poids total visé : moins de 6 Mo hors musique.
 
 ## Ordre de travail
 
