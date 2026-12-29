@@ -52,7 +52,7 @@ Avec le nouveau décor et les effets, renard contre lapin, mesures alternées (d
 
 Pas encore vérifié : le ralenti du smash et la caméra en mouvement, vus par un joueur ; la vitesse sur un vrai téléphone. Pas encore fait : ombre de contact sous les pieds, grillage qui vibre, sons accordés à la force du coup.
 
-**Premier lancement** : la carte graphique traduit 45 programmes, que wgpu demande un par un. `rust/charger.js` les demande tous ensemble : 10,5 → 5,2 à 6,1 s à froid, environ 1 s ensuite. Un MacBook Pro M2 (Chrome 159) dépassait les 30 s et retombait sur le JavaScript : délai porté à 90 s, vraie panne affichée ; **à confirmer sur ce Mac**. Le plus cher à traduire : `sol` (1,5 s), `peau`, `pelage`. Aucune mesure sur un vrai iPhone.
+**Premier lancement** : la carte graphique traduit 45 programmes, que wgpu demande un par un. `rust/charger.js` les demande tous ensemble : 10,5 → 5,2 à 6,1 s à froid, environ 1 s ensuite. Un MacBook Pro M2 (Chrome 159) dépassait les 30 s et retombait sur le JavaScript : le délai porté à 90 s et les programmes demandés ensemble **n'ont pas suffi** (29 décembre, « trop long » à nouveau). Cause inconnue. Le message détaillé (toucher la bande en haut) contient maintenant un journal, « v2 » : étapes avec leur heure, programmes finis et noms de ceux qui manquent, perte de la carte graphique. Partir de là. Le plus cher à traduire : `sol` (1,5 s), `peau`, `pelage`. Aucune mesure sur un vrai iPhone.
 
 ## Règles
 
