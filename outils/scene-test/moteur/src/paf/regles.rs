@@ -8,19 +8,23 @@ pub const TIC: f64 = 2. * PAS;
 pub const PORTEE: f64 = 1.3;
 pub const JEUX: u32 = 2;
 /// une balle rapide laisse au geste au moins ce temps, et jamais plus que `ELAN`
-const VIF: f64 = 0.075;
+const VIF: f64 = 0.13;
 const ELAN: f64 = 0.42;
+/// une touche un peu en avance compte encore, aussi longtemps
+const TAMPON: f64 = 0.42;
 /// place d'un joueur : assez loin du filet et des vitres pour n'y rentrer ni le ventre ni les coudes
 pub const BORD_X: f64 = 4.55;
 pub const BORD_FILET: f64 = 0.85;
 pub const BORD_FOND: f64 = 9.45;
+/// au service, distance permise à la ligne du milieu
+const SERVICE: (f64, f64) = (0.45, 4.);
 
 /// un niveau : vitesse de course, fautes, précision, vitesse de balle, envie de smasher, réaction, volée, effet, place d'attente
 pub struct Niveau { pub nom: &'static str, vit: f64, faute: f64, vise: f64, tir: f64, smash: f64, reac: f64, volee: bool, effet: f64, place: f64 }
 pub const NIVEAUX: [Niveau; 3] = [
-    Niveau { nom: "Facile", vit: 3.5, faute: 0.145, vise: 0.35, tir: 0.95, smash: 0.2, reac: 0.36, volee: false, effet: 0., place: -6.6 },
-    Niveau { nom: "Moyen", vit: 4.15, faute: 0.135, vise: 0.55, tir: 1.1, smash: 0.5, reac: 0.25, volee: false, effet: 0.15, place: -6.35 },
-    Niveau { nom: "Difficile", vit: 4.7, faute: 0.107, vise: 0.75, tir: 1.12, smash: 0.85, reac: 0.14, volee: true, effet: 0.4, place: -5.9 },
+    Niveau { nom: "Facile", vit: 3.5, faute: 0.213, vise: 0.35, tir: 0.95, smash: 0.2, reac: 0.36, volee: false, effet: 0., place: -6.6 },
+    Niveau { nom: "Moyen", vit: 4.15, faute: 0.192, vise: 0.55, tir: 1.1, smash: 0.5, reac: 0.25, volee: false, effet: 0.15, place: -6.35 },
+    Niveau { nom: "Difficile", vit: 4.47, faute: 0.193, vise: 0.64, tir: 1.12, smash: 0.85, reac: 0.14, volee: true, effet: 0.16, place: -5.9 },
 ];
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Coup { Rien, Drive, Volee, Lob, Smash, Service }
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Phase { Service, Jeu, Fini }
@@ -32,6 +36,10 @@ pub enum Fait {
     Contact(Contact),
     /// un geste dans le vide
     Rate { moi: bool },
+    /// un pied se pose ; `force` de 0 à 1
+    Pas { moi: bool, force: f64 },
+    /// le service a touché la bande avant de bien tomber : on le rejoue
+    Let,
     Point { moi: bool, jeu: bool, dit: &'static str },
     Fin { gagne: bool, points: f64 },
 }
@@ -69,10 +77,15 @@ pub fn main_de(o: &Joueur) -> V3 { [o.p[0] - o.cote * 0.02, 0.84, o.p[2] - o.cot
 fn point_service(o: &Joueur) -> V3 { [o.p[0] + o.cote * 0.62, 0.72, o.p[2] - o.cote * 0.42] }
 /// contre une vitre, ni le bras ni la raquette n'ont de place : mieux vaut laisser la balle en revenir
 fn serre(p: V3) -> f64 { ((p[2].abs() - 9.15).max(0.) + (p[0].abs() - 4.65).max(0.)) * 5. }
+/// ce que des jambes peuvent donner, en m/s² : courir, puis se ranger pour frapper
+const COURSE: f64 = 27.;
+const FENTE: f64 = 32.;
 /// une course a un élan et un freinage : on n'atteint pas sa vitesse d'un coup
 fn bouger(o: &mut Joueur, dx: f64, dz: f64, sp: f64) {
     const K: f64 = 0.0876; // 1 − exp(−11 × TIC)
-    o.v[0] += (dx * sp - o.v[0]) * K; o.v[2] += (dz * sp - o.v[2]) * K;
+    let (ax, az) = ((dx * sp - o.v[0]) * K, (dz * sp - o.v[2]) * K); let k = (COURSE * TIC / hyp(ax, az).max(1e-9)).min(1.); o.v[0] += ax * k; o.v[2] += az * k; avancer_corps(o);
+}
+fn avancer_corps(o: &mut Joueur) {
     for i in [0, 2] { o.p[i] += o.v[i] * TIC; }
     let x = borne(o.p[0], -BORD_X, BORD_X); let z = o.cote * borne(o.p[2] * o.cote, BORD_FILET, BORD_FOND);
     if x != o.p[0] { o.p[0] = x; o.v[0] = 0.; } if z != o.p[2] { o.p[2] = z; o.v[2] = 0.; }
@@ -80,13 +93,20 @@ fn bouger(o: &mut Joueur, dx: f64, dz: f64, sp: f64) {
 /// pendant l'élan, le joueur glisse vers la place d'où il frappe bien : la balle à côté de lui, un peu devant
 fn se_placer(o: &mut Joueur, vit: f64) -> bool {
     let Some(e) = o.elan else { return false };
-    let c = if e.ou[0] > o.p[0] { 1. } else { -1. };
-    let (dx, dz) = (e.ou[0] - c * 0.62 - o.p[0], e.ou[2] + o.cote * 0.4 - o.p[2]);
-    let d = hyp(dx, dz); let v = (d / e.reste.max(0.08)).min(vit);
-    if d < 0.05 { bouger(o, 0., 0., 0.); } else { bouger(o, dx / d, dz / d, v); } true
+    let (dx, dz) = a_faire(o, e.ou); let t = e.reste.max(0.06);
+    // la poussée la plus douce qui l'amène là juste à temps, sans l'y arrêter net
+    let (mut ax, mut az) = (3. * (dx - o.v[0] * t) / (t * t), 3. * (dz - o.v[2] * t) / (t * t)); let k = (FENTE / hyp(ax, az).max(1e-9)).min(1.); ax *= k; az *= k;
+    o.v[0] += ax * TIC; o.v[2] += az * TIC; let v = hyp(o.v[0], o.v[2]); if v > vit { let k = (vit / v).max(1. - 12. * TIC); o.v[0] *= k; o.v[2] *= k; } avancer_corps(o); true
 }
+/// de combien se décaler pour bien frapper une balle en `ou`
+fn a_faire(o: &Joueur, ou: V3) -> (f64, f64) { let c = if ou[0] > o.p[0] { 1. } else { -1. }; (ou[0] - c * 0.62 - o.p[0], ou[2] + o.cote * 0.4 - o.p[2]) }
+/// le corps a-t-il le temps de s'y ranger sans bondir ?
+fn a_le_temps(o: &Joueur, ou: V3, t: f64) -> bool { let (dx, dz) = a_faire(o, ou); hyp(dx - o.v[0] * t * 0.6, dz - o.v[2] * t * 0.6) < 0.08 + 3.2 * t }
 
 impl Match {
+    /// où sera ce joueur quand sa raquette touchera la balle : le geste se règle dessus, pour ne pas refaire le chemin que les jambes font déjà
+    pub fn arrivee(&self, i: usize) -> V3 { let mut o = self.joueurs[i].clone(); if self.balle.tient == Some(i) { return o.p; } let vit = self.allure(i); while let Some(e) = &mut o.elan { e.reste -= TIC; if e.reste < 0.5 * TIC { break; } se_placer(&mut o, vit); } o.p }
+    fn allure(&self, i: usize) -> f64 { if i == 0 { 4. } else { NIVEAUX[self.niveau].vit } }
     /// `alea` rend un nombre entre 0 et 1, à chaque tirage des règles
     pub fn nouveau(niveau: usize, alea: Box<dyn FnMut() -> f64>) -> Self {
         let j = |cote: f64| Joueur { cote, p: [0., 0., cote * 7.], v: [0.; 3], elan: None, frappe: 0., cote_frappe: 0., coup: Coup::Rien, ou: [0., 1., 0.6], joie: 0., tampon: 0., voulu: Coup::Rien, but: None, attente: None };
@@ -99,8 +119,10 @@ impl Match {
     /// le point est fini : un temps pour la joie ou le dépit, puis chacun regagne sa place en courant, sans y être jeté
     fn regagner(&mut self) {
         for i in 0..2 { let q = self.depart(i); let o = &mut self.joueurs[i]; let (dx, dz) = (q[0] - o.p[0], q[2] - o.p[2]); let d = hyp(dx, dz); let temps = self.attente - 0.12;
-            if self.fini || self.attente > 1.45 || d < 0.004 { bouger(o, 0., 0., 0.); } else { bouger(o, dx / d, dz / d, (d / temps.max(0.16) * 1.35).min(d * 9.).min(6.5)); } }
+            if self.fini || self.attente > 1.45 || d < 0.004 { bouger(o, 0., 0., 0.); } else { bouger(o, dx / d, dz / d, (d / temps.max(0.3) * 1.35).min(d * 5.).min(4.8)); } }
     }
+    /// chacun est revenu : on peut servir sans déplacer personne d'un bloc
+    fn en_place(&self) -> bool { (0..2).all(|i| { let (q, o) = (self.depart(i), &self.joueurs[i]); hyp(q[0] - o.p[0], q[2] - o.p[2]) < 0.05 }) }
     fn servir(&mut self) {
         let s = self.sert; let droite = if self.joues % 2 == 0 { 1. } else { -1. }; self.echange = 0; self.attente = if s == 1 { 1.1 } else { 0. }; self.phase = Phase::Service;
         let _ = droite; for i in 0..2 { self.joueurs[i].p = self.depart(i); }
@@ -114,6 +136,7 @@ impl Match {
         if self.points[w] > 3 { self.jeux[w] += 1; self.points = [0, 0]; self.sert = 1 - self.sert; self.joues = 0; jeu = true; } else { self.joues += 1; }
         self.fini = self.jeux[w] >= JEUX; self.joueurs[0].joie = if moi { 1.7 } else { -1.7 }; self.joueurs[1].joie = -self.joueurs[0].joie; self.faits.push(Fait::Point { moi, jeu, dit });
     }
+    fn a_rejouer(&mut self) { self.phase = Phase::Fini; self.attente = 1.2; self.repere.vu = false; for j in &mut self.joueurs { j.elan = None; } self.faits.push(Fait::Let); }
     fn finir(&mut self) {
         self.terminee = true; let gagne = self.jeux[0] > self.jeux[1]; let l = self.long as f64 * 10.;
         let points = if gagne { 100f64.max((self.niveau as f64 + 1.) * 1000. - self.perdus as f64 * 50. + l) } else { self.jeux[0] as f64 * 200. + l }; self.faits.push(Fait::Fin { gagne, points });
@@ -130,7 +153,7 @@ impl Match {
         };
         let w = effet(dx, dz, lift, cote); let mut v = lancer(p, w, tx, tz, t, marge);
         match faute { Faute::Non => {} Faute::Filet => v[1] = (v[1] * 0.35).min(0.8), Faute::Long => { for x in &mut v { *x *= 1.33; } v[1] += 1.6; } }
-        b.vol = Vol { p, v, w }; b.dernier = i; b.rebonds = 0; b.service = coup == Coup::Service; b.smash = coup == Coup::Smash; self.echange += 1; self.phase = Phase::Jeu; self.joueurs[1].but = None;
+        b.vol = Vol { p, v, w }; b.dernier = i; b.rebonds = 0; b.filet = false; b.service = coup == Coup::Service; b.smash = coup == Coup::Smash; self.echange += 1; self.phase = Phase::Jeu; self.joueurs[1].but = None;
         if coup == Coup::Smash { self.secousse = 0.28; } let force = borne((norme(v) - 6.) / 18., 0.1, 1.); self.faits.push(Fait::Frappe { coup, echange: self.echange, moi: i == 0, ou: p, force });
         if i == 1 { self.viser(); } else { self.repere.vu = false; }
     }
@@ -140,6 +163,7 @@ impl Match {
         for k in 1..=(max / TIC) as u32 {
             let mut bas = false; for _ in 0..2 { if let Some(c) = b.avancer() { if c.surface == Surface::Sortie { return r; } bas |= c.surface == Surface::Sol; } }
             let s = signe(b.p[2]); if bas && s == cote { n += 1; if n > 1 { break; } }
+            if n > 0 && s == -cote { break; } // revenue de l'autre côté après son rebond : trop tard
             if s == cote && b.p[1] > 0.25 && b.p[1] < 2.6 && (n == 1 || volee && n == 0) { r.push(Jouable { t: k as f64 * TIC, p: b.p }); }
         } r
     }
@@ -150,13 +174,13 @@ impl Match {
     /// touche de frappe : sert, ou prépare le coup dès que la balle sera à portée
     pub fn frapper(&mut self, coup: Coup, _t: Touches) {
         if self.balle.tient == Some(0) { if self.joueurs[0].elan.is_none() { let o = &mut self.joueurs[0]; o.elan = Some(Elan { coup: Coup::Service, ou: point_service(o), reste: 0.46, duree: 0.46 }); } }
-        else if self.joueurs[0].elan.is_none() { self.joueurs[0].voulu = coup; self.joueurs[0].tampon = 0.32; }
+        else if self.joueurs[0].elan.is_none() { self.joueurs[0].voulu = coup; self.joueurs[0].tampon = TAMPON; }
     }
     /// cherche où la raquette peut rencontrer la balle, d'ici la fin du tampon
     fn preparer(&mut self) {
         let b = &self.balle; let me = &self.joueurs[0]; if self.phase != Phase::Jeu || b.dernier == 0 { return; }
-        let l = self.jouables(1., !b.service, me.tampon.max(VIF + 2. * TIC)); let c = premier(&l, |q| { let d = hyp(q.p[0] - me.p[0] - me.v[0] * q.t * 0.5, q.p[2] - me.p[2] - me.v[2] * q.t * 0.5); if q.t < VIF || d > PORTEE { 1e9 } else { (d - 0.7).abs() * 1.2 + (q.p[1] - 1.).abs() * 0.5 + q.t * 0.4 + serre(q.p) } });
-        let Some(q) = c.filter(|q| q.t >= VIF && hyp(q.p[0] - me.p[0], q.p[2] - me.p[2]) < PORTEE + 0.6 && hyp(q.p[0] - me.p[0] - me.v[0] * q.t * 0.5, q.p[2] - me.p[2] - me.v[2] * q.t * 0.5) <= PORTEE) else { return };
+        let l = self.jouables(1., !b.service, me.tampon.max(VIF + 2. * TIC)); let c = premier(&l, |q| { let d = hyp(q.p[0] - me.p[0] - me.v[0] * q.t * 0.5, q.p[2] - me.p[2] - me.v[2] * q.t * 0.5); if q.t < VIF || d > PORTEE || !a_le_temps(me, q.p, q.t) { 1e9 } else { (d - 0.7).abs() * 1.2 + (q.p[1] - 1.).abs() * 0.5 + q.t * 0.4 + serre(q.p) } });
+        let Some(q) = c.filter(|q| q.t >= VIF && a_le_temps(me, q.p, q.t) && hyp(q.p[0] - me.p[0], q.p[2] - me.p[2]) < PORTEE + 0.6 && hyp(q.p[0] - me.p[0] - me.v[0] * q.t * 0.5, q.p[2] - me.p[2] - me.v[2] * q.t * 0.5) <= PORTEE) else { return };
         let coup = if me.voulu == Coup::Lob { Coup::Lob } else if q.p[1] > 1.6 && me.p[2] < 7.8 { Coup::Smash } else if b.rebonds == 0 && self.sans_rebond(q.t) { Coup::Volee } else { Coup::Drive };
         let e = Elan { coup, ou: q.p, reste: q.t, duree: q.t }; let o = &mut self.joueurs[0]; o.elan = Some(e); o.tampon = 0.;
     }
@@ -214,17 +238,24 @@ impl Match {
     fn regles(&mut self, t: Touches) {
         let dx = t.droite as i32 as f64 - t.gauche as i32 as f64; let dz = t.bas as i32 as f64 - t.haut as i32 as f64; let l = ou1(hyp(dx, dz)); let bouge = dx != 0. || dz != 0.;
         if self.joueurs[0].tampon > 0. && self.joueurs[0].elan.is_none() { self.preparer(); self.joueurs[0].tampon -= TIC; }
-        if self.balle.tient == Some(0) { self.joueurs[0].v = [0.; 3]; } else if self.phase == Phase::Fini {}
-        else if !se_placer(&mut self.joueurs[0], 2.4) {
+        if self.balle.tient == Some(0) { self.au_service(if self.joueurs[0].elan.is_none() { dx } else { 0. }); } else if self.phase == Phase::Fini {}
+        else if !se_placer(&mut self.joueurs[0], 4.) {
             let (mut ax, mut az, mut sp) = (dx / l, dz / l, if bouge { 6. } else { 0. });
             // tout près du cercle et sans rien toucher : il s'y met tout seul
             if self.phase == Phase::Jeu && self.balle.dernier == 1 && self.repere.vu && !bouge { let me = &self.joueurs[0]; let mx = self.repere.p[0] - me.p[0]; let mz = self.repere.p[2] + 0.3 - me.p[2]; let md = hyp(mx, mz); if md < 1.7 && md > 0.6 { ax = (mx + if mx > 0. { -0.5 } else { 0.5 }) / md; az = mz / md; sp = 2.6; } }
             bouger(&mut self.joueurs[0], ax, az, sp);
         }
-        if self.phase != Phase::Fini { self.adversaire(); } else { self.regagner(); self.attente -= TIC; if self.attente <= 0. { return if self.fini { self.finir() } else { self.servir() }; } }
+        if self.phase != Phase::Fini { self.adversaire(); } else { self.regagner(); self.attente -= TIC; if self.attente <= 0. && (self.fini || self.attente < -2.5 || self.en_place()) { return if self.fini { self.finir() } else { self.servir() }; } }
         self.voler();
         for i in 0..2 { if let Some(e) = &mut self.joueurs[i].elan { e.reste -= TIC; if e.reste < 0.5 * TIC { let c = e.coup; if i == 0 { self.ma_frappe(c, t); } else { self.sa_frappe(c); } } } }
         if self.repere.vu { self.repere.u -= TIC; if self.repere.u < -0.35 || self.phase != Phase::Jeu { self.repere.vu = false; } }
+    }
+    /// avant de servir, on choisit sa place : de côté seulement, entre la ligne du milieu et la vitre
+    /// pour les essais : l'adversaire vient de me rendre une balle haute, à smasher
+    pub fn balle_haute(&mut self) { if self.phase != Phase::Jeu { return; } let o = &mut self.joueurs[0]; o.p[2] = o.p[2].min(6.); o.elan = None; let m = o.p; let p = [m[0] + 0.45, 3.2, m[2] - 2.4]; self.balle = Balle { vol: Vol { p, v: [0., 2.2, 2.6], w: [0.; 3] }, avant: p, p, tient: None, dernier: 1, rebonds: 0, filet: false, sortie: false, service: false, smash: false }; }
+    fn au_service(&mut self, dx: f64) {
+        let c = signe(ou1(self.depart(0)[0])); let o = &mut self.joueurs[0]; bouger(o, dx, 0., 2.6);
+        let x = c * borne(o.p[0] * c, SERVICE.0, SERVICE.1); if x != o.p[0] { o.p[0] = x; o.v[0] = 0.; }
     }
     fn voler(&mut self) {
         if let Some(i) = self.balle.tient {
@@ -235,10 +266,14 @@ impl Match {
             return;
         }
         for _ in 0..2 {
-            let b = &mut self.balle; let c = b.vol.avancer(); let s = if b.vol.p[2] > 0. { 0 } else { 1 }; let vif = self.phase == Phase::Jeu; let (d, a) = (b.dernier, 1 - b.dernier); let Some(c) = c else { continue }; self.faits.push(Fait::Contact(c));
+            let b = &mut self.balle; let c = b.vol.avancer(); let s = if b.vol.p[2] > 0. { 0 } else { 1 }; let vif = self.phase == Phase::Jeu; let (d, a) = (b.dernier, 1 - b.dernier); let Some(c) = c else { continue }; if c.force > REPOS || c.surface == Surface::Sortie { self.faits.push(Fait::Contact(c)); }
             match c.surface {
+                // déjà tombée une fois en face puis revenue d'elle-même par-dessus le filet : l'autre devait la jouer, le point est gagné
+                Surface::Sol | Surface::Verre | Surface::Grillage | Surface::Poteau if vif && !b.sortie && s == d && b.rebonds > 0 => self.point(d, "Retour gagnant !"),
+                // un filet touché en plein échange ne compte pas ; au service, si la balle tombe bien, on rejoue
+                Surface::Sol if vif && !b.sortie && s != d && b.service && b.filet && b.rebonds == 0 => self.a_rejouer(),
                 Surface::Sol if vif && !b.sortie => { if s == d { let n = b.filet; self.point(a, if n { "Filet !" } else { "Faute !" }); } else { b.rebonds += 1; if b.rebonds == 2 { let m = b.smash; self.point(d, if m { "Smash gagnant !" } else { "Deux rebonds !" }); } } }
-                Surface::Verre | Surface::Grillage | Surface::Poteau if vif => { if s == d { self.point(a, "Faute !"); } else if b.rebonds == 0 { self.point(a, "Dehors !"); } }
+                Surface::Verre | Surface::Grillage | Surface::Poteau if vif => { if s == d { /* on peut s'aider de sa propre vitre, pas du grillage */ if c.surface != Surface::Verre { self.point(a, "Faute !"); } } else if b.rebonds == 0 { self.point(a, "Dehors !"); } }
                 Surface::Filet | Surface::Bande => b.filet = true,
                 Surface::Sortie => { b.sortie = true; let n = b.rebonds; if vif { if n > 0 { self.point(d, "Par-dessus la vitre !"); } else { self.point(a, "Dehors !"); } } } _ => {}
             }

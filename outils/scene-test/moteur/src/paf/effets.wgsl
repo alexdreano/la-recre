@@ -47,7 +47,7 @@ fn vs_grains(e: E, i: u32) -> S { return carre(poser(e.position), .05 + .1 * (1.
 fn fs_grains(s: S) -> vec4f { return vec4f(M.reglages[0].xyz, lisse(.5, .1, length(s.q - .5)) * min(1., s.c.x * 1.4) * .75); }
 /* onde sur la vitre, ombre ronde sous la balle, repère, sillage */
 fn vs_onde(e: E) -> S { return sortie(poser(e.position), vec4f(1.), e.uv - .5); }
-fn fs_onde(s: S) -> vec4f { let k = M.reglages[0].x; let c = M.reglages[0].yzw; let r = length(s.q) * 2.; var a = 0.; for (var i = 0; i < 3; i++) { let q = k * 1.15 - f32(i) * .2; if (q > 0.) { a += lisse(.07, 0., abs(r - q)) * (1. - f32(i) * .3); } } a += lisse(.5, 0., r) * pow(1. - k, 3.) * .8; a *= (1. - k) * (1. - k) * lisse(1., .85, r); return vec4f(c * a * select(1.1, .55, M.reglages[1].x > .5), 1.); }
+fn fs_onde(s: S) -> vec4f { let k = M.reglages[0].x; let c = M.reglages[0].yzw; let r = length(s.q) * 2.; var a = 0.; for (var i = 0; i < 3; i++) { let q = k * 1.15 - f32(i) * .2; if (q > 0.) { a += lisse(.07, 0., abs(r - q)) * (1. - f32(i) * .3); } } a += lisse(.5, 0., r) * pow(max(1. - k, 0.), 3.) * .8; a *= (1. - k) * (1. - k) * lisse(1., .85, r); return vec4f(c * a * select(1.1, .55, M.reglages[1].x > .5), 1.); }
 fn vs_ombre_balle(e: E) -> S { return sortie(poser(e.position), vec4f(1.), (e.uv - .5) * 2.); }
 fn fs_ombre_balle(s: S) -> vec4f { return vec4f(.03, .02, .12, M.reglages[0].x * lisse(1., .35, length(s.q))); }
 fn vs_repere(e: E) -> S { return vs_ombre_balle(e); }

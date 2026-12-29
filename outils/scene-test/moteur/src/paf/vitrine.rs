@@ -11,7 +11,8 @@ const COUCHES: u32 = 16;
 /// ce qu'il y a derrière : le terrain du jeu (scène entière), ou rien, sous quatre couleurs de lumière (ciel, sol, soleil, contre-jour)
 pub enum Fond { Terrain, Vide([[f32; 3]; 4]) }
 pub fn lumiere(t: &str) -> [[f32; 3]; 4] { let mut l = [[1.; 3]; 4]; for (l, c) in l.iter_mut().zip(t.split(' ')) { *l = teinte(c); } l }
-pub struct Vitrine { pub qui: Perso, vie: Vie, geste: usize, t: f64, balle: Option<P> }
+pub struct Vitrine { pub qui: Perso, vie: Vie, geste: usize, t: f64, pub balle: Option<P>, /// la carte du jeu : il regarde ce point quoi qu'il fasse
+    pub fixe: Option<P> }
 /// d'où on regarde : tour, hauteur du regard (angles), distance, et hauteur du point visé
 #[derive(Clone, Copy)] pub struct Vue { pub tour: f64, pub monte: f64, pub loin: f64, pub vise: f64, /// où l'animal au repos regarde, dans son repère ; None : vers la caméra
     pub regard: Option<V> }
@@ -28,7 +29,7 @@ impl Vitrine {
         // la balle arrive, la raquette s'arme ; puis la frappe, et elle repart. Au service, elle rebondit d'abord dans la main
         let u = t % cycle; let reste = frappe - u; let sert = nom == "service"; let main = P(0.02, 0.84, 0.4);
         e.balle = Some(ici + if reste < 0. { let v = -reste; ou + P(0., v * match coup { Coup::Lob => 5., Coup::Smash => -2.2, _ => 1.4 } - v * v * 2., v * if coup == Coup::Lob { 3.5 } else { 9. }) } else if sert { let k = b01(1. - reste / 0.35); let b = P(main.0, R + (main.1 - R) * sin(t * 5.).abs(), main.2); b.vers(ou, k) } else { let k = reste / frappe; P(ou.0 * (1. - k), ou.1 + k * if coup == Coup::Smash { 1.6 } else { -0.2 } + sin(k * PI) * 0.5, ou.2 + k * 4.5) });
-        if sert && reste > 0.35 { e.service = Some(ici + main); } else if reste < 0.45 { e.coup = Some((coup, ici + ou, if reste >= 0. { reste.max(1e-4) } else { reste })); } e.regard = e.balle.unwrap(); e
+        if sert && reste > 0.35 { e.service = Some(ici + main); } else if reste < 0.45 { e.coup = Some((coup, ici + ou, if reste >= 0. { reste.max(1e-4) } else { reste })); } e.regard = self.fixe.unwrap_or(e.balle.unwrap()); e
     }
     pub fn avancer(&mut self, dt: f64, geste: usize, vue: &Vue, alea: &mut dyn FnMut() -> f64) {
         let geste = geste.min(GESTES.len() - 1); if geste != self.geste { self.geste = geste; self.t = 0.; } if dt <= 0. { return; } self.t += dt; let e = self.envie(vue, dt); self.vie.animer(dt, &e, alea);
@@ -40,7 +41,7 @@ impl Partie {
     /// noms des espèces, couleurs et gestes, en JSON
     pub fn catalogue(&self) -> String { serde_json::json!({ "especes": self.especes().collect::<Vec<_>>(), "camps": CAMPS.concat(), "gestes": GESTES }).to_string() }
     pub fn vitrine(&self, espece: usize, camp: usize, visiere: bool) -> Vitrine {
-        let espece = espece.min(self.l.especes.len() - 1); let nom = &self.l.especes[espece].nom; let b = self.betes.iter().find(|b| b.nom == *nom).unwrap_or(&self.betes[0]).clone(); let mut v = Vitrine { qui: Perso { espece, camp: CAMPS.concat()[camp % 6], visiere }, vie: Vie::nouvelle(b, 2.), geste: 0, t: 0., balle: None };
+        let espece = espece.min(self.l.especes.len() - 1); let nom = &self.l.especes[espece].nom; let b = self.betes.iter().find(|b| b.nom == *nom).unwrap_or(&self.betes[0]).clone(); let mut v = Vitrine { qui: Perso { espece, camp: CAMPS.concat()[camp % 6], visiere }, vie: Vie::nouvelle(b, 2.), geste: 0, t: 0., balle: None, fixe: None };
         for _ in 0..20 { v.avancer(0.03, 0, &Vue { tour: 0.2, monte: 0., loin: 5., vise: 1., regard: None }, &mut || 0.5); } v
     }
     /// l'image à dessiner. `soleil` : d'où vient la lumière du jeu, la seule qui fasse de l'ombre. Sans décor, tout tourne ensemble pour qu'elle arrive de trois quarts sur l'animal

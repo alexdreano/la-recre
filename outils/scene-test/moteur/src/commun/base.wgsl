@@ -23,6 +23,8 @@ struct Objet { place: mat4x4f, normale: mat4x4f, divers: vec4f }
 fn lisse(a: f32, b: f32, x: f32) -> f32 { let t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); } // accepte a > b, contrairement à smoothstep
 // rangé dans l'alpha de la scène : de 0, net, à 1, tout à fait flou. L'image finale n'a pas besoin de la profondeur, quatre fois plus lourde à garder
 fn recul(ecran: vec4f) -> f32 { let d = 1. / ecran.w; return .35 * lisse(V.net.x, V.net.y, d) + .65 * lisse(V.net.y, V.net.z, d); }
+// un calcul impossible (0 / 0) ou sans fin en un seul point, étalé ensuite par le flou et les lueurs, noircit tout un pan de l'image : on lit les bits, car une carte graphique a le droit d'ignorer les tests ordinaires sur ces nombres
+fn sain(c: vec4f) -> vec4f { let faux = (bitcast<vec4u>(c) & vec4u(0x7f800000u)) == vec4u(0x7f800000u); return select(clamp(c, vec4f(-60.), vec4f(60.)), vec4f(.4, .4, .4, 1.), faux); }
 fn aux(p: vec2f) -> vec4f { let i = p - 289. * floor(p / 289.); return bitcast<vec4f>(textureLoad(bruitT, vec2i(min(i, vec2f(288.))), 0)); }
 fn b1(p: vec2f) -> f32 { return aux(p).x; }
 fn bn(p: vec2f) -> f32 { let i = floor(p); var f = p - i; f = f * f * (3. - 2. * f); let h = aux(i); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }

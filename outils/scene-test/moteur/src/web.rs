@@ -13,6 +13,10 @@ impl Jeu {
     pub fn choisir(&mut self) { self.0.partie.choisir(); }
     /// impose l'animal d'un joueur (0 : moi), pour un essai
     pub fn imposer(&mut self, i: usize, nom: &str) { let k = self.0.partie.especes().position(|e| e == nom); self.0.partie.force[i] = k; self.0.partie.choisir(); }
+    /// d'où l'on regarde : 0 de loin, 1 de près, 2 derrière l'épaule
+    pub fn camera(&mut self, n: u8) { self.0.partie.camera = n; }
+    /// pour les essais : une balle haute, à smasher
+    pub fn balle_haute(&mut self) { if let Some(m) = &mut self.0.partie.m { m.balle_haute(); } }
     pub fn commencer(&mut self, niveau: usize) { self.0.partie.commencer(niveau); }
     pub fn frapper(&mut self, lob: bool, t: u8) { self.0.frapper(lob, t); }
     pub fn avancer(&mut self, dt: f64, t: u8) { self.0.avancer(dt, t); }

@@ -43,7 +43,8 @@ fn bouche(b: vec3f, f: mat4x4f) -> vec4f {
   let bas = arc - ouvert * r.w * 2.6 * sqrt(max(1. - u * u, 0.)); let trou = net(q.y - arc) * net(bas - q.y) * step(.02, ouvert) * bout; var c = vec3f(.045, .015, .018); let langue = net(length(vec2f(q.x / l * 1.35, (q.y - bas) / (r.w * 1.7 * ouvert + .001))) - .62); var dedans = mix(vec3f(.16, .02, .03), vec3f(.82, .2, .22), langue); dedans = mix(dedans, vec3f(1., .97, .92), net(arc - .0055 - q.y) * step(.25, ouvert) * step(u, .72));
   return vec4f(mix(c, dedans, trou * (1. - ligne)), max(max(ligne, sillon), trou));
 }
-@fragment fn fs(s: S) -> @location(0) vec4f {
+@fragment fn fs(s: S) -> @location(0) vec4f { return sain(peint(s)); }
+fn peint(s: S) -> vec4f {
   let v = normalize(V.oeil.xyz - s.m); var n = normalize(s.n); let g = s.genre; let h = s.d.x; var base = s.c.rgb; let creux = s.c.a; var c: vec3f; var alpha = 1.; let fb = fwidth(s.b); let fu = fwidth(s.uv.xy); large = max(max(fb.x, max(fb.y, fb.z)), 1e-5);
   if (PELAGE) {
     if (s.d.y > 0.) { discard; }

@@ -10,6 +10,9 @@
 //!   scene-paf corps [matchs]                      vérifie que rien ne se traverse, en jouant de vrais matchs
 //!   scene-paf poser <espèce,espèce…|tous> <dossier> [court]     photographie des animaux au repos, de tous les côtés (VUES=face,visage : ces vues seulement)
 //!   scene-paf bouger <espèce> <dossier> <geste…>   une planche par geste (droit, revers, volee, lob, smash, course, joie0…)
+//!   scene-paf noir <dossier> [secondes]           joue et dessine des matchs entiers : aucune image ne doit noircir
+//!   scene-paf allure                              vitesse et élan des animaux tels qu'on les voit : aucun départ en flèche
+//!   scene-paf vignette <espèce> <geste> <image.png>      la carte du jeu (INSTANT, VUE, BALLE : voir plateau.rs)
 //!   scene-paf cartes                               cartes graphiques trouvées
 #[cfg(target_arch = "wasm32")] fn main() {}
 #[cfg(not(target_arch = "wasm32"))]
@@ -32,9 +35,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         ["bouger", nom, d, ref gestes @ ..] => { use scene_paf::atelier::*; let mut a = Atelier::ouvrir(Path::new("../../../games/paf/rust/paf.bin"), Path::new("jeu/betes.bin"))?; let k = a.betes.iter().position(|b| b.nom == *nom).ok_or("espèce absente de betes.bin")?; fs::create_dir_all(d)?; for g in gestes { a.geste(k, g, &Path::new(d).join(format!("{g}.png")))?; } }
         ["plateau", d, ref n @ ..] => { fs::create_dir_all(d)?; let mut p = scene_paf::plateau::Plateau::ouvrir()?; for n in if n.is_empty() { &["pc", "debout", "couche", "accueil"][..] } else { n } { p.photo(n, &Path::new(d).join(format!("{n}.png")))?; } }
+        ["vignette", espece, geste, vers] => scene_paf::plateau::Plateau::ouvrir()?.vignette(espece, geste, Path::new(vers))?,
         ["effets", d] => { fs::create_dir_all(d)?; scene_paf::plateau::Plateau::ouvrir()?.effets(Path::new(d))?; }
+        ["noir", d, ref n @ ..] => if !scene_paf::plateau::Plateau::ouvrir()?.noir(Path::new(d), n.first().map_or(Ok(45.), |n| n.parse())?)? { std::process::exit(1); },
         ["couts", ref n @ ..] => { let mut p = scene_paf::plateau::Plateau::ouvrir()?; for n in n { p.couts(n)?; } }
         ["mesurer", ref noms @ ..] => { let mut s = scene_paf::paquet::ouvrir(&fs::read("../../../games/paf/rust/paf.bin")?)?; let mut l = vec![]; for m in scene_paf::paf::bete::deballer(&fs::read("jeu/betes.bin")?)? { if noms.is_empty() || noms.iter().any(|n| *n == m.nom) { l.push(scene_paf::paf::bete::ranger(&mut s, &m)); } } let suivant = std::sync::atomic::AtomicUsize::new(0); std::thread::scope(|t| for _ in 0..5 { t.spawn(|| while let Some(b) = l.get(suivant.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) { scene_paf::essai_geste::mesurer(b); }); }); }
+        ["allure"] => if !scene_paf::controle::allure(8) { std::process::exit(1); },
         ["robots", ref n @ ..] => if !scene_paf::controle::robots(n.first().map_or(Ok(100), |n| n.parse())?) { std::process::exit(1); },
         ["gestes", d] => { let j: serde_json::Value = serde_json::from_str(&fs::read_to_string(Path::new(d).join("gestes.json"))?)?; let mut bon = true; for a in j.as_array().unwrap() { match gestes(a) { Ok(t) => println!("✓ {t}"), Err(e) => { bon = false; println!("✗ {} : {e}", a["espece"]); } } } if !bon { std::process::exit(1); } }
         ["film", d, n, l, h, ref reste @ ..] => {

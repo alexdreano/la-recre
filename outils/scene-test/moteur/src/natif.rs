@@ -49,6 +49,8 @@ prise! {
     paf_cadence(p) -> *mut c_char { let r = &p.r; texte(format!("{:.0},{:.0}", if r.duree > 0. { r.images as f64 / r.duree } else { 0. }, CRANS[r.cran] * 100.)) }
     /// « directe », « MetalFX » ou « lissage »
     paf_moyen(p) -> *mut c_char { texte(p.j.ecran.moyen().into()) }
+    /// d'où l'on regarde : 0 de loin, 1 de près, 2 derrière l'épaule
+    paf_camera(p, n: u32) { p.j.partie.camera = n.min(2) as u8; }
     paf_choisir(p) { p.j.partie.choisir(); }
     paf_commencer(p, niveau: u32) { (p.r.images, p.r.duree) = (0, 0.); p.j.partie.commencer(niveau.min(2) as usize); }
     paf_frapper(p, lob: bool, t: u8) { p.j.frapper(lob, t); }

@@ -53,6 +53,7 @@ final class PafMoteur: NSObject {
         guard let j = jeu else { if id > 0 { repondre(id, nil, "moteur fermé") }; return }
         switch quoi {
         case "tailler": tailler(j, n("l"), n("h"))
+        case "camera": paf_camera(j, UInt32(max(0, n("n")))); aRedessiner = true
         case "choisir": partie = n("partie"); paf_choisir(j); dernier = ""
         case "commencer": partie = n("partie"); touches = 0; paf_commencer(j, UInt32(max(0, n("niveau")))); dernier = ""
         case "frapper": paf_frapper(j, oui("lob"), UInt8(truncatingIfNeeded: n("touches")))

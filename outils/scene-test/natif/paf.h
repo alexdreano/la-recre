@@ -10,6 +10,7 @@ bool paf_surface(Prise *p, void *couche);
 void paf_reduire(Prise *p, float k);
 char *paf_moyen(Prise *p);
 char *paf_cadence(Prise *p);
+void paf_camera(Prise *p, uint32_t n);
 void paf_choisir(Prise *p);
 void paf_commencer(Prise *p, uint32_t niveau);
 void paf_frapper(Prise *p, bool lob, uint8_t touches);

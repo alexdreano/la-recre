@@ -12,6 +12,7 @@ export class Jeu {
   recevoir({ partie, faits, tableau, perdue }) { if (perdue) this.perdue = perdue; if (partie !== this.partie) return; this.f.push(...faits); this.t = tableau; } // un message parti avant le nouveau match ne compte plus
   tailler(l, h) { poster({ quoi: 'tailler', l, h }); }
   reduire(k) { poster({ quoi: 'reduire', k }); } // ?reduire=67 : image calculée à 67 %, agrandie par MetalFX quand l'appareil l'a
+  camera(n) { poster({ quoi: 'camera', n }); }
   moyen() { return demander({ quoi: 'moyen' }); }
   cadence() { return demander({ quoi: 'cadence' }); } // images par seconde du moteur, pas de la page
   choisir() { this.partie++; this.t = []; this.f = []; poster({ quoi: 'choisir', partie: this.partie }); }

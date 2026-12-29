@@ -20,6 +20,7 @@ F(void, tailler)(JNIEnv *e, jclass c, jlong t, jint l, jint h) { paf_tailler(P, 
 F(void, reduire)(JNIEnv *e, jclass c, jlong t, jfloat k) { paf_reduire(P, k); }
 F(jstring, cadence)(JNIEnv *e, jclass c, jlong t) { return dire(e, paf_cadence(P)); }
 F(jstring, moyen)(JNIEnv *e, jclass c, jlong t) { return dire(e, paf_moyen(P)); }
+F(void, camera)(JNIEnv *e, jclass c, jlong t, jint n) { paf_camera(P, (uint32_t)(n < 0 ? 0 : n)); }
 F(void, choisir)(JNIEnv *e, jclass c, jlong t) { paf_choisir(P); }
 F(void, commencer)(JNIEnv *e, jclass c, jlong t, jint n) { paf_commencer(P, n); }
 F(void, frapper)(JNIEnv *e, jclass c, jlong t, jboolean lob, jint k) { paf_frapper(P, lob, k); }

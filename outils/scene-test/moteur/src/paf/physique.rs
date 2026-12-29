@@ -11,6 +11,9 @@ const G: f64 = 9.81;
 /// freinage de l'air, et portance d'une balle qui tourne (effet Magnus), par mètre et par radian
 const AIR: f64 = 0.011;
 const MAGNUS: f64 = 0.0019;
+/// sous cette vitesse, une balle ne rebondit plus : elle roule, freinée par le gazon (part perdue par seconde)
+pub const REPOS: f64 = 0.55;
+const ROULE: f64 = 1.6;
 const TOURNE: f64 = 0.14; // part de la rotation perdue par seconde
 /// haut du filet : une bande ronde, tenue par une sangle
 pub const BANDE: f64 = 0.89;
@@ -76,6 +79,13 @@ impl Vol {
         }
         Contact { surface: s, ou: plus(self.p, n, -R), normale: n, force: -vn }
     }
+    /// posée sur le gazon : elle tourne juste comme elle avance, et s'arrête. `force` nulle : ce n'est pas un choc
+    fn rouler(&mut self, dt: f64) -> Contact {
+        let k = 1. - ROULE * dt;
+        self.v = [self.v[0] * k, 0., self.v[2] * k];
+        self.w = [self.v[2] / R, self.w[1] * k, -self.v[0] / R];
+        Contact { surface: Surface::Sol, ou: [self.p[0], 0., self.p[2]], normale: [0., 1., 0.], force: 0. }
+    }
     /// un pas dans l'air, sans rien toucher
     pub fn voler(&mut self, dt: f64) {
         let l = norme(self.v);
@@ -101,7 +111,7 @@ impl Vol {
         self.voler(dt);
         let dedans = avant[0].abs() <= X + R && avant[2].abs() <= Z + R;
         let mut e = None;
-        if self.p[1] < R && self.v[1] < 0. { self.p[1] = R; e = Some(self.choc(Surface::Sol, [0., 1., 0.])); }
+        if self.p[1] < R && self.v[1] < 0. { self.p[1] = R; e = Some(if self.v[1] > -REPOS { self.rouler(dt) } else { self.choc(Surface::Sol, [0., 1., 0.]) }); }
         if self.p[0].abs() < X + R { e = self.filet(avant).or(e); }
         if let Some(c) = self.poteaux() { e = Some(c); }
         for (a, b, bord) in [(0, 2, X), (2, 0, Z)] {

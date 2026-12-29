@@ -2,7 +2,7 @@
 use crate::paf::{regles::*, robot::*};
 use std::thread;
 
-#[derive(Default)] struct Bilan { gagne: bool, fini: bool, frappes: u32, points: u32, rates: u32, long: u32, secondes: f64, fautes: Vec<String> }
+#[derive(Default)] struct Bilan { gagne: bool, fini: bool, frappes: u32, points: u32, rates: u32, long: u32, secondes: f64, fautes: Vec<String>, raisons: std::collections::BTreeMap<String, u32> }
 /// un match entier, avec ce qui ne doit jamais arriver à la balle
 fn match_(niveau: usize, adresse: f64, graine: u64) -> Bilan {
     const DT: f64 = 1. / 60.; let mut de = De::nouveau(graine); let mut m = Match::nouveau(niveau, Box::new(move || de.tirer())); let mut r = Robot::nouveau(adresse, graine); let mut b = Bilan::default(); let mut calme = 0.;
@@ -11,7 +11,7 @@ fn match_(niveau: usize, adresse: f64, graine: u64) -> Bilan {
         if p.iter().any(|v| !v.is_finite()) { faute("balle perdue"); break; } if p[1] < 0.07 { faute("balle sous le sol"); }
         if !m.balle.sortie && (p[0].abs() > 5.02 && p[2].abs() > 1. /* la porte, de part et d’autre du filet */ || p[2].abs() > 10.02) && p[1] < 2.9 { faute("balle dans une paroi"); }
         // un échange où personne ne touche plus la balle doit finir tout seul
-        calme += DT; for f in &m.faits { match f { Fait::Frappe { .. } => { b.frappes += 1; calme = 0.; } Fait::Point { .. } => { b.points += 1; calme = 0.; } Fait::Rate { .. } => b.rates += 1, _ => {} } } if m.phase != Phase::Jeu { calme = 0.; } if calme > 8. { faute("balle coincée"); calme = 0.; }
+        calme += DT; for f in &m.faits { match f { Fait::Frappe { .. } => { b.frappes += 1; calme = 0.; } Fait::Point { moi, dit, .. } => { b.points += 1; calme = 0.; *b.raisons.entry(format!("{} {dit}", if *moi { "moi" } else { "lui" })).or_default() += 1; } Fait::Rate { .. } => b.rates += 1, _ => {} } } if m.phase != Phase::Jeu { calme = 0.; } if calme > 8. { faute("balle coincée"); calme = 0.; }
     }
     b.gagne = m.jeux[0] > m.jeux[1]; b.fini = m.terminee; b.long = m.long; b
 }
@@ -23,6 +23,7 @@ pub fn robots(n: u64) -> bool {
         let l = l.join().unwrap(); let part = l.iter().filter(|b| b.gagne).count() as f64 * 100. / n as f64; let points = l.iter().map(|b| b.points).sum::<u32>() as f64; let som = |f: fn(&Bilan) -> f64| l.iter().map(f).sum::<f64>();
         let fautes: Vec<_> = l.iter().flat_map(|b| &b.fautes).collect(); let finis = l.iter().all(|b| b.fini); let but = ATTENDU[k / 3][k % 3]; let ok = (part - but).abs() <= ECART && fautes.is_empty() && finis; bon &= ok;
         println!("{} {:9} adresse {} : {part:3.0} % gagnés (attendu {but:.0}), {:.1} frappes par point, {:.0} s par match, plus long échange {}, {:.1} coups dans le vide{}", if ok { "✓" } else { "✗" }, NIVEAUX[k / 3].nom, [0.35, 0.65, 0.95][k % 3], som(|b| b.frappes as f64) / points, som(|b| b.secondes) / n as f64, l.iter().map(|b| b.long).max().unwrap(), som(|b| b.rates as f64) / n as f64, if finis { "" } else { ", match sans fin" });
+        if std::env::var("RAISONS").is_ok() { let mut t = std::collections::BTreeMap::<&String, u32>::new(); for b in &l { for (k, v) in &b.raisons { *t.entry(k).or_default() += v; } } println!("    {}", t.iter().map(|(k, v)| format!("{k} {:.0} %", *v as f64 * 100. / points)).collect::<Vec<_>>().join(", ")); }
         for f in fautes.iter().take(3) { println!("    {f}"); }
     }
     bon
@@ -74,4 +75,13 @@ pub fn corps(n: u64) -> bool {
     let juste = oui * 100 >= (oui + non) * 96; println!("  {} à-coups : {raq} de la raquette, {main} de la main gauche (au plus un pour 15 000 images par joueur)\n  {} balle sur le tamis à la frappe : {oui} sur {} (au moins 96 %)", if doux { "✓" } else { "✗" }, if juste { "✓" } else { "✗" }, oui + non);
     println!("  {} bout de la queue à plus de 9 m/s : {:.2} % des images (moins de 1 %)", if calme { "✓" } else { "✗" }, vive as f64 * 100. / vue.max(1) as f64); let bon = doux && juste && calme && v.iter().all(|x| x.1.1 == 0) && glisse < 0.003; println!("{} {n} matchs, {images} images, animaux : {}", if bon { "✓" } else { "✗" }, faits.iter().map(|i| noms[*i].as_str()).collect::<Vec<_>>().join(", ")); println!("  {} pied posé : glisse d'au plus {:.1} mm par image", if glisse < 0.003 { "✓" } else { "✗" }, glisse * 1000.);
     for (q, (d, c, o)) in v.iter().take(24) { println!("  {} {q} : {:.1} cm au pire, {c} images au-delà de 1 cm ({o})", if *c == 0 { "✓" } else { "✗" }, -d * 100.); } bon
+}
+
+/// `allure` : la vitesse et l'élan des corps, fente comprise, tels qu'on les voit. Un animal ne part pas comme une flèche, surtout au moment de frapper
+pub fn allure(n: u64) -> bool {
+    use crate::paf::partie::*; use std::{cell::RefCell, rc::Rc}; let s = std::sync::Arc::new(crate::paquet::ouvrir(&std::fs::read("../../../games/paf/rust/paf.bin").unwrap()).unwrap()); const DT: f64 = 1. / 60.;
+    let l: Vec<_> = (1..=n).map(|g| { let s = s.clone(); thread::spawn(move || { let mut v: [Vec<(f64, f64)>; 4] = Default::default(); let mut de = De::nouveau(g); let mut p = Partie::nouvelle(&s, Rc::new(RefCell::new(move |_| de.tirer()))).unwrap(); p.commencer(g as usize % 3); let mut r = Robot::nouveau(0.8, g); let mut avant = [None; 2]; let mut sauts = 0;
+        for _ in 0..60 * 150 { if p.ecran != Ecran::Jeu { break; } let (t, f) = r.jouer(p.m.as_ref().unwrap(), DT); if let Some(c) = f { p.frapper(c, t); } p.avancer(DT, t, 1.6); if p.ecran != Ecran::Jeu { break; } let Some(m) = &p.m else { break }; for (i, q) in p.vies().enumerate() { let c = q.corps(); let j = &m.joueurs[i]; if let Some((o, u)) = avant[i] { let w: crate::geo::V = (c - o) * (1. / DT); let a = (w - u).long() / DT; let k = i * 2 + (j.elan.is_some() || j.frappe > 0.3) as usize; if w.long() > 12. { sauts += 1; } else { v[k].push((w.long(), a)); } avant[i] = Some((c, w)); } else { avant[i] = Some((c, crate::geo::NUL)); } } } (v, sauts) }) }).collect::<Vec<_>>().into_iter().map(|t| t.join().unwrap()).collect(); let mut bon = true; let sauts: u32 = l.iter().map(|x| x.1).sum();
+    for (k, nom) in ["moi, en course", "moi, en frappant", "l'autre, en course", "l'autre, en frappant"].iter().enumerate() { let (mut v, mut a): (Vec<f64>, Vec<f64>) = l.iter().flat_map(|x| &x.0[k]).copied().unzip(); v.sort_by(f64::total_cmp); a.sort_by(f64::total_cmp); let q = |l: &[f64], p: f64| l[((l.len() - 1) as f64 * p) as usize]; let (v99, a99) = (q(&v, 0.99), q(&a, 0.99)); let ok = v99 < 6.3 && a99 < [60., 80.][k % 2]; bon &= ok; println!("{} {nom:21} : vitesse {:.1} m/s d'ordinaire, {v99:.1} au pire centième, {:.1} au plus ; élan {:.0}, {a99:.0} et {:.0} m/s²", if ok { "✓" } else { "✗" }, q(&v, 0.5), q(&v, 1.), q(&a, 0.5), q(&a, 1.)); }
+    println!("{} {sauts} déplacements d'un bloc", if sauts == 0 { "✓" } else { "✗" }); bon && sauts == 0
 }

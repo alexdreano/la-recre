@@ -10,7 +10,8 @@ struct Place { m: vec3f, n: vec3f }
   if (LISERE) { let f = 1. - max(dot(v, n), 0.); let k = mix(V.sol.rgb, V.haut.rgb, .35) * (.35 + .65 * max(n.y, 0.)) * f * f * f * .55; s.ap += k * .7; s.ar += k * .3; } return s;
 }
 @vertex fn vsOmbre(e: E) -> @builtin(position) vec4f { return V.ombre * vec4f(placer(e).m, 1.); }
-@fragment fn fs(s: S) -> @location(0) vec4f {
+@fragment fn fs(s: S) -> @location(0) vec4f { return sain(peint(s)); }
+fn peint(s: S) -> vec4f {
   let b = peindre(M.couleur * s.c, Point(s.m, vec2f(0.), s.g, s.l.w, s.l.xyz)); if (b.a < .08) { discard; } var o = 1.; if (RECOIT) { o = ombre(s.m, normalize(s.n)); }
   var c = (s.sp * b.rgb + s.sr) * o + s.ap * b.rgb + s.ar; if (BRUME) { c = embrumer(c, s.m); } return vec4f(c, b.a);
 }

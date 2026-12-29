@@ -22,7 +22,9 @@ pub struct Vie {
     pub poses: Vec<(V, f64)>, sol_avant: f64, ou: V, /// vers où le bassin se tourne en courant
     hanches: f64, /// ce que les corrections ont déplacé à l'image d'avant : on repart de là, sans à-coup
     garde_raq: Raquette, /// ce qui reste d'un écart imposé à la raquette, vu du torse : il s'efface en douceur
-    reste: (V, V), garde_g: V, garde_main: V, recul: V, place: V, va: V, talon: [f64; 2], vif: bool,
+    reste: (V, V), garde_g: V, garde_main: V, recul: V, place: V, va: V, talon: [f64; 2], vif: bool, /// la fente : de combien le corps s'écarte de sa course, et à quelle vitesse
+    fente: V, fente_v: V, /// celle qu'il faudra à l'instant du contact
+    touche: (f64, f64),
 }
 /// fréquence des corrections
 const TOURS: usize = 10; const MARGE: f64 = 0.012;
@@ -37,8 +39,10 @@ fn secours(i: usize) -> V { let l = [0.05, 0.1, 0.16, 0.23, 0.3][i / 14]; let i 
 impl Vie {
     pub fn nouvelle(b: Bete, t: f64) -> Vie {
         let q: Vec<V> = b.gabarit.queue.iter().map(|p| V::from(*p)).collect(); let pied = Pied { p: NUL, yaw: 0., de: NUL, t: 1., duree: 0.2, vol: false, air: false, vise: NUL }; let g = garde(); let r = g.raquette(); let pose = b.repos.clone();
-        Vie { b, faire: Faire::Rien, depart: 0., ecart: Posture([0.; N]), ecart_v: Posture([0.; N]), passage: 0.01, depuis: 9., derniere: g, avant: g, voulue: NUL, pieds: [pied; 2], tete: [0.; 4], regard: [0.; 2], cligne: 2., queue_v: vec![NUL; q.len()], queue: q, devie: [0.; 2], oreilles: [[0.; 4]; 2], tete_p: NUL, tete_v: NUL, coude: [0.; 2], vit: NUL, pose, raquette: r, visage: Visage::default(), souffle: NUL, t, neuf: true, contact: 0., fige: NUL, poses: vec![], sol_avant: 0., ou: NUL, hanches: 0., garde_raq: r, garde_main: NUL, reste: (NUL, NUL), garde_g: NUL, recul: NUL, place: NUL, va: NUL, talon: [0.; 2], vif: false }
+        Vie { b, faire: Faire::Rien, depart: 0., ecart: Posture([0.; N]), ecart_v: Posture([0.; N]), passage: 0.01, depuis: 9., derniere: g, avant: g, voulue: NUL, pieds: [pied; 2], tete: [0.; 4], regard: [0.; 2], cligne: 2., queue_v: vec![NUL; q.len()], queue: q, devie: [0.; 2], oreilles: [[0.; 4]; 2], tete_p: NUL, tete_v: NUL, coude: [0.; 2], vit: NUL, pose, raquette: r, visage: Visage::default(), souffle: NUL, t, neuf: true, contact: 0., fige: NUL, poses: vec![], sol_avant: 0., ou: NUL, hanches: 0., garde_raq: r, garde_main: NUL, reste: (NUL, NUL), garde_g: NUL, recul: NUL, place: NUL, va: NUL, talon: [0.; 2], vif: false, fente: NUL, fente_v: NUL, touche: (0., 0.) }
     }
+    /// où se tient le corps, fente comprise : pour les contrôles
+    pub fn corps(&self) -> V { self.place }
     /// tout déplacer d'un bloc, sans que rien ne le sente (la galerie : courir sur place)
     pub fn decaler(&mut self, d: V) { for p in &mut self.pieds { p.p += d; p.de += d; p.vise += d; } for q in &mut self.queue { *q += d; } self.tete_p += d; self.ou += d; self.place += d; for q in &mut self.pose { q.p += d; } self.raquette.p += d; }
     fn fini(&self, e: &Envie) -> Option<Geste> { let (c, b, r) = e.coup?; let l = Rep { r: Rot::y(e.ry), p: e.p }.inv() * b; let g = if let Faire::Frappe(g, _) = self.faire { if r < 0. || self.contact > 0. { g } else { geste(c, l) } } else { geste(c, l) }; if r < -suite_de(g) { None } else { Some(g) } }
@@ -51,7 +55,7 @@ impl Vie {
         let pareil = match (self.faire, faire) { (Faire::Frappe(a, x), Faire::Frappe(b, y)) => a == b && (x == y || x && !y), (a, b) => a == b }; if !pareil { self.depart = t; } self.contact = if let Some((_, _, r)) = e.coup { r } else { 0. };
         let depuis = t - self.depart; let mut but = match faire {
             Faire::Accueil => pose_accueil(t, e.accueil.unwrap()), Faire::Joie => joie(depuis, e.sorte), Faire::Peine => peine(depuis), Faire::Sert => avant_service(t, chez * e.service.unwrap(), chez * e.balle.unwrap_or(e.p)),
-            Faire::Frappe(g, _) => { let (_, b, r) = e.coup.unwrap(); if r >= 0. { self.fige = chez * b; } frappe(g, self.fige, super::physique::R, -r, &ga) } _ => attente(t, e.balle.map(|b| chez * b), if e.balle.is_some() { 1. } else { 0.3 }) };
+            Faire::Frappe(g, _) => { let (_, b, r) = e.coup.unwrap(); if r >= 0. { self.fige = chez * b; } let i = frappe(g, self.fige, super::physique::R, 0., &ga); self.touche = (i.0[X], i.0[Z]); frappe(g, self.fige, super::physique::R, -r, &ga) } _ => attente(t, e.balle.map(|b| chez * b), if e.balle.is_some() { 1. } else { 0.3 }) };
         // en course, le buste part devant et le bras se balance avec les jambes
         let c = b01(vite / 5.) * if matches!(faire, Faire::Attend) { 1. } else { 0.25 }; let cap = libm::atan2(v.0, v.2); let cap = if cap.abs() < 1.95 { borne(cap, -1.3, 1.3) } else { tourne(cap + PI) }; self.hanches += (cap * b01((vite - 0.8) / 2.) - self.hanches) * if self.neuf { 1. } else { amorti(dt, 13.) }; let ha = self.hanches * if matches!(faire, Faire::Attend) { 1. } else { 0.6 }; but = but.plus(BY, ha).plus(TY, -0.8 * ha);
         if c > 0.01 { let k = Rot::y(-ha) * v * (1. / vite.max(0.1)); let bal = libm::sin(t * 17.); but = but.plus(TP, 0.24 * k.2 * c).plus(TR, -0.2 * k.0 * c).plus(C + 2, 0.03 * bal * c).plus(GP + 2, -0.07 * bal * c).plus(GP, 0.1 * c).plus(OREILLE, 0.45 * c).plus(B, 0.012 * c + 0.012 * c * bal.abs()); }
@@ -59,6 +63,10 @@ impl Vie {
         if !pareil && !self.neuf { let d = self.derniere; let a = self.avant; self.ecart = Posture(std::array::from_fn(|i| d.0[i] - but.0[i])); let k = 1. / dt.max(1e-3); self.ecart_v = Posture(std::array::from_fn(|i| { let m = if i < 9 || (GP..GP + 3).contains(&i) { 4. } else { 1. }; borne((d.0[i] - a.0[i]) * k, -m, m) })); self.depuis = 0.; self.passage = match e.coup { Some((_, _, r)) if matches!(faire, Faire::Frappe(..)) && r > 0. => borne(r * 0.8, 0.05, 0.24), _ => 0.3 }; }
         self.faire = faire; self.depuis += dt; let u = b01(self.depuis / self.passage); let (h00, h10) = ((1. + 2. * u) * (1. - u) * (1. - u), u * (1. - u) * (1. - u) * self.passage); let mut p = Posture(std::array::from_fn(|i| but.0[i] + self.ecart.0[i] * h00 + self.ecart_v.0[i] * h10));
         p.0[H] = p.0[H].max(0.); p.0[B] = borne(p.0[B], -0.03, 0.146);
+        /* la fente a son propre élan : elle arrive juste à la frappe, sans bondir, puis se referme */
+        let but = V(p.0[X], 0., p.0[Z]); if self.neuf || e.accueil.is_some() { self.fente = but; self.fente_v = NUL; } else {
+            let r = match e.coup { Some((_, _, r)) if matches!(faire, Faire::Frappe(..)) && r > 0. => r, _ => 0. }; let bond = if r > 0. { let c = V(self.touche.0, 0., self.touche.1); let r = r.max(dt); let a = ((c - self.fente) - self.fente_v * r) * (3. / (r * r)); a.au_plus(70.) } else { (but - self.fente) * 90. - self.fente_v * 19. };
+            self.fente_v += bond.au_plus(70.) * dt; self.fente += self.fente_v * dt; } p.0[X] = self.fente.0; p.0[Z] = self.fente.2;
         self.avant = self.derniere; self.derniere = p; if self.neuf { self.avant = p; }
         /* le corps reste dans le court */
         self.recul = if self.neuf { NUL } else { self.recul * libm::exp(-dt * 6.) }; let mut place = racine * V(p.0[X], 0., p.0[Z]) + self.recul; let dedans = V(borne(place.0, -MUR_X + 0.46, MUR_X - 0.46), 0., { let s = if e.p.2 < 0. { -1. } else { 1. }; if e.accueil.is_some() { place.2 } else { s * borne(place.2 * s, 0.46, MUR_Z - 0.4) } }); if e.accueil.is_none() { let q = chez * dedans; let d = V(q.0 - p.0[X], 0., q.2 - p.0[Z]); p.0[X] += d.0; p.0[Z] += d.2; place = dedans; }

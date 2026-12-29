@@ -32,12 +32,15 @@ pub struct Partie {
     ecrase: (V, f64, f64), /// deux dernières traces au sol : x, z, sens et force
     traces: [[f64; 4]; 2], /// secondes depuis mon dernier beau smash : le temps se retient un instant
     beau: f64, /// couleur et force de la traînée
-    trace_air: [f32; 4],
+    trace_air: [f32; 4], /// d'où l'on regarde le match : 0 de loin, 1 de près, 2 derrière l'épaule
+    pub camera: u8,
 }
 /// vitesse du temps après un beau smash : presque arrêté, puis il repart
 fn retenue(t: f64) -> f64 { let q = borne((t - 0.16) / 0.34, 0., 1.); 0.28 + 0.72 * q * q * (3. - 2. * q) }
 /// étire de `k` le long de `n` (unitaire) sans changer de volume
 fn etirer(n: V, k: f64) -> R3 { let l = 1. / k.sqrt(); [0, 1, 2].map(|i| { let mut c = [0.; 3]; c[i] = l; add(c, mult(n, (k - l) * n[i])) }) }
+/// à l'accueil, chacun sa place sur l'allée fleurie : où, tourné vers où
+fn pose_de(i: usize) -> (V, f64) { if i == 0 { ([5.95, 0., 0.95], 0.12) } else { ([7.02, 0., 0.55], -0.16) } }
 fn mel(a: f64, b: f64, t: f64) -> f64 { a + (b - a) * t } fn amorti(dt: f64, k: f64) -> f64 { 1. - libm::exp(-dt * k) } fn vers(a: V, b: V, k: f64) -> V { [mel(a[0], b[0], k), mel(a[1], b[1], k), mel(a[2], b[2], k)] }
 fn signe(v: f64) -> f64 { if v > 0. { 1. } else if v < 0. { -1. } else { 0. } }
 /// « #rrggbb » vers la couleur calculée
@@ -69,7 +72,7 @@ impl Partie {
         let repos = [etat.attributs[7].nombres.clone(), etat.attributs[8].nombres.clone()]; let matiere = l.roles.values().chain(l.especes.iter().flat_map(|e| &e.raquette)).map(|o| (*o, s.d.objets[*o].parts[0].matiere)).collect(); let geometries = l.especes.iter().map(|e| geo(e.souple)).collect();
         for e in &l.especes { for o in e.dessins.iter().chain(&e.raquette) { etat.vus[*o] = false; } } for k in ["balle", "couture", "lueur", "ombre", "repere", "sillage", "grains"] { etat.vus[l.roles[k]] = false; } for i in 0..6 { etat.vus[l.roles[&format!("onde{i}")]] = false; }
         for b in &s.betes { for o in [b.peau, b.poils] { etat.vus[o] = false; } }
-        let mut p = Partie { betes: s.betes.clone(), force: [None; 2], l, etat, m: None, ecran: Ecran::Accueil, joueurs: vec![], acteurs: vec![], hasard, temps: 0., net: 26., image: 0, vue_reflet: [1e3; 3], avant: vec![], gagne: false, faits: vec![], entre_deux: vec![], geometries, cam: None, oeil: [0.; 3], rot_balle: rot(0, 0.), traine: vec![], tenue: false, ondes: (0..6).map(|_| Onde { k: 1., vue: false }).collect(), io: 0, grains: vec![Grain { p: [0.; 3], v: [0.; 3], a: 0. }; GRAINS], ig: 0, filet: 0., repos, matiere, vitres: nommees(s, "vitre"), sols: nommees(s, "sol"), choc: ([0.; 3], 0., 9.), ecrase: ([0., 1., 0.], 0., 9.), traces: [[0.; 4]; 2], beau: 9., trace_air: [1., 0.95, 0.55, 0.] };
+        let mut p = Partie { betes: s.betes.clone(), force: [None; 2], l, etat, m: None, ecran: Ecran::Accueil, joueurs: vec![], acteurs: vec![], hasard, temps: 0., net: 26., image: 0, vue_reflet: [1e3; 3], avant: vec![], gagne: false, faits: vec![], entre_deux: vec![], geometries, cam: None, oeil: [0.; 3], rot_balle: rot(0, 0.), traine: vec![], tenue: false, ondes: (0..6).map(|_| Onde { k: 1., vue: false }).collect(), io: 0, grains: vec![Grain { p: [0.; 3], v: [0.; 3], a: 0. }; GRAINS], ig: 0, filet: 0., repos, matiere, vitres: nommees(s, "vitre"), sols: nommees(s, "sol"), choc: ([0.; 3], 0., 9.), ecrase: ([0., 1., 0.], 0., 9.), traces: [[0.; 4]; 2], beau: 9., trace_air: [1., 0.95, 0.55, 0.], camera: 0 };
         p.tirer(); Ok(p)
     }
     fn o(&self, n: &str) -> usize { self.l.roles[n] }
@@ -123,11 +126,11 @@ impl Partie {
     }
     /// un animal sculpté : ce que fait son joueur, dit dans le monde
     fn animer_vie(&mut self, i: usize, dt: f64, m: Option<&Match>, vitrine: bool) {
-        use crate::geo::V as P; let sd = if i == 0 { 1. } else { -1. }; let jeu = m.filter(|_| !vitrine); let oeil = P::from(self.oeil); let h = self.hasard.clone(); let ecran = self.ecran; let gagne = self.gagne; let a = &mut self.acteurs[i]; let mut e = Envie { p: P::from(if i == 0 { [1., 0., 4.1] } else { [2.15, 0., 3.5] }), v: P(0., 0., 0.), ry: if i == 0 { 0.12 } else { -0.22 }, coup: None, balle: None, joie: 0., service: None, accueil: Some(i), regard: oeil, sorte: a.sorte };
+        use crate::geo::V as P; let sd = if i == 0 { 1. } else { -1. }; let jeu = m.filter(|_| !vitrine); let oeil = P::from(self.oeil); let h = self.hasard.clone(); let ecran = self.ecran; let gagne = self.gagne; let a = &mut self.acteurs[i]; let mut e = Envie { p: P::from(pose_de(i).0), v: P(0., 0., 0.), ry: pose_de(i).1, coup: None, balle: None, joie: 0., service: None, accueil: Some(i), regard: oeil, sorte: a.sorte };
         if let Some(m) = jeu { let j = &m.joueurs[i]; if let Some(q) = j.elan { a.dernier = Some((q.coup, q.ou)); } let tient = m.balle.tient == Some(i); if j.joie == 0. { a.sorte = (m.points[0] + m.points[1] * 2 + m.jeux[0]) as usize; }
-            e = Envie { p: P::from(j.p), v: P::from(j.v), ry: if i == 0 { PI } else { 0. }, coup: match j.elan { Some(q) => Some((q.coup, P::from(q.ou), q.reste.max(1e-4))), None => a.dernier.filter(|_| j.frappe > 0.).map(|(c, o)| (c, P::from(o), (j.frappe - 1.) / 2.1 - 1e-4)) }, balle: Some(P::from(m.balle.p)), joie: j.joie, service: tient.then(|| P::from(main_de(j))), accueil: None, regard: if j.joie != 0. && j.frappe == 0. && m.phase == Phase::Fini { P(j.p[0], 1.1, j.p[2] - 4. * sd) } else { P::from(m.balle.p) }, sorte: a.sorte };
+            e = Envie { p: P::from(j.p), v: P::from(j.v), ry: if i == 0 { PI } else { 0. }, coup: match j.elan { Some(q) => Some((q.coup, P::from(q.ou) - (P::from(m.arrivee(i)) - P::from(j.p)), q.reste.max(1e-4))), None => a.dernier.filter(|_| j.frappe > 0.).map(|(c, o)| (c, P::from(o), (j.frappe - 1.) / 2.1 - 1e-4)) }, balle: Some(P::from(m.balle.p)), joie: j.joie, service: tient.then(|| P::from(main_de(j))), accueil: None, regard: if j.joie != 0. && j.frappe == 0. && m.phase == Phase::Fini { P(j.p[0], 1.1, j.p[2] - 4. * sd) } else { P::from(m.balle.p) }, sorte: a.sorte };
         } else if ecran == Ecran::Fin { e.joie = if gagne == (i == 0) { 1. } else { -1. }; e.accueil = Some(i + 10); }
-        let v = a.vie.as_mut().unwrap(); v.animer(dt, &e, &mut || (h.borrow_mut())(Tirage::Cligne));
+        let v = a.vie.as_mut().unwrap(); v.animer(dt, &e, &mut || (h.borrow_mut())(Tirage::Cligne)); if jeu.is_some() { self.faits.extend(v.poses.iter().map(|(_, f)| Fait::Pas { moi: i == 0, force: *f })); }
         // plus l'animal est petit à l'écran, moins sa fourrure a besoin de couches
         let grand = self.etat.projection[5] as f64 / (e.p + P(0., 0.8, 0.) - oeil).long().max(1.); let n = if self.etat.projection[5] == 1. { POILS[i] } else { crate::geo::borne(4. + 36. * grand, 5., POILS[0] as f64) as u32 }; self.etat.couches[v.b.poils] = Some(n); self.etat.os[v.b.squelette] = v.b.matrices(&v.pose, &v.visage, v.souffle, n); for o in &self.l.especes[a.qui.espece].raquette { self.etat.matrices[*o] = v.raquette.rep().m4(); }
     }
@@ -136,9 +139,9 @@ impl Partie {
     fn habiller(&mut self, i: usize, dt: f64, tt: f64, m: Option<&Match>, vitrine: bool) {
         if self.acteurs[i].vie.is_some() { return self.animer_vie(i, dt, m, vitrine); }
         let sd = if i == 0 { 1. } else { -1. }; let jeu = m.filter(|_| !vitrine); if let Some(m) = m { let j = &m.joueurs[i]; let a = &mut self.acteurs[i]; if j.cote_frappe != 0. { a.cote_frappe = j.cote_frappe; } a.coup = j.coup; a.ou = j.ou; if let Some(e) = j.elan { a.coup = e.coup; a.cote_frappe = if e.ou[0] > j.p[0] { 1. } else { -1. }; a.ou = [-(e.ou[0] - j.p[0]) * sd, e.ou[1], -(e.ou[2] - j.p[2]) * sd]; } }
-        let (p, v, coup) = jeu.map_or((if i == 0 { [1., 0., 4.1] } else { [2.15, 0., 3.5] }, [0.; 3], 0.), |m| { let j = &m.joueurs[i]; (j.p, j.v, match j.elan { Some(e) if e.reste < GESTE => 1., Some(_) => 0., None => j.frappe }) }); let elan = jeu.is_some_and(|m| m.joueurs[i].elan.is_some()); let joie = match self.ecran { Ecran::Jeu => m.unwrap().joueurs[i].joie, Ecran::Fin => (if self.gagne { 1. } else { -1. }) * sd * (1. - dt), Ecran::Accueil => 0. };
+        let (p, v, coup) = jeu.map_or((pose_de(i).0, [0.; 3], 0.), |m| { let j = &m.joueurs[i]; (j.p, j.v, match j.elan { Some(e) if e.reste < GESTE => 1., Some(_) => 0., None => j.frappe }) }); let elan = jeu.is_some_and(|m| m.joueurs[i].elan.is_some()); let joie = match self.ecran { Ecran::Jeu => m.unwrap().joueurs[i].joie, Ecran::Fin => (if self.gagne { 1. } else { -1. }) * sd * (1. - dt), Ecran::Accueil => 0. };
         let local = |b: V| [-(b[0] - p[0]) * sd, b[1], -(b[2] - p[2]) * sd]; let pres = jeu.is_some_and(|m| m.balle.tient.is_none() && m.balle.dernier != i && libm::hypot(m.balle.p[0] - p[0], m.balle.p[2] - p[2]) < 4.6); let a = &mut self.acteurs[i]; a.sw += ((pres || elan) as u8 as f64 - a.sw) * amorti(dt, if elan { 16. } else { 9. });
-        let bs = match jeu { Some(m) if coup == 0. && !elan => signe(m.balle.p[0] - p[0]) * sd, _ => (if a.cote_frappe == 0. { 1. } else { a.cote_frappe }) * sd }; let ry = if vitrine { if i == 0 { 0.12 } else { -0.22 } } else if i == 0 { PI } else { 0. };
+        let bs = match jeu { Some(m) if coup == 0. && !elan => signe(m.balle.p[0] - p[0]) * sd, _ => (if a.cote_frappe == 0. { 1. } else { a.cote_frappe }) * sd }; let ry = if vitrine { pose_de(i).1 } else if i == 0 { PI } else { 0. };
         let regard = vitrine.then(|| [(self.oeil[0] - p[0]) * 0.8 + if i == 0 { 0.3 } else { -0.6 } * libm::sin(tt * 0.4 + sd), 1.3, self.oeil[2] - p[2]]);
         let e = animal::Etat { vx: -v[0] * sd, vz: -v[2] * sd, arme: a.sw, coup, genre: a.coup, lobe: jeu.is_some_and(|m| { let j = &m.joueurs[i]; j.elan.is_some_and(|e| e.coup == Coup::Lob) || j.tampon > 0. && j.voulu == Coup::Lob }), droit: bs > 0., balle: jeu.map(|m| local(m.balle.p)), frappe: a.ou, joie, tient: jeu.is_some_and(|m| m.balle.tient == Some(i)), pose: if vitrine { i as f64 + 1. } else { 0. }, regard };
         let h = self.hasard.clone(); a.corps.animer(dt, &e, (p, ry), &mut || (h.borrow_mut())(Tirage::Cligne));
@@ -155,9 +158,14 @@ impl Partie {
         for i in 0..TRAINE { let l = &self.traine; let a = l[i.min(l.len() - 1)]; let b = l[(i + 1).min(l.len() - 1)]; let e = sub(b, a); if dot(e, e) > 1e-6 { d = e; } let c = mult(unit(croix(sub(self.oeil, a), d)), R * grosse * (1. - i as f64 / TRAINE as f64)); for k in 0..3 { f.nombres[i * 6 + k] = (a[k] + c[k]) as f32; f.nombres[i * 6 + 3 + k] = (a[k] - c[k]) as f32; } }
     }
     fn camera(&mut self, dt: f64, tt: f64, vitrine: bool, aspect: f64) {
-        let large = aspect > 1.; let mut secousse = 0.; let (p, l, f) = if vitrine { ([if large { 0.35 } else { 1.56 } + libm::sin(tt * 0.25) * 0.25, 1.5, 8.4], [if large { 0.55 } else { 1.55 }, if large { 0.98 } else { 0.3 }, 0.], if large { 33.5 } else { 53. }) } else {
+        let large = aspect > 1.; let mut secousse = 0.; let (p, l, f) = if vitrine { let v = if large { [5.95, 1.1, 5.7, 5.0, 1.35, 0., 38.] } else { [5.62, 1.35, 5.9, 6.3, 0.32, 0., 52.] }; ([v[0] + libm::sin(tt * 0.25) * 0.16, v[1] + libm::sin(tt * 0.31) * 0.03, v[2]], [v[3], v[4], v[5]], v[6]) } else {
             let m = self.m.as_mut().unwrap(); m.secousse *= libm::exp(-dt * 8.); secousse = m.secousse; let elan = libm::exp(-self.beau * 5.); let (me, b) = (m.joueurs[0].p, m.balle.p); let mut p = [me[0] * 0.3, 5.7 + if b[1] > 3. { 0.3 } else { 0. }, 16.6 + (me[2] - 7.).min(0.) * 0.2]; let mut l = [me[0] * 0.18 + b[0] * 0.08, 1.1, 0.4]; let mut f = 45.; l[1] -= 0.55; l[2] += 1.5; p[2] += 0.7; if aspect > 1.8 { f = 49.; l[1] = 0.55; l[2] = 1.4; }
-            if aspect < 1. { let x = if m.repere.vu { (me[0] + m.repere.p[0]) * 0.4 } else { me[0] * 0.5 }; p[0] = x; l[0] = x * 0.92; p[1] += 0.7; p[2] += 1.9; } /* elle respire, et se penche un instant sur un beau smash */ p[0] += 0.05 * libm::sin(tt * 0.43); p[1] += 0.035 * libm::sin(tt * 0.61 + 1.); (p, l, borne(f * (1.45 / aspect).max(1.), f, 74.) - 3.2 * elan) };
+            if aspect < 1. { let x = if m.repere.vu { (me[0] + m.repere.p[0]) * 0.4 } else { me[0] * 0.5 }; p[0] = x; l[0] = x * 0.92; p[1] += 0.7; p[2] += 1.9; } /* elle respire, et se penche un instant sur un beau smash */ p[0] += 0.05 * libm::sin(tt * 0.43); p[1] += 0.035 * libm::sin(tt * 0.61 + 1.); let debout = aspect < 1.; let (respire_x, respire_y) = (0.05 * libm::sin(tt * 0.43), 0.035 * libm::sin(tt * 0.61 + 1.)); let recul = if m.repere.vu { m.repere.p[2] } else { me[2] }; let haute = (b[1] - 2.4).max(0.).min(3.);
+            match self.camera { 0 => (p, l, borne(f * (1.45 / aspect).max(1.), f, 74.) - 3.2 * elan),
+                // de près : au-dessus de l'épaule, assez haut pour lire tout le court
+                1 => { let z = me[2].max(recul - 0.6); ([me[0] * 0.62 + respire_x, if debout { 4.9 } else { 4.1 } + respire_y, z + if debout { 6.6 } else { 5.7 }], [me[0] * 0.5 + b[0] * 0.1, if debout { 0.3 } else { 0.5 } + haute * 0.25, z - 5.4], if debout { 58. } else { 46. } - 3. * elan) }
+                // derrière l'animal : on voit ce qu'il voit ; elle recule si la balle tombe dans son dos
+                _ => { let z = me[2].max(recul - 1.); ([me[0] * 0.9 + 0.25 + respire_x * 0.5, if debout { 2.75 } else { 2.3 } + respire_y * 0.5, z + if debout { 4.4 } else { 3.7 }], [me[0] * 0.72 + b[0] * 0.14, if debout { 0.25 } else { 0.85 } + haute * 0.4, z - 6.], if debout { 62. } else { 50. } - 2.4 * elan) } } };
         if vitrine { if let Some(m) = &mut self.m { m.secousse *= libm::exp(-dt * 8.); secousse = m.secousse; } } let (p, l) = self.cam.map_or((p, l), |(a, b)| (vers(a, p, amorti(dt, 4.)), vers(b, l, amorti(dt, 5.)))); self.cam = Some((p, l)); let (x, y) = (self.entre(Tirage::Secousse, -1., 1.) * secousse, self.entre(Tirage::Secousse, -1., 1.) * secousse);
         self.oeil = [p[0] + x, p[1] + y, p[2]]; let (v, q) = regarder(self.oeil, l, f, aspect); let e = &mut self.etat; e.vue = v; e.projection = q; e.oeil = self.oeil.map(|v| v as f32); e.pres = 0.5; e.loin = 900.;
     }

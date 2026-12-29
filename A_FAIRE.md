@@ -8,6 +8,7 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 **À mesurer**
 - Paf JS contre Paf JS allégé, sur ordinateur et sur téléphone. Décider ensuite si l'allégé devient la norme des jeux JS.
 - Paf en Rust sur un vrai iPhone : images par seconde, puis dix minutes de jeu.
+- Paf en Rust : dire si les écrans noirs au smash ont disparu, et quelle caméra garder sur téléphone (la troisième, derrière l'épaule, est un essai).
 
 **Paf en Rust**
 - Ombre sous les pieds, grillage qui vibre, sons selon la force du coup.

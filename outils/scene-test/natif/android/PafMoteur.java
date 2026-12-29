@@ -53,6 +53,7 @@ public final class PafMoteur implements SurfaceHolder.Callback, Choreographer.Fr
     if (jeu == 0) { if (id > 0) repondre(id, null, "moteur fermé"); return; }
     switch (quoi) {
       case "tailler": l = Math.max(1, m.optInt("l")); h = Math.max(1, m.optInt("h")); int a = l, b = h; page.post(() -> { if (vue != null) vue.getHolder().setFixedSize(a, b); }); break; // surfaceChanged fera le reste
+      case "camera": camera(jeu, m.optInt("n")); aRedessiner = true; break;
       case "choisir": partie = m.optInt("partie"); choisir(jeu); dernier = ""; break;
       case "commencer": partie = m.optInt("partie"); touches = 0; commencer(jeu, m.optInt("niveau")); dernier = ""; break;
       case "frapper": frapper(jeu, m.optBoolean("lob"), m.optInt("touches")); break;
@@ -101,6 +102,7 @@ public final class PafMoteur implements SurfaceHolder.Callback, Choreographer.Fr
   private static native void reduire(long t, float k);
   private static native String moyen(long t);
   private static native String cadence(long t);
+  private static native void camera(long t, int n);
   private static native void choisir(long t);
   private static native void commencer(long t, int niveau);
   private static native void frapper(long t, boolean lob, int touches);
