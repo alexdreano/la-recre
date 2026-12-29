@@ -68,6 +68,16 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 - [ ] **B7. iPhone et Android** : bibliothèque native et plugin Capacitor en plein écran. Compilée par un workflow séparé, déclenché par un push sur cette seule branche (GitHub n'offre le lancement à la main que pour un workflow déjà présent sur `main`), sans toucher à `applications.yml` ni aux clés, et sans envoi.
 - [ ] **B8. Mesures sur téléphone**, même définition, 10 minutes chacun, puis conclusion. Demande l'utilisateur : ne pas l'attendre pour finir le reste.
 
+## Après le moteur Rust : à évoquer avec l'utilisateur
+
+Ne rien commencer ici sans lui : ces sujets attendent la fin du moteur. En revanche, construire dès maintenant le moteur et l'outil d'export pour qu'ils les permettent (rien de propre à Paf dans ce qui peut être commun).
+
+- **Atelier 3D** : une page web pour tourner autour des personnages, objets et décors, changer la lumière, lancer les animations, comparer avant et après.
+- **Troupe commune d'animaux** : un modèle par animal, des animations communes, des tenues par jeu.
+- **Catalogue de décors et d'objets communs** : premier relevé et principes dans `CATALOGUE.md`. L'utilisateur est prêt à retravailler les jeux pour s'y adapter.
+- **Assets améliorables un par un**, sans refaire les jeux.
+- **Deuxième jeu**, assez différent de Paf, pour vérifier que la base se réutilise vraiment.
+
 ## Mesures déjà faites
 
 MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique comprise. Meilleure série ; aucune mesure sur téléphone.
