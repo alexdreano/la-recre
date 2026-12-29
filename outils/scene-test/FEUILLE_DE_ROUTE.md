@@ -18,13 +18,18 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
-Passage en cours depuis 2026-12-28 23:45 UTC.
+A1, A2 et A2 bis finies. **Prochaine étape : A3**, dans `leger.js` d'abord (jamais dans `perso.js` avant A4) : après `alleger`, parcourir `me.g` et `him.g`, réunir par matière les pièces rigides qui ont le même parent et ne bougent pas l'une par rapport à l'autre (les repérer comme `bouge` dans `leger.js` : comparer leurs matrices locales sur une partie de robot), puis retirer `castShadow` des plus petites. Comparer avec `node compare.mjs debout dossier mer 150`, puis 600 et 1100.
 
-Prêt pour l'étape A1. Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne environ moitié plus d'images par seconde, mais **reste loin du seuil de 60**. La maquette seule ne suffit pas.
+À demander à l'utilisateur, sans l'attendre : sur l'iPhone, le nouveau bouton « Comprendre ce qui freine » de `telephone/` (7 essais de 20 s, 5 minutes environ).
+
+Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne environ moitié plus d'images par seconde, mais **reste loin du seuil de 60**. La maquette seule ne suffit pas.
 
 ## Décisions
 
 - **Un seul lieu pour commencer : le bord de mer (`mer`)**, choisi par l'utilisateur. Les trois autres (`serre`, `aurore`, `ocean`) attendent la fin de ce premier jeu et gardent leur image actuelle.
+- La maquette gère aussi les trois autres lieux (fait avant de recevoir le choix ci-dessus) : gardé, sans y passer plus de temps. Aucun fichier du jeu n'a changé.
+- Un sol dessiné pixel par pixel garde sa vraie matière, sauf s'il ne reçoit pas d'ombre (sable et récif) : sa lumière est alors cuite et seul son dessin est recalculé.
+- Sur téléphone, l'ombre des animaux n'est refaite qu'une image sur deux, comme dans le jeu actuel. La maquette la refaisait à chaque image : les mesures sur iPhone du tableau datent d'avant cette correction.
 - Paf allégé vise d'abord le téléphone. Sur ordinateur, garder l'image actuelle là où l'allègement se voit.
 
 ## Étapes
@@ -36,10 +41,10 @@ Prêt pour l'étape A1. Premières mesures sur iPhone reçues (voir plus bas) : 
 ### Voie A : Paf complet en JavaScript allégé
 
 - [x] **A1. Essais dans le cloud.** `commun.mjs` et `compare.mjs` marchent aussi sans carte graphique (Chromium et SwiftShader). Fini quand les deux photos du lieu « mer » sortent.
-- [ ] **A2. Le bord de mer, irréprochable.** Debout, couché et sur tablette, à plusieurs moments d'un match. Fini quand toutes les paires de photos ont été regardées et que chaque écart visible, rayures des pots comprises, est corrigé ou expliqué.
-- [ ] **A2 bis. Comprendre l'écart sur iPhone.** Ajouter à `telephone/` des essais courts : définition réduite de moitié, sans animaux, sans image finale, temps de calcul seul. Ils se lancent sur le téléphone de l'utilisateur ; ne pas les attendre pour avancer.
+- [x] **A2. Le bord de mer, irréprochable.** Debout, couché et sur tablette, à plusieurs moments d'un match. Fini quand toutes les paires de photos ont été regardées et que chaque écart visible, rayures des pots comprises, est corrigé ou expliqué. Comparé couché, debout et sur tablette, aux images 150, 600 et 1100 (pas toutes les combinaisons). Écarts qui restent : fleurs et herbes penchées autrement par le vent, ombres fines du décor un peu plus nettes, feuillage flou des îles.
+- [x] **A2 bis. Comprendre l'écart sur iPhone.** Ajouter à `telephone/` des essais courts : définition réduite de moitié, sans animaux, sans image finale, temps de calcul seul. Ils se lancent sur le téléphone de l'utilisateur ; ne pas les attendre pour avancer.
 - [ ] **A3. Moins de dessins.** Réunir les pièces fixes des animaux, retirer l'ombre des plus petites. Mêmes photos, moins d'appels.
-- [ ] **A4. Dans le vrai jeu.** Porter l'allègement dans `games/paf/` pour les téléphones, dans le lieu « mer » seulement : simplificateur hébergé dans `commun/` avec sa licence, ou formes calculées d'avance si le chargement devient trop long ; retour à l'image actuelle si la préparation échoue. La préparation ne doit pas figer l'écran.
+- [ ] **A4. Dans le vrai jeu.** Porter l'allègement dans `games/paf/` pour les téléphones, dans le lieu « mer » seulement : simplificateur hébergé dans `commun/` avec sa licence, ou formes calculées d'avance si le chargement devient trop long ; retour à l'image actuelle si la préparation échoue. Exposer le miroir dans `terrain.js` : `leger.js` rappelle aujourd'hui tout l'ancien rendu, image finale comprise, une image sur huit rien que pour le mettre à jour. La préparation ne doit pas figer l'écran.
 - [ ] **A5. Partie complète.** Des robots jouent des matchs entiers aux trois niveaux, au bord de mer, et un match court dans chacun des trois autres lieux pour vérifier que rien n'y a changé : aucune erreur, mêmes règles, pause, reprise, rotation de l'écran, record et son. `hors-ligne.mjs` et `verifier.mjs` passent.
 - [ ] **A6. Bilan.** Avec les mesures du téléphone s'il y en a : seuil atteint, on s'arrête ici ; sinon, voie B.
 
@@ -91,4 +96,7 @@ MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique compr
 - À porter en WGSL : l'éclairage standard de Three.js r170 (GGX, diffus / π, multi-diffusion), sa lecture d'environnement `textureCubeUV`, le liseré `LISERE`, le bruit `bn` et `bf` répété tous les 289 carreaux, la courbe de couleurs « Neutral ».
 - wgpu 31 : `buffers`, `targets` et `bind_group_layouts` prennent des `Option` ; `TRANSIENT_ATTACHMENT` évite d'écrire la profondeur en mémoire ; `as_hal`, `as_hal_mut` et `raw_command_buffer` donnent accès à Metal pour MetalFX (`objc2-metal-fx`). Le crate `bevy_metalfx` est un exemple à lire.
 - Sous Linux, remplacer la fonction `metal` de wgpu par `vulkan` selon la cible, et dessiner avec un pilote logiciel (Mesa lavapipe) si l'on peut l'installer.
-- `node compare.mjs couche dossier` demande `playwright-core` et `meshoptimizer` (`PW=` leur dossier). `commun.mjs` lance Chrome avec Metal : prévoir SwiftShader hors du Mac, comme `../banc/banc.mjs`.
+- `node compare.mjs couche dossier mer 600` (`debout`, `tablette` ; lieu ; moment du match en images) écrit les photos avant, allégée et leur écart multiplié par quatre. Il demande `playwright-core` ou `playwright`, et `meshoptimizer` (`PW=` leur dossier).
+- Dans le cloud : `npm i meshoptimizer` dans un dossier temporaire, y lier le Playwright déjà installé dans `node_modules/playwright`, puis `PW=ce/dossier DENSITE=2`. Une paire de photos prend une trentaine de secondes ; en lancer trois ou quatre à la fois. La vitesse n'y est pas mesurée.
+- `telephone/` : `version-essai` dans l'adresse (`leger-demi`, `-animaux`, `-image`, `-calcul`, `-rien`). `travail` est le temps médian passé dans le code à chaque image ; le reste de l'intervalle est de l'attente. `-image` retire aussi les bords lissés.
+- Pièges rencontrés dans `leger.js` : une matière vue d'un seul côté doit le rester, sinon elle bouche le miroir ; Three.js retourne la lumière des faces vues de dos ; une ombre au milieu d'une longue pièce demande des sommets (`decouper`) ; la simplification se juge sur la racine de la lumière, plus proche de l'œil.

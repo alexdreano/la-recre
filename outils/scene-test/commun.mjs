@@ -15,7 +15,7 @@ export const serveur = (plus = {}) => new Promise(ok => { const s = createServer
   r.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }).end(b); } catch { r.writeHead(404).end(); } }); s.listen(0, '127.0.0.1', () => ok({ port: s.address().port, fin: () => s.close() })); });
 const canal = process.env.CHROME || (VRAIE ? 'chrome' : '');
 export const chrome = () => chromium.launch({ ...(canal ? canal.includes('/') ? { executablePath: canal } : { channel: canal } : {}), args: ['--mute-audio', '--ignore-gpu-blocklist', ...(VRAIE ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] });
-export const FORMATS = { debout: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, couche: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } };
+export const FORMATS = { tablette: { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, debout: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, couche: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } };
 // ouvre Paf et le mène en plein échange, après `images` images d'une partie jouée par un robot
 export async function ouvrirPaf(nav, port, { format = 'couche', images = 150, lieu = 'mer' } = {}) {
   const page = await nav.newPage({ ...FORMATS[format], deviceScaleFactor: +process.env.DENSITE || 3 }), dits = []; page.on('pageerror', e => dits.push(String(e))); page.on('console', m => m.type() === 'error' && dits.push(m.text().slice(0, 1500)));
