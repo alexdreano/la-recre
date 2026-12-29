@@ -17,6 +17,8 @@ button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:3px;b
 .rond{width:46px}.son{right:var(--r)}.pause{right:calc(var(--r) + 56px)}
 .maison{left:var(--l);display:flex;align-items:center;gap:8px;padding:0 18px 0 14px;font-size:18px;font-weight:800;line-height:1}.maison span{padding-top:.18em}
 .rond svg,.maison svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;display:block}
+.son i{position:absolute;right:0;top:54px;padding:.62em .9em .42em;border-radius:14px;background:color-mix(in srgb,var(--ink) 86%,transparent);color:#fff;font:800 16px/1 var(--police);white-space:nowrap;pointer-events:none;animation:dit 1.7s both}
+@keyframes dit{0%,100%{opacity:0;translate:0 -6px}12%,78%{opacity:1;translate:0}}
 .rond:active,.maison:active{translate:0 2px;box-shadow:none}
 @media (hover:hover){.rond:hover,.maison:hover{background:var(--vif)}}
 body:not([data-st=play]) .pause,body:is([data-st=play],[data-st=dying]) .maison{display:none}

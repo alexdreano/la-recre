@@ -1,8 +1,10 @@
 // Tout le son du jeu est synthétisé ici (WebAudio) : aucun fichier audio à charger.
 export const lire = k => { try { return localStorage.getItem(k); } catch { return null; } };
 export const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
+// Le son a trois réglages : 0, musique et sons du jeu ; 1, sons du jeu ; 2, rien. « recre:muet » les garde sous ces codes ('1' : tout est coupé, comme le lit le portail).
+const CODES = ['0', '2', '1'];
 class AudioEngine {
-  constructor() { this.ctx = null; this.muted = lire('recre:muet') === '1'; this.plucks = new Map(); this.busy = false; this.doubt = false; this.checked = 0;
+  constructor() { this.ctx = null; this.mode = Math.max(0, CODES.indexOf(lire('recre:muet'))); this.plucks = new Map(); this.busy = false; this.doubt = false; this.checked = 0;
     // Retour dans la page (navigateur quitté, appel, écran verrouillé) : on relance tout de suite, sinon au prochain contact.
     const back = () => { if (document.hidden || !this.ctx) return; this.doubt = true; this.unlock(); };
     document.addEventListener('visibilitychange', () => document.hidden ? this.ctx?.suspend().catch(() => { }) : back()); addEventListener('pageshow', back); addEventListener('focus', back);
@@ -17,7 +19,7 @@ class AudioEngine {
       comp.threshold.value = -14; comp.ratio.value = 5;
       this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.8;
       this.master.connect(comp).connect(c.destination);
-      this.music = this.bus(0.5); this.sfx = this.bus(0.9);
+      this.porte = this.bus(this.mode ? 0 : 1); this.music = this.bus(0.5, this.porte); this.sfx = this.bus(0.9);
       const n = this.noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       // Petite réverbération générée
@@ -25,6 +27,7 @@ class AudioEngine {
       for (let ch = 0; ch < 2; ch++) { const a = ir.getChannelData(ch); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / a.length, 2.6); }
       this.verb = c.createConvolver(); this.verb.buffer = ir;
       const wet = c.createGain(); wet.gain.value = 0.35; this.verb.connect(wet).connect(this.master);
+      this.salle = this.bus(this.mode ? 0 : 1, this.verb); // l'entrée de la réverbération réservée à la musique, fermée avec elle
       c.onstatechange = () => { if (c === this.ctx && c.state !== 'running' && !document.hidden) { this.doubt = true; c.resume().catch(() => { }); } }; // coupé pendant qu'on joue
     }
     if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume().catch(() => { }); // « suspended », ou « interrupted » sur iPhone
@@ -48,11 +51,15 @@ class AudioEngine {
   }
   bus(v, dest) { const g = this.ctx.createGain(); g.gain.value = v; g.connect(dest || this.master); return g; }
   get now() { return this.ctx ? this.ctx.currentTime : performance.now() / 1000; }
-  toggleMute() {
-    this.muted = !this.muted; ecrire('recre:muet', this.muted ? '1' : '0');
-    if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.8, this.now, 0.02);
-    return this.muted;
+  get muted() { return this.mode === 2; }
+  // n : 0 à 2 ; dit : le joueur vient de choisir, le bouton annonce le réglage
+  regler(n, dit = false) {
+    this.mode = n; ecrire('recre:muet', CODES[n]);
+    if (this.ctx) { this.master.gain.setTargetAtTime(this.muted ? 0 : 0.8, this.now, 0.02); for (const g of [this.porte, this.salle]) g.gain.setTargetAtTime(n ? 0 : 1, this.now, 0.06); }
+    dispatchEvent(new CustomEvent('son-regle', { detail: dit }));
   }
+  // où envoyer la réverbération d'un son : celle de la musique s'arrête avec elle
+  echo(bus, verb) { return verb.connect ? verb : bus === this.music ? this.salle : this.verb; }
 
   tone({ f = 440, to, type = 'square', dur = 0.1, vol = 0.2, at = 0, t, bus, attack = 0.004, verb = false }) {
     if (!this.ctx) return;
@@ -61,7 +68,7 @@ class AudioEngine {
     if (to) o.frequency.exponentialRampToValueAtTime(Math.max(1, to), s + dur);
     g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(vol, s + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
-    o.connect(g).connect(bus || this.sfx); if (verb) g.connect(this.verb);
+    o.connect(g).connect(bus || this.sfx); if (verb) g.connect(this.echo(bus, verb));
     o.start(s); o.stop(s + dur + 0.02);
   }
   noise({ dur = 0.1, vol = 0.2, type = 'highpass', f = 2000, to, q = 0.8, at = 0, t, bus, attack = 0.002, verb = false }) {
@@ -71,7 +78,7 @@ class AudioEngine {
     fl.frequency.setValueAtTime(f, s); if (to) fl.frequency.exponentialRampToValueAtTime(to, s + dur);
     g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(vol, s + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
-    n.connect(fl).connect(g).connect(bus || this.sfx); if (verb) g.connect(this.verb);
+    n.connect(fl).connect(g).connect(bus || this.sfx); if (verb) g.connect(this.echo(bus, verb));
     n.start(s, Math.random()); n.stop(s + dur + 0.02);
   }
   // Corde pincée (Karplus-Strong), utilisée comme koto.
@@ -87,7 +94,7 @@ class AudioEngine {
       this.plucks.set(key, b);
     }
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol;
-    s.connect(g).connect(bus || this.sfx); if (verb) g.connect(this.verb); s.start(t ?? c.currentTime + at);
+    s.connect(g).connect(bus || this.sfx); if (verb) g.connect(this.echo(bus, verb)); s.start(t ?? c.currentTime + at);
   }
   taiko({ vol = 0.8, f = 95, t, at = 0, bus } = {}) {
     if (!this.ctx) return; const s = t ?? this.now + at;

@@ -205,7 +205,7 @@ export const REGLES = {
     fini: E => E.prise && E.ou === 'douille', conseil: E => E.prise ? ['pose', 'ampoule', 'douille'] : ['pose', 'fiche', 'mur'], coups: () => [['pose', 'fiche', 'mur'], ['pose', 'fiche', 'table'], ['pose', 'ampoule', 'table'], ['pose', 'poire', 'douille'], ['pose', 'oeuf', 'douille']], mots: ["La lampe est débranchée. Et il lui manque quelque chose, non ?", "Une ampoule ? Tu en vois une depuis le début… mais pas sur la table. Regarde les bords de l'écran !"],
   },
 
-  /* 18 ─ Un gramophone sans bouton : c'est le son de la page qui l'arrête (ou qui réveille le dormeur). */
+  /* 18 ─ Un gramophone sans bouton : c'est le bouton du son de la page qui l'arrête (ou qui réveille le dormeur) ; « muet » veut dire sans musique. */
   silence: {
     titre: 'Quel boucan !', dur: 1, page: true, toutes: () => [{ muet: true }, { muet: false }], tirer: r => ({ muet: r() < .5 }), debut: P => ({ P, muet: !P.muet, tient: 0, bouton: false }), // P.muet : l'état voulu
     jouer(E, [v, id, c]) { if (v === 'son') { if (E.muet === c) return null; E.muet = c; E.tient = 0; return { e: c ? 'chut' : 'musique' }; } if (v === 'touche' && id === 'gramophone') { E.bouton = !E.bouton; return { e: 'nonBouton' }; } if (v === 'touche' && id === 'coquille') return { e: 'nonToc' }; if (v === 'pose' && id === 'coussin') return c === 'pavillon' ? { e: 'nonCoussin' } : { e: 'pose' }; return null; },

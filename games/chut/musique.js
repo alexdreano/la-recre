@@ -8,7 +8,7 @@ function T({ f, to, type = 'sine', dur = .1, vol = .2, at = 0, t, bus, attack = 
   o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + (glisse || dur)); fl.type = 'lowpass'; fl.Q.value = .5; fl.frequency.value = lp;
   g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(vol, s + attack); if (tenue) { g.gain.setValueAtTime(vol, Math.max(s + attack, fin - .07)); g.gain.linearRampToValueAtTime(.0001, fin); } else g.gain.exponentialRampToValueAtTime(.0001, fin);
   if (vib) { const l = c.createOscillator(), p = c.createGain(); l.frequency.value = 5; p.gain.setValueAtTime(0, s); p.gain.linearRampToValueAtTime(f * vib, s + Math.min(.35, dur)); l.connect(p).connect(o.frequency); l.start(s); l.stop(fin + .02); }
-  o.connect(fl).connect(g).connect(bus || audio.sfx); if (verb) { const e = c.createGain(); e.gain.value = bus ? .4 : .7; g.connect(e).connect(audio.verb); } o.start(s); o.stop(fin + .02);
+  o.connect(fl).connect(g).connect(bus || audio.sfx); if (verb) { const e = c.createGain(); e.gain.value = bus ? .4 : .7; g.connect(e).connect(audio.echo(bus, true)); } o.start(s); o.stop(fin + .02);
 }
 
 /* ── Les instruments ── */

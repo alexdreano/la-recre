@@ -6,7 +6,7 @@ const AIRS = { // durée exacte de la boucle, et cinq notes de l'air pour accord
 const LIEUX = { hiver: 'flocons', noel: 'flocons', espace: 'flocons', sirenes: 'flocons', soiree: 'valse', valentin: 'valse', conte: 'valse', ballet: 'valse', balroyal: 'valse', printemps: 'flanerie', ete: 'flanerie', france: 'flanerie', patissiere: 'flanerie', bonbons: 'flanerie',
   automne: 'promenade', japon: 'promenade', egypte: 'promenade', halloween: 'mystere', pirates: 'mystere', carnaval: 'bal', anniv: 'bal', manga: 'bal', popstar: 'bal', mexique: 'bal', heroine: 'bal', disco: 'bal' };
 const MARGE = .25, FORT = .9; // la boucle commence un quart de seconde après le début du fichier
-let ctx, master, music, salle, on = true, id = 'flanerie', src = null, pas = 0, rate = -1e9;
+let ctx, master, music, salle, on = true, id = 'flanerie', src = null, pas = 0, rate = -1e9, sansAir = false;
 const prets = new Map(), encours = new Set(), f = n => 440 * 2 ** ((n - 69) / 12);
 
 function preparer(i) {
@@ -17,7 +17,7 @@ function preparer(i) {
 function couper(d) { if (!src) return; const { g, s } = src; src = null; g.gain.setTargetAtTime(0, ctx.currentTime, d / 4); s.stop(ctx.currentTime + d * 1.6); }
 function vivre() { // le bon air, avec un fondu ; rien ne joue quand le son est coupé ou l'onglet caché
   if (!ctx) return; if (document.hidden) { if (ctx.state === 'running') ctx.suspend(); return; } if (ctx.state === 'suspended') ctx.resume();
-  if (!on || (src && src.id === id)) return; if (!prets.has(id)) { if (!encours.size && performance.now() - rate > 5000) preparer(id); return; }
+  if (!on || sansAir || (src && src.id === id)) return; if (!prets.has(id)) { if (!encours.size && performance.now() - rate > 5000) preparer(id); return; }
   couper(1.6); const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = prets.get(id); s.loop = true; s.loopStart = MARGE; s.loopEnd = MARGE + AIRS[id][0]; g.gain.value = 0; g.gain.setTargetAtTime(FORT, ctx.currentTime, .6); s.connect(g).connect(music); s.start(0, MARGE * 2); src = { s, g, id };
 }
 // marimba : une lame de bois et son tube ; souffle : un froissement d'étoffe
@@ -40,7 +40,8 @@ export const Sound = {
     vivre(); setInterval(vivre, 250); document.addEventListener('visibilitychange', vivre);
   },
   theme(t) { id = LIEUX[t] || 'flanerie'; pas = 0; vivre(); },
-  get on() { return on; }, set on(v) { on = v; if (!ctx) return; master.gain.setTargetAtTime(v ? .8 : 0, ctx.currentTime, .05); if (!v) couper(.3); else vivre(); },
+  // 0 : musique et bruitages ; 1 : bruitages ; 2 : rien
+  regler(n) { on = n < 2; sansAir = n > 0; if (!ctx) return; master.gain.setTargetAtTime(on ? .8 : 0, ctx.currentTime, .05); if (n) couper(.3); else vivre(); },
   play(n) { if (ctx && on && BRUITS[n]) BRUITS[n](ctx.currentTime + .005); },
   get etat() { return { id, joue: src?.id, prets: [...prets.keys()], ctx: ctx?.state }; },
 };

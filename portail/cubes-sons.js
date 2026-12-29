@@ -1,7 +1,7 @@
 // Bruits doux et boisés, calculés sur place : chocs du bois, billes, marimba, crayon.
 const lire = k => { try { return localStorage.getItem(k); } catch { return null; } };
 export function creerSons() {
-  let c, sortie, bruit, frot = null, muet = lire('recre:muet') === '1', dernier = 0, chocs = 0;
+  let c, sortie, bruit, frot = null, muet = lire('recre:muet') === '1', remis = lire('recre:muet') === '2' ? '2' : '0', dernier = 0, chocs = 0;
   const GAMME = [0, 2, 4, 7, 9]; const note = n => 261.63 * 2 ** ((GAMME[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
   function reveil() {
     if (!c) {
@@ -16,7 +16,7 @@ export function creerSons() {
   function sort(n, pan) { if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-.7, Math.min(.7, pan)); n.connect(p).connect(sortie); } else n.connect(sortie); }
   function souffle(t, dur, v, f, q = 1, pan = 0, f2 = f) { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = bruit; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f2 !== f) b.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); sort(s.connect(b).connect(g), pan); s.start(t, Math.random() * .7, dur + .02); }
   const S = {
-    reveil, get muet() { return muet; }, basculer() { muet = !muet; try { localStorage.setItem('recre:muet', muet ? '1' : '0'); } catch { } reveil(); sortie.gain.setTargetAtTime(muet ? 0 : .8, c.currentTime, .03); return muet; },
+    reveil, get muet() { return muet; }, basculer() { muet = !muet; try { localStorage.setItem('recre:muet', muet ? '1' : remis); } catch { } reveil(); sortie.gain.setTargetAtTime(muet ? 0 : .8, c.currentTime, .03); return muet; },
     choc(genre, ton, force, pan = 0) { // force de 0 à 1
       if (!pret()) return; const t = c.currentTime; if (t - dernier > .05) { dernier = t; chocs = 0; } if (++chocs > 4) return; const v = .06 + .3 * force * force, k = 2 ** (ton / 12) * (.96 + Math.random() * .08);
       if (genre === 'verre') { onde(1180 * k, t, .09, v * .5, { pan }); onde(1890 * k, t, .05, v * .2, { pan }); souffle(t, .012, v * .5, 2600, 1, pan); }

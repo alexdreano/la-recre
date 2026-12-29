@@ -11,11 +11,11 @@ export function creerMusique() {
     if (bandes.has(id)) return Promise.resolve(true); if (encours.has(id)) return encours.get(id);
     const p = Promise.all([lire(id), lire(id + '-eclat').catch(() => null)]).then(([base, eclat]) => { if (fini) return false; for (const k of bandes.keys()) if (bandes.size > 1 && k !== src?.id) bandes.delete(k); bandes.set(id, { base, eclat }); return true; }).catch(e => { console.warn(e.message); return false; }).finally(() => encours.delete(id)); encours.set(id, p); return p;
   }
-  // le circuit : bandes → filtre (qui s'assourdit un instant quand on rate) → sortie ; marimba → sortie et salle
+  // le circuit : bandes → filtre (qui s'assourdit un instant quand on rate) → porte de la musique ; marimba → sortie et salle
   function circuit() {
     const c = audio.ctx; if (!c) return null; if (g?.c === c) return g; const f = c.createBiquadFilter(), ir = c.createBuffer(2, c.sampleRate * 1.7, c.sampleRate), rev = c.createConvolver(), re = c.createGain(); f.type = 'lowpass'; f.frequency.value = 16000; f.Q.value = .3; lames.clear(); src = null;
     for (let k = 0; k < 2; k++) { const a = ir.getChannelData(k); let l = 0, e = 0; for (let i = c.sampleRate * .012 | 0; i < a.length; i++) { const u = i / a.length; l += (Math.random() * 2 - 1 - l) * (.42 * (1 - u) ** 2 + .05); a[i] = l * Math.exp(-5.4 * u); e += a[i] * a[i]; } const n = 1 / Math.sqrt(e); for (let i = 0; i < a.length; i++) a[i] *= n; } rev.normalize = false; rev.buffer = ir; re.gain.value = .3;
-    const sortie = audio.bus(1), voix = audio.bus(NIV.voix, sortie); f.connect(sortie); voix.connect(rev); rev.connect(re).connect(sortie); return g = { c, f, sortie, voix, cotes: [-.32, -.12, .12, .32].map(x => { const p = c.createStereoPanner?.(); if (!p) return voix; p.pan.value = x; p.connect(voix); return p; }) };
+    const sortie = audio.bus(1), voix = audio.bus(NIV.voix, sortie); f.connect(audio.porte); voix.connect(rev); rev.connect(re).connect(sortie); return g = { c, f, sortie, voix, cotes: [-.32, -.12, .12, .32].map(x => { const p = c.createStereoPanner?.(); if (!p) return voix; p.pan.value = x; p.connect(voix); return p; }) };
   }
   const tampon = (n, doux) => { const k = n + (doux ? 'd' : ''); let b = lames.get(k); if (!b) { const c = audio.ctx, a = lame(n, c.sampleRate, doux); b = c.createBuffer(1, a.length, c.sampleRate); b.getChannelData(0).set(a); lames.set(k, b); } return b; };
   // t : instant (horloge du son) ; coupe : durée avant d'étouffer la lame ; vers : glissement de hauteur
