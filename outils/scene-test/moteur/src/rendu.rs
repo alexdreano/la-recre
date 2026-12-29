@@ -29,16 +29,25 @@ struct Cible { taille: (u32, u32), lisse: wgpu::TextureView, prof: wgpu::Texture
 
 const BASE: &str = include_str!("commun/base.wgsl");
 const CUIT: &str = include_str!("commun/cuit.wgsl");
+/// le décor bâti : l'en-tête commun, l'ombre des joueurs, puis la partie de `nom`
+fn partie_decor(nom: &str) -> String { let mut l = include_str!("paf/decor.wgsl").split("//=== "); let tete = l.next().unwrap(); let p = l.find(|p| p.lines().next() == Some(nom)).unwrap_or_else(|| panic!("décor : matière {nom} inconnue")); format!("const RECOIT = true; const OMBRE_CUITE = false; const VERNIS = false; const VELOURS = false;\n{}{tete}//{p}", include_str!("commun/lumiere.wgsl")) }
 const EFFETS: &str = include_str!("paf/effets.wgsl");
+const BETE: &str = concat!(include_str!("commun/lumiere.wgsl"), include_str!("paf/bete.wgsl"));
 const PELAGE: &str = concat!(include_str!("commun/lumiere.wgsl"), include_str!("paf/recettes.wgsl"), include_str!("commun/pelage.wgsl"));
 const PLEIN: &str = concat!(include_str!("commun/lumiere.wgsl"), include_str!("paf/recettes.wgsl"), include_str!("commun/plein.wgsl"));
 
+/// EXPLIQUE=1 : dit où un programme de la carte graphique est mal écrit
+#[cfg(not(target_arch = "wasm32"))]
+fn relire_programme(app: &wgpu::Device, nom: &str, texte: &str) {
+    if std::env::var("EXPLIQUE").is_err() { return; } let g = app.push_error_scope(wgpu::ErrorFilter::Validation); let m = app.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(nom), source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(texte)) }); let faux = pollster::block_on(g.pop()).is_some();
+    if faux { for x in pollster::block_on(m.get_compilation_info()).messages { let l = x.location.map_or(0, |l| l.line_number as usize); eprintln!("{nom}, ligne {l} : {}\n    {}", x.message, texte.lines().nth(l.saturating_sub(1)).unwrap_or("").chars().take(400).collect::<String>()); } std::process::exit(1); }
+}
 fn vec4(v: [f32; 3], w: f32) -> [f32; 4] { [v[0], v[1], v[2], w] }
 
 /// entrées d'un sommet : nom dans le fichier, format, type dans le programme
 fn entree(nom: &str, a: &Attribut) -> (wgpu::VertexFormat, &'static str) {
     use wgpu::VertexFormat::*;
-    match (a.donnees.genre.as_str(), a.n, a.normalise) { ("f32", 1, _) => (Float32, "f32"), ("f32", 2, _) => (Float32x2, "vec2f"), ("f32", 3, _) => (Float32x3, "vec3f"), ("f32", 4, _) => (Float32x4, "vec4f"), ("u32", 1, _) => (Uint32, "u32"), ("u16", 3, false) if a.pas == 4 => (Uint16x4, "vec4u"), ("u16", 2, true) => (Unorm16x2, "vec2f"), ("u8", 4, true) => (Unorm8x4, "vec4f"), x => panic!("attribut {nom} : format {x:?} inconnu") }
+    match (a.donnees.genre.as_str(), a.n, a.normalise) { ("f32", 1, _) => (Float32, "f32"), ("f32", 2, _) => (Float32x2, "vec2f"), ("f32", 3, _) => (Float32x3, "vec3f"), ("f32", 4, _) => (Float32x4, "vec4f"), ("u32", 1, _) => (Uint32, "u32"), ("u16", 3, false) if a.pas == 4 => (Uint16x4, "vec4u"), ("u16", 4, _) => (Uint16x4, "vec4u"), ("i8", 4, true) => (Snorm8x4, "vec4f"), ("u16", 2, true) => (Unorm16x2, "vec2f"), ("u8", 4, true) => (Unorm8x4, "vec4f"), ("u8", 4, false) => (Uint8x4, "vec4u"), x => panic!("attribut {nom} : format {x:?} inconnu") }
 }
 
 impl Moteur {
@@ -53,7 +62,7 @@ impl Moteur {
         let ech = |n: u32| wgpu::BindGroupLayoutEntry { binding: n, visibility: wgpu::ShaderStages::VERTEX_FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None };
         let (tous, sommets) = (wgpu::ShaderStages::VERTEX_FRAGMENT, wgpu::ShaderStages::VERTEX); let lisible = wgpu::TextureSampleType::Float { filterable: true };
         let plan = |e: &[wgpu::BindGroupLayoutEntry]| app.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: e });
-        let p_vue = plan(&[uni(0, false, tous), tex(1, wgpu::TextureSampleType::Uint), tex(2, lisible), ech(3), tex(4, lisible), tex(5, wgpu::TextureSampleType::Depth), wgpu::BindGroupLayoutEntry { binding: 6, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison), count: None }]); let p_ombre = plan(&[uni(0, false, tous)]); let p_mat = plan(&[uni(0, false, tous), tex(1, lisible), ech(2)]); let p_obj = plan(&[uni(0, true, sommets), uni(1, true, sommets), uni(2, false, sommets)]);
+        let p_vue = plan(&[uni(0, false, tous), tex(1, wgpu::TextureSampleType::Uint), tex(2, lisible), ech(3), tex(4, lisible), tex(5, wgpu::TextureSampleType::Depth), wgpu::BindGroupLayoutEntry { binding: 6, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison), count: None }]); let p_ombre = plan(&[uni(0, false, tous)]); let p_mat = plan(&[uni(0, false, tous), tex(1, lisible), ech(2)]); let p_obj = plan(&[uni(0, true, sommets), uni(1, true, tous), uni(2, false, sommets)]);
         let tampon = |octets: u64, usage| app.create_buffer(&wgpu::BufferDescriptor { label: None, size: octets, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }); let u = wgpu::BufferUsages::UNIFORM;
         let vue_miroir = tampon(4 * 256, u); let (vue, objets, os) = (tampon(4 * 256, u), tampon((PAS * d.objets.len()) as u64, u), tampon((OS * 64 * d.squelettes.len().max(1)) as u64, u));
         assert!(PAS * d.objets.len() <= 65536, "{} objets : trop pour un seul tableau (455 au plus)", d.objets.len()); let numeros: Vec<u8> = (0..d.objets.len() as u32).flat_map(|i| { let mut v = i.to_le_bytes().to_vec(); v.resize(CRAN as usize, 0); v }).collect(); let numeros = app.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("numéros"), contents: &numeros, usage: u });
@@ -103,9 +112,11 @@ impl Moteur {
             let texte = if effet {
                 // les effets partagent un même programme : ce qu'une forme ne contient pas est rempli par zéro
                 let lire = |n: &str, sinon: &str| if a_(n) && !image { format!("a.{}", nommer(n)) } else { sinon.to_string() }; let plein = format!("E({}, {}, {}, {}, {})", lire("position", "vec3f(0.)"), lire("uv", "vec2f(0.)"), lire("color", "vec3f(0.)"), lire("s", "0."), lire("a", "0."));
-                let (entrees, appel) = if image { ("@builtin(vertex_index) i: u32", "i".to_string()) } else if points { ("a: A, @builtin(vertex_index) i: u32", format!("{plein}, i")) } else { ("a: A", plein) };
+                let (entrees, appel) = if image { ("@builtin(vertex_index) i: u32", "i".to_string()) } else if points || m.nom == "sillage" { ("a: A, @builtin(vertex_index) i: u32", format!("{plein}, i")) } else { ("a: A", plein) };
                 format!("{base}{}struct E {{ position: vec3f, uv: vec2f, couleur: vec3f, s: f32, a: f32 }}\n{EFFETS}@vertex fn vs({entrees}, @builtin(instance_index) exemplaire: u32) -> S {{ numero = {}; return vs_{recette}({appel}); }}\n@fragment fn fs(s: S) -> @location(0) vec4f {{ return fs_{recette}(s); }}\n", if image { String::new() } else { struct_e.replace("struct E", "struct A") }, rang.replace("e.", ""))
-            } else if cuit { format!("{base}{struct_e}const CARTE = {carte};\n{}", CUIT.replace("UV_SOMMET", if carte { "e.uv" } else { "vec2f(0.)" })) } else {
+            } else if m.base == "bete" { let poils = m.nom == "pelage"; format!("{base}{struct_e}const RECOIT = true; const OMBRE_CUITE = false; const VERNIS = false; const VELOURS = false; const BRUME = {}; const PELAGE = {poils};\n{}", m.brume, BETE.replace("RANG", rang).replace("HAUTEUR", if poils { "(e.couche + 1.) / max(os[62][2].w, 1.)" } else { "0." })) }
+            else if m.base == "decor" { format!("{base}{struct_e}{}", partie_decor(&m.nom).replace("RANG", rang)) }
+            else if cuit { format!("{base}{struct_e}const CARTE = {carte};\n{}", CUIT.replace("UV_SOMMET", if carte { "e.uv" } else { "vec2f(0.)" })) } else {
                 let c = if !couleurs { "vec4f(1.)" } else if o.teinte { "vec4f(e.couleur.rgb + e.couleur.a * objets[RANG].divers.rgb, 1.)" } else if g.attributs["color"].n == 4 { "e.couleur" } else { "vec4f(e.couleur, 1.)" };
                 let place = format!("fn placer(e: E) -> Place {{ var p = e.position; {} {} }}\nfn peindre(b: vec4f, p: Point) -> vec4f {{ return peindre_{}(b, p); }}\nfn relief(n: vec3f, m: vec3f) -> vec3f {{ return {}; }}\n",
                     if poil { "p += (normalize(e.normale + 1e-5) + e.peigne.xyz * e.couche * e.couche) * e.couche * e.peigne.w * e.grain.w;" } else { "" },
@@ -117,6 +128,7 @@ impl Moteur {
             for (b, pas, places) in &meles[o.geometrie] { let l: Vec<_> = noms.iter().enumerate().filter_map(|(i, n)| places.get(*n).map(|p| (formats[i].0, *p, i))).collect(); if let Some(x) = l.first() { plan_.push((*pas, g.attributs[noms[x.2]].par_exemplaire || points, l)); lus.push((*b, 0)); } }
             for (i, n) in noms.iter().enumerate() { if let Some(p) = par_attribut.get(&(o.geometrie, n.to_string())) { let a = &g.attributs[*n]; plan_.push((a.pas * largeur(&a.donnees.genre), a.par_exemplaire || points, vec![(formats[i].0, 0, i)])); lus.push((0, *p)); } }
             let mut tuyau = |ombre: bool, lisse: u32| { let faces = match (m.faces.as_str(), ombre) { ("deux", _) => None, _ if points || image => None, ("derriere", false) => Some(wgpu::Face::Front), (_, false) => Some(wgpu::Face::Back), (_, true) => Some(wgpu::Face::Front) }; *faits.entry(format!("{ombre}{lisse}{}{}{}{}{faces:?}{retourne}{}{plan_:?}{texte}", m.transparente, m.additive, m.profondeur, m.decale, m.couverture)).or_insert_with(|| {
+                #[cfg(not(target_arch = "wasm32"))] relire_programme(app, &m.nom, &texte);
                 let module = app.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(&m.nom), source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(&texte)) });
                 let attr: Vec<Vec<wgpu::VertexAttribute>> = plan_.iter().map(|p| p.2.iter().map(|(f, o, i)| wgpu::VertexAttribute { format: *f, offset: *o as u64, shader_location: *i as u32 }).collect()).collect();
                 let entrees: Vec<_> = plan_.iter().zip(&attr).map(|(p, x)| Some(wgpu::VertexBufferLayout { array_stride: p.0 as u64, step_mode: if p.1 { wgpu::VertexStepMode::Instance } else { wgpu::VertexStepMode::Vertex }, attributes: x })).collect();
@@ -142,7 +154,7 @@ impl Moteur {
         // le monde vu depuis l'autre côté de l'eau : reflété, puis retourné de gauche à droite pour garder le sens des faces
         let y = self.niveau.unwrap_or(0.); let reflechie = mul(&[-1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.], &mul(&im.vue, &[1., 0., 0., 0., 0., -1., 0., 0., 0., 0., 1., 0., 0., 2. * y, 0., 1.])); let biais = [0.5, 0., 0., 0., 0., 0.5, 0., 0., 0., 0., 0.5, 0., 0.5, 0.5, 0.5, 1.]; let vers_reflet = mul(&biais, &mul(&projection, &reflechie));
         ecrire_vue(&self.vue, &im.vue, im.oeil, &vers_reflet); if im.reflet { ecrire_vue(&self.vue_miroir, &reflechie, [im.oeil[0], 2. * y - im.oeil[1], im.oeil[2]], &vers_reflet); }
-        for (m, v) in &im.uniformes { let m = *m; if self.reglages.get(&m) == Some(v) { continue; } self.reglages.insert(m, v.clone()); self.detacher(m); match d.matieres[m].base.as_str() { "propre" => if d.matieres[m].nom != "mer" { file.write_buffer(&self.b_matieres[m], 64, bytemuck::cast_slice(v)) }, _ if d.matieres[m].nom == "raquette" => file.write_buffer(&self.b_matieres[m], 64, bytemuck::cast_slice(v)), _ => file.write_buffer(&self.b_matieres[m], 12, bytemuck::cast_slice(v)) } }
+        for (m, v) in &im.uniformes { let m = *m; if self.reglages.get(&m) == Some(v) { continue; } self.reglages.insert(m, v.clone()); self.detacher(m); match d.matieres[m].base.as_str() { "decor" => file.write_buffer(&self.b_matieres[m], 64, bytemuck::cast_slice(v)), "bete" => {} "propre" => if d.matieres[m].nom != "mer" { file.write_buffer(&self.b_matieres[m], 64, bytemuck::cast_slice(v)) }, _ if d.matieres[m].nom == "raquette" => file.write_buffer(&self.b_matieres[m], 64, bytemuck::cast_slice(v)), _ => file.write_buffer(&self.b_matieres[m], 12, bytemuck::cast_slice(v)) } }
         // seul ce qui a bougé repart vers la carte graphique
         let (mut de, mut a_) = (usize::MAX, 0); for i in 0..d.objets.len() { if !im.vus[i] { continue; } let e = Some((im.matrices[i], im.teintes[i])); if self.ecrits[i] == e { continue; } self.ecrits[i] = e; let mut o = im.matrices[i].to_vec(); o.extend(normales(&im.matrices[i]).0); o.extend(vec4(im.teintes[i], 0.)); let o: &[u8] = bytemuck::cast_slice(&o); self.b_objets[i * PAS..][..o.len()].copy_from_slice(o); de = de.min(i); a_ = i + 1; }
         if de < a_ { file.write_buffer(&self.objets, (de * PAS) as u64, &self.b_objets[de * PAS..a_ * PAS]); } // en une fois : dans un navigateur, chaque envoi coûte plus que les octets qu'il porte
@@ -187,13 +199,13 @@ impl Moteur {
 }
 /// de l'image d'avant la finition à des pixels ordinaires, sans courbe de couleurs : pour les portraits
 pub fn brut(o: &[u8]) -> Vec<u8> { o.chunks_exact(8).flat_map(|p| { let n = |k: usize| (f16(u16::from_le_bytes([p[k], p[k + 1]])).clamp(0., 1.).powf(1. / 2.2) * 255. + 0.5) as u8; [n(0), n(2), n(4), 255] }).collect() }
-fn largeur(genre: &str) -> usize { match genre { "u8" => 1, "u16" => 2, _ => 4 } }
+fn largeur(genre: &str) -> usize { match genre { "u8" | "i8" => 1, "u16" => 2, _ => 4 } }
 /// les tampons se remplissent par quatre octets
 fn complet(o: &[u8]) -> Cow<'_, [u8]> { if o.len() % 4 == 0 { Cow::Borrowed(o) } else { let mut v = o.to_vec(); v.resize(o.len().next_multiple_of(4), 0); Cow::Owned(v) } }
 
 /// envoie une texture ; ses versions réduites sont calculées par la carte graphique, chacune moyenne de la précédente
 fn texture(app: &wgpu::Device, file: &wgpu::Queue, t: &Texture, octets: &[u8]) -> wgpu::TextureView {
-    use wgpu::TextureFormat::*; let (format, pixel) = match t.format.as_str() { "r8" => (R8Unorm, 1), "rgba8" => (Rgba8Unorm, 4), "rgba8-srgb" => (Rgba8UnormSrgb, 4), "rgba16f" => (Rgba16Float, 8), "rgba32u" => (Rgba32Uint, 16), f => panic!("texture {f}") };
+    use wgpu::TextureFormat::*; let (format, pixel) = match t.format.as_str() { "r8" => (R8Unorm, 1), "rg8" => (Rg8Unorm, 2), "rgba8" => (Rgba8Unorm, 4), "rgba8-srgb" => (Rgba8UnormSrgb, 4), "rgba16f" => (Rgba16Float, 8), "rgba32u" => (Rgba32Uint, 16), f => panic!("texture {f}") };
     let n = if t.mips { t.largeur.max(t.hauteur).ilog2() + 1 } else { 1 }; let taille = wgpu::Extent3d { width: t.largeur, height: t.hauteur, depth_or_array_layers: 1 };
     let x = app.create_texture(&wgpu::TextureDescriptor { label: Some(&t.nom), size: taille, mip_level_count: n, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | if n > 1 { wgpu::TextureUsages::RENDER_ATTACHMENT } else { wgpu::TextureUsages::empty() }, view_formats: &[], texture_binding_view_dimension: None });
     file.write_texture(x.as_image_copy(), octets, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(t.largeur * pixel), rows_per_image: None }, taille);

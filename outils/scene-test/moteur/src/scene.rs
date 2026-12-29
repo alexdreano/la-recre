@@ -58,7 +58,8 @@ pub struct Description {
     #[serde(rename = "textures")] pub toutes: Vec<Texture>, pub places: TexturesCommunes,
 }
 
-pub struct Scene { pub d: Description, pub bin: Vec<u8> }
+pub struct Scene { pub d: Description, pub bin: Vec<u8>, /// les animaux sculptés, rangés à la suite
+    pub betes: Vec<crate::paf::bete::Bete> }
 
 /// Ce qui change d'une image à l'autre : lu dans un enregistrement (`Scene::image`), ou tenu à jour par un jeu (`Scene::repos`, puis ses champs)
 #[derive(Clone)]
@@ -84,7 +85,7 @@ impl Scene {
         Self::monter(serde_json::from_str(json).map_err(|e| format!("scene.json : {e}"))?, bin)
     }
     pub fn monter(d: Description, bin: Vec<u8>) -> Result<Self, String> {
-        let s = Scene { d, bin };
+        let s = Scene { d, bin, betes: vec![] };
         // aucune place ne doit sortir du fichier
         let attributs = s.d.geometries.iter().flat_map(|g| g.attributs.values().map(|a| &a.donnees).chain(g.indices.iter().map(|i| &i.donnees)));
         for p in attributs.chain(s.d.toutes.iter().map(|t| &t.donnees)).chain(s.d.images.iter().map(|i| &i.donnees)) { if p.octets + p.taille > s.bin.len() { return Err(format!("scene.bin est trop court : {p:?}")); } }

@@ -16,7 +16,7 @@ async function etatGpu() { try { if (!navigator.gpu) return `navigator.gpu absen
 export async function preparer(root) {
   if (!present && !navigator.gpu) throw new Error('pas de WebGPU'); const attente = E('jeu padel', '<div class="charge">On gonfle les balles…</div>'); root.append(attente); const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = taille(root.clientWidth || innerWidth, root.clientHeight || innerHeight);
   try {
-    const trop = new Promise((_, non) => setTimeout(non, 30000, new Error('trop long'))), charger = async () => { if (present) return Natif.ouvrir(toile); const j = await ouvrirMoteur(toile); j.avancer(0, 0); j.dessiner(); await j.attendre(); if (j.perdue) throw new Error(j.perdue); return j; };
+    const trop = new Promise((_, non) => setTimeout(non, 30000, new Error('trop long'))), charger = async () => { if (present) return Natif.ouvrir(toile); const j = await ouvrirMoteur(toile); const q = new URLSearchParams(location.search); ['animal', 'autre'].forEach((k, i) => q.has(k) && j.imposer(i, q.get(k))); j.avancer(0, 0); j.dessiner(); await j.attendre(); if (j.perdue) throw new Error(j.perdue); return j; };
     const j = await Promise.race([charger(), trop]); return (r, o) => start(r, o, j, toile);
   } catch (e) { toile.remove(); throw new Error(`${e?.message || e} [${await etatGpu()}]`, { cause: e }); } finally { attente.remove(); }
 }
@@ -54,7 +54,7 @@ function start(root, { best = 0, garder, tactile, done }, moteur, toile) {
     const avant = M?.tient; lireTableau();
     for (const f of JSON.parse(moteur.faits())) {
       if (f.quoi === 'frappe') { bruits.frappe(f.coup, f.echange, f.moi); setTip(''); if (f.coup === 'smash') { call('Smash !', f.moi ? 'good' : 'bad'); setTimeout(() => M?.phase === 'jeu' && callEl.replaceChildren(), 500); } }
-      else if (f.quoi === 'sol') bruits.sol(f.force); else if (f.quoi === 'mur') bruits.mur(f.haut > 3); else if (f.quoi === 'filet') bruits.filet();
+      else if (f.quoi === 'sol') bruits.sol(f.force); else if (f.quoi === 'mur') bruits.mur(false); else if (f.quoi === 'grillage') bruits.mur(true); else if (f.quoi === 'filet') bruits.filet(); else if (f.quoi === 'rate' && f.moi) audio.noise({ dur: .16, vol: .06, type: 'bandpass', f: 480, q: .8, attack: .04 });
       else if (f.quoi === 'point') { setTip(''); call(f.jeu ? f.moi ? 'Jeu pour toi !' : 'Jeu pour ton rival' : f.dit, f.moi ? 'good' : 'bad'); tableau(); f.jeu ? bruits.jeu(f.moi) : bruits.point(f.moi); } else if (f.quoi === 'fin') return finir(f);
     }
     if (M.tient && !avant) servir(); else if (M.phase === 'jeu' && M.echange < 5 && M.g[0] + M.g[1] === 0) setTip(M.repere ? `Va dans le cercle, puis <kbd>${tactile ? 'Frapper' : 'Espace'}</kbd> quand il se referme` : '');

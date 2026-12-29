@@ -11,9 +11,11 @@ fn carre(m: vec3f, taille: f32, facteur: f32, i: u32, c: vec4f, r: f32) -> S { l
 fn fond(v: vec3f) -> vec3f { let y = max(v.y, 0.); let a = max(dot(v, V.astre.xyz), 0.); var c = mix(vec3f(1., .66, .42), vec3f(1., .47, .44), lisse(0., .13, y)); c = mix(c, vec3f(.66, .42, .72), lisse(.09, .3, y)); c = mix(c, vec3f(.24, .32, .74), lisse(.24, .8, y)); return c + vec3f(1., .52, .2) * pow(a, 9.) * .45 + vec3f(1., .78, .42) * pow(a, 90.) * .7; }
 fn vs_ciel(e: E) -> S { var s = sortie(poser(e.position), vec4f(1.), vec2f(0.)); s.m = e.position; s.ecran.z = s.ecran.w; return s; }
 fn fs_ciel(s: S) -> vec4f {
-  let v = normalize(s.m); var c = fond(v); let a = max(dot(v, V.astre.xyz), 0.); let p = v.xz / (max(v.y, 0.) + .13) * vec2f(.7, 1.5) + V.oeil.w * .004;
-  if (v.y > .01) { let f = bf(p); let k = lisse(.46, .7, f) * lisse(.01, .1, v.y); if (k > 0.) { let l = lisse(-.02, .15, f - bf(p + V.astre.xz * .2)); c = mix(c, mix(vec3f(.62, .36, .62), vec3f(1.25, .82, .62), clamp(l * .8 + pow(a, 4.) * .7 + .12, 0., 1.)), k * .85); } }
-  c += lisse(.99885, .9991, a) * vec3f(3.4, 2.3, 1.3); let az = atan2(v.x, -v.z);
+  let v = normalize(s.m); var c = fond(v); let a = max(dot(v, V.astre.xyz), 0.); let az = atan2(v.x, -v.z);
+  // de gros nuages ronds en deux bancs, dorés du côté du soleil, mauves à l'ombre
+  if (v.y > .05) { let p = vec2f(az * 5.2 + V.oeil.w * .006, v.y * 12.5); let banc = .16 * lisse(.09, 0., abs(v.y - .19)) + .17 * lisse(.13, 0., abs(v.y - .36)) + .10 * lisse(.45, .8, v.y) - .06; let f = bf(p) + .30 * bn(p * .45 + 4.) + banc; let k = lisse(.62, .76, f) * lisse(.05, .13, v.y);
+    if (k > 0.) { let vers = normalize(vec2f(-.05 - az, .10 - v.y) + vec2f(1e-4)); let g = f - bf(p + vers * .3) - .30 * bn((p + vers * .3) * .45 + 4.) - banc; let l = clamp(.30 + g * 3.4 + pow(a, 6.) * .25 - lisse(.70, .95, f) * .38, 0., 1.); c = mix(c, mix(mix(vec3f(.56, .34, .68), vec3f(1.02, .56, .60), lisse(0., .5, l)), vec3f(1.42, 1.06, .78), lisse(.45, 1., l)), k * .92); } }
+  c += lisse(.99885, .9991, a) * vec3f(3.4, 2.3, 1.3);
   if (v.y < .115) { for (var i = 0; i < 3; i++) { let o = f32(i); let t = (.075 - o * .02) * (.3 + 1.15 * bf(vec2f(az * (2.6 + o * 1.7) + o * 9., o * 5. + 3.))) - .004; c = mix(c, mix(fond(vec3f(v.x, .02, v.z)), vec3f(.42, .3, .62), .3 + o * .17), lisse(t + .0018, t - .0018, v.y)); } } return vec4f(c, 1.);
 }
 /* mer : la carte est l'image reflétée */
@@ -50,5 +52,6 @@ fn vs_ombre_balle(e: E) -> S { return sortie(poser(e.position), vec4f(1.), (e.uv
 fn fs_ombre_balle(s: S) -> vec4f { return vec4f(.03, .02, .12, M.reglages[0].x * lisse(1., .35, length(s.q))); }
 fn vs_repere(e: E) -> S { return vs_ombre_balle(e); }
 fn fs_repere(s: S) -> vec4f { let k = M.reglages[0].x; let ok = M.reglages[0].y; let r = length(s.q) * 1.7; let w = fwidth(r) * 1.2; var a = lisse(.045 + w, .045 - w * .5, abs(r - .46)) * .95; a = max(a, lisse(.028 + w, .028 - w * .5, abs(r - .5 - k * 1.1)) * (1. - k * .55)); a += lisse(.46, .1, r) * (.12 + ok * .3); return vec4f(mix(vec3f(1.), vec3f(.9, 1., .25), ok) * (1. + ok * .5), min(a, 1.) * .92); }
-fn vs_sillage(e: E) -> S { return sortie(poser(e.position), vec4f(e.a), vec2f(0.)); }
-fn fs_sillage(s: S) -> vec4f { let o = s.c.x; return vec4f(mix(vec3f(1., .95, .55), vec3f(.93, 1., .45), o), o * o * .62); }
+// un sommet sur deux est d'un côté du ruban : ses bords s'effacent
+fn vs_sillage(e: E, i: u32) -> S { return sortie(poser(e.position), vec4f(e.a), vec2f(f32(i & 1u) * 2. - 1., 0.)); }
+fn fs_sillage(s: S) -> vec4f { let o = s.c.x; let k = M.reglages[0]; return vec4f(mix(k.rgb, vec3f(1., 1., .82), o * o * (.6 - .4 * k.w)) * (1. + k.w * .7), o * o * (.42 + .40 * k.w) * 1.5 * (1. - s.q.x * s.q.x) * lisse(1., .8, o)); }

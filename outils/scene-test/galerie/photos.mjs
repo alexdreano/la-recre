@@ -3,7 +3,7 @@
 import { serveur, chrome, ICI } from '../commun.mjs'; import { mkdirSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';
 const V = join(ICI, '../../app/animaux/img'), s = await serveur({}, true), n = await chrome(true), veut = process.argv.slice(2); mkdirSync(V, { recursive: true }); let poids = 0;
 // le moment du geste où la photo est la plus belle, en secondes
-const MOMENT = { droit: .86, revers: .86, smash: .9, lob: .9, service: .9, joie: .7, depit: 1.2, course: .75, repos: 1 };
+const MOMENT = { droit: .75, revers: .75, smash: .75, lob: .71, service: 1.75, joie: .7, depit: 1.2, course: .75, repos: 1 };
 try {
   const p = await n.newPage(); p.on('pageerror', e => { throw e; }); await p.goto(`http://127.0.0.1:${s.port}/projets.json`);
   const L = await p.evaluate(async () => { const [{ charger }, D, G] = await Promise.all(['/games/paf/rust/charger.js', '/app/animaux/decors.js', '/app/animaux/galerie.js'].map(u => import(u))), c = document.createElement('canvas'); c.width = c.height = 64; globalThis.X = { j: await charger(c, 'animaux.bin'), D, G }; X.C = JSON.parse(X.j.catalogue()); return X.C.especes; });
