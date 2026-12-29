@@ -8,7 +8,7 @@ struct F { cz: vec2f, px: vec2f, net: vec4f, ombre: vec4f, eclat: f32, sat: f32,
 @group(1) @binding(2) var tQ: texture_2d<f32>;
 @group(1) @binding(3) var tH: texture_2d<f32>;
 struct S { @builtin(position) p: vec4f, @location(0) v: vec2f }
-@vertex fn vs(@builtin(vertex_index) i: u32) -> S { let u = vec2f(f32(i << 1 & 2), f32(i & 2)); return S(vec4f(u.x * 2. - 1., 1. - u.y * 2., 0., 1.), u); }
+@vertex fn vs(@builtin(vertex_index) i: u32) -> S { let u = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); return S(vec4f(u.x * 2. - 1., 1. - u.y * 2., 0., 1.), u); }
 fn lisse(a: f32, b: f32, x: f32) -> f32 { let t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); }
 fn lire(v: vec2f) -> vec4f { return textureSampleLevel(tC, s, v, 0.); }
 fn eloigne(v: vec2f) -> f32 { let z = textureLoad(tP, vec2i(min(v * U.taille, U.taille - 1.)), 0) * 2. - 1.; let d = 2. * U.cz.x * U.cz.y / (U.cz.y + U.cz.x - z * (U.cz.y - U.cz.x)); return .35 * lisse(U.net.x, U.net.y, d) + .65 * lisse(U.net.y, U.net.z, d); }

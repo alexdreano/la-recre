@@ -14,7 +14,7 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 - Un passage démarre juste après chaque remise à zéro du quota, environ toutes les 5 heures : **enchaîner les étapes tant qu'il reste du travail utile**, sans s'arrêter après la première. Finir chaque étape par : essais, case cochée ici, « État » mis à jour, commit, push sur cette branche. Enregistrer aussi en cours de route, pour ne rien perdre si le passage est coupé.
 - Au début d'un passage, écrire « Passage en cours depuis (heure UTC) » dans « État » et pousser ; le retirer à la fin. Si un autre passage est marqué depuis moins de 5 heures et a poussé depuis moins d'une heure, s'arrêter là. Pousser au moins toutes les 45 minutes, pour que cette règle marche.
 - Une machine du cloud n'a pas de vraie carte graphique : y vérifier que l'image est juste, **jamais y mesurer la vitesse**. Ne jamais inventer un chiffre, ni dire qu'un essai a été fait s'il ne l'a pas été.
-- Tout fini, ou plus rien à avancer sans appareil : l'écrire en tête d'« État », et ne plus rien changer aux passages suivants.
+- Tout fini, galerie comprise, ou plus rien à avancer sans appareil : l'écrire en tête d'« État », et ne plus rien changer aux passages suivants.
 
 ## État
 
@@ -79,11 +79,17 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 - [ ] **B7 bis. Le même moteur sur le web** : compilé en WebAssembly, ouvert dans une page d'essai de `outils/scene-test/`, sans remplacer le jeu publié. Fini quand la page affiche le bord de mer comme la version native et que le poids à télécharger est noté. La vitesse se compare à Paf allégé sur un vrai téléphone, dans le même navigateur.
 - [ ] **B8. Mesures sur téléphone**, même définition, 10 minutes chacun, puis conclusion. Demande l'utilisateur : ne pas l'attendre pour finir le reste.
 
+## Dès que le jeu est complètement terminé : la galerie 3D
+
+**Demandée par l'utilisateur le 29 décembre 2026 : l'enchaîner tout de suite, sans redemander.**
+
+- [ ] **C1. Galerie des personnages de Paf.** Une page pour tourner autour de chaque animal en 3D, à la souris comme au doigt : les neuf espèces, leurs tenues et raquettes, leurs gestes (course, coup droit, revers, smash, lob, joie, dépit), la lumière à changer, avant et après une retouche. Elle montre les vrais modèles du jeu, jamais des copies, pour rester juste quand ils changent. Page d'essai sur cette branche, rien de publié.
+
 ## Après le moteur Rust : à évoquer avec l'utilisateur
 
 Ne rien commencer ici sans lui : ces sujets attendent la fin du moteur. En revanche, construire dès maintenant le moteur et l'outil d'export pour qu'ils les permettent (rien de propre à Paf dans ce qui peut être commun).
 
-- **Atelier 3D** : une page web pour tourner autour des personnages, objets et décors, changer la lumière, lancer les animations, comparer avant et après.
+- **Atelier 3D, la suite de la galerie** : les objets et les décors, puis les personnages des autres jeux.
 - **Troupe commune d'animaux** : un modèle par animal, des animations communes, des tenues par jeu.
 - **Catalogue de décors et d'objets communs** : premier relevé et principes dans `CATALOGUE.md`. L'utilisateur est prêt à retravailler les jeux pour s'y adapter.
 - **Assets améliorables un par un**, sans refaire les jeux.

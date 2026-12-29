@@ -706,6 +706,7 @@ name = "scene-paf"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "js-sys",
  "objc2",
  "objc2-foundation",
  "objc2-metal",
@@ -714,6 +715,9 @@ dependencies = [
  "pollster",
  "serde",
  "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
  "wgpu",
 ]
 
