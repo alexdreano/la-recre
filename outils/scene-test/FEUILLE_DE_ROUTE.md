@@ -18,6 +18,8 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
+Passage en cours depuis le 29 décembre 2026, 04:05 UTC.
+
 A1, A2, A2 bis et A3 finies. **Prochaine étape : A4.** Rien n'est encore dans le vrai jeu. Plan conseillé, un commit par ligne :
 
 1. Outil `cuire.mjs` : ouvre Paf (`mer`, `tactile`) par `commun.mjs`, lance `alleger`, écrit dans `games/paf/leger/` les lots de `L.rendus` (position, `cuit`, uv, index ; comprimés par meshoptimizer) et l'image d'ombre `L.tv`. Relire le fichier et retrouver les mêmes nombres.
