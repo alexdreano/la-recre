@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moteur Rust</title><style>html,body{margin:0;height:100%;background:#eec3c0;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head>
+<body><canvas></canvas><script type="module">
+import { mesurer, lancer, dire, definition, duree, P } from './chrono.js'; import ouvrirWasm, { Lecteur } from './moteur/scene_paf.js';
+addEventListener('error', e => dire({ etat: 'erreur', texte: String(e.message) }));
+lancer(async () => {
+  dire({ etat: 'chargement' }); if (!navigator.gpu) throw new Error(isSecureContext ? 'ce navigateur n\'a pas WebGPU' : 'WebGPU demande une page en https'); const toile = document.querySelector('canvas'); [toile.width, toile.height] = definition(innerWidth, innerHeight);
+  const json = await (await fetch('scene/scene.json')).text(), { parts } = await (await fetch('scene/parts.json')).json(), morceaux = await Promise.all(parts.map(async p => { const r = await fetch('scene/' + p); if (!r.ok) throw new Error(p + ' : ' + r.status); return new Uint8Array(await r.arrayBuffer()); })), bin = new Uint8Array(morceaux.reduce((s, m) => s + m.length, 0)); let o = 0; for (const m of morceaux) { bin.set(m, o); o += m.length; }
+  await ouvrirWasm(); const L = window.L = await Lecteur.ouvrir(toile, json, bin), n = L.images, va = i => { i %= 2 * n - 2; return i < n ? i : 2 * n - 2 - i; }; // la partie est rejouée dans un sens puis dans l'autre, sans à-coup
+  L.dessiner(0); await L.attendre(); const ouverture = Math.round(performance.now()); if (P.has('image')) return {}; const r = await mesurer({ duree, dessiner: i => { if (L.perdue) throw new Error('carte graphique perdue : ' + L.perdue); L.dessiner(va(i)); }, finir: () => L.attendre() }); return { ...r, ouverture, toile: [toile.width, toile.height], carte: L.carte };
+});
+</script></body></html>

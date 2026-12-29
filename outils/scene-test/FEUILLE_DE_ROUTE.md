@@ -36,6 +36,7 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 
 ## Décisions
 
+- **Ordre des plateformes, fixé par l'utilisateur le 29 décembre 2026 : d'abord jouable dans l'application web et la PWA, ensuite iOS, enfin Android.** Donc : B7 bis, puis B5 et B6 directement dans le navigateur, puis la PWA sans réseau, puis B7 (iOS avant Android). Mettre en ligne reste interdit sans son accord exprès.
 - **Un seul lieu pour commencer : le bord de mer (`mer`)**, choisi par l'utilisateur. Les trois autres (`serre`, `aurore`, `ocean`) attendent la fin de ce premier jeu et gardent leur image actuelle.
 - La maquette gère aussi les trois autres lieux (fait avant de recevoir le choix ci-dessus) : gardé, sans y passer plus de temps. Aucun fichier du jeu n'a changé.
 - Un sol dessiné pixel par pixel garde sa vraie matière, sauf s'il ne reçoit pas d'ombre (sable et récif) : sa lumière est alors cuite et seul son dessin est recalculé.

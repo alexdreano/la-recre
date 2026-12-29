@@ -18,7 +18,7 @@ impl Finale {
     pub fn image(&self) -> Option<&wgpu::Texture> { self.t.as_ref().and_then(|t| t.sortie.as_ref()) }
     #[allow(clippy::too_many_arguments)]
     pub fn dessiner(&mut self, app: &wgpu::Device, file: &wgpu::Queue, e: &mut wgpu::CommandEncoder, scene: &wgpu::TextureView, prof: &wgpu::TextureView, taille: (u32, u32), r: &scene::Finale, expo: f32, cz: (f32, f32), ecran: Option<&wgpu::TextureView>) {
-        if self.t.as_ref().is_none_or(|t| t.taille != taille) {
+        if self.t.as_ref().is_none_or(|t| t.taille != taille || ecran.is_none() && t.sortie.is_none()) {
             let dim: Vec<_> = [1, 3, 3, 4, 4, 12, 12].iter().map(|k| ((taille.0 / k).max(2), (taille.1 / k).max(2))).chain([taille]).collect(); let sortie = ecran.is_none().then(|| cible(app, taille, self.format)); let mut vues = vec![scene.clone()]; for d in &dim[1..7] { vues.push(cible(app, *d, COULEUR).create_view(&Default::default())); } if let Some(s) = &sortie { vues.push(s.create_view(&Default::default())); }
             let tampons: Vec<_> = PASSES.iter().map(|_| app.create_buffer(&wgpu::BufferDescriptor { label: None, size: 80, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })).collect(); fn vt(v: &wgpu::TextureView) -> wgpu::BindingResource<'_> { wgpu::BindingResource::TextureView(v) }
             let un = PASSES.iter().zip(&tampons).map(|(p, b)| app.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &self.p1, entries: &[wgpu::BindGroupEntry { binding: 0, resource: b.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: vt(&vues[p.1]) }, wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&self.filtre) }] })).collect();
