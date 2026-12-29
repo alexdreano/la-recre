@@ -2,7 +2,7 @@
 use crate::{rendu::COULEUR, scene};
 /// format de l'image finie quand elle n'est pas dessinée directement à l'écran
 pub const SORTIE: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-struct Tailles { taille: (u32, u32), vues: Vec<wgpu::TextureView>, dim: Vec<(u32, u32)>, sortie: Option<wgpu::Texture>, un: Vec<wgpu::BindGroup>, tampons: Vec<wgpu::Buffer>, deux: wgpu::BindGroup, bref: wgpu::BindGroup }
+struct Tailles { taille: (u32, u32), refaites: u32, vues: Vec<wgpu::TextureView>, dim: Vec<(u32, u32)>, sortie: Option<wgpu::Texture>, un: Vec<wgpu::BindGroup>, tampons: Vec<wgpu::Buffer>, deux: wgpu::BindGroup, bref: wgpu::BindGroup }
 pub struct Finale { p1: wgpu::BindGroupLayout, p2: wgpu::BindGroupLayout, tuyaux: Vec<wgpu::RenderPipeline>, filtre: wgpu::Sampler, vide: wgpu::TextureView, t: Option<Tailles>, format: wgpu::TextureFormat }
 // passe : (programme, d'où elle lit : 0 la scène, puis 1 loin, 2 flou, 3 et 4 au quart, 5 et 6 au douzième ; où elle écrit : 7 l'écran)
 const PASSES: [(usize, usize, usize); 8] = [(0, 0, 1), (1, 1, 2), (2, 0, 3), (3, 3, 4), (3, 4, 3), (3, 3, 6), (3, 6, 5), (4, 0, 7)];
@@ -17,13 +17,14 @@ impl Finale {
     }
     pub fn image(&self) -> Option<&wgpu::Texture> { self.t.as_ref().and_then(|t| t.sortie.as_ref()) }
     #[allow(clippy::too_many_arguments)]
-    pub fn dessiner(&mut self, app: &wgpu::Device, file: &wgpu::Queue, e: &mut wgpu::CommandEncoder, scene: &wgpu::TextureView, prof: &wgpu::TextureView, taille: (u32, u32), r: &scene::Finale, expo: f32, cz: (f32, f32), ecran: Option<&wgpu::TextureView>) {
-        if self.t.as_ref().is_none_or(|t| t.taille != taille || ecran.is_none() && t.sortie.is_none()) {
+    pub fn dessiner(&mut self, app: &wgpu::Device, file: &wgpu::Queue, e: &mut wgpu::CommandEncoder, (scene, prof, refaites): (&wgpu::TextureView, &wgpu::TextureView, u32), taille: (u32, u32), r: &scene::Finale, expo: f32, cz: (f32, f32), ecran: Option<&wgpu::TextureView>) {
+        if self.t.as_ref().is_none_or(|t| t.taille != taille || t.refaites != refaites || // un portrait est passé entre-temps : l'ancienne image de travail n'est plus dessinée
+             ecran.is_none() && t.sortie.is_none()) {
             let dim: Vec<_> = [1, 3, 3, 4, 4, 12, 12].iter().map(|k| ((taille.0 / k).max(2), (taille.1 / k).max(2))).chain([taille]).collect(); let sortie = ecran.is_none().then(|| cible(app, taille, self.format)); let mut vues = vec![scene.clone()]; for d in &dim[1..7] { vues.push(cible(app, *d, COULEUR).create_view(&Default::default())); } if let Some(s) = &sortie { vues.push(s.create_view(&Default::default())); }
             let tampons: Vec<_> = PASSES.iter().map(|_| app.create_buffer(&wgpu::BufferDescriptor { label: None, size: 80, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })).collect(); fn vt(v: &wgpu::TextureView) -> wgpu::BindingResource<'_> { wgpu::BindingResource::TextureView(v) }
             let un = PASSES.iter().zip(&tampons).map(|(p, b)| app.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &self.p1, entries: &[wgpu::BindGroupEntry { binding: 0, resource: b.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: vt(&vues[p.1]) }, wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&self.filtre) }] })).collect();
             let deux = |v: [&wgpu::TextureView; 3]| app.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &self.p2, entries: &[wgpu::BindGroupEntry { binding: 0, resource: vt(prof) }, wgpu::BindGroupEntry { binding: 1, resource: vt(v[0]) }, wgpu::BindGroupEntry { binding: 2, resource: vt(v[1]) }, wgpu::BindGroupEntry { binding: 3, resource: vt(v[2]) }] });
-            self.t = Some(Tailles { taille, deux: deux([&vues[2], &vues[3], &vues[5]]), bref: deux([&self.vide; 3]), vues, dim, sortie, un, tampons });
+            self.t = Some(Tailles { taille, refaites, deux: deux([&vues[2], &vues[3], &vues[5]]), bref: deux([&self.vide; 3]), vues, dim, sortie, un, tampons });
         }
         let t = self.t.as_ref().unwrap(); let inv = |i: usize| (1. / t.dim[i].0 as f32, 1. / t.dim[i].1 as f32); let (q, h) = (inv(3), inv(5)); let px = [(0., 0.), inv(1), inv(0), (q.0, 0.), (0., q.1), (1.6 * h.0, 0.), (0., 1.6 * h.1), (0., 0.)];
         for (i, p) in PASSES.iter().enumerate() {
