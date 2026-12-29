@@ -11,6 +11,8 @@ Ce dossier construit deux applications **d'essai**, sans signature ni envoi. L'a
 
 La page garde fiches, tableau, touches et sons ; le moteur dessine sous elle. Le protocole est dans `games/paf/rust/natif.js`. Si quoi que ce soit manque ou échoue, la page repasse au JavaScript.
 
+Le moteur retrouve chaque objet par le rang de l'exemplaire et chaque forme par son premier sommet (`baseInstance` et `baseVertex` de Metal, puce A9 ou plus récente).
+
 ## Dans La Récré
 
 **iOS : fait.** Xcode construit le moteur avant de compiler (`natif/ios/App/moteur.sh`, étape « Moteur Rust »), et `Records.swift` crée `PafMoteur` dès que la page existe. `PafMoteur.swift` et `paf.h` sont lus ici même : une seule copie. `natif/application/ios.sh` construit aussi la version d'un vrai iPhone, sans signature, puis fait visiter l'application au simulateur, sur la même machine que la publication.
