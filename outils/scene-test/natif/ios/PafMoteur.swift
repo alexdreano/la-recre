@@ -75,6 +75,7 @@ final class PafMoteur: NSObject {
                 guard let p else { let t = self.prendre(e); self.fermer(); return self.repondre(id, nil, t) }
                 self.jeu = p; self.fond = (page.isOpaque, page.backgroundColor, page.scrollView.backgroundColor); page.isOpaque = false; page.backgroundColor = .clear; page.scrollView.backgroundColor = .clear
                 let h = CADisplayLink(target: self, selector: #selector(self.image)); h.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60); h.add(to: .main, forMode: .common); self.horloge = h
+                paf_avancer(p, 0, 0); if paf_dessiner(p) { self.images += 1 } // la page garde son écran d'attente jusqu'à la première image
                 self.repondre(id, self.prendre(paf_carte(p)), nil)
             }
         }

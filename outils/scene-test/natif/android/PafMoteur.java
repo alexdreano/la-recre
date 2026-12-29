@@ -75,7 +75,8 @@ public final class PafMoteur implements SurfaceHolder.Callback, Choreographer.Fr
   @Override public void surfaceChanged(SurfaceHolder s, int format, int a, int b) { Surface f = s.getSurface(); fil.post(() -> {
     if (!f.isValid()) return; if (jeu != 0) { if (!surfacePrete) surfacePrete = surface(jeu, f); tailler(jeu, a, b); aRedessiner = true; return; } if (demande == 0) return; int id = demande; demande = 0;
     String[] erreur = {""}; try { jeu = ouvrir(f, a, b, lire(fichier), erreur); } catch (IOException e) { erreur[0] = "fichier du jeu introuvable"; } if (jeu == 0) { repondre(id, null, erreur[0].isEmpty() ? "ouverture impossible" : erreur[0]); page.post(this::retirer); return; }
-    surfacePrete = true; Choreographer.getInstance().postFrameCallback(this); repondre(id, carte(jeu), null); }); }
+    surfacePrete = true; avancer(jeu, 0, 0); if (dessiner(jeu)) images++; // la page garde son écran d'attente jusqu'à la première image
+    Choreographer.getInstance().postFrameCallback(this); repondre(id, carte(jeu), null); }); }
   // Android reprend la surface dès le retour de cette fonction : attendre que le moteur l'ait lâchée
   @Override public void surfaceDestroyed(SurfaceHolder s) { CountDownLatch fini = new CountDownLatch(1); fil.post(() -> { surfacePrete = false; fini.countDown(); }); try { fini.await(2, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
 
