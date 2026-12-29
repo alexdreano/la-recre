@@ -43,6 +43,8 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 
 ## Décisions
 
+- **Rapport et film demandés par l'utilisateur** (29 décembre 2026) : `rapport/index.html`, tenu à jour sur `https://claude.ai/artifact/5MbQjic4dEWbwwXUtu79Mo` ; `film/` (36 s, vertical), tout refait par `faire.mjs` et `musique.mjs`. Rien n'y est inventé : quand une mesure de Rust sur iPhone arrive, corriger les deux.
+- **La page privée compare trois versions** : actuelle (`&leger=0`), allégée, Rust. Chacune joue un vrai match, deux fois.
 - **La galerie va dans l'application de La Récré**, demandé par l'utilisateur le 29 décembre 2026 : page dédiée aux personnages, `app/animaux/`, ouverte depuis l'accueil. Faite sur cette branche ; c'est pourquoi `app/`, `outils/hors-ligne.mjs`, `outils/verifier.mjs` et `CLAUDE.md` y ont changé. En ligne seulement avec son accord. Les personnages d'autres jeux s'y ajouteront.
 - **Rust reste à demander (`?moteur=rust`) tant qu'aucune mesure de téléphone ne l'a comparé en partie réelle** : le plus prudent. Le jour venu, inverser le test dans `games/paf/main.js`. Il ne propose que le bord de mer ; les trois autres lieux restent en JavaScript.
 - **La comparaison de la page privée fait jouer un vrai match des deux côtés** : règles et gestes comptent aussi pour Rust. Les mesures d'avant rejouaient une partie enregistrée.
@@ -131,6 +133,17 @@ MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique compr
 | Moteur Rust | 60 puis 60 (plafond de l'écran) | 16,7 ms | 17,6 ms | 0,7 puis 1 ms | 4,1 puis 4,0 ms |
 
 **À ne pas conclure tel quel** : ce même JavaScript allégé coûtait 3,87 ms sur un MacBook Pro à Radeon, à une taille voisine. Hypothèse à vérifier : WebGL a pris la puce Intel et WebGPU la Radeon. La page affiche désormais la carte de chaque essai. Rust ne calcule en outre ni les règles ni les gestes (« code »).
+
+### Ce qui se compte sans carte graphique (`web/peser.mjs`, moyenne de 48 images d'un échange, 29 décembre 2026)
+
+| debout / couché | actuelle | allégée | Rust |
+|---|---|---|---|
+| dessins par image | 223 / 232 | 118 / 123 | 107 / 108 |
+| triangles par image | 708 000 / 706 000 | 404 000 / 424 000 | 384 000 / 421 000 |
+| envoyé par image | 99 / 88 ko | 99 / 98 ko | 95 / 108 ko |
+| à télécharger, sans musique | 0,30 Mo | 2,16 Mo | 3,23 Mo |
+
+En Rust, `index.html` précharge encore Three.js (691 ko, 0,17 comprimé) pour rien : à éviter le jour où Rust devient le moteur habituel.
 
 ### Sur iPhone (iOS 27, Chrome, debout, 682 × 1181, 60 s par essai, dans cet ordre)
 
