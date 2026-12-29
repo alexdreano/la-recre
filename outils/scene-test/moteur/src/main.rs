@@ -1,4 +1,4 @@
-//! Outil de contrôle, sans fenêtre.
+//! Outil de contrôle, sans fenêtre. <jeu> : moteur/jeu, lu dans paf.bin s'il existe (BRUT=1 : dans scene.json et scene.bin).
 //!   scene-paf compter <scène>                      objets, triangles et points, comparés à ce que Three.js a compté
 //!   scene-paf photo <scène> <image> <dossier> [opaque|scene|finale]      dessine l'image, la compare à celle de Three.js et écrit rust, three et ecart (× 4) en PNG
 //!   scene-paf rejouer <scène>                      rejoue en Rust les matchs enregistrés par tracer.mjs, et compare chaque image
@@ -9,7 +9,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use scene_paf::{maths::f16, rendu::{Etape, Moteur}, scene::Scene}; use std::{fs, path::Path};
-    let a: Vec<String> = std::env::args().skip(1).collect(); let lire = |d: &str| -> Result<Scene, Box<dyn std::error::Error>> { Ok(Scene::lire(&fs::read_to_string(Path::new(d).join("scene.json"))?, fs::read(Path::new(d).join("scene.bin"))?)?) };
+    let a: Vec<String> = std::env::args().skip(1).collect(); let lire = |d: &str| -> Result<Scene, Box<dyn std::error::Error>> { if Path::new(d).join("paf.bin").exists() && std::env::var("BRUT").is_err() { return Ok(scene_paf::paquet::ouvrir(&fs::read(Path::new(d).join("paf.bin"))?)?); } Ok(Scene::lire(&fs::read_to_string(Path::new(d).join("scene.json"))?, fs::read(Path::new(d).join("scene.bin"))?)?) };
     let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     match a.iter().map(|s| s.as_str()).collect::<Vec<_>>()[..] {
         ["cartes"] => for c in pollster::block_on(i.enumerate_adapters(wgpu::Backends::all())) { println!("{:?}", c.get_info()); },

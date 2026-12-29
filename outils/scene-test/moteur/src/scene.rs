@@ -79,7 +79,9 @@ pub struct Etat {
 
 impl Scene {
     pub fn lire(json: &str, bin: Vec<u8>) -> Result<Self, String> {
-        let d: Description = serde_json::from_str(json).map_err(|e| format!("scene.json : {e}"))?;
+        Self::monter(serde_json::from_str(json).map_err(|e| format!("scene.json : {e}"))?, bin)
+    }
+    pub fn monter(d: Description, bin: Vec<u8>) -> Result<Self, String> {
         let s = Scene { d, bin };
         // aucune place ne doit sortir du fichier
         let attributs = s.d.geometries.iter().flat_map(|g| g.attributs.values().map(|a| &a.donnees).chain(g.indices.iter().map(|i| &i.donnees)));
