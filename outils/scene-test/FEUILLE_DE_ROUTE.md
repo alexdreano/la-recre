@@ -26,6 +26,10 @@ Comment c'est rangé :
 
 - `moteur/src/scene.rs` : la scène, et `Etat`, tout ce qui change d'une image à l'autre ; `rendu.rs` dessine un `Etat`, sans savoir d'où il vient. `paquet.rs` ouvre `paf.bin`. Rien là-dedans ne connaît Paf.
 - `moteur/src/paf/partie.rs` : règles, animaux, balle, caméra, effets et décor vivant tiennent un `Etat` à jour. `web.rs` : la classe `Jeu` offerte à la page.
+- `moteur/src/jeu.rs` : ce que navigateur et téléphones partagent. `web.rs` et `natif.rs` (fonctions C) ne sont que des passages.
+- `natif/ios/PafMoteur.swift` et `natif/android/PafMoteur.java` : la couche Metal ou Vulkan sous la page, rendue transparente ; se branchent sur n'importe quelle page web d'application, celle de Capacitor comprise. `games/paf/rust/natif.js` parle avec elles et imite la classe `Jeu`.
+- `agrandir.rs` : image calculée plus petite puis agrandie (`?reduire=67` dans l'application), par MetalFX sur un vrai appareil Apple, sinon par un lissage.
+- `galerie/` : la galerie 3D des animaux.
 - `games/paf/rust/` : `jeu.js` (fiches, tableau, touches, sons : même contrat que `../jeu.js`), et trois fichiers fabriqués, `moteur.js`, `moteur_bg.wasm`, `paf.bin`. **Ne pas les modifier à la main : `node web/construire.mjs`**, avec `--scene` après tout changement de `games/paf`.
 - `troupe.js` prépare les neuf espèces et donne un rôle à tout ce qui bouge ; `exporter.mjs jeu` et `temoin.mjs` écrivent la scène et un match témoin ; `emballer.mjs` comprime (59 Mo → 2,7).
 
@@ -92,7 +96,7 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 
 **Demandée par l'utilisateur le 29 décembre 2026 : l'enchaîner tout de suite, sans redemander.**
 
-- [ ] **C1. Galerie des personnages de Paf.** Une page pour tourner autour de chaque animal en 3D, à la souris comme au doigt : les neuf espèces, leurs tenues et raquettes, leurs gestes (course, coup droit, revers, smash, lob, joie, dépit), la lumière à changer, avant et après une retouche. Elle montre les vrais modèles du jeu, jamais des copies, pour rester juste quand ils changent. Page d'essai sur cette branche, rien de publié.
+- [x] **C1. Galerie des personnages de Paf.** Faite : `galerie/`, vérifiée par `galerie/verifier.mjs`, et sur la page privée (sans l'avant/après, qui demande git). Une page pour tourner autour de chaque animal en 3D, à la souris comme au doigt : les neuf espèces, leurs tenues et raquettes, leurs gestes (course, coup droit, revers, smash, lob, joie, dépit), la lumière à changer, avant et après une retouche. Elle montre les vrais modèles du jeu, jamais des copies, pour rester juste quand ils changent. Page d'essai sur cette branche, rien de publié.
 
 ## Après le moteur Rust : à évoquer avec l'utilisateur
 
@@ -164,6 +168,8 @@ MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique compr
 - Web : `node web/construire.mjs`, `node ../hors-ligne.mjs`, `node web/assembler.mjs` ; puis, avec `CHROME=/opt/pw-browsers/chromium xvfb-run -a`, `node web/jouer.mjs dossier accueil` (`match`, `formats`, `pannes` : environ une minute chacun) et `node web/verifier.mjs dossier` pour la page privée. Il faut aussi `npm i binaryen@124` dans le dossier `PW` : le `wasm-opt` d'Ubuntu abîme le module. Un Chromium sans écran perd la carte graphique dès qu'une toile WebGPU s'affiche. Chrome est plus strict que wgpu sur le WGSL.
 - Jeu en Rust contre JavaScript : `node exporter.mjs jeu` puis, dans `moteur/`, `cargo run --release -- suivre jeu` (tout le match, quelques secondes) et `-- suivre jeu 40 dossier` (photo comparée ; 6, 40 ou 90). `BRUT=1` lit la scène non comprimée.
 - Pendant `await moteur.pixels()` (essais seulement), aucun autre appel au moteur n'est possible. `portrait()` dessine tout de suite et ne rend que la lecture plus tard.
+- Galerie : `node galerie/serveur.mjs [version git]`, puis `http://localhost:8141/outils/scene-test/galerie/`. Espèces, tenues et couleurs viennent de `tirage()` ; un geste s'ajoute dans `GESTES` et `etat` de `galerie.js`.
+- Téléphones : `.github/workflows/scene-test.yml` construit les deux applications d'essai et les fait jouer par un robot (simulateur d'iPhone, émulateur Android), à chaque push qui touche au moteur. Les Mac de GitHub sont lents : compter 20 minutes, ne pas annuler trop tôt. D'ici, le stockage de GitHub est refusé mais pas les journaux : `bash natif/photos-du-journal.sh numéro-du-job dossier` y retrouve les photos.
 - Sur un iPhone, WebGPU demande une page en `https` : le serveur local de `telephone/` ne suffit pas pour Rust.
 - `node pwa.mjs` : Paf dans la réserve de l'application, serveur coupé.
 - Pièges rencontrés en cuisant : une matière vue d'un seul côté doit le rester, sinon elle bouche le miroir ; Three.js retourne la lumière des faces vues de dos ; une ombre au milieu d'une longue pièce demande des sommets (`decouper`) ; la simplification se juge sur la racine de la lumière, plus proche de l'œil.
