@@ -114,6 +114,15 @@ MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique compr
 - Dans Paf actuel, le plus cher est le feuillage découpé (1,5 ms sur 7,6), puis l'image finale (environ 1,6 ms). La fourrure coûte peu.
 - Une fois allégé, **c'est le processeur qui limite sur ce Mac** : environ 45 objets par animal, dessinés aussi dans l'ombre. Regrouper les pièces fixes de la tête profiterait autant au JavaScript qu'à Rust : le faire des deux côtés, ou d'aucun.
 
+### Page de comparaison sur Mac (Chrome 159, toile 1606 × 746, 30 s par essai, 29 décembre 2026)
+
+| | images/s | médiane | 95e centile | code | rafale |
+|---|---|---|---|---|---|
+| Paf allégé | 34,7 puis 34,8 | 33 ms | 34 ms | 4,5 ms | 28,6 puis 28,5 ms |
+| Moteur Rust | 60 puis 60 (plafond de l'écran) | 16,7 ms | 17,6 ms | 0,7 puis 1 ms | 4,1 puis 4,0 ms |
+
+**À ne pas conclure tel quel** : ce même JavaScript allégé coûtait 3,87 ms sur un MacBook Pro à Radeon, à une taille voisine. Hypothèse à vérifier : WebGL a pris la puce Intel et WebGPU la Radeon. La page affiche désormais la carte de chaque essai. Rust ne calcule en outre ni les règles ni les gestes (« code »).
+
 ### Sur iPhone (iOS 27, Chrome, debout, 682 × 1181, 60 s par essai, dans cet ordre)
 
 | | images/s | médiane | 95e centile | coût en rafale |
