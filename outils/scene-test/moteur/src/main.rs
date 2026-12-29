@@ -20,7 +20,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ["photo", d, f, sortie, ref reste @ ..] => {
             let nom = reste.first().copied().unwrap_or("finale"); let etape = match nom { "opaque" => Etape::Opaques, "scene" => Etape::Scene, _ => Etape::Finale };
             let s = lire(d)?; let f: usize = f.parse()?; let carte = pollster::block_on(i.request_adapter(&Default::default()))?; let (app, file) = pollster::block_on(carte.request_device(&wgpu::DeviceDescriptor { required_limits: carte.limits(), ..Default::default() }))?;
-            let (w, h) = (s.d.taille[0], s.d.taille[1]); let mut m = Moteur::nouveau(&app, &file, &s, scene_paf::finale::SORTIE); println!("{} programmes, sur {}", m.tuyaux(), carte.get_info().name); m.dessiner(&app, &file, &s, &s.image(f), (w, h), etape, None); let lignes = pollster::block_on(m.relire(&app, &file, etape))?;
+            let (w, h) = (s.d.taille[0], s.d.taille[1]); let mut m = Moteur::nouveau(&app, &file, &s, scene_paf::finale::SORTIE); println!("{} programmes, sur {}", m.tuyaux(), carte.get_info().name); m.dessiner(&app, &file, &s, &s.image(f), (w, h), etape, None); let lignes = pollster::block_on(m.relire(&app, &file, etape)?)?;
             let (moi, eux): (Vec<u8>, Vec<u8>) = if etape == Etape::Finale {
                 (lignes.chunks(4).flat_map(|c| [c[0], c[1], c[2]]).collect(), lire_png(&Path::new(d).join(format!("finale-{f}.png")))?)
             } else {
@@ -47,7 +47,7 @@ fn ecrire_png(f: &std::path::Path, v: &[u8], w: u32, h: u32) -> Result<(), Box<d
 #[cfg(not(target_arch = "wasm32"))]
 fn dessiner(s: &scene_paf::scene::Scene, e: &scene_paf::scene::Etat, t: (u32, u32)) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     use scene_paf::rendu::*; let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let c = pollster::block_on(i.request_adapter(&Default::default()))?; let (app, file) = pollster::block_on(c.request_device(&wgpu::DeviceDescriptor { required_limits: c.limits(), ..Default::default() }))?; let mut m = Moteur::nouveau(&app, &file, s, scene_paf::finale::SORTIE); println!("{} programmes, {:?}", m.tuyaux(), s.compter(e, false)); m.dessiner(&app, &file, s, e, t, Etape::Finale, None);
-    let o = pollster::block_on(m.relire(&app, &file, Etape::Finale))?; Ok(o.chunks(4).flat_map(|c| [c[0], c[1], c[2]]).collect())
+    let o = pollster::block_on(m.relire(&app, &file, Etape::Finale)?)?; Ok(o.chunks(4).flat_map(|c| [c[0], c[1], c[2]]).collect())
 }
 /// refait le match témoin ; rend le bilan et l'état demandé
 #[cfg(not(target_arch = "wasm32"))]

@@ -1,0 +1,9 @@
+// Refait games/paf/rust/ : le moteur en WebAssembly (moteur.js, moteur_bg.wasm) et la scène du jeu (paf.bin).
+//   PW=dossier de playwright et meshoptimizer node web/construire.mjs [--scene]      --scene : réexporte aussi la scène et son match témoin (une minute), à faire après tout changement de games/paf
+import { execFileSync } from 'node:child_process'; import { cpSync, existsSync, statSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url';
+const ICI = dirname(fileURLToPath(import.meta.url)), S = join(ICI, '..'), M = join(S, 'moteur'), V = join(S, '../../games/paf/rust'), lancer = (c, a, d = S) => execFileSync(c, a, { cwd: d, stdio: 'inherit' });
+if (process.argv.includes('--scene') || !existsSync(join(M, 'jeu/scene.json'))) lancer('node', ['exporter.mjs', 'jeu']); lancer('node', ['emballer.mjs']); lancer('cargo', ['build', '--release', '--lib', '--target', 'wasm32-unknown-unknown'], M);
+lancer('wasm-bindgen', ['--target', 'web', '--no-typescript', '--out-name', 'moteur', '--out-dir', V, join(M, 'target/wasm32-unknown-unknown/release/scene_paf.wasm')]); const w = join(V, 'moteur_bg.wasm');
+// pas le wasm-opt d'Ubuntu (108) : trop ancien, il mélange les tables du module
+try { lancer('node', [join(process.env.PW || S, 'node_modules/binaryen/bin/wasm-opt'), '-O3', '--enable-bulk-memory', '--enable-nontrapping-float-to-int', '--enable-sign-ext', '--enable-mutable-globals', '--enable-reference-types', '--enable-multivalue', w, '-o', w]); } catch { console.log('binaryen absent (npm i binaryen dans PW) : moteur un peu plus lourd'); }
+cpSync(join(M, 'jeu/paf.bin'), join(V, 'paf.bin')); console.log(`✓ games/paf/rust : moteur ${(statSync(w).size / 1e6).toFixed(2)} Mo, scène ${(statSync(join(V, 'paf.bin')).size / 1e6).toFixed(2)} Mo`);
