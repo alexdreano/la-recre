@@ -1,2 +1,2 @@
 //! Ce qui est propre à Paf.
-pub mod regles;
+pub mod animal; pub mod regles;

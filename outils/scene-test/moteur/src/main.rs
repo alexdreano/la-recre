@@ -2,6 +2,7 @@
 //!   scene-paf compter <scène>                      objets, triangles et points, comparés à ce que Three.js a compté
 //!   scene-paf photo <scène> <image> <dossier> [opaque|scene|finale]      dessine l'image, la compare à celle de Three.js et écrit rust, three et ecart (× 4) en PNG
 //!   scene-paf rejouer <scène>                      rejoue en Rust les matchs enregistrés par tracer.mjs, et compare chaque image
+//!   scene-paf gestes <scène>                       refait en Rust les gestes enregistrés par gestes.mjs, et compare peau et articulations
 //!   scene-paf cartes                               cartes graphiques trouvées
 #[cfg(target_arch = "wasm32")] fn main() {}
 #[cfg(not(target_arch = "wasm32"))]
@@ -13,6 +14,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ["cartes"] => for c in pollster::block_on(i.enumerate_adapters(wgpu::Backends::all())) { println!("{:?}", c.get_info()); },
         ["compter", d] => { let s = lire(d)?; let mut cles: Vec<_> = s.d.comptes.iter().collect(); cles.sort(); let mut bon = true; for (k, n) in cles { let (t, f) = k.split_once('-').unwrap(); let vu = s.image(f.parse()?).compter(t == "opaque"); bon &= vu == *n; println!("{} {k} : {} dessins, {} triangles, {} points{}", if vu == *n { "✓" } else { "✗" }, vu[0], vu[1], vu[2], if vu == *n { String::new() } else { format!(" ; Three.js : {n:?}") }); } if !bon { std::process::exit(1); } }
         ["rejouer", d] => { let mut bon = true; for n in 0..5 { match rejouer(&fs::read_to_string(Path::new(d).join(format!("match-{n}.json")))?) { Ok(t) => println!("✓ match {n} : {t}"), Err(e) => { bon = false; println!("✗ match {n} : {e}"); } } } if !bon { std::process::exit(1); } }
+        ["gestes", d] => { let j: serde_json::Value = serde_json::from_str(&fs::read_to_string(Path::new(d).join("gestes.json"))?)?; let mut bon = true; for a in j.as_array().unwrap() { match gestes(a) { Ok(t) => println!("✓ {t}"), Err(e) => { bon = false; println!("✗ {} : {e}", a["espece"]); } } } if !bon { std::process::exit(1); } }
         ["photo", d, f, sortie, ref reste @ ..] => {
             let nom = reste.first().copied().unwrap_or("finale"); let etape = match nom { "opaque" => Etape::Opaques, "scene" => Etape::Scene, _ => Etape::Finale };
             let s = lire(d)?; let f: usize = f.parse()?; let carte = pollster::block_on(i.request_adapter(&Default::default()))?; let (app, file) = pollster::block_on(carte.request_device(&wgpu::DeviceDescriptor { required_limits: carte.limits(), ..Default::default() }))?;
@@ -54,4 +56,17 @@ fn rejouer(json: &str) -> Result<String, String> {
     }
     let b = &j["bilan"]; let points = m.faits.iter().find_map(|f| if let Fait::Fin { points, .. } = f { Some(*points) } else { None }); if !m.terminee || i.get() != total || b["perdus"] != m.perdus || points.is_none_or(|p| p != b["record"].as_f64().unwrap()) { return Err(format!("fin différente : terminée {}, {} tirages sur {total}, {} points perdus, score {points:?}, attendu {b}", m.terminee, i.get(), m.perdus)); }
     Ok(format!("{} images identiques, {}-{}, {} points perdus, {} points au score, plus grand écart {pire:.1e} m", images.len(), m.jeux[0], m.jeux[1], m.perdus, points.unwrap()))
+}
+
+/// refait les gestes d'une espèce : même départ, mêmes états. Rend le plus grand écart vu
+#[cfg(not(target_arch = "wasm32"))]
+fn gestes(j: &serde_json::Value) -> Result<String, String> {
+    use scene_paf::paf::{animal::*, regles::Coup}; use serde_json::{Value, from_value}; let n = |v: &Value| v.as_f64().unwrap(); let v3 = |v: &Value| [n(&v[0]), n(&v[1]), n(&v[2])]; let os: Vec<Os> = from_value(j["os"].clone()).map_err(|e| e.to_string())?; let peau: Vec<usize> = from_value(j["peau"].clone()).unwrap();
+    let mut a = Animal::nouveau(from_value(j["oreilles"].clone()).unwrap(), from_value(j["queue"].clone()).unwrap(), os, n(&j["depart"][0]), n(&j["depart"][1])); let mut tires = j["tires"].as_array().unwrap().iter().map(n); let (mut pire, mut vus) = (0f64, 0);
+    for (i, im) in j["images"].as_array().unwrap().iter().enumerate() {
+        let d = &im["d"]; let genre = match d["genre"].as_str().unwrap() { "lob" => Coup::Lob, "smash" => Coup::Smash, "service" => Coup::Service, _ => Coup::Drive }; let e = Etat { vx: n(&d["vx"]), vz: n(&d["vz"]), arme: n(&d["arme"]), coup: n(&d["coup"]), genre, lobe: d["genre0"] == "lob", droit: d["droit"] == true, balle: d["balle"].is_array().then(|| v3(&d["balle"])), frappe: v3(&d["frappe"]), joie: n(&d["joie"]), tient: d["tient"] == true, pose: n(&d["pose"]), regard: d["regard"].is_array().then(|| v3(&d["regard"])) };
+        let p = &im["pose"]; a.animer(n(&im["dt"]), &e, ([n(&p[0]), 0., n(&p[1])], n(&p[2])), &mut || tires.next().unwrap()); let vu = &im["vu"]; if vu.is_null() { continue; } vus += 1; let art: Vec<f32> = peau.iter().flat_map(|k| a.articulations[*k]).collect();
+        for (nom, moi) in [("tubes", &a.places[..]), ("normales", &a.normales[..]), ("os", &art[..]), ("raquette", &a.raquette[..])] { let eux = vu[nom].as_array().unwrap(); if eux.len() != moi.len() { return Err(format!("{nom} : {} nombres au lieu de {}", moi.len(), eux.len())); } for (k, (x, y)) in moi.iter().zip(eux).enumerate() { let q = (*x as f64 - n(y)).abs(); pire = pire.max(q); if q.is_nan() || q > 1e-4 { return Err(format!("image {i}, {nom} {k} : {x} au lieu de {y} ; état {d}")); } } }
+    }
+    Ok(format!("{} : {vus} poses, {} articulations, {} sommets souples, plus grand écart {pire:.1e}", j["espece"].as_str().unwrap(), peau.len(), a.places.len() / 3))
 }
