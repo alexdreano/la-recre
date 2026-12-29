@@ -1,6 +1,7 @@
 //! Outil de contrôle, sans fenêtre.
 //!   scene-paf compter <scène>                      objets, triangles et points, comparés à ce que Three.js a compté
 //!   scene-paf photo <scène> <image> <dossier> [opaque|scene|finale]      dessine l'image, la compare à celle de Three.js et écrit rust, three et ecart (× 4) en PNG
+//!   scene-paf rejouer <scène>                      rejoue en Rust les matchs enregistrés par tracer.mjs, et compare chaque image
 //!   scene-paf cartes                               cartes graphiques trouvées
 #[cfg(target_arch = "wasm32")] fn main() {}
 #[cfg(not(target_arch = "wasm32"))]
@@ -11,6 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     match a.iter().map(|s| s.as_str()).collect::<Vec<_>>()[..] {
         ["cartes"] => for c in pollster::block_on(i.enumerate_adapters(wgpu::Backends::all())) { println!("{:?}", c.get_info()); },
         ["compter", d] => { let s = lire(d)?; let mut cles: Vec<_> = s.d.comptes.iter().collect(); cles.sort(); let mut bon = true; for (k, n) in cles { let (t, f) = k.split_once('-').unwrap(); let vu = s.image(f.parse()?).compter(t == "opaque"); bon &= vu == *n; println!("{} {k} : {} dessins, {} triangles, {} points{}", if vu == *n { "✓" } else { "✗" }, vu[0], vu[1], vu[2], if vu == *n { String::new() } else { format!(" ; Three.js : {n:?}") }); } if !bon { std::process::exit(1); } }
+        ["rejouer", d] => { let mut bon = true; for n in 0..5 { match rejouer(&fs::read_to_string(Path::new(d).join(format!("match-{n}.json")))?) { Ok(t) => println!("✓ match {n} : {t}"), Err(e) => { bon = false; println!("✗ match {n} : {e}"); } } } if !bon { std::process::exit(1); } }
         ["photo", d, f, sortie, ref reste @ ..] => {
             let nom = reste.first().copied().unwrap_or("finale"); let etape = match nom { "opaque" => Etape::Opaques, "scene" => Etape::Scene, _ => Etape::Finale };
             let s = lire(d)?; let f: usize = f.parse()?; let carte = pollster::block_on(i.request_adapter(&Default::default()))?; let (app, file) = pollster::block_on(carte.request_device(&wgpu::DeviceDescriptor { required_limits: carte.limits(), ..Default::default() }))?;
@@ -36,4 +38,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn neutre(c: [f32; 3], expo: f32) -> [u8; 3] {
     let mut c = c.map(|v| v.max(0.) * expo); let x = c[0].min(c[1]).min(c[2]); let o = if x < 0.08 { x - 6.25 * x * x } else { 0.04 }; c = c.map(|v| v - o); let pic = c[0].max(c[1]).max(c[2]); let (d, s) = (0.15f32, 0.8 - 0.04f32);
     if pic >= s { let k = 1. - s; let n = 1. - k * k / (pic + k - s); let g = 1. - 1. / (d * (pic - n) + 1.); c = c.map(|v| { let v = v * n / pic; v + (n - v) * g }); } c.map(|v| { let v = v.clamp(0., 1.); (255. * if v <= 0.0031308 { v * 12.92 } else { 1.055 * v.powf(1. / 2.4) - 0.055 } + 0.5) as u8 })
+}
+
+/// rejoue un match enregistré en JavaScript : mêmes durées, mêmes touches, même hasard. Rend le plus grand écart vu
+#[cfg(not(target_arch = "wasm32"))]
+fn rejouer(json: &str) -> Result<String, String> {
+    use scene_paf::paf::regles::*; use serde_json::Value; use std::{cell::Cell, rc::Rc}; let j: Value = serde_json::from_str(json).map_err(|e| e.to_string())?; let h: Vec<f64> = j["hasard"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect(); let total = h.len(); let i = Rc::new(Cell::new(0)); let k = i.clone();
+    let mut m = Match::nouveau(j["niveau"].as_u64().unwrap() as usize, Box::new(move || { let v = h.get(k.get()).copied().unwrap_or(f64::NAN); k.set(k.get() + 1); v })); let images = j["images"].as_array().unwrap(); let mut pire = 0f64;
+    for (n, im) in images.iter().enumerate() {
+        let t = im[1].as_str().unwrap(); let t = Touches { gauche: t.contains('L'), droite: t.contains('R'), haut: t.contains('U'), bas: t.contains('D') }; for e in im[2].as_array().unwrap() { m.frapper(if e == "lob" { Coup::Lob } else { Coup::Rien }, t); } m.avancer(im[0].as_f64().unwrap(), t); let Some(v) = im[3].as_array() else { break };
+        let [a, b] = &m.joueurs; let r = m.repere; let mut p = m.balle.p; if m.balle.tient.is_some() { p[1] = v[7].as_f64().unwrap(); } // balle tenue : sa hauteur suit l'horloge de la page, sans effet sur les règles
+        let moi: Vec<f64> = [&a.p[..], &b.p[..], &p[..], &m.balle.v[..], &[m.balle.fx, m.balle.dernier as f64, m.balle.rebonds as f64, m.balle.tient.map_or(0., |i| i as f64 + 1.), r.vu as u8 as f64], &r.p[..], &[m.points[0] as f64, m.points[1] as f64, m.jeux[0] as f64, m.jeux[1] as f64, m.echange as f64, m.long as f64]].concat();
+        for (c, x) in moi.iter().enumerate() { if (17..20).contains(&c) && !r.vu { continue; } let e = (x - v[c].as_f64().unwrap()).abs(); pire = pire.max(e); if e.is_nan() || e > 1e-6 { return Err(format!("image {n}, nombre {c} : {x} au lieu de {}, après {} tirages sur {total}", v[c], i.get())); } }
+        let ph = match m.phase { Phase::Service => "service", Phase::Jeu => "jeu", Phase::Fini => "fini" }; let nom = |c: Coup| match c { Coup::Rien => "", Coup::Drive => "drive", Coup::Lob => "lob", Coup::Smash => "smash", Coup::Service => "service" }; if v[26] != ph || v[29] != nom(a.coup) || v[30] != nom(b.coup) || (v[27].as_f64().unwrap() - a.frappe).abs() > 1e-9 { return Err(format!("image {n} : phase {ph}, coups {:?} {:?}, frappe {}", a.coup, b.coup, a.frappe)); }
+    }
+    let b = &j["bilan"]; let points = m.faits.iter().find_map(|f| if let Fait::Fin { points, .. } = f { Some(*points) } else { None }); if !m.terminee || i.get() != total || b["perdus"] != m.perdus || points.is_none_or(|p| p != b["record"].as_f64().unwrap()) { return Err(format!("fin différente : terminée {}, {} tirages sur {total}, {} points perdus, score {points:?}, attendu {b}", m.terminee, i.get(), m.perdus)); }
+    Ok(format!("{} images identiques, {}-{}, {} points perdus, {} points au score, plus grand écart {pire:.1e} m", images.len(), m.jeux[0], m.jeux[1], m.perdus, points.unwrap()))
 }

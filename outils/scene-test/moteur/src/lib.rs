@@ -1,3 +1,3 @@
 //! Moteur de La Récré : lit une scène, la dessine avec wgpu. Le même code pour Metal, Vulkan et le navigateur ; fenêtre, fichiers et sons restent dehors.
-pub mod finale; pub mod maths; pub mod rendu; pub mod scene;
+pub mod finale; pub mod maths; pub mod paf; pub mod rendu; pub mod scene;
 #[cfg(target_arch = "wasm32")] pub mod web;
