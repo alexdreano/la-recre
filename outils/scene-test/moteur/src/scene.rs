@@ -67,7 +67,8 @@ pub struct Etat {
     pub os: Vec<Vec<f32>>, /// (matière, nombres) des réglages que le jeu change en route
     pub uniformes: Vec<(usize, Vec<f32>)>, pub attributs: Vec<Forme>,
     /// par objet : couleur du camp, et exemplaires dessinés (les derniers ; None : tous)
-    pub teintes: Vec<[f32; 3]>, pub couches: Vec<Option<u32>>, /// distance où commencent les lointains flous ; None : celle de la scène
+    pub teintes: Vec<[f32; 3]>, pub couches: Vec<Option<u32>>, /// par objet : sommets de triangles à ne pas dessiner, à la fin (une pièce de tenue absente)
+    pub retraits: Vec<u32>, /// distance où commencent les lointains flous ; None : celle de la scène
     pub net: Option<f32>, /// refaire l'ombre et le reflet à cette image
     pub ombre: bool, pub reflet: bool, /// autre lumière que celle de la scène, sur un fond uni
     pub studio: Option<Studio>,
@@ -90,7 +91,7 @@ impl Scene {
     /// tout à sa place de départ, rien de caché, caméra à placer
     pub fn repos(&self) -> Etat {
         let n = self.d.objets.len(); const UN: [f32; 16] = [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
-        Etat { vue: UN, projection: UN, oeil: [0.; 3], pres: 0.5, loin: 900., temps: 0., vus: vec![true; n], matrices: self.d.objets.iter().map(|o| o.matrice.unwrap_or(UN)).collect(), os: vec![vec![]; self.d.squelettes.len()], uniformes: vec![], attributs: vec![], teintes: vec![[0.; 3]; n], couches: vec![None; n], net: None, ombre: true, reflet: true, studio: None }
+        Etat { vue: UN, projection: UN, oeil: [0.; 3], pres: 0.5, loin: 900., temps: 0., vus: vec![true; n], matrices: self.d.objets.iter().map(|o| o.matrice.unwrap_or(UN)).collect(), os: vec![vec![]; self.d.squelettes.len()], uniformes: vec![], attributs: vec![], teintes: vec![[0.; 3]; n], couches: vec![None; n], retraits: vec![0; n], net: None, ombre: true, reflet: true, studio: None }
     }
     /// l'image `f` de la partie enregistrée avec la scène
     pub fn image(&self, f: usize) -> Etat { self.enregistree(self.d.images.as_ref().expect("scène sans images enregistrées"), &self.bin, f) }
@@ -106,7 +107,7 @@ impl Scene {
     /// dessins, triangles et points, comptés comme Three.js : une matière transparente vue des deux côtés est dessinée deux fois
     pub fn compter(&self, e: &Etat, opaques: bool) -> [u64; 3] {
         let (d, mut n) = (&self.d, [0; 3]);
-        for (i, o) in d.objets.iter().enumerate().filter(|(i, _)| e.vus[*i]) { for p in &o.parts { let (m, g) = (&d.matieres[p.matiere], &d.geometries[o.geometrie]); if opaques && (m.transparente || m.base == "propre") { continue; } let k = 1 + m.en_deux_fois as u64; n[0] += k; if o.genre == "points" { n[2] += k * p.nombre as u64; } else { n[1] += k * (p.nombre / 3) as u64 * e.couches[i].unwrap_or(g.exemplaires) as u64; } } }
+        for (i, o) in d.objets.iter().enumerate().filter(|(i, _)| e.vus[*i]) { for p in &o.parts { let (m, g) = (&d.matieres[p.matiere], &d.geometries[o.geometrie]); if opaques && (m.transparente || m.base == "propre") { continue; } let k = 1 + m.en_deux_fois as u64; n[0] += k; if o.genre == "points" { n[2] += k * p.nombre as u64; } else { n[1] += k * ((p.nombre - e.retraits[i]) / 3) as u64 * e.couches[i].unwrap_or(g.exemplaires) as u64; } } }
         n
     }
 }

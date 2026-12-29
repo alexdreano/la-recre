@@ -3,6 +3,7 @@
 //!   scene-paf photo <scène> <image> <dossier> [opaque|scene|finale]      dessine l'image, la compare à celle de Three.js et écrit rust, three et ecart (× 4) en PNG
 //!   scene-paf rejouer <scène>                      rejoue en Rust les matchs enregistrés par tracer.mjs, et compare chaque image
 //!   scene-paf gestes <scène>                       refait en Rust les gestes enregistrés par gestes.mjs, et compare peau et articulations
+//!   scene-paf suivre <jeu> [état dossier]          refait en Rust le match témoin de `exporter.mjs jeu`, animaux, caméra et effets compris ; avec un état (6, 40 ou 90), le dessine et le compare à la photo de Three.js
 //!   scene-paf cartes                               cartes graphiques trouvées
 #[cfg(target_arch = "wasm32")] fn main() {}
 #[cfg(not(target_arch = "wasm32"))]
@@ -15,26 +16,59 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ["compter", d] => { let s = lire(d)?; let mut cles: Vec<_> = s.d.comptes.iter().collect(); cles.sort(); let mut bon = true; for (k, n) in cles { let (t, f) = k.split_once('-').unwrap(); let vu = s.compter(&s.image(f.parse()?), t == "opaque"); bon &= vu == *n; println!("{} {k} : {} dessins, {} triangles, {} points{}", if vu == *n { "✓" } else { "✗" }, vu[0], vu[1], vu[2], if vu == *n { String::new() } else { format!(" ; Three.js : {n:?}") }); } if !bon { std::process::exit(1); } }
         ["rejouer", d] => { let mut bon = true; for n in 0..5 { match rejouer(&fs::read_to_string(Path::new(d).join(format!("match-{n}.json")))?) { Ok(t) => println!("✓ match {n} : {t}"), Err(e) => { bon = false; println!("✗ match {n} : {e}"); } } } if !bon { std::process::exit(1); } }
         ["gestes", d] => { let j: serde_json::Value = serde_json::from_str(&fs::read_to_string(Path::new(d).join("gestes.json"))?)?; let mut bon = true; for a in j.as_array().unwrap() { match gestes(a) { Ok(t) => println!("✓ {t}"), Err(e) => { bon = false; println!("✗ {} : {e}", a["espece"]); } } } if !bon { std::process::exit(1); } }
+        ["suivre", d, ref reste @ ..] => { let s = lire(d)?; let voulu = reste.first().map(|f| f.parse::<usize>()).transpose()?; match suivre(&s, Path::new(d), voulu) { Ok((t, e)) => { println!("✓ {t}"); if let (Some(e), Some(f)) = (e, voulu) { let (w, h) = (s.d.taille[0], s.d.taille[1]); let moi = dessiner(&s, &e, (w, h))?; let eux = lire_png(&Path::new(d).join(format!("temoin-{f}.png")))?; comparer(&moi, &eux, (w, h), Path::new(reste[1]), &format!("jeu-{f}"))?; } } Err(e) => { println!("✗ {e}"); std::process::exit(1); } } }
         ["photo", d, f, sortie, ref reste @ ..] => {
             let nom = reste.first().copied().unwrap_or("finale"); let etape = match nom { "opaque" => Etape::Opaques, "scene" => Etape::Scene, _ => Etape::Finale };
             let s = lire(d)?; let f: usize = f.parse()?; let carte = pollster::block_on(i.request_adapter(&Default::default()))?; let (app, file) = pollster::block_on(carte.request_device(&wgpu::DeviceDescriptor { required_limits: carte.limits(), ..Default::default() }))?;
-            let (w, h) = (s.d.taille[0], s.d.taille[1]); let mut m = Moteur::nouveau(&app, &file, &s, scene_paf::finale::SORTIE); println!("{} programmes, sur {}", m.tuyaux(), carte.get_info().name); let t = m.dessiner(&app, &file, &s, &s.image(f), (w, h), etape, None).unwrap(); let octets = if etape == Etape::Finale { 4 } else { 8 };
-            let pas = (w * octets).next_multiple_of(256); let b = app.create_buffer(&wgpu::BufferDescriptor { label: None, size: (pas * h) as u64, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false }); let mut e = app.create_command_encoder(&Default::default());
-            e.copy_texture_to_buffer(t.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &b, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(pas), rows_per_image: None } }, wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 }); file.submit([e.finish()]); b.map_async(wgpu::MapMode::Read, .., |r| r.unwrap()); app.poll(wgpu::PollType::wait_indefinitely())?;
-            let vu = b.get_mapped_range(..)?; let lignes: Vec<u8> = (0..h).flat_map(|y| vu[(y * pas) as usize..(y * pas + w * octets) as usize].to_vec()).collect();
+            let (w, h) = (s.d.taille[0], s.d.taille[1]); let mut m = Moteur::nouveau(&app, &file, &s, scene_paf::finale::SORTIE); println!("{} programmes, sur {}", m.tuyaux(), carte.get_info().name); m.dessiner(&app, &file, &s, &s.image(f), (w, h), etape, None); let lignes = pollster::block_on(m.relire(&app, &file, etape))?;
             let (moi, eux): (Vec<u8>, Vec<u8>) = if etape == Etape::Finale {
-                let mut p = png::Decoder::new(std::io::BufReader::new(fs::File::open(Path::new(d).join(format!("finale-{f}.png")))?)).read_info()?; let mut o = vec![0; p.output_buffer_size().unwrap()]; let i = p.next_frame(&mut o)?; let n = i.color_type.samples(); (lignes.chunks(4).flat_map(|c| [c[0], c[1], c[2]]).collect(), o[..i.buffer_size()].chunks(n).flat_map(|c| [c[0], c[1], c[2]]).collect())
+                (lignes.chunks(4).flat_map(|c| [c[0], c[1], c[2]]).collect(), lire_png(&Path::new(d).join(format!("finale-{f}.png")))?)
             } else {
                 let r = fs::read(Path::new(d).join(format!("{nom}-{f}.f16")))?; let l = (w * 8) as usize; let r: Vec<u8> = r.chunks(l).rev().flatten().copied().collect(); // Three.js range ses lignes de bas en haut
                 let ecran = |v: &[u8]| -> Vec<u8> { v.chunks(8).flat_map(|p| { let n = |k: usize| f16(u16::from_le_bytes([p[k], p[k + 1]])); neutre([n(0), n(2), n(4)], s.d.communs.exposition) }).collect() }; (ecran(&lignes), ecran(&r))
             };
-            let (mut som, mut net) = (0u64, 0u32); let ecart: Vec<u8> = moi.chunks(3).zip(eux.chunks(3)).flat_map(|(a, b)| { let e: Vec<u8> = a.iter().zip(b).map(|(x, y)| x.abs_diff(*y)).collect(); som += e.iter().map(|x| *x as u64).sum::<u64>(); net += (*e.iter().max().unwrap() > 24) as u32; e.into_iter().map(|x| x.saturating_mul(4)).collect::<Vec<_>>() }).collect();
-            println!("{nom} {f} : écart moyen {:.2} sur 255, {:.2} % de pixels nettement différents", som as f64 / (w * h * 3) as f64, net as f64 * 100. / (w * h) as f64); fs::create_dir_all(sortie)?; for (n, v) in [("rust", &moi), ("three", &eux), ("ecart", &ecart)] { let mut p = png::Encoder::new(fs::File::create(Path::new(sortie).join(format!("{n}-{nom}-{f}.png")))?, w, h); p.set_color(png::ColorType::Rgb); p.write_header()?.write_image_data(v)?; }
+            comparer(&moi, &eux, (w, h), Path::new(sortie), &format!("{nom}-{f}"))?;
         }
         _ => { eprintln!("scene-paf compter|photo|cartes : voir l'en-tête de src/main.rs"); std::process::exit(2) }
     }
     Ok(())
 }
+#[cfg(not(target_arch = "wasm32"))]
+fn lire_png(f: &std::path::Path) -> Result<Vec<u8>, Box<dyn std::error::Error>> { let mut p = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(f)?)).read_info()?; let mut o = vec![0; p.output_buffer_size().unwrap()]; let i = p.next_frame(&mut o)?; let n = i.color_type.samples(); Ok(o[..i.buffer_size()].chunks(n).flat_map(|c| [c[0], c[1], c[2]]).collect()) }
+/// écart moyen entre deux images rouge, vert, bleu ; écrit rust, three et ecart (× 4)
+#[cfg(not(target_arch = "wasm32"))]
+fn comparer(moi: &[u8], eux: &[u8], (w, h): (u32, u32), sortie: &std::path::Path, nom: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let (mut som, mut net) = (0u64, 0u32); let ecart: Vec<u8> = moi.chunks(3).zip(eux.chunks(3)).flat_map(|(a, b)| { let e: Vec<u8> = a.iter().zip(b).map(|(x, y)| x.abs_diff(*y)).collect(); som += e.iter().map(|x| *x as u64).sum::<u64>(); net += (*e.iter().max().unwrap() > 24) as u32; e.into_iter().map(|x| x.saturating_mul(4)).collect::<Vec<_>>() }).collect();
+    println!("{nom} : écart moyen {:.2} sur 255, {:.2} % de pixels nettement différents", som as f64 / (w * h * 3) as f64, net as f64 * 100. / (w * h) as f64); std::fs::create_dir_all(sortie)?; for (n, v) in [("rust", moi), ("three", eux), ("ecart", &ecart)] { ecrire_png(&sortie.join(format!("{n}-{nom}.png")), v, w, h)?; } Ok(())
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn ecrire_png(f: &std::path::Path, v: &[u8], w: u32, h: u32) -> Result<(), Box<dyn std::error::Error>> { let mut p = png::Encoder::new(std::fs::File::create(f)?, w, h); p.set_color(png::ColorType::Rgb); p.write_header()?.write_image_data(v)?; Ok(()) }
+/// l'image finie d'un état, sans fenêtre
+#[cfg(not(target_arch = "wasm32"))]
+fn dessiner(s: &scene_paf::scene::Scene, e: &scene_paf::scene::Etat, t: (u32, u32)) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    use scene_paf::rendu::*; let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let c = pollster::block_on(i.request_adapter(&Default::default()))?; let (app, file) = pollster::block_on(c.request_device(&wgpu::DeviceDescriptor { required_limits: c.limits(), ..Default::default() }))?; let mut m = Moteur::nouveau(&app, &file, s, scene_paf::finale::SORTIE); println!("{} programmes, {:?}", m.tuyaux(), s.compter(e, false)); m.dessiner(&app, &file, s, e, t, Etape::Finale, None);
+    let o = pollster::block_on(m.relire(&app, &file, Etape::Finale))?; Ok(o.chunks(4).flat_map(|c| [c[0], c[1], c[2]]).collect())
+}
+/// refait le match témoin ; rend le bilan et l'état demandé
+#[cfg(not(target_arch = "wasm32"))]
+fn suivre(s: &scene_paf::scene::Scene, d: &std::path::Path, voulu: Option<usize>) -> Result<(String, Option<scene_paf::scene::Etat>), String> {
+    use scene_paf::{paf::{partie::*, regles::*}, scene::Images}; use std::{cell::RefCell, collections::HashMap, rc::Rc}; let dit = |e: std::io::Error| e.to_string(); let j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("temoin.json")).map_err(dit)?).unwrap(); let bin = std::fs::read(d.join("temoin.bin")).map_err(dit)?; let im: Images = serde_json::from_value(j["images"].clone()).unwrap();
+    let mut h: HashMap<String, std::vec::IntoIter<f64>> = j["hasard"].as_object().unwrap().iter().map(|(k, v)| (k.clone(), serde_json::from_value::<Vec<f64>>(v.clone()).unwrap().into_iter())).collect(); let reste = Rc::new(RefCell::new(HashMap::new())); let r2 = reste.clone();
+    let mut p = Partie::nouvelle(s, Rc::new(RefCell::new(move |t: Tirage| { let k = match t { Tirage::Regles => "regles", Tirage::Cligne => "cligne", Tirage::Poudre => "poudre", Tirage::Secousse => "secousse", Tirage::Choix => return 0.3 }; let v = h.get_mut(k).unwrap(); let x = v.next().unwrap_or(f64::NAN); r2.borrow_mut().insert(k, v.len()); x })))?;
+    let noms: Vec<String> = p.especes().map(|s| s.to_string()).collect(); let q = j["joueurs"].as_array().unwrap(); let qui = q.iter().map(|q| Perso { espece: noms.iter().position(|n| q["espece"] == *n).unwrap(), camp: CAMPS.iter().flatten().find(|c| q["accent"] == **c).unwrap(), visiere: q["visiere"] == true }).collect(); let dep = |i: usize| (q[i]["depart"][0].as_f64().unwrap(), q[i]["depart"][1].as_f64().unwrap() - 0.5); p.distribuer(qui, [dep(0), dep(1)]);
+    p.temps = j["t0"].as_f64().unwrap(); p.commencer(j["niveau"].as_u64().unwrap() as usize); let aspect = im_aspect(s, &im, &bin); let (mut n, mut pire, mut garde) = (0, HashMap::<String, (f64, usize)>::new(), None); let pas = j["pas"].as_array().unwrap();
+    for (f, a) in pas.iter().enumerate() {
+        let t = a[1].as_str().unwrap(); let t = Touches { gauche: t.contains('L'), droite: t.contains('R'), haut: t.contains('U'), bas: t.contains('D') }; for e in a[2].as_array().unwrap() { p.frapper(if e == "lob" { Coup::Lob } else { Coup::Rien }, t); } p.avancer(a[0].as_f64().unwrap(), t, aspect); if a[3] != 1 { continue; }
+        let vrai = s.enregistree(&im, &bin, n); let e = &p.etat; let mut voir = |quoi: String, a: &[f32], b: &[f32], tol: f64| -> Result<(), String> { if a.len() != b.len() { return Err(format!("image {f}, {quoi} : {} nombres au lieu de {}", a.len(), b.len())); } for (k, (x, y)) in a.iter().zip(b).enumerate() { let q = (*x as f64 - *y as f64).abs(); let z = pire.entry(quoi.split(' ').next().unwrap().into()).or_insert((0., 0)); if q > z.0 { *z = (q, f); } if !(q <= tol) { return Err(format!("image {f} (état {n}), {quoi}, nombre {k} : {x} au lieu de {y}")); } } Ok(()) };
+        for i in 0..e.vus.len() { if e.vus[i] != vrai.vus[i] { let r = s.d.jeu["roles"].as_object().unwrap().iter().find(|r| *r.1 == i); return Err(format!("image {f} : objet {i} {r:?} visible {} au lieu de {}", e.vus[i], vrai.vus[i])); } }
+        voir("caméra".into(), &e.vue, &vrai.vue, 1e-4)?; voir("projection".into(), &e.projection, &vrai.projection, 1e-4)?; voir("temps".into(), &[e.temps], &[vrai.temps], 1e-4)?; for i in (0..e.vus.len()).filter(|i| e.vus[*i] && s.d.objets[*i].squelette.is_none()) { voir(format!("places {i}"), &e.matrices[i], &vrai.matrices[i], 2e-4)?; } for i in 0..e.os.len() { voir(format!("articulations {i}"), &e.os[i], &vrai.os[i], 2e-4)?; }
+        let montre = |g: usize| s.d.objets.iter().enumerate().any(|(i, o)| o.geometrie == g && e.vus[i]); for a in &e.attributs { if !montre(a.geometrie) { continue; } let b = vrai.attributs.iter().find(|b| b.geometrie == a.geometrie && b.nom == a.nom).ok_or(format!("forme {} absente du témoin", a.geometrie))?; voir(format!("formes {} {}", a.geometrie, a.nom), &a.nombres, &b.nombres, 1e-3)?; }
+        for (m, v) in &vrai.uniformes { if !s.d.objets.iter().enumerate().any(|(i, o)| e.vus[i] && o.parts.iter().any(|p| p.matiere == *m)) { continue; } if let Some(u) = e.uniformes.iter().find(|u| u.0 == *m) { voir(format!("réglages {m}"), &u.1, v, 1e-4)?; } else if if s.d.matieres[*m].base == "propre" { s.d.matieres[*m].reglages != *v } else { s.d.matieres[*m].opacite != v[0] } { return Err(format!("image {f} : réglages {m} oubliés, {v:?}")); } } if voulu == Some(n) { garde = Some(p.etat.clone()); } n += 1;
+    }
+    let r = reste.borrow(); if r.values().any(|v| *v > 0) || p.ecran != Ecran::Fin { return Err(format!("fin différente : {:?}, tirages en trop {r:?}", p.ecran)); } let mut l: Vec<_> = pire.into_iter().map(|(k, (v, f))| format!("{k} {v:.0e} (image {f})")).collect(); l.sort(); Ok((format!("{} images de match, {n} états complets identiques ; plus grands écarts : {}", pas.len(), l.join(", ")), garde))
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn im_aspect(s: &scene_paf::scene::Scene, im: &scene_paf::scene::Images, bin: &[u8]) -> f64 { let e = s.enregistree(im, bin, 0); (e.projection[5] / e.projection[0]) as f64 }
 /// des couleurs calculées à celles de l'écran : courbe « Neutral » de Three.js, puis sRGB
 #[cfg(not(target_arch = "wasm32"))]
 fn neutre(c: [f32; 3], expo: f32) -> [u8; 3] {

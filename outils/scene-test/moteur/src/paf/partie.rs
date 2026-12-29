@@ -1,0 +1,135 @@
+//! Une partie de Paf, prête à dessiner : règles, animaux, balle, caméra, effets et décor vivant réunis dans un `Etat` de la scène. Copie de `frame`, `dress`, `balle` (jeu.js), des effets de terrain.js et de l'animation de decor-mer.js.
+//! `suivre` compare chaque nombre à un match entier joué en JavaScript. Ni son, ni fiches, ni plateforme : la page (ou l'application) lit `faits`, `ecran` et les scores.
+use super::{animal::{self, *}, regles::*}; use crate::scene::{Etat, Forme, Hemi, Scene, Soleil, Studio}; use serde::Deserialize; use std::{cell::RefCell, collections::HashMap, f64::consts::PI, rc::Rc};
+type V = [f64; 3];
+/// à quoi sert un tirage au hasard : `suivre` rejoue chaque sorte à part
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Tirage { Regles, Cligne, Poudre, Secousse, Choix }
+pub type Hasard = Rc<RefCell<dyn FnMut(Tirage) -> f64>>;
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Ecran { Accueil, Jeu, Fin }
+#[derive(Deserialize)] struct Espece { nom: String, oreilles: Oreilles, queue: Queue, os: Vec<Os>, peau: Vec<usize>, dessins: Vec<usize>, souple: usize, raquette: Vec<usize>, poils: Vec<usize>, tenue: usize, visiere: u32, squelette: usize }
+#[derive(Deserialize)] struct Voilier { x: f64, v: f64, i: f64, taille: f64 }
+#[derive(Deserialize)] struct Legende { roles: HashMap<String, usize>, especes: Vec<Espece>, voiliers: Vec<Voilier>, mouettes: Vec<[f64; 5]> }
+/// qui joue : espèce (son rang), couleur du camp, visière ou bandeau
+#[derive(Clone, Debug, PartialEq)] pub struct Perso { pub espece: usize, pub camp: &'static str, pub visiere: bool }
+pub const CAMPS: [[&str; 3]; 2] = [["#12b5b0", "#2f7dff", "#19b86a"], ["#ff4f74", "#ff9f1c", "#9a55f5"]];
+struct Acteur { qui: Perso, corps: Animal, sw: f64, cote_frappe: f64, coup: Coup, ou: V }
+struct Onde { k: f64, vue: bool } #[derive(Clone, Copy)] struct Grain { p: V, v: V, a: f64 }
+const GRAINS: usize = 60; const TRAINE: usize = 16;
+// formes qui changent, à leur rang dans `Etat.attributs` : 0 à 3 la peau souple des deux joueurs (places, normales), 4 le sillage, 5 et 6 les grains, 7 le filet, 8 sa bande
+pub struct Partie {
+    l: Legende, pub etat: Etat, pub m: Option<Match>, pub ecran: Ecran, pub joueurs: Vec<Perso>, acteurs: Vec<Acteur>, hasard: Hasard, pub temps: f64, pub net: f64, image: u32, vue_reflet: V, avant: Vec<usize>, pub gagne: bool, pub faits: Vec<Fait>, /// ce que la touche a déclenché tout de suite, entre deux images : le service
+    entre_deux: Vec<Fait>, geometries: Vec<usize>,
+    cam: Option<(V, V)>, oeil: V, rot_balle: [f64; 2], traine: Vec<V>, tenue: bool, ondes: Vec<Onde>, io: usize, grains: Vec<Grain>, ig: usize, filet: f64, repos: [Vec<f32>; 2], matiere: HashMap<usize, usize>,
+}
+fn mel(a: f64, b: f64, t: f64) -> f64 { a + (b - a) * t } fn amorti(dt: f64, k: f64) -> f64 { 1. - libm::exp(-dt * k) } fn vers(a: V, b: V, k: f64) -> V { [mel(a[0], b[0], k), mel(a[1], b[1], k), mel(a[2], b[2], k)] }
+fn signe(v: f64) -> f64 { if v > 0. { 1. } else if v < 0. { -1. } else { 0. } }
+/// « #rrggbb » vers la couleur calculée
+pub fn teinte(h: &str) -> [f32; 3] { [1, 3, 5].map(|i| { let v = u8::from_str_radix(&h[i..i + 2], 16).unwrap() as f64 / 255.; (if v < 0.04045 { v * 0.0773993808 } else { libm::pow(v * 0.9478672986 + 0.0521327014, 2.4) }) as f32 }) }
+/// caméra de Three.js : (vue, projection)
+fn regarder(o: V, but: V, fov: f64, aspect: f64) -> ([f32; 16], [f32; 16]) {
+    let z = unit(sub(o, but)); let x = unit(croix([0., 1., 0.], z)); let y = croix(z, x); let v = [x[0], y[0], z[0], 0., x[1], y[1], z[1], 0., x[2], y[2], z[2], 0., -dot(x, o), -dot(y, o), -dot(z, o), 1.].map(|v| v as f32);
+    let t = 1. / libm::tan(fov * PI / 360.); let (n, f) = (0.5, 900.); (v, [t / aspect, 0., 0., 0., 0., t, 0., 0., 0., 0., -(f + n) / (f - n), -1., 0., 0., -2. * f * n / (f - n), 0.].map(|v| v as f32))
+}
+fn poser(p: V, r: R3, s: V) -> [f32; 16] { sortir(&Rep { r: echelle(r, s), p }) }
+const UN: V = [1.; 3];
+fn de_face() -> animal::Etat { animal::Etat { vx: 0., vz: 0., arme: 0., coup: 0., genre: Coup::Rien, lobe: false, droit: false, balle: None, frappe: [0., 1., 0.6], joie: 0., tient: false, pose: 1., regard: Some([0., 1.15, 3.]) } }
+
+impl Partie {
+    pub fn nouvelle(s: &Scene, hasard: Hasard) -> Result<Self, String> {
+        let l: Legende = serde_json::from_value(s.d.jeu.clone()).map_err(|e| format!("scène sans légende de Paf : {e}"))?; let mut etat = s.repos(); let geo = |o: usize| s.d.objets[o].geometrie;
+        let lire = |o: usize, nom: &str| -> Vec<f32> { bytemuck::pod_collect_to_vec(s.octets(&s.d.geometries[geo(o)].attributs[nom].donnees)) }; let mut f = |o: usize, nom: &str| { etat.attributs.push(Forme { geometrie: geo(o), nom: nom.into(), nombres: lire(o, nom), change: false }); etat.attributs.len() - 1 };
+        let r = |n: &str| l.roles[n]; for _ in 0..2 { for n in ["position", "normal"] { f(l.especes[0].souple, n); } }
+        f(r("sillage"), "position"); f(r("grains"), "position"); f(r("grains"), "a"); f(r("filet"), "position"); f(r("bande"), "position");
+        let repos = [etat.attributs[7].nombres.clone(), etat.attributs[8].nombres.clone()]; let matiere = l.roles.values().chain(l.especes.iter().flat_map(|e| &e.raquette)).map(|o| (*o, s.d.objets[*o].parts[0].matiere)).collect(); let geometries = l.especes.iter().map(|e| geo(e.souple)).collect();
+        for e in &l.especes { for o in e.dessins.iter().chain(&e.raquette) { etat.vus[*o] = false; } } for k in ["balle", "couture", "lueur", "ombre", "repere", "sillage", "grains"] { etat.vus[l.roles[k]] = false; } for i in 0..6 { etat.vus[l.roles[&format!("onde{i}")]] = false; }
+        let mut p = Partie { l, etat, m: None, ecran: Ecran::Accueil, joueurs: vec![], acteurs: vec![], hasard, temps: 0., net: 26., image: 0, vue_reflet: [1e3; 3], avant: vec![], gagne: false, faits: vec![], entre_deux: vec![], geometries, cam: None, oeil: [0.; 3], rot_balle: [0.; 2], traine: vec![], tenue: false, ondes: (0..6).map(|_| Onde { k: 1., vue: false }).collect(), io: 0, grains: vec![Grain { p: [0.; 3], v: [0.; 3], a: 0. }; GRAINS], ig: 0, filet: 0., repos, matiere };
+        p.tirer(); Ok(p)
+    }
+    fn o(&self, n: &str) -> usize { self.l.roles[n] }
+    fn alea(&self, t: Tirage) -> f64 { (self.hasard.borrow_mut())(t) }
+    fn entre(&self, t: Tirage, a: f64, b: f64) -> f64 { a + self.alea(t) * (b - a) }
+    pub fn nom(&self, i: usize) -> &str { &self.l.especes[self.joueurs[i].espece].nom }
+    pub fn especes(&self) -> impl Iterator<Item = &str> { self.l.especes.iter().map(|e| e.nom.as_str()) }
+
+    /// deux animaux toujours différents, jamais les mêmes que juste avant
+    pub fn tirer(&mut self) {
+        let c = |p: &Self, n: usize| ((p.alea(Tirage::Choix) * n as f64) as usize).min(n - 1); let mut libres: Vec<usize> = (0..self.l.especes.len()).filter(|i| !self.avant.contains(i)).collect(); let k = c(self, libres.len()); let a = libres.remove(k); let b = libres[c(self, libres.len())]; self.avant = vec![a, b];
+        let q = [a, b].into_iter().enumerate().map(|(i, espece)| Perso { espece, camp: CAMPS[i][c(self, 3)], visiere: c(self, 3) == 2 }).collect(); let d = [0, 1].map(|_| (self.entre(Tirage::Choix, 0., 6.), self.entre(Tirage::Choix, 0., 9.))); self.distribuer(q, d);
+    }
+    /// `depart` : où commencent la foulée et l'horloge de chacun
+    pub fn distribuer(&mut self, qui: Vec<Perso>, depart: [(f64, f64); 2]) {
+        for a in &self.acteurs { let e = &self.l.especes[a.qui.espece]; for o in e.dessins.iter().chain(&e.raquette) { self.etat.vus[*o] = false; } self.etat.os[e.squelette].clear(); }
+        self.etat.uniformes.retain(|(m, _)| !self.l.especes.iter().any(|e| self.matiere[&e.raquette[0]] == *m)); self.joueurs = qui.clone(); self.acteurs = qui.into_iter().zip(depart).enumerate().map(|(i, (qui, (f, t)))| {
+            let e = &self.l.especes[qui.espece]; let c = teinte(qui.camp); for o in e.dessins.iter().chain(&e.raquette) { self.etat.vus[*o] = true; self.etat.teintes[*o] = c; } for o in &e.poils { self.etat.couches[*o] = Some(if i == 0 { 9 } else { 5 }); } self.etat.retraits[e.tenue] = if qui.visiere { 0 } else { e.visiere };
+            let clair = c.map(|v| v + (1. - v) * 0.55); self.etat.uniformes.push((self.matiere[&e.raquette[0]], [c, [1.; 3], clair, [1.; 3], c].concat())); for k in 0..2 { self.etat.attributs[i * 2 + k].geometrie = self.geometries[qui.espece]; }
+            let mut corps = Animal::nouveau(e.oreilles, e.queue, e.os.clone(), f, t); corps.animer(0.5, &de_face(), ([0.; 3], 0.), &mut || 0.5); // la pose de son portrait, d'où il part
+            Acteur { corps, qui, sw: 0., cote_frappe: 0., coup: Coup::Rien, ou: [0., 1., 0.6] } }).collect();
+    }
+    /// retour à l'accueil, avec deux nouveaux animaux
+    pub fn choisir(&mut self) { self.tirer(); self.ecran = Ecran::Accueil; self.m = None; self.cam = None; }
+    pub fn commencer(&mut self, niveau: usize) { if self.ecran == Ecran::Fin { self.tirer(); } let h = self.hasard.clone(); self.m = Some(Match::nouveau(niveau, Box::new(move || (h.borrow_mut())(Tirage::Regles)))); self.ecran = Ecran::Jeu; self.entre_deux.clear(); self.traine.clear(); self.tenue = true; }
+    pub fn frapper(&mut self, coup: Coup, t: Touches) { if self.ecran == Ecran::Jeu { if let Some(m) = &mut self.m { m.faits.clear(); m.frapper(coup, t); self.entre_deux.append(&mut m.faits); } } }
+
+    fn onde(&mut self, p: V, ry: f64, t: f64, sol: bool, c: &str) { let i = self.io % 6; self.io += 1; self.ondes[i] = Onde { k: 0., vue: true }; let o = self.o(&format!("onde{i}")); self.etat.matrices[o] = poser(p, xyz(if sol { -PI / 2. } else { 0. }, ry, 0.), [t; 3]); let c = teinte(c); let m = self.matiere[&o]; self.regler(m, vec![0., c[0], c[1], c[2], sol as u8 as f32]); }
+    fn regler(&mut self, m: usize, v: Vec<f32>) { match self.etat.uniformes.iter_mut().find(|u| u.0 == m) { Some(u) => u.1 = v, None => self.etat.uniformes.push((m, v)) } }
+    fn poudre(&mut self, p: V, n: usize, f: f64) { for _ in 0..n { let a = self.entre(Tirage::Poudre, 0., 7.); let q = f * self.entre(Tirage::Poudre, 0.4, 1.); let h = self.entre(Tirage::Poudre, 0.5, 1.6) * f; let k = self.ig % GRAINS; self.ig += 1; self.grains[k] = Grain { p: p.map(|v| v as f32 as f64), v: [libm::cos(a) * q, h, libm::sin(a) * q], a: 1. }; } }
+    /// effets de ce qui vient de se passer sur le court
+    fn effets(&mut self) {
+        for f in self.faits.clone() { match f {
+            Fait::Frappe { coup, ou, .. } => { let fort = coup == Coup::Smash; self.onde(ou, 0., if fort { 1.8 } else { 0.9 }, false, if fort { "#ffd27a" } else { "#fff6d8" }); if fort { self.poudre(ou, 14, 2.); } }
+            Fait::Choc { choc: Choc::Sol, ou, force } => { self.poudre([ou[0], 0.03, ou[2]], 7, borne(force * 0.1, 0.5, 1.3)); self.onde([ou[0], 0.02, ou[2]], 0., 0.9, true, "#ffe6c8"); }
+            Fait::Choc { choc: Choc::Mur, ou, .. } => { let fond = ou[2].abs() > 9.8; let p = if fond { [ou[0], ou[1], signe(ou[2]) * 10.] } else { [signe(ou[0]) * 5., ou[1], ou[2]] }; self.onde(p, if fond { 0. } else { PI / 2. }, 1.7, false, "#ffffff"); }
+            Fait::Choc { choc: Choc::Filet, .. } => self.filet = 1., _ => {} } }
+    }
+
+    /// avance d'une image et tient `etat` à jour. `aspect` : largeur / hauteur de l'écran
+    pub fn avancer(&mut self, brut: f64, t: Touches, aspect: f64) {
+        let dt = brut.min(0.04); let avant = self.temps; self.temps += dt; let tt = self.temps; self.faits.clear(); let balle0 = self.m.as_ref().is_some_and(|m| m.balle.tient.is_some());
+        if self.ecran == Ecran::Jeu { let m = self.m.as_mut().unwrap(); m.temps = avant; m.avancer(brut, t); self.faits = std::mem::take(&mut self.entre_deux); self.faits.append(&mut m.faits); if m.terminee { self.gagne = m.jeux[0] > m.jeux[1]; self.ecran = Ecran::Fin; self.cam = None; } self.effets(); if !balle0 && self.m.as_ref().unwrap().balle.tient.is_some() { self.traine.clear(); } }
+        let jeu = self.ecran == Ecran::Jeu; let vitrine = !jeu; let m = self.m.take(); for i in 0..2 { self.habiller(i, dt, tt, m.as_ref(), vitrine); } self.balle(dt, m.as_ref().filter(|_| jeu)); self.m = m; self.camera(dt, tt, vitrine, aspect); self.decor(dt, tt); self.net += ((if vitrine { 8. } else { 29. }) - self.net) * amorti(dt, 3.); self.etat.net = Some(self.net as f32); self.etat.temps = tt as f32;
+        // comme sur téléphone : ombre une image sur deux ; reflet une sur huit, ou quand la caméra saute
+        self.etat.ombre = self.image % 2 == 0; let d = sub(self.vue_reflet, self.oeil); self.etat.reflet = self.image % 8 == 0 || dot(d, d) > 1.; if self.etat.reflet { self.vue_reflet = self.oeil; } self.image += 1;
+    }
+    fn habiller(&mut self, i: usize, dt: f64, tt: f64, m: Option<&Match>, vitrine: bool) {
+        let sd = if i == 0 { 1. } else { -1. }; let jeu = m.filter(|_| !vitrine); if let Some(m) = m { let j = &m.joueurs[i]; let a = &mut self.acteurs[i]; if j.cote_frappe != 0. { a.cote_frappe = j.cote_frappe; } a.coup = j.coup; a.ou = j.ou; }
+        let (p, v, coup) = jeu.map_or((if i == 0 { [1., 0., 4.1] } else { [2.15, 0., 3.5] }, [0.; 3], 0.), |m| { let j = &m.joueurs[i]; (j.p, j.v, j.frappe) }); let joie = match self.ecran { Ecran::Jeu => m.unwrap().joueurs[i].joie, Ecran::Fin => (if self.gagne { 1. } else { -1. }) * sd * (1. - dt), Ecran::Accueil => 0. };
+        let local = |b: V| [-(b[0] - p[0]) * sd, b[1], -(b[2] - p[2]) * sd]; let pres = jeu.is_some_and(|m| m.balle.tient.is_none() && m.balle.dernier != i && libm::hypot(m.balle.p[0] - p[0], m.balle.p[2] - p[2]) < 4.6); let a = &mut self.acteurs[i]; a.sw += (pres as u8 as f64 - a.sw) * amorti(dt, 9.);
+        let bs = match jeu { Some(m) if coup == 0. => signe(m.balle.p[0] - p[0]) * sd, _ => (if a.cote_frappe == 0. { 1. } else { a.cote_frappe }) * sd }; let ry = if vitrine { if i == 0 { 0.12 } else { -0.22 } } else if i == 0 { PI } else { 0. };
+        let regard = vitrine.then(|| [(self.oeil[0] - p[0]) * 0.8 + if i == 0 { 0.3 } else { -0.6 } * libm::sin(tt * 0.4 + sd), 1.3, self.oeil[2] - p[2]]);
+        let e = animal::Etat { vx: -v[0] * sd, vz: -v[2] * sd, arme: a.sw, coup, genre: a.coup, lobe: i == 0 && jeu.is_some_and(|m| m.joueurs[0].tampon > 0. && m.joueurs[0].voulu == Coup::Lob), droit: bs > 0., balle: jeu.map(|m| local(m.balle.p)), frappe: a.ou, joie, tient: jeu.is_some_and(|m| m.balle.tient == Some(i)), pose: if vitrine { i as f64 + 1. } else { 0. }, regard };
+        let h = self.hasard.clone(); a.corps.animer(dt, &e, (p, ry), &mut || (h.borrow_mut())(Tirage::Cligne));
+        let q = &self.l.especes[a.qui.espece]; let os = &mut self.etat.os[q.squelette]; os.clear(); for k in &q.peau { os.extend(a.corps.articulations[*k]); } for (k, v) in [(0, &a.corps.places), (1, &a.corps.normales)] { let f = &mut self.etat.attributs[i * 2 + k]; f.nombres.clone_from(v); f.change = true; }
+        for o in &q.raquette { self.etat.matrices[*o] = a.corps.raquette; } let corps = a.corps.articulations[0]; for o in [q.souple, q.poils.iter().copied().find(|o| *o == q.souple + 1).unwrap_or(q.souple)] { self.etat.matrices[o] = corps; }
+    }
+    fn balle(&mut self, dt: f64, m: Option<&Match>) {
+        let [b, cou, lu, om, rep, si] = ["balle", "couture", "lueur", "ombre", "repere", "sillage"].map(|n| self.o(n)); let vus = &mut self.etat.vus; let Some(m) = m else { for o in [b, cou, lu, om, rep, si] { vus[o] = false; } return; }; let (p, v) = (m.balle.p, m.balle.v); for o in [b, cou, lu] { vus[o] = true; }
+        if m.balle.tient.is_none() { self.rot_balle[0] += v[2] * dt * 2.2; self.rot_balle[1] -= v[0] * dt * 2.2; } let place = poser(p, xyz(self.rot_balle[0], 0., self.rot_balle[1]), UN); let mx = &mut self.etat.matrices; mx[b] = place; mx[cou] = place; for k in 0..3 { mx[lu][12 + k] = p[k] as f32; } mx[om] = poser([p[0], 0.016, p[2]], rot(0, 0.), [1. + p[1] * 0.2; 3]);
+        vus[om] = p[0].abs() < 5. && p[2].abs() < 10.; vus[rep] = m.repere.vu; if m.repere.vu { mx[rep] = poser(m.repere.p, rot(0, 0.), UN); } let (mo, mr) = (self.matiere[&om], self.matiere[&rep]); self.regler(mo, vec![borne(0.72 - p[1] * 0.07, 0.4, 0.72) as f32]); if m.repere.vu { let u = m.repere.u; self.regler(mr, vec![borne(u / 1.1, 0., 1.) as f32, (u < 0.22) as u8 as f32]); }
+        /* sillage : un ruban tourné vers la caméra, qui s'affine */
+        let l = &mut self.traine; l.insert(0, p); l.truncate(17); let vu = m.balle.tient.is_none() && l.len() > 3; self.etat.vus[si] = vu; let f = &mut self.etat.attributs[4]; f.change = vu; if !vu { return; } let mut d = [0.; 3];
+        for i in 0..TRAINE { let a = l[i.min(l.len() - 1)]; let b = l[(i + 1).min(l.len() - 1)]; let e = sub(b, a); if dot(e, e) > 1e-6 { d = e; } let c = mult(unit(croix(sub(self.oeil, a), d)), R * 1.35 * (1. - i as f64 / TRAINE as f64)); for k in 0..3 { f.nombres[i * 6 + k] = (a[k] + c[k]) as f32; f.nombres[i * 6 + 3 + k] = (a[k] - c[k]) as f32; } }
+    }
+    fn camera(&mut self, dt: f64, tt: f64, vitrine: bool, aspect: f64) {
+        let large = aspect > 1.; let mut secousse = 0.; let (p, l, f) = if vitrine { ([if large { 0.35 } else { 1.56 } + libm::sin(tt * 0.25) * 0.25, 1.5, 8.4], [if large { 0.55 } else { 1.55 }, if large { 0.98 } else { 0.3 }, 0.], if large { 33.5 } else { 53. }) } else {
+            let m = self.m.as_mut().unwrap(); m.secousse *= libm::exp(-dt * 8.); secousse = m.secousse; let (me, b) = (m.joueurs[0].p, m.balle.p); let mut p = [me[0] * 0.3, 5.7 + if b[1] > 3. { 0.3 } else { 0. }, 16.6 + (me[2] - 7.).min(0.) * 0.2]; let mut l = [me[0] * 0.18 + b[0] * 0.08, 1.1, 0.4]; let mut f = 45.; if aspect > 1.8 { f = 49.; l[1] = 0.55; l[2] = 1.4; }
+            if aspect < 1. { let x = if m.repere.vu { (me[0] + m.repere.p[0]) * 0.4 } else { me[0] * 0.5 }; p[0] = x; l[0] = x * 0.92; p[1] += 0.7; p[2] += 1.9; } (p, l, borne(f * (1.45 / aspect).max(1.), f, 74.)) };
+        if vitrine { if let Some(m) = &mut self.m { m.secousse *= libm::exp(-dt * 8.); secousse = m.secousse; } } let (p, l) = self.cam.map_or((p, l), |(a, b)| (vers(a, p, amorti(dt, 4.)), vers(b, l, amorti(dt, 5.)))); self.cam = Some((p, l)); let (x, y) = (self.entre(Tirage::Secousse, -1., 1.) * secousse, self.entre(Tirage::Secousse, -1., 1.) * secousse);
+        self.oeil = [p[0] + x, p[1] + y, p[2]]; let (v, q) = regarder(self.oeil, l, f, aspect); let e = &mut self.etat; e.vue = v; e.projection = q; e.oeil = self.oeil.map(|v| v as f32); e.pres = 0.5; e.loin = 900.;
+    }
+    /// effets qui s'éteignent, puis tout ce qui vit au bord de mer
+    fn decor(&mut self, dt: f64, t: f64) {
+        let (sin, cos) = (libm::sin, libm::cos); for i in 0..6 { if self.ondes[i].vue { let w = &mut self.ondes[i]; w.k += dt * 1.8; if w.k >= 1. { w.vue = false; } let k = w.k as f32; let m = self.matiere[&self.o(&format!("onde{i}"))]; if let Some(u) = self.etat.uniformes.iter_mut().find(|u| u.0 == m) { u.1[0] = k; } } let o = self.o(&format!("onde{i}")); self.etat.vus[o] = self.ondes[i].vue; }
+        let mut vu = false; for (i, g) in self.grains.iter_mut().enumerate() { if g.a > 0. { g.a = (g.a - dt * 2.2).max(0.) as f32 as f64; g.v = mult(g.v, libm::exp(-dt * 3.)); g.v[1] -= dt * 1.5; g.p = [g.p[0] + g.v[0] * dt, (g.p[1] + g.v[1] * dt).max(0.02), g.p[2] + g.v[2] * dt].map(|v| v as f32 as f64); vu = true; } for k in 0..3 { self.etat.attributs[5].nombres[i * 3 + k] = g.p[k] as f32; } self.etat.attributs[6].nombres[i] = g.a as f32; } let o = self.o("grains"); self.etat.vus[o] = vu; for k in [5, 6] { self.etat.attributs[k].change = vu; }
+        let bouge = self.filet > 0.; for k in 0..2 { let f = &mut self.etat.attributs[7 + k]; f.change = bouge; } if bouge { self.filet = (self.filet - dt * 1.3).max(0.); for k in 0..2 { let f = &mut self.etat.attributs[7 + k]; for (p, r) in f.nombres.chunks_mut(3).zip(self.repos[k].chunks(3)) { p[2] = (r[2] as f64 + cos(r[0] as f64 / 10. * PI) * sin(t * 24.) * 0.07 * self.filet * if k == 1 { 1. } else { 0.5 + r[1] as f64 }) as f32; } } }
+        const EAU: f64 = -2.4; let (la, ph) = (self.o("lanternes"), self.o("phare")); let k = libm::pow(sin(t * 1.3).max(0.), 6.); let (a, b) = (self.matiere[&la], self.matiere[&ph]); self.regler(a, vec![(0.55 + 0.08 * sin(t * 5.) * sin(t * 3.1)) as f32]); self.regler(b, vec![(0.25 + 0.75 * k) as f32]); for i in [0, 5, 10] { self.etat.matrices[ph][i] = (6. + 9. * k) as f32; }
+        for (n, b) in self.l.voiliers.iter().enumerate() { let o = self.l.roles[&format!("voilier{n}")]; let z = self.etat.matrices[o][14] as f64; let x = ((b.x + b.v * t + 80.) % 160. + 160.) % 160. - 80.; self.etat.matrices[o] = poser([x, EAU + 0.25 + sin(t * 0.9 + b.i) * 0.08, z], xyz(sin(t * 0.7 + b.i) * 0.05, if b.v > 0. { PI } else { 0. }, 0.), [b.taille; 3]); }
+        for (n, [a, r, y, z, v]) in self.l.mouettes.iter().enumerate() { let q = t * v + a; let s = signe(*v); let g = Rep { r: yxz(0., libm::atan2(-sin(q) * 1.5 * s, cos(q) * 0.6 * s), -0.25 * s), p: [cos(q) * r * 1.5, y + sin(t * 0.5 + a) * 0.5, z + sin(q) * r * 0.6] }; let b = sin(t * 6. + a) * 0.45 * (0.4 + 0.6 * sin(t * 0.7 + a).max(0.)); let o = |k: &str| self.l.roles[&format!("mouette{n}{k}")]; for (k, s) in [("a", 1.), ("b", -1.)] { self.etat.matrices[o(k)] = sortir(&dans(&g, &Rep { r: echelle(rot(2, b * s), [s, 1., 1.]), p: [0.; 3] })); } self.etat.matrices[o("c")] = sortir(&g); }
+    }
+    /// le portrait d'un joueur pour le tableau de score : lui seul, de face, sur la couleur de son camp. À dessiner en carré, couleurs brutes
+    pub fn portrait(&mut self, i: usize) -> Etat {
+        let a = &mut self.acteurs[i]; let q = &self.l.especes[a.qui.espece]; let longue = q.oreilles == Oreilles::Longue; let mut corps = Animal::nouveau(q.oreilles, q.queue, q.os.clone(), 1., 2.); corps.animer(0.5, &de_face(), ([0.; 3], 0.), &mut || 0.5);
+        let mut s = self.etat.clone(); s.vus.fill(false); for o in q.dessins.iter().chain(&q.raquette) { s.vus[*o] = true; } s.os[q.squelette] = q.peau.iter().flat_map(|k| corps.articulations[*k]).collect(); s.attributs.retain(|f| f.geometrie == self.geometries[a.qui.espece]); for (f, v) in s.attributs.iter_mut().zip([&corps.places, &corps.normales]) { f.nombres.clone_from(v); f.change = true; }
+        for o in &q.raquette { s.matrices[*o] = corps.raquette; } for o in [q.souple, q.souple + 1] { s.matrices[o] = corps.articulations[0]; } let tete = q.os.iter().position(|o| o.role == "tete").map_or(1.3, |k| corps.articulations[k][13] as f64); let y = tete + if longue { 0.12 } else { 0.04 }; let o = [-0.5, y + 0.1, if longue { 3.5 } else { 2.6 }]; (s.vue, s.projection) = regarder(o, [0., y, 0.], 20., 1.); s.oeil = o.map(|v| v as f32);
+        let mul = |h: &str, k: f32| teinte(h).map(|v| v * k); let c = teinte(a.qui.camp); s.ombre = true; s.reflet = false; s.studio = Some(Studio { fond: c.map(|v| v + (1. - v) * 0.35), hemi: Hemi { ciel: mul("#ffffff", 1.9), terre: mul("#b9a6d8", 1.9) }, soleils: vec![Soleil { couleur: mul("#fff4e4", 2.6), vers: unit([-1., 2., 3.]).map(|v| v as f32) }] }); s
+    }
+}
