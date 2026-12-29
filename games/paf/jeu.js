@@ -3,6 +3,7 @@ import { audio, lire, ecrire } from './son.js';
 import { THREE, U, FIN, toile, halo } from './formes.js';
 import { buildCourt } from './terrain.js';
 import { Joueur, tirage } from './perso.js';
+import { regrouper } from './animaux.js';
 import { creerMusique, bruits } from './musique.js';
 import { E, bouton } from './cadre.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
@@ -41,8 +42,10 @@ export function start(root, { best = 0, garder, tactile, done }) {
 
   Promise.race([document.fonts.load("800 100px Grandstander"), new Promise(r => setTimeout(r, 1500))]).catch(() => { }).then(async () => { if (dead) return; try { sc = await buildCourt(root, tactile); if (dead) return sc.destroy(); zik.air(sc.nom); build(); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); return; } preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); choose(); last = performance.now(); raf = requestAnimationFrame(loop); });
   // les deux animaux sont tirés au hasard, toujours différents
-  function joueur(side, o) { const s = new Joueur(o, tactile); s.finesse(side > 0 ? 1 : .6); sc.S.add(s.g); return { s, g: s.g, side, p: V3(0, 0, side * 7), v: V3(), sw: 0, hit: 0, kind: '', ct: [0, 1, .6] }; }
-  function tirer() { for (const o of [me, him]) if (o) o.s.libere(); const [a, b] = tirage(); me = joueur(1, a); him = joueur(-1, b); portraits(); }
+  // avec le décor cuit, les pièces de chaque animal sont réunies en quelques dessins (animaux.js) ; si l'appareil n'y arrive pas, elles restent séparées
+  let reunir = true; const animal = (side, o) => { const s = new Joueur(o, tactile); s.finesse(side > 0 ? 1 : .6); return s; };
+  function joueur(side, o) { let s = animal(side, o); if (sc.cuit && reunir) try { regrouper(s); } catch (e) { console.warn('Paf : animaux en pièces séparées.', e); reunir = false; s.libere(); s = animal(side, o); } sc.S.add(s.g); return { s, g: s.g, side, p: V3(0, 0, side * 7), v: V3(), sw: 0, hit: 0, kind: '', ct: [0, 1, .6] }; }
+  function tirer() { for (const o of [me, him]) if (o) o.s.libere(); const [a, b] = tirage(), venir = () => { me = joueur(1, a); him = joueur(-1, b); portraits(); }; venir(); if (sc.casse && reunir) { reunir = false; me.s.libere(); him.s.libere(); venir(); } }
   // le portrait de chaque animal sert d'icône au tableau de score
   function portraits() {
     const n = 144, rt = new THREE.WebGLRenderTarget(n, n, { samples: 4 }), c = new THREE.PerspectiveCamera(20, 1, .1, 20), px = new Uint8Array(n * n * 4), S = new THREE.Scene(), l = new THREE.DirectionalLight('#fff4e4', 2.6), om = sc.R.shadowMap.autoUpdate; l.position.set(-1, 2, 3); S.add(l, new THREE.HemisphereLight('#ffffff', '#b9a6d8', 1.9)); sc.R.shadowMap.autoUpdate = false;

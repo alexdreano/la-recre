@@ -1,5 +1,5 @@
-// Ce que coûte chaque matière de Paf : node couts.mjs [couche|debout]
+// Ce que coûte chaque matière de Paf : node couts.mjs [couche|debout] [photo] [complet]
 import { serveur, chrome, ouvrirPaf } from './commun.mjs'; import { writeFileSync } from 'node:fs';
-const s = await serveur(), nav = await chrome(), { page, dits } = await ouvrirPaf(nav, s.port, { format: process.argv[2] });
+const s = await serveur(), nav = await chrome(), { page, dits } = await ouvrirPaf(nav, s.port, { format: process.argv[2], brut: process.argv[4] === 'complet' });
 const r = await page.evaluate(() => { const o = {}; for (const m of ['', 'ombres', 'effets', 'scene', 'pixels']) { banc.sans = m; o[m || 'tout'] = +banc.mesure(20, 3).toFixed(2); } banc.sans = ''; banc.raz(); banc.pas(); o.c = { ...banc.c }; o.t = [banc.toile().width, banc.toile().height]; o.L = banc.matieres(12).L; o.url = banc.photo().url; return o; });
 if (process.argv[3]) writeFileSync(process.argv[3], Buffer.from(r.url.split(',')[1], 'base64')); const { L, url, ...x } = r; console.log(JSON.stringify(x)); for (const m of L) console.log(m.ms.toFixed(2), m.dessins, Math.round(m.triangles / 1000) + 'k', m.type, m.rejet ? 'troué' : '', m.opt, '|', m.propres); console.log(dits.slice(0, 3)); await nav.close(); s.fin();

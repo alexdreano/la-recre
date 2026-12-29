@@ -45,7 +45,7 @@ export const halo = (map, c, s, o = .6) => { const p = new THREE.Sprite(new THRE
 
 /* ── Feuillages : petites cartes découpées, éclairées comme des volumes ── */
 // quatre dessins : feuilles, fleurs, aiguilles, longues feuilles
-const planche = () => toile(2048, 512, g => {
+export const planche = () => toile(2048, 512, g => {
   const f = (x, y, a, l, w, t) => { g.save(); g.translate(x, y); g.rotate(a); const d = g.createLinearGradient(0, -w, 0, w); d.addColorStop(0, `hsl(0 0% ${t}%)`); d.addColorStop(.49, `hsl(0 0% ${t - 5}%)`); d.addColorStop(.51, `hsl(0 0% ${t - 14}%)`); d.addColorStop(1, `hsl(0 0% ${t - 18}%)`); g.fillStyle = d; g.beginPath(); g.moveTo(-l * .8, 0); g.quadraticCurveTo(-l * .1, -w, l, 0); g.quadraticCurveTo(-l * .1, w, -l * .8, 0); g.fill(); g.restore(); };
   for (let i = 0; i < 60; i++) { const a = rnd(0, 7), r = Math.sqrt(i / 60) * 188; f(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, a + rnd(-.8, .8), rnd(38, 56), rnd(18, 28), rnd(84, 100)); }
   for (let i = 0; i < 40; i++) { const a = i * 2.4, r = Math.sqrt(i / 40) * 190, x = 768 + Math.cos(a) * r, y = 256 + Math.sin(a) * r, s = rnd(25, 36), t = rnd(88, 100); g.save(); g.translate(x, y); g.rotate(rnd(0, 7)); for (let k = 0; k < 5; k++) { g.rotate(1.2566); g.fillStyle = `hsl(0 0% ${t - (k % 2) * 6}%)`; g.beginPath(); g.ellipse(s * .6, 0, s * .62, s * .44, 0, 0, 7); g.fill(); } g.fillStyle = 'hsl(0 0% 74%)'; g.beginPath(); g.arc(0, 0, s * .2, 0, 7); g.fill(); g.restore(); }

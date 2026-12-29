@@ -1,0 +1,7 @@
+// Ce qui ne doit pas changer : Paf sur ordinateur dans les quatre lieux, et sur téléphone dans ceux qui n'ont pas de décor cuit. Pixel par pixel, contre une autre copie du dépôt.
+//   git worktree add ../avant main ; node pareil.mjs ../avant [pc-mer,couche-serre…]
+import { serveur, chrome, ouvrirPaf } from './commun.mjs'; import { resolve } from 'node:path';
+const avant = resolve(process.argv[2]), S = [await serveur({ '/games/': avant + '/games', '/commun/': avant + '/commun' }), await serveur()], nav = await chrome(); process.env.DENSITE ||= '1';
+const CAS = [['pc', 'mer'], ['pc', 'serre'], ['pc', 'aurore'], ['pc', 'ocean'], ['couche', 'serre'], ['couche', 'aurore'], ['couche', 'ocean']].filter(c => !process.argv[3] || process.argv[3].split(',').includes(c.join('-')));
+const cas = async ([format, lieu]) => { const U = await Promise.all(S.map(async s => { const { page, dits } = await ouvrirPaf(nav, s.port, { format, lieu, images: 90 }), u = await page.evaluate(() => { banc.pas(0); return [banc.photo().url, jeu.dbg.st, jeu.dbg.sc.nom]; }); await page.close(); return [...u, dits[0]]; })), ok = U[0][0] === U[1][0] && U.every(u => u[1] === 'play' && u[2] === lieu && !u[3]); if (!ok) process.exitCode = 1; console.log(ok ? '✓ identique' : '✗ différent', format, lieu, ok ? '' : JSON.stringify(U.map(u => u.slice(1)))); };
+for (let i = 0; i < CAS.length; i += 2) await Promise.all(CAS.slice(i, i + 2).map(cas)); await nav.close(); for (const s of S) s.fin();

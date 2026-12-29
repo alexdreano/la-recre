@@ -57,5 +57,5 @@ export function regrouper(j) {
   for (const o of pieces) { poils.get(o)?.removeFromParent(); if (seules.has(o)) o.layers.mask = 0; else { o.removeFromParent(); } }
   // raquette : le manche est déjà dans l'ombre de la main
   j.raq.children.at(-1).castShadow = false;
-  const sq = new Squelette(os, g); for (const o of neuves) { g.add(o); o.updateMatrixWorld(true); o.bind(sq, new THREE.Matrix4()); } j.fourrures = fourres; return { dessins: neuves.length + 2 + j.raq.children.length };
+  const sq = new Squelette(os, g); for (const o of neuves) { g.add(o); o.updateMatrixWorld(true); o.bind(sq, new THREE.Matrix4()); } j.fourrures = fourres; const libere = j.libere; j.libere = function () { libere.call(this); sq.dispose(); }; return { dessins: neuves.length + 2 + j.raq.children.length };
 }
