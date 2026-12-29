@@ -18,11 +18,12 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
-**L'utilisateur a choisi Rust (29 décembre 2026).** La suite du jeu est dans [REFONTE_RUST.md](REFONTE_RUST.md), sur la branche `claude/paf-rust-refonte`. Ici restent l'iPhone et Android.
+**L'utilisateur a choisi Rust (29 décembre 2026).** La suite du jeu est dans [REFONTE_RUST.md](REFONTE_RUST.md), sur la branche `claude/paf-rust-refonte`. Ici restent les vrais téléphones, et le branchement du moteur natif dans La Récré (`natif/LISEZMOI.md`). Les applications sont prêtes ; leur envoi attend la variable `APPLICATIONS` du dépôt, que seul l'utilisateur peut changer.
 
 - **iPhone, navigateur** : Rust s'y disait indisponible. Cause probable corrigée (limites réclamées à l'appareil, `refus.mjs`), pas encore confirmée sur l'appareil ; l'étiquette donne maintenant la raison exacte.
 - **iPhone simulé, moteur natif** : réussi (Metal, échange, image réduite puis agrandie, pause, reprise), photos regardées. wgpu y essaie à l'ouverture les commandes indirectes de Metal, que le simulateur punit en fermant l'application : `Essai.swift` les neutralise, dans le simulateur seulement. Reste à voir sur un vrai iPhone, où MetalFX n'a jamais tourné.
 - **Android simulé, moteur natif** : réussi, photos regardées.
+- **La vraie application, iPhone simulé** : réussi, même visite, notes du robot relues (peu de photos : le simulateur est lent). Le simulateur ne propose pas de carte à WebGPU : Paf Rust y joue en JavaScript.
 - **La vraie application, Android simulé** : réussi, accueil, quatre Paf et Hop joués, photos regardées. Sa page web n'y propose pas WebGPU : Paf Rust y joue en JavaScript. L'émulateur tombe avec `swiftshader_indirect`, pas avec `swangle_indirect`.
 
 **Voie A finie. Voie B : B1, B2, B3, B5, B6 et B7 bis finies ; prochaine étape : B7, iOS puis Android.** Paf en Rust se joue en entier dans le navigateur et dans la PWA, au bord de mer : `games/paf/index.html?moteur=rust` (3,5 Mo : moteur 0,8, scène 2,7). Sans WebGPU ou à la moindre erreur, le JavaScript prend le relais tout seul. Sans ce paramètre, rien ne change. Rien n'est publié sur le site.
