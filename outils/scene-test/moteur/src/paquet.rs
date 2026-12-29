@@ -9,7 +9,9 @@ pub fn ouvrir(o: &[u8]) -> Result<Scene, String> {
     if o.get(..4) != Some(b"PAF1") { return Err("ce n'est pas un fichier de jeu".into()); } let n = u32::from_le_bytes(o.get(4..8).ok_or("fichier coupé")?.try_into().unwrap()) as usize; let t: Tete = serde_json::from_slice(&degonfler(o.get(8..8 + n).ok_or("fichier coupé")?)?).map_err(|e| format!("en-tête : {e}"))?;
     let mut bin = vec![0u8; t.taille]; let mut a = 8 + n;
     for b in &t.blocs { let brut = o.get(a..a + b.poids).ok_or("fichier coupé")?; a += b.poids; let brut = if let Some(l) = b.deflate { let v = degonfler(brut)?; if v.len() != l { return Err("bloc abîmé".into()); } Cow::Owned(v) } else { Cow::Borrowed(brut) }; ouvrir_bloc(b, &brut, bin.get_mut(b.octets..b.octets + b.taille).ok_or("bloc hors du fichier")?)?; }
-    let mut s = Scene::monter(t.scene, bin)?; if let Some((d, n)) = crate::paf::decor::Decor::lire(&o[a..])? { crate::paf::decor::ranger(&mut s, &d); a += n; } if a < o.len() { for m in crate::paf::bete::deballer(&o[a..])? { let b = crate::paf::bete::ranger(&mut s, &m); s.betes.push(b); } } Ok(s)
+    // la balle a déjà son ombre ronde, juste dessous, qui dit où elle est : celle du soleil, plus loin, en ferait deux
+    let mut scene = t.scene; if let Some(b) = scene.jeu["roles"]["balle"].as_u64() { scene.objets[b as usize].jette = false; }
+    let mut s = Scene::monter(scene, bin)?; if let Some((d, n)) = crate::paf::decor::Decor::lire(&o[a..])? { crate::paf::decor::ranger(&mut s, &d); a += n; } if a < o.len() { for m in crate::paf::bete::deballer(&o[a..])? { let b = crate::paf::bete::ranger(&mut s, &m); s.betes.push(b); } } Ok(s)
 }
 /// un fichier de jeu, avec ce décor et ces animaux à la place des siens ; l'ancien décor, que plus rien ne dessine, est retiré
 #[cfg(not(target_arch = "wasm32"))]

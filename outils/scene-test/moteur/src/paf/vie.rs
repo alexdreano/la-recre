@@ -15,7 +15,9 @@ use std::f64::consts::PI;
     vise: V }
 pub struct Vie {
     pub b: Bete, /// où la raquette aurait voulu être, vue du torse : pour les contrôles
-    pub voulue: V, pub pieds: [Pied; 2], faire: Faire, depart: f64, ecart: Posture, ecart_v: Posture, passage: f64, depuis: f64, derniere: Posture, avant: Posture, tete: [f64; 4], regard: [f64; 2], cligne: f64, queue: Vec<V>, queue_avant: Vec<V>, oreilles: [[f64; 4]; 2], tete_p: V, tete_v: V, coude: [f64; 2], vit: V, pub pose: Vec<Rep>, pub raquette: Raquette, pub visage: Visage, pub souffle: V, t: f64, neuf: bool, contact: f64, /// la balle au contact, dans le repère du joueur : figée une fois frappée
+    pub voulue: V, pub pieds: [Pied; 2], faire: Faire, depart: f64, ecart: Posture, ecart_v: Posture, passage: f64, depuis: f64, derniere: Posture, avant: Posture, tete: [f64; 4], regard: [f64; 2], cligne: f64, queue: Vec<V>, /// vitesse de chaque point de la queue, sans les poussées qui l'écartent du corps
+    queue_v: Vec<V>, /// de combien la queue se tient déviée (de côté, vers le haut) pour ne toucher à rien
+    devie: [f64; 2], oreilles: [[f64; 4]; 2], tete_p: V, tete_v: V, coude: [f64; 2], vit: V, pub pose: Vec<Rep>, pub raquette: Raquette, pub visage: Visage, pub souffle: V, t: f64, neuf: bool, contact: f64, /// la balle au contact, dans le repère du joueur : figée une fois frappée
     fige: V, /// pieds qui viennent de se poser : où, avec quelle force
     pub poses: Vec<(V, f64)>, sol_avant: f64, ou: V, /// vers où le bassin se tourne en courant
     hanches: f64, /// ce que les corrections ont déplacé à l'image d'avant : on repart de là, sans à-coup
@@ -35,10 +37,10 @@ fn secours(i: usize) -> V { let l = [0.05, 0.1, 0.16, 0.23, 0.3][i / 14]; let i 
 impl Vie {
     pub fn nouvelle(b: Bete, t: f64) -> Vie {
         let q: Vec<V> = b.gabarit.queue.iter().map(|p| V::from(*p)).collect(); let pied = Pied { p: NUL, yaw: 0., de: NUL, t: 1., duree: 0.2, vol: false, air: false, vise: NUL }; let g = garde(); let r = g.raquette(); let pose = b.repos.clone();
-        Vie { b, faire: Faire::Rien, depart: 0., ecart: Posture([0.; N]), ecart_v: Posture([0.; N]), passage: 0.01, depuis: 9., derniere: g, avant: g, voulue: NUL, pieds: [pied; 2], tete: [0.; 4], regard: [0.; 2], cligne: 2., queue: q.clone(), queue_avant: q, oreilles: [[0.; 4]; 2], tete_p: NUL, tete_v: NUL, coude: [0.; 2], vit: NUL, pose, raquette: r, visage: Visage::default(), souffle: NUL, t, neuf: true, contact: 0., fige: NUL, poses: vec![], sol_avant: 0., ou: NUL, hanches: 0., garde_raq: r, garde_main: NUL, reste: (NUL, NUL), garde_g: NUL, recul: NUL, place: NUL, va: NUL, talon: [0.; 2], vif: false }
+        Vie { b, faire: Faire::Rien, depart: 0., ecart: Posture([0.; N]), ecart_v: Posture([0.; N]), passage: 0.01, depuis: 9., derniere: g, avant: g, voulue: NUL, pieds: [pied; 2], tete: [0.; 4], regard: [0.; 2], cligne: 2., queue_v: vec![NUL; q.len()], queue: q, devie: [0.; 2], oreilles: [[0.; 4]; 2], tete_p: NUL, tete_v: NUL, coude: [0.; 2], vit: NUL, pose, raquette: r, visage: Visage::default(), souffle: NUL, t, neuf: true, contact: 0., fige: NUL, poses: vec![], sol_avant: 0., ou: NUL, hanches: 0., garde_raq: r, garde_main: NUL, reste: (NUL, NUL), garde_g: NUL, recul: NUL, place: NUL, va: NUL, talon: [0.; 2], vif: false }
     }
     /// tout déplacer d'un bloc, sans que rien ne le sente (la galerie : courir sur place)
-    pub fn decaler(&mut self, d: V) { for p in &mut self.pieds { p.p += d; p.de += d; p.vise += d; } for q in self.queue.iter_mut().chain(&mut self.queue_avant) { *q += d; } self.tete_p += d; self.ou += d; self.place += d; for q in &mut self.pose { q.p += d; } self.raquette.p += d; }
+    pub fn decaler(&mut self, d: V) { for p in &mut self.pieds { p.p += d; p.de += d; p.vise += d; } for q in &mut self.queue { *q += d; } self.tete_p += d; self.ou += d; self.place += d; for q in &mut self.pose { q.p += d; } self.raquette.p += d; }
     fn fini(&self, e: &Envie) -> Option<Geste> { let (c, b, r) = e.coup?; let l = Rep { r: Rot::y(e.ry), p: e.p }.inv() * b; let g = if let Faire::Frappe(g, _) = self.faire { if r < 0. || self.contact > 0. { g } else { geste(c, l) } } else { geste(c, l) }; if r < -suite_de(g) { None } else { Some(g) } }
 
     pub fn animer(&mut self, dt: f64, e: &Envie, cligner: &mut dyn FnMut() -> f64) {
@@ -143,20 +145,25 @@ impl Vie {
     fn queue(&mut self, o: &mut [Rep], dt: f64, e: &Envie) {
         let g = &self.b.gabarit; let rep = &self.b.repos; let t = self.t; let n = N_QUEUE; let bat = if e.joie > 0. || e.accueil.is_some() { 1. } else if e.joie < 0. { 0.1 } else { 0.35 }; let base = o[BASSIN] * rep[BASSIN].inv(); let tombe = if e.joie < -0.05 { 1. } else { 0. }; let q0: Vec<V> = g.queue.iter().map(|p| V::from(*p)).collect();
         let but: Vec<V> = (0..=n).map(|i| { let k = i as f64 / n as f64; let mut q = q0[i]; q.0 += libm::sin(t * if bat > 0.9 { 7. } else { 2.4 } - k * 2.2) * 0.2 * k * bat; q.1 = mel(q.1, 0.3 - 0.12 * k, tombe * 0.8); q.2 -= 0.04 * k * tombe; base * q }).map(|q| { let mut q = q; if e.accueil.is_none() { for _ in 0..3 { let (d, n) = court(q, 0.1); if d < 0. { q += n * -d; } } } q }).collect();
-        if self.neuf { self.queue = but.clone(); self.queue_avant = but.clone(); } let corps: Vec<Capsule> = self.capsules(o, |q| q != "queue"); let gros: Vec<f64> = (0..=n).map(|i| self.b.volumes.iter().find(|v| v.quoi == "queue" && v.os == QUEUE + i.min(n - 1)).map_or(0.05, |v| if i == n { v.r2 } else { v.r })).collect(); let l: Vec<f64> = (0..n).map(|i| (q0[i + 1] - q0[i]).long()).collect(); let raq = self.raquette;
-        let pas = (dt / 0.012).ceil().max(1.); let h = dt / pas; for _ in 0..pas as usize {
-            for i in 0..=n { let x = self.queue[i]; let v = (x - self.queue_avant[i]) * libm::exp(-h * 5.); self.queue_avant[i] = x; let k = amorti(h, mel(26., 9., i as f64 / n as f64) * (1.25 - 0.6 * g.molle)); self.queue[i] = (x + v).vers(but[i], k); }
+        if self.neuf { self.queue = but.clone(); self.queue_v = vec![NUL; n + 1]; self.devie = [0.; 2]; }
+        // elle garde un moment la place trouvée pour ne toucher à rien, au lieu d'y sauter et d'en revenir à chaque image
+        let devier = |v: &[V], de: usize, [cote, haut]: [f64; 2]| -> Vec<V> { v.iter().enumerate().map(|(i, q)| if i < 2 { *q } else { let d = *q - v[de]; v[de] + Rot::y(cote) * d + V(0., haut * d.long(), 0.) }).collect() };
+        for x in &mut self.devie { *x *= libm::exp(-dt * 1.2); } let but = devier(&but, 1, self.devie); let corps: Vec<Capsule> = self.capsules(o, |q| q != "queue"); let gros: Vec<f64> = (0..=n).map(|i| self.b.volumes.iter().find(|v| v.quoi == "queue" && v.os == QUEUE + i.min(n - 1)).map_or(0.05, |v| if i == n { v.r2 } else { v.r })).collect(); let l: Vec<f64> = (0..n).map(|i| (q0[i + 1] - q0[i]).long()).collect(); let raq = self.raquette;
+        let pas = (dt / 0.012).ceil().max(1.); let h = (dt / pas).max(1e-6); for _ in 0..pas as usize {
+            for i in 0..=n { let x = self.queue[i]; let v = self.queue_v[i] * (h * libm::exp(-h * 5.)); let k = amorti(h, mel(26., 9., i as f64 / n as f64) * (1.25 - 0.6 * g.molle)); self.queue[i] = (x + v).vers(but[i], k); self.queue_v[i] = (self.queue[i] - x) * (1. / h); }
             self.queue[0] = but[0]; self.queue[1] = self.queue[0] + ((self.queue[1] - self.queue[0]).unit() + (but[1] - but[0]).unit() * 3.).unit() * l[0];
         }
         // si elle reste coincée, on l'essaie déviée d'un côté, de l'autre ou plus haut, et on garde la meilleure
-        let depart = self.queue.clone(); let mut mieux = (-9., depart.clone()); for (cote, haut) in [(0., 0.), (0.5, 0.), (-0.5, 0.), (0., 0.6), (1.1, 0.2), (-1.1, 0.2), (0.6, 0.7), (-0.6, 0.7), (1.8, 0.1), (-1.8, 0.1), (1.4, 0.9), (-1.4, 0.9), (0., 1.6), (2.4, 0.3), (-2.4, 0.3)] {
-        if cote != 0. || haut != 0. { for i in 2..=n { let d = depart[i] - depart[1]; self.queue[i] = depart[1] + Rot::y(cote) * d + V(0., haut * d.long(), 0.); } }
+        let depart = self.queue.clone(); let mut mieux = (-9., depart.clone(), [0.; 2]); for (cote, haut) in [(0., 0.), (0.5, 0.), (-0.5, 0.), (0., 0.6), (1.1, 0.2), (-1.1, 0.2), (0.6, 0.7), (-0.6, 0.7), (1.8, 0.1), (-1.8, 0.1), (1.4, 0.9), (-1.4, 0.9), (0., 1.6), (2.4, 0.3), (-2.4, 0.3)] {
+        if cote != 0. || haut != 0. { self.queue = devier(&depart, 1, [cote, haut]); }
         for tour in 0..60 { let fort = 1. + 0.012 * tour as f64; for i in 1..n { let d = self.queue[i + 1] - self.queue[i]; self.queue[i + 1] = self.queue[i] + d.unit() * l[i]; }
             let mut bouge = false; for i in 1..n { let c = Capsule { a: self.queue[i], b: self.queue[i + 1], r: gros[i], r2: gros[i + 1] }; let mut m = plus_pres(&corps, |q| entre(&c, q)); let a = [tamis(&raq, &c), entre(&raq.manche(), &c), entre(&raq.gorge(), &c)].into_iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap(); if a.0 < m.0 { m = (a.0, -a.1); } if m.0 < 0.004 { let q = m.1 * ((0.005 - m.0) * fort); self.queue[i + 1] += q * 1.3; if i > 1 { self.queue[i] += q * if tour > 25 { 1.1 } else { 0.6 }; } bouge = true; }
                 let (d, n) = court(self.queue[i + 1], gros[i + 1]); if d < 0. && (e.accueil.is_none() || n.1 > 0.5) { self.queue[i + 1] += n * ((0.004 - d) * fort); if i > 1 { self.queue[i] += n * (0.3 * -d); } bouge = true; } } if !bouge { break; } }
         /* chaque anneau garde sa longueur : c'est son vrai bout qu'on juge, pas le point qu'il vise */ let bout = |v: &[V], i: usize| v[i] + (v[i + 1] - v[i]).unit() * l[i]; let mut pire = 9f64; for i in 1..n { let c = Capsule { a: self.queue[i], b: bout(&self.queue, i), r: gros[i], r2: gros[i + 1] }; pire = pire.min(plus_pres(&corps, |q| entre(&c, q)).0).min(tamis(&raq, &c).0).min(entre(&raq.manche(), &c).0).min(entre(&raq.gorge(), &c).0); if e.accueil.is_none() { pire = pire.min(court(self.queue[i], gros[i]).0).min(court(bout(&self.queue, i), gros[i + 1]).0); } }
-        if pire > mieux.0 { mieux = (pire, self.queue.clone()); } if pire > -0.006 { break; } }
-        self.queue = mieux.1;
+        if pire > mieux.0 { mieux = (pire, self.queue.clone(), [cote, haut]); } if pire > -0.006 { break; } }
+        self.queue = mieux.1; for k in 0..2 { self.devie[k] = (self.devie[k] + mieux.2[k]).clamp([-2.4, 0.][k], [2.4, 1.6][k]); }
+        // ce qui la retient lui prend son élan dans ce sens, mais ne lui en donne jamais
+        if dt > 0. { for i in 1..=n { let c = self.queue[i] - depart[i]; if c.long() > 1e-5 { let u = c.unit(); let v = self.queue_v[i]; self.queue_v[i] = v - u * v.dot(u).min(0.); } } }
         let mut r = o[BASSIN].r * (rep[BASSIN].r.inv() * rep[QUEUE].r); for i in 0..n { let y = (self.queue[i + 1] - self.queue[i]).unit(); r = Rot::arc(r.1, y) * r; o[QUEUE + i] = Rep { r: r.net(), p: self.queue[i] }; }
     }
     /// les volumes de choc, posés comme le squelette `o`
