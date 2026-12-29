@@ -19,3 +19,7 @@ fn peindre_raquette(b: vec4f, p: Point) -> vec4f { let l = p.local.yz; let ba = 
 fn hp(q: vec3f) -> vec3f { return fract(sin(vec3f(dot(q, vec3f(127.1, 311.7, 74.7)), dot(q, vec3f(269.5, 183.3, 246.1)), dot(q, vec3f(113.5, 271.9, 124.6)))) * 43758.5453); }
 fn peindre_poil(b: vec4f, p: Point) -> vec4f { var w = p.g.xyz; w += .55 * sin(w.yzx * .37 + 1.7) + .3 * sin(w.zxy * .83); let h = hp(floor(w)); let d = length(fract(w) - .5 - (h - .5) * .55); let br = .6 * (1. - p.couche / (.3 + .7 * h.x)) - d; let a = clamp(br / max(fwidth(br), .02) + .5, 0., 1.) * step(.05, p.g.w); return vec4f(b.rgb * (.7 + .5 * p.couche) * (.9 + .2 * h.y), a); }
 fn peindre_standard(b: vec4f, p: Point) -> vec4f { return b; }
+// grillages et filet : reglages = épaisseur du fil, mailles par mètre, opacité, en biais ou non
+fn fil(u: f32) -> f32 { let e = M.reglages[0].x; let w = fwidth(u); let d = abs(fract(u) - .5); return mix(lisse(e + w, e - w * .5, d), e * 2., lisse(.25, .8, w)); }
+fn peindre_maille(b: vec4f, p: Point) -> vec4f { var u = vec2f(p.m.x + p.m.z, p.m.y) * M.reglages[0].y; if (M.reglages[0].w > .5) { u = vec2f(u.x + u.y, u.x - u.y) * .7; } let a = fil(u.x); let c = fil(u.y); return vec4f(b.rgb, (a + c - a * c) * M.reglages[0].z); }
+fn peindre_verre(b: vec4f, p: Point) -> vec4f { let o = p.m.x * .9 + p.m.z * .7 + p.m.y * 1.1; let e = lisse(.55, .95, sin(o * 1.05 + .6)) * .5 + lisse(.8, .98, sin(o * 1.05 + 1.5)) * .5; return vec4f(mix(b.rgb, V.sol.rgb + .3, e * .4), b.a * (1. + e * 1.5)); }

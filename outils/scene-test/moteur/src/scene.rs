@@ -41,10 +41,14 @@ pub struct Soleil { pub couleur: [f32; 3], pub vers: [f32; 3] }
 #[serde(rename_all = "camelCase")]
 pub struct Ombre { pub cote: u32, pub biais: f32, pub biais_normale: f32, pub projection: [f32; 16], pub vue: [f32; 16], pub zone: [f32; 4] }
 #[derive(Deserialize, Clone, Debug)]
+/// réglages de l'image finale : paliers des lointains, flou, lueurs, couleurs
+pub struct Finale { pub net: f32, pub vite: f32, pub fond: f32, pub flou: f32, pub eclat: f32, pub sat: f32, pub ombre: [f32; 3] }
+#[derive(Deserialize, Clone, Debug)]
 pub struct TexturesCommunes { pub bruit: usize, pub env: usize, pub ombre: usize }
 #[derive(Deserialize, Clone, Debug)]
 pub struct Description {
-    pub taille: [u32; 2], pub communs: Communs, pub hemi: Hemi, pub soleils: Vec<Soleil>, pub ombre: Ombre,
+    pub taille: [u32; 2], /// hauteur de l'eau qui reflète
+    pub miroir: Option<f32>, pub communs: Communs, pub hemi: Hemi, #[serde(rename = "image")] pub finale: Finale, pub soleils: Vec<Soleil>, pub ombre: Ombre,
     pub geometries: Vec<Geometrie>, pub matieres: Vec<Matiere>, pub squelettes: Vec<Squelette>, pub objets: Vec<Objet>, pub images: Images, pub comptes: HashMap<String, [u64; 3]>,
     #[serde(rename = "textures")] pub toutes: Vec<Texture>, pub places: TexturesCommunes,
 }
@@ -75,6 +79,8 @@ impl Image<'_> {
     pub fn visibles(&self) -> Vec<bool> { self.piste("visibles", |_| true).unwrap().iter().map(|v| *v > 0.5).collect() }
     pub fn matrice(&self, o: usize) -> Option<[f32; 16]> { self.scene.d.objets[o].matrice.or_else(|| self.piste("matrice", |p| p.objet == Some(o)).map(|v| v.try_into().unwrap())) }
     pub fn articulations(&self, s: usize) -> Vec<f32> { self.piste("articulations", |p| p.squelette == Some(s)).unwrap() }
+    /// (matière, nombres) des réglages que le jeu change en route
+    pub fn uniformes(&self) -> impl Iterator<Item = (usize, Vec<f32>)> { self.scene.d.images.pistes.iter().filter(|p| p.quoi == "uniformes" && p.taille > 0).map(|p| (p.matiere.unwrap(), self.lire(p))) }
     /// (forme, attribut, nombres) de ce qui change de forme
     pub fn attributs(&self) -> impl Iterator<Item = (usize, &str, Vec<f32>)> { self.scene.d.images.pistes.iter().filter(|p| p.quoi == "attribut").map(|p| (p.geometrie.unwrap(), p.nom.as_deref().unwrap(), self.lire(p))) }
     /// dessins, triangles et points, comptés comme Three.js : une matière transparente vue des deux côtés est dessinée deux fois

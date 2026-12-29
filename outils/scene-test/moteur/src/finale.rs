@@ -1,0 +1,34 @@
+//! L'image finale : lointains flous au tiers de la taille, lueurs au quart et au douzième, couleurs. Huit passes, comme Paf allégé.
+use crate::{rendu::COULEUR, scene};
+const SORTIE: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+struct Tailles { taille: (u32, u32), vues: Vec<wgpu::TextureView>, dim: Vec<(u32, u32)>, sortie: wgpu::Texture, un: Vec<wgpu::BindGroup>, tampons: Vec<wgpu::Buffer>, deux: wgpu::BindGroup, bref: wgpu::BindGroup }
+pub struct Finale { p1: wgpu::BindGroupLayout, p2: wgpu::BindGroupLayout, tuyaux: Vec<wgpu::RenderPipeline>, filtre: wgpu::Sampler, vide: wgpu::TextureView, t: Option<Tailles> }
+// passe : (programme, d'où elle lit : 0 la scène, puis 1 loin, 2 flou, 3 et 4 au quart, 5 et 6 au douzième ; où elle écrit : 7 l'écran)
+const PASSES: [(usize, usize, usize); 8] = [(0, 0, 1), (1, 1, 2), (2, 0, 3), (3, 3, 4), (3, 4, 3), (3, 3, 6), (3, 6, 5), (4, 0, 7)];
+impl Finale {
+    pub fn nouveau(app: &wgpu::Device) -> Self {
+        let tex = |n, t, multi| wgpu::BindGroupLayoutEntry { binding: n, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Texture { sample_type: t, view_dimension: wgpu::TextureViewDimension::D2, multisampled: multi }, count: None }; let clair = wgpu::TextureSampleType::Float { filterable: true };
+        let p1 = app.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: &[wgpu::BindGroupLayoutEntry { binding: 0, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None }, count: None }, tex(1, clair, false), wgpu::BindGroupLayoutEntry { binding: 2, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None }] });
+        let p2 = app.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: &[tex(0, wgpu::TextureSampleType::Depth, true), tex(1, clair, false), tex(2, clair, false), tex(3, clair, false)] });
+        let l = app.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&p1), Some(&p2)], immediate_size: 0 }); let m = app.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("image finale"), source: wgpu::ShaderSource::Wgsl(include_str!("commun/finale.wgsl").into()) });
+        let tuyaux = ["loin", "flou", "vif", "gauss", "fin"].map(|n| app.create_render_pipeline(&wgpu::RenderPipelineDescriptor { label: Some(n), layout: Some(&l), vertex: wgpu::VertexState { module: &m, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] }, primitive: Default::default(), depth_stencil: None, multisample: Default::default(), fragment: Some(wgpu::FragmentState { module: &m, entry_point: Some(n), compilation_options: Default::default(), targets: &[Some(if n == "fin" { SORTIE } else { COULEUR }.into())] }), multiview_mask: None, cache: None })).into();
+        Finale { p1, p2, tuyaux, filtre: app.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() }), vide: cible(app, (1, 1), COULEUR).create_view(&Default::default()), t: None }
+    }
+    pub fn image(&self) -> Option<&wgpu::Texture> { self.t.as_ref().map(|t| &t.sortie) }
+    #[allow(clippy::too_many_arguments)]
+    pub fn dessiner(&mut self, app: &wgpu::Device, file: &wgpu::Queue, e: &mut wgpu::CommandEncoder, scene: &wgpu::TextureView, prof: &wgpu::TextureView, taille: (u32, u32), r: &scene::Finale, expo: f32, cz: (f32, f32)) {
+        if self.t.as_ref().is_none_or(|t| t.taille != taille) {
+            let dim: Vec<_> = [1, 3, 3, 4, 4, 12, 12].iter().map(|k| ((taille.0 / k).max(2), (taille.1 / k).max(2))).chain([taille]).collect(); let sortie = cible(app, taille, SORTIE); let mut vues = vec![scene.clone()]; for d in &dim[1..7] { vues.push(cible(app, *d, COULEUR).create_view(&Default::default())); } vues.push(sortie.create_view(&Default::default()));
+            let tampons: Vec<_> = PASSES.iter().map(|_| app.create_buffer(&wgpu::BufferDescriptor { label: None, size: 80, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })).collect(); fn vt(v: &wgpu::TextureView) -> wgpu::BindingResource<'_> { wgpu::BindingResource::TextureView(v) }
+            let un = PASSES.iter().zip(&tampons).map(|(p, b)| app.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &self.p1, entries: &[wgpu::BindGroupEntry { binding: 0, resource: b.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: vt(&vues[p.1]) }, wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&self.filtre) }] })).collect();
+            let deux = |v: [&wgpu::TextureView; 3]| app.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &self.p2, entries: &[wgpu::BindGroupEntry { binding: 0, resource: vt(prof) }, wgpu::BindGroupEntry { binding: 1, resource: vt(v[0]) }, wgpu::BindGroupEntry { binding: 2, resource: vt(v[1]) }, wgpu::BindGroupEntry { binding: 3, resource: vt(v[2]) }] });
+            self.t = Some(Tailles { taille, deux: deux([&vues[2], &vues[3], &vues[5]]), bref: deux([&self.vide; 3]), vues, dim, sortie, un, tampons });
+        }
+        let t = self.t.as_ref().unwrap(); let inv = |i: usize| (1. / t.dim[i].0 as f32, 1. / t.dim[i].1 as f32); let (q, h) = (inv(3), inv(5)); let px = [(0., 0.), inv(1), inv(0), (q.0, 0.), (0., q.1), (1.6 * h.0, 0.), (0., 1.6 * h.1), (0., 0.)];
+        for (i, p) in PASSES.iter().enumerate() {
+            let u: [f32; 20] = [cz.0, cz.1, px[i].0, px[i].1, r.net, r.net + r.vite, r.net + r.fond, 0., r.ombre[0], r.ombre[1], r.ombre[2], 0., r.eclat, r.sat, r.flou * t.dim[1].1 as f32 / 400., expo, taille.0 as f32, taille.1 as f32, 0., 0.]; file.write_buffer(&t.tampons[i], 0, bytemuck::cast_slice(&u));
+            let mut passe = e.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("image finale"), color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &t.vues[p.2], depth_slice: None, resolve_target: None, ops: Default::default() })], ..Default::default() }); passe.set_pipeline(&self.tuyaux[p.0]); passe.set_bind_group(0, &t.un[i], &[]); passe.set_bind_group(1, if p.0 == 4 { &t.deux } else { &t.bref }, &[]); passe.draw(0..3, 0..1);
+        }
+    }
+}
+fn cible(app: &wgpu::Device, t: (u32, u32), format: wgpu::TextureFormat) -> wgpu::Texture { app.create_texture(&wgpu::TextureDescriptor { label: None, size: wgpu::Extent3d { width: t.0, height: t.1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC, view_formats: &[], texture_binding_view_dimension: None }) }

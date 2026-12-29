@@ -18,9 +18,15 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
-Passage en cours depuis le 29 décembre 2026, 04:05 UTC.
+**Voie A finie (A1 à A6), sans mesure du téléphone sur la version finale. Voie B : B1, B2 et B3 finies ; prochaine étape : B5** (ou B7 bis, qui se vérifie aussi dans le cloud). Sur téléphone et au bord de mer, le vrai jeu affiche maintenant le décor cuit ; `?leger=0` montre l'image complète. Rien n'est publié : tout est sur cette branche.
 
-**Voie A finie (A1 à A6), sans mesure du téléphone sur la version finale : la voie B commence.** Sur téléphone et au bord de mer, le vrai jeu affiche maintenant le décor cuit ; `?leger=0` montre l'image complète. Rien n'est publié : tout est sur cette branche.
+Le moteur Rust redessine 120 images enregistrées, sans fenêtre, à l'identique de Paf allégé à l'œil. Il compile pour Linux et pour `wasm32-unknown-unknown` ; il n'a encore jamais tourné sur un Mac ni sur un téléphone, et sa vitesse n'est pas connue.
+
+Plan conseillé pour la suite :
+
+1. **B7 bis en premier si l'on veut un essai visible** : `moteur/` en WebAssembly (`wasm-bindgen`), une page dans `outils/scene-test/web/` qui rejoue `scene.json` et `scene.bin`, vérifiée dans Chromium avec un WebGPU logiciel. Il faut une fonction asynchrone à la place de `pollster`, et une surface à la place du PNG.
+2. **B5** : porter d'abord `step`, `launch`, `plays`, `ai`, `meHit` et `point` de `jeu.js`, avec un hasard semé commun, et comparer une partie entière coup par coup ; ensuite seulement `Tube.forme` et `Joueur.anime`, comparés aux pistes de `exporter.mjs` (articulations et attributs).
+3. **B4** : séparer la taille de calcul de la taille affichée (`Moteur::dessiner` prend déjà la taille en argument) peut se faire et se regarder ici ; MetalFX lui-même demande un appareil Apple.
 
 À demander à l'utilisateur, sans l'attendre : sur l'iPhone, `node outils/scene-test/telephone/serveur.mjs` puis « Lancer » et « Comprendre ce qui freine » (5 minutes chacun). La page compare maintenant le vrai jeu avec et sans décor cuit.
 
@@ -63,7 +69,7 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 
 - [x] **B1. Exporter la scène allégée** (`exporter.mjs`) : `scene.json` + `scene.bin`, 120 images d'une partie. Fini quand un relecteur retrouve le même nombre d'objets et de triangles que Three.js. Garder les gros fichiers hors du dépôt : ils se refont. Fait : mêmes nombres d'appels, de triangles et de points que le compteur de Three.js, aux images 0, 60 et 119.
 - [x] **B2. Objets opaques** : décor cuit, feuilles, sol, animaux, fourrure, ombre des animaux. Fini quand `moteur/` écrit un PNG sans fenêtre, comparé à la photo de Three.js. Fait : écart moyen de 0,5 sur 255, seulement sur les bords lissés et les poils.
-- [ ] **B3. Le reste de l'image** : ciel, mer et miroir, verre, grillages, halos, particules, repère et sillage, image finale. Fini quand l'écart moyen avec Three.js est petit et expliqué.
+- [x] **B3. Le reste de l'image** : ciel, mer et miroir, verre, grillages, halos, particules, repère et sillage, image finale. Fini quand l'écart moyen avec Three.js est petit et expliqué. Fait : 0,5 sur 255 pour la scène, 1,1 pour l'image finie, debout ; couché vérifié à une image. Restent les bords lissés, les poils et un léger écart d'arrondi : Three.js range ses couleurs sur 32 bits, Rust sur 64.
 - [ ] **B4. MetalFX** : image calculée à 50 et 67 %, agrandie par le mode spatial, activable au lancement. Ne se vérifie que sur un appareil Apple.
 - [ ] **B5. Le jeu en Rust** : règles, balle, adversaires et animation portés de `jeu.js` et `perso.js`. Fini quand une partie rejouée avec les mêmes commandes donne la même trajectoire et le même score qu'en JavaScript.
 - [ ] **B6. Jeu complet**, au bord de mer : commandes, son, tableau de bord, pause, record, rotation de l'écran.
@@ -114,6 +120,11 @@ MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique compr
 - `ZONE` place l'image d'ombre sur le sol. Le miroir n'est refait qu'une image sur huit. Couches Three.js : le bit 2 désigne ce qui se voit dans le miroir.
 - Animaux : tubes dont positions et normales changent à chaque image, plus des pièces rigides. Aucun squelette. Fourrure : 9 couches de près, 5 de loin.
 - À porter en WGSL : l'éclairage standard de Three.js r170 (GGX, diffus / π, multi-diffusion), sa lecture d'environnement `textureCubeUV`, le liseré `LISERE`, le bruit `bn` et `bf` répété tous les 289 carreaux, la courbe de couleurs « Neutral ».
+- `node exporter.mjs debout 120 150` (30 s) écrit `moteur/scene/`, puis dans `moteur/` : `cargo run --release -- compter scene` et `-- photo scene 60 dossier opaque|scene|finale` (images de référence : la première, celle du milieu, la dernière).
+- Sous Linux : `apt-get install mesa-vulkan-drivers libvulkan1` donne une carte graphique logicielle à wgpu. `rustup target add wasm32-unknown-unknown` pour vérifier le web.
+- `rendu.rs` écrit un programme par matière en assemblant `commun/` (éclairage, décor cuit, image finale) et `paf/` (dessins propres au jeu). Une matière nouvelle s'ajoute dans `RECETTES` (`exporter.mjs`) et dans `paf/`. Changer un calcul de `games/paf` oblige à changer sa traduction.
+- Three.js r170 ignore `envMapIntensity` quand le ciel vient de la scène : seule compte `environmentIntensity`.
+- Équité à revoir avant B8 : wgpu exige une couche alpha pour les poils (`alpha_to_coverage`), donc 64 bits par pixel au lieu de 32 ; et la profondeur en quatre points est gardée pour l'image finale. Une piste : écrire l'éloignement dans l'alpha.
 - wgpu 31 : `buffers`, `targets` et `bind_group_layouts` prennent des `Option` ; `TRANSIENT_ATTACHMENT` évite d'écrire la profondeur en mémoire ; `as_hal`, `as_hal_mut` et `raw_command_buffer` donnent accès à Metal pour MetalFX (`objc2-metal-fx`). Le crate `bevy_metalfx` est un exemple à lire.
 - Sous Linux, remplacer la fonction `metal` de wgpu par `vulkan` selon la cible, et dessiner avec un pilote logiciel (Mesa lavapipe) si l'on peut l'installer.
 - `node cuire.mjs` refait le décor cuit (15 s dans le cloud), à lancer après tout changement de `decor-mer.js`, `terrain.js`, `flore.js` ou `formes.js` ; `--verifier` dit s'il est à jour. `node repli.mjs dossier`, `node pareil.mjs ../avant` et `node partie.mjs dossier mer-1` prennent une à deux minutes : lancer les cas de `partie.mjs` et de `pareil.mjs` à part, trois à la fois au plus.
