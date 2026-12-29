@@ -15,10 +15,10 @@ async function etatGpu() { try { if (!navigator.gpu) return `navigator.gpu absen
 // charge tout et dessine une première image : un appareil qui n'y arrive pas se voit ici, avant la partie. Rend la fonction `start` du jeu
 export async function preparer(root) {
   if (!present && !navigator.gpu) throw new Error('pas de WebGPU'); const attente = E('jeu padel', '<div class="charge">On gonfle les balles…</div>'); root.append(attente); const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = taille(root.clientWidth || innerWidth, root.clientHeight || innerHeight);
-  try {
-    const trop = new Promise((_, non) => setTimeout(non, 30000, new Error('trop long'))), charger = async () => { if (present) return Natif.ouvrir(toile); const j = await ouvrirMoteur(toile); const q = new URLSearchParams(location.search); ['animal', 'autre'].forEach((k, i) => q.has(k) && j.imposer(i, q.get(k))); j.avancer(0, 0); j.dessiner(); await j.attendre(); if (j.perdue) throw new Error(j.perdue); return j; };
+  let lent; try {
+    /* la toute première fois, la carte graphique traduit le jeu : cela peut durer, on patiente plutôt que de tout jeter */ lent = setTimeout(() => { attente.firstElementChild.textContent = 'Première partie : on installe le court…'; }, 6000); const trop = new Promise((_, non) => setTimeout(non, 90000, new Error('trop long'))), charger = async () => { if (present) return Natif.ouvrir(toile); const j = await ouvrirMoteur(toile); const q = new URLSearchParams(location.search); ['animal', 'autre'].forEach((k, i) => q.has(k) && j.imposer(i, q.get(k))); j.avancer(0, 0); j.dessiner(); await j.attendre(); if (j.perdue) throw new Error(j.perdue); return j; };
     const j = await Promise.race([charger(), trop]); return (r, o) => start(r, o, j, toile);
-  } catch (e) { toile.remove(); throw new Error(`${e?.message || e} [${await etatGpu()}]`, { cause: e }); } finally { attente.remove(); }
+  } catch (e) { toile.remove(); throw new Error(`${e?.message || e} [${await etatGpu()}]`, { cause: e }); } finally { clearTimeout(lent); attente.remove(); }
 }
 
 function start(root, { best = 0, garder, tactile, done }, moteur, toile) {

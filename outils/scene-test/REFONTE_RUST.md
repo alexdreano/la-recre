@@ -4,7 +4,7 @@ Demande de l'utilisateur, 29 décembre 2026 : **Rust est le moteur choisi.** Par
 
 ## État
 
-**Étapes 1 à 7 faites pour le lieu « mer » et les neuf animaux, contrôles passés (29 décembre 2026). Prochaine étape : mesurer la vitesse à froid, puis les finitions (étape 8) : ombre de contact sous les pieds, grillage qui vibre, sons accordés à la force du coup.**
+**Étapes 1 à 7 faites pour le lieu « mer » et les neuf animaux, contrôles passés (29 décembre 2026). Prochaine étape : les finitions (étape 8) : ombre de contact sous les pieds, grillage qui vibre, sons accordés à la force du coup.**
 
 - **Le décor est bâti, planté et éclairé par le code**, dans `modeles/decor/` : `terrasse.rs` (balustrade, bacs, arbres, cage, lampes), `baie.rs` (îles, village, phare), `feuille.rs` (seize dessins de feuilles et de fleurs, ce qui pousse), `lumiere.rs` (soleil, ciel et rebonds par lancer de rayons), `forme.rs` (pavés, pièces tournées, tubes). Dans `moteur/`, `cargo run --release -- batir` (six secondes) écrit `jeu/decor.bin` ; `node web/construire.mjs --betes` refait tout et le range dans `paf.bin`, d'où l'ancien décor est retiré.
 - Côté moteur : `paf/decor.rs` (lecture) et `paf/decor.wgsl` (pierre, feuille, sol, vitre) ; ciel et nuages dans `paf/effets.wgsl`. Le filet, le grillage, la mer, les voiliers et les mouettes viennent encore de l'export JavaScript.
@@ -21,7 +21,7 @@ Demande de l'utilisateur, 29 décembre 2026 : **Rust est le moteur choisi.** Par
 
 À savoir : le contrôle a laissé passer 27 à-coups au lieu de 21 quand la main a été mieux écartée de la tête. Regarder les deux chiffres ensemble.
 
-**Moteur allégé de `dev` repris le 29 décembre** (objets dans un seul tableau, profondeur jamais gardée, formes partagées) : même image à 0,1 sur 255 près en moyenne, et environ 265 appels par image au lieu de 840 debout (`node appels.mjs`). **Vitesse à remesurer** : l'ordinateur chauffait et se bridait à un tiers de sa vitesse. Dans cet état, avant et après sont confondus (29 à 42 ms contre 35 à 45 ms) ; ces chiffres ne valent rien pour le jeu réel.
+**Moteur allégé de `dev` repris le 29 décembre** (objets dans un seul tableau, profondeur jamais gardée, formes partagées) : même image à 0,1 sur 255 près en moyenne, et environ 265 appels par image au lieu de 840 debout (`node appels.mjs`). Mesures alternées, ordinateur froid, renard contre lapin, avant puis après l'allègement : debout 8,7 → 8,4 ms, ordinateur 13,8 → 12,5 ms (variable d'une série à l'autre).
 
 **La galerie montre les animaux sculptés** (`vitrine.rs` demande à `Vie` les mêmes gestes que le match). `animaux.bin` passe de 0,5 à 2,4 Mo, `paf.bin` de 5,2 à 4,9 Mo : `reunir` retire l'ancien dessin des espèces sculptées, sauf leur raquette. La visière n'existe pas encore sur les nouveaux animaux : son bouton est caché, à modeler si on la veut.
 
@@ -52,11 +52,11 @@ Avec le nouveau décor et les effets, renard contre lapin, mesures alternées (d
 
 Pas encore vérifié : le ralenti du smash et la caméra en mouvement, vus par un joueur ; la vitesse sur un vrai téléphone. Pas encore fait : ombre de contact sous les pieds, grillage qui vibre, sons accordés à la force du coup.
 
-Premier lancement sur cet ordinateur : environ 15 s, puis 1,2 s ; cause à trouver. Aucune mesure sur un vrai iPhone.
+**Premier lancement** : la carte graphique traduit 45 programmes, que wgpu demande un par un. `rust/charger.js` les demande tous ensemble : 10,5 → 5,2 à 6,1 s à froid, environ 1 s ensuite. Un MacBook Pro M2 (Chrome 159) dépassait les 30 s et retombait sur le JavaScript : délai porté à 90 s, vraie panne affichée ; **à confirmer sur ce Mac**. Le plus cher à traduire : `sol` (1,5 s), `peau`, `pelage`. Aucune mesure sur un vrai iPhone.
 
 ## Règles
 
-- Branche `claude/paf-rust-refonte`, créée depuis `dev` à jour. Ne pousser que sur elle. Jamais `main` ni `dev`, ni pull request, ni envoi d'application, sans accord exprès. Le dépôt est public : aucun nom, aucune clé, aucun chemin personnel.
+- Branche `claude/paf-rust-suite`, créée depuis `dev` à jour (ne pas pousser l'ancienne `claude/paf-rust-refonte`). Ne pousser que sur elle. Jamais `main` ni `dev`, ni pull request, ni envoi d'application, sans accord exprès. Le dépôt est public : aucun nom, aucune clé, aucun chemin personnel.
 - Suivre `CLAUDE.md`, surtout « Le standard » : matin, couchant ou nuit précis, vraies matières, trois plans, animaux ronds et attachants, rien de générique. Textes et commits en français.
 - **On n'imite plus le JavaScript** : `games/paf/jeu.js` reste la version de secours, sans changement. Les essais qui comparent Rust au JavaScript (`suivre`, `rejouer`, `gestes`) ne sont plus la référence dès qu'une règle ou un geste change : les remplacer par les contrôles ci-dessous, ne pas les faire taire.
 - **Toujours une version jouable.** Une amélioration à la fois : photo avant, photo après, essais, commit. Pousser au moins toutes les 45 minutes.
