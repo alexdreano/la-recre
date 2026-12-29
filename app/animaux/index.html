@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-page="animaux"><head><meta charset="utf-8"><title>Les animaux · La Récré</title>
+<html lang="fr" data-page="animaux"><head><meta charset="utf-8"><title>La galerie · La Récré</title>
 <meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#ffffff"><meta name="description" content="Les animaux des jeux, à regarder de tous les côtés.">
 <link rel="icon" href="../../portail/img/icone.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -24,7 +24,7 @@ input[type=range]{width:100%;height:34px;accent-color:var(--vif)}.petit{font-siz
 @media (max-width:760px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46%}h1{font-size:26px}#especes{display:flex;overflow-x:auto;padding:3px}#especes button{flex:0 0 78px}.d .l{flex-wrap:nowrap;overflow-x:auto;padding:3px}.d button{flex:none}aside{padding:12px 14px 20px}fieldset{margin-bottom:12px}#aide{display:none}}
 fieldset[hidden]{display:none}.maison{position:absolute;left:var(--h);top:calc(env(safe-area-inset-top,0px) + 12px);width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#25235f;box-shadow:0 3px 0 #25235f55}.maison svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.maison:focus-visible{outline:3px solid var(--vif)}#charge{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:80px 24px;color:#25235f;font-size:22px;font-weight:800}:root:not([data-atelier]) .atelier{display:none}:root:not([data-pret]) aside{visibility:hidden}
 </style></head><body><main>
-<div id="vue" tabindex="0" aria-label="Animal en trois dimensions : glisser pour tourner, molette ou deux doigts pour approcher, flèches au clavier"><h1>Les animaux</h1><a class="maison" href="../index.html" aria-label="Retour à La Récré"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 11.500 12 4l8.500 7.500M6 10v9.500h12V10"/></svg></a><p id="charge">Les animaux arrivent…</p><div id="aide">Glisser pour tourner, molette pour approcher</div><div class="cote" id="av" hidden>Avant</div><div class="cote" id="ap" hidden>Après</div><div id="barre" hidden></div></div>
+<div id="vue" tabindex="0" aria-label="Animal en trois dimensions : glisser pour tourner, molette ou deux doigts pour approcher, flèches au clavier"><h1>La galerie</h1><a class="maison" href="../index.html" aria-label="Retour à La Récré"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 11.500 12 4l8.500 7.500M6 10v9.500h12V10"/></svg></a><p id="charge">Les animaux arrivent…</p><div id="aide">Glisser pour tourner, molette pour approcher</div><div class="cote" id="av" hidden>Avant</div><div class="cote" id="ap" hidden>Après</div><div id="barre" hidden></div></div>
 <aside><fieldset><legend>Animal</legend><div id="especes"></div></fieldset>
 <fieldset class="d"><legend>Geste</legend><div class="l" id="gestes"></div></fieldset>
 <fieldset class="atelier"><legend><label for="vitesse">Vitesse</label></legend><input type="range" id="vitesse" min="0" max="1" step="0.05" value="1"><div class="l"><button id="pas" type="button">Une image de plus</button></div></fieldset>
@@ -34,5 +34,5 @@ fieldset[hidden]{display:none}.maison{position:absolute;left:var(--h);top:calc(e
 <fieldset class="d atelier"><legend>Finesse du pelage</legend><div class="l" id="finesses"></div></fieldset>
 <fieldset class="atelier"><legend>Avant et après une retouche</legend><div class="l"><button id="comparer" type="button" aria-pressed="false">Comparer</button></div><p class="petit" id="dit"></p></fieldset></aside></main>
 <script type="module">
-import('./animaux.js').then(() => { document.querySelector('#charge').remove(); }, e => { console.warn(e); document.querySelector('#charge').textContent = navigator.onLine ? 'Impossible d\'afficher les animaux sur cet appareil.' : 'Les animaux ne sont pas encore téléchargés. Il leur faut du réseau une première fois.'; }).then(() => { document.documentElement.dataset.pret = '1'; });
+import('./galerie.js').then(g => g.lancer()).then(() => { document.querySelector('#charge').remove(); }, e => { console.warn(e); document.querySelector('#charge').textContent = navigator.onLine ? 'Impossible d\'afficher les animaux sur cet appareil.' : 'Les animaux ne sont pas encore téléchargés. Il leur faut du réseau une première fois.'; }).then(() => { document.documentElement.dataset.pret = '1'; });
 </script></body></html>

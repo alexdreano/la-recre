@@ -1,7 +1,8 @@
 // Ce que chaque page pose sur la table. Une page rend plusieurs dispositions possibles, chacune faite de rangées { L: objets, d: profondeur, g: écart } ; la table garde celle qui remplit le mieux l'écran.
 import { idDe, joues, SECRETS, secrets } from './carnet.js';
 import { vitrine } from './tris.js';
-export const NOMS = { accueil: 'Accueil', jeux: 'Les jeux', concept: 'Le concept', chiffres: 'Les chiffres', carnet: 'Mon carnet' };
+import { NOMS as ANIMAUX } from '../app/animaux/noms.js';
+export const NOMS = { accueil: 'Accueil', jeux: 'Les jeux', concept: 'Le concept', chiffres: 'Les chiffres', carnet: 'Mon carnet', galerie: 'La galerie' };
 const CONCEPT = [
   ['Compris en cinq secondes', 'Un geste, une idée, et c\'est parti. Facile au début, puis ça se corse.', '#ffb98a'],
   ['Pour tous les doigts', 'Au clavier, à la souris ou au doigt, sur ordinateur comme sur téléphone.', '#8fd3ee'],
@@ -15,7 +16,7 @@ const duree = t => t >= 36e5 ? Math.round(t / 3600).toLocaleString('fr-FR') + ' 
 
 export function creerPages({ projets, blocs, lettres, K, ajoute, chiffres, et, BL, BP, Q, chercher, trier, filtrer }) {
   const bloc = p => blocs.find(b => b.p === p), droit = o => { o.pose = null; return o; }, titre = portrait => { for (const l of lettres) { const e = portrait ? .8 : 1; if (l.e !== e) { l.e = e; l.dim = [l.t * e, l.t * e, l.t * e]; if (l.col) { const c = l.t * e * .08, k = l.t * e / 2 - c; l.col.setHalfExtents({ x: k, y: k, z: k }); l.col.setRoundRadius(c); } } } return { L: [...lettres.slice(0, 2), { w: .3 }, ...lettres.slice(2)], g: .12, d: portrait ? 1.15 : 1.45 }; }, mot = (...t) => ({ L: t.map(x => ({ mot: x[0], w: x[1] * BL + (x[1] - 1) * .3 })), g: .55, d: .66 });
-  let ordre = null, cleO = '', plaques = null, barres = null, cleB = '', jetons = new Map();
+  let animaux = null, ordre = null, cleO = '', plaques = null, barres = null, cleB = '', jetons = new Map();
   const pages = {
     accueil({ court, portrait }) {
       const { haut, nouveaux } = vitrine(projets, 3), B = nouveaux.map(p => droit(bloc(p))), A = haut.map(p => droit(bloc(p))), a = 'Notre sélection', n = B.length, N = 'Les nouveaux', r = L => ({ L, d: BP + .1 });
@@ -44,6 +45,8 @@ export function creerPages({ projets, blocs, lettres, K, ajoute, chiffres, et, B
       const R = Object.entries(SECRETS).map(([k, s]) => { const eu = !!S[k], cle = k + eu; if (!jetons.has(cle)) jetons.set(cle, ajoute(K.jeton(k, s, eu))); return jetons.get(cle); }), V = [];
       for (let c = 3; c <= 9; c++) V.push([...couper(B, c).map(L => ({ L, d: BP + (petit ? .17 : .24), g: petit ? .2 : .3 })), ...couper(R, portrait || c < 5 ? 6 : 12).map(L => ({ L, d: 1.06, g: .16 }))]); return V;
     },
+    // un animal par plaque ; le toucher l'ouvre en trois dimensions, dans la page complète
+    galerie() { const C = ['#ffb98a', '#8fd3ee', '#f7a6c4', '#a5df9c', '#c9b8ff', '#ffd25e']; animaux ||= Object.entries(ANIMAUX).map(([k, titre], i) => { const o = ajoute(K.plaque({ titre, coul: C[(i + (i / 3 | 0)) % 6], l: 2.5, p: 1.35, ton: i - 4 })); o.aide = `Regarder ${titre} de tous les côtés`; o.agir = () => { location.href = document.querySelector('#cubes .onglets [data-page=galerie]').href.split(/[?#]/)[0] + '?mode=simple#' + k; }; return o; }); return [3, 2, 5].map(c => couper(animaux, c).map(L => ({ L, d: 1.62 }))); },
   };
   return pages;
 }

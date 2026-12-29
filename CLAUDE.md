@@ -21,7 +21,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 
 | Chemin | Rôle |
 |---|---|
-| `index.html`, `jeux/index.html`, `concept/`, `carnet/`, `aide/`, `installer/`, `vie-privee/`, `404.html` | le site simple, celui qu'on voit par défaut. En-tête, pied et listes sont recopiés par `outils/pages.mjs` entre des marqueurs `<!-- commun:… -->` : ne pas les modifier à la main |
+| `index.html`, `jeux/index.html`, `concept/`, `carnet/`, `galerie/`, `aide/`, `installer/`, `vie-privee/`, `404.html` | le site simple, celui qu'on voit par défaut. En-tête, pied et listes sont recopiés par `outils/pages.mjs` entre des marqueurs `<!-- commun:… -->` : ne pas les modifier à la main |
 | `portail/` | ce que partagent le site, la table de cubes et l'application : voir « Le portail » |
 | `app/`, `sw.js`, `hors-ligne.json`, `manifest.webmanifest` | l'application à installer : une seule page, tout sans réseau ; voir « L'application » |
 | `chiffres/` | « Les chiffres », les statistiques du site, publiques ; voir « Mesure des parties » |
@@ -167,7 +167,7 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 
 ## L'application
 
-- `app/animaux/` : la page « Les animaux », ouverte par la patte en haut de l'application. Elle montre les vrais modèles et gestes de `games/paf/perso.js` (à relire si leurs états changent dans `jeu.js`) et marche sans réseau. `?atelier` ajoute ralenti, finesse et comparaison avant/après (`outils/scene-test/galerie/serveur.mjs`).
+- **La galerie** : `galerie/` sur le site (après « Mon carnet » ; neuf plaques en version cubes) et `app/animaux/` dans l'application (la patte), qui marche sans réseau. Les deux partagent `app/animaux/galerie.js`. Les personnages, leurs couleurs et leurs gestes sont demandés au moteur Rust de Paf (`outils/scene-test/moteur/src/paf/vitrine.rs`) : `outils/scene-test/web/construire.mjs` la met donc à jour en même temps que le jeu. Une nouvelle espèce y apparaît seule ; son nom français s'ajoute dans `app/animaux/noms.js`, dont se servent aussi les cubes. Adresse d'un animal : `galerie/#panda`. Sans WebGPU, `animaux.js` montre les modèles JavaScript de `games/paf/perso.js` avec les mêmes boutons. Contrôle : `outils/scene-test/galerie/essai.mjs`. Dans `app/animaux/`, `?atelier` montre les modèles JavaScript et ajoute ralenti, finesse et comparaison avant/après (`outils/scene-test/galerie/serveur.mjs`).
 - `outils/hors-ligne.mjs` écrit `hors-ligne.json` : chaque fichier avec son empreinte et sa taille. **À relancer après tout changement**, sinon l'application ne le verra pas ; le vérificateur le contrôle.
 - `app/hors-ligne.js` télécharge, vérifie la taille, puis bascule d'un coup sur la nouvelle version ; seuls les fichiers changés sont repris. Ordre : la fiche ouverte, les jeux joués ou aimés, les autres, la musique en dernier ; tout s'arrête dès qu'un jeu s'ouvre, et `sw.js` garde ce que ce jeu demande. La liste des jeux est écrite dans `app/index.html` par `outils/pages.mjs`. Après un changement : `PW=… node outils/essai-reserve.mjs`. `sw.js` ne fait que servir ces fichiers à l'application et aux jeux ; le site passe toujours par le réseau.
 - Une fois l'application ouverte sur un appareil, ses jeux viennent de cette réserve : en développant, travailler dans un navigateur où elle n'a pas été téléchargée, ou effacer les données du site.

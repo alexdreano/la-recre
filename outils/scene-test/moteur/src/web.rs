@@ -19,6 +19,12 @@ impl Jeu {
     pub fn tableau(&self) -> Vec<f64> { self.0.tableau() }
     pub fn camp(&self, i: usize) -> String { self.0.camp(i).into() }
     pub fn portrait(&mut self, i: usize, cote: u32) -> js_sys::Promise { let l = self.0.portrait(i, cote); wasm_bindgen_futures::future_to_promise(async move { let v = l.map_err(|e| JsValue::from(&e))?.await.map_err(|e| JsValue::from(&e))?; Ok(js_sys::Uint8ClampedArray::from(&v[..]).into()) }) }
+    /* la galerie : voir app/animaux/galerie.js */
+    pub fn catalogue(&self) -> String { self.0.partie.catalogue() }
+    pub fn exposer(&mut self, espece: usize, camp: usize, visiere: bool) { self.0.exposer(espece, camp, visiere); }
+    /// `fond` : « #rrggbb », ou rien pour le bord de mer
+    #[allow(clippy::too_many_arguments)] pub fn montrer(&mut self, dt: f64, geste: usize, tour: f64, monte: f64, loin: f64, vise: f64, fond: Option<String>) -> bool { self.0.montrer(dt, geste, jeu::Vue { tour, monte, loin, vise }, fond.as_deref().map(crate::paf::partie::teinte)) }
+    pub fn vignette(&mut self, espece: usize, cote: u32, fond: &str) -> js_sys::Promise { let l = self.0.vignette(espece, cote, crate::paf::partie::teinte(fond)); wasm_bindgen_futures::future_to_promise(async move { let v = l.map_err(|e| JsValue::from(&e))?.await.map_err(|e| JsValue::from(&e))?; Ok(js_sys::Uint8ClampedArray::from(&v[..]).into()) }) }
     /// attend que la carte graphique ait fini tout ce qu'on lui a demandé
     pub fn attendre(&self) -> js_sys::Promise { let f = self.0.ecran.file.clone(); js_sys::Promise::new(&mut |ok, _| f.on_submitted_work_done(move || { let _ = ok.call0(&JsValue::NULL); })) }
     pub async fn pixels(&mut self) -> Result<Vec<u8>, JsError> { self.0.pixels().await.map_err(non) }

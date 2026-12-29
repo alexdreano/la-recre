@@ -12,6 +12,7 @@ const PAGES = [ // fichier, clé, titre, description
   ['concept/index.html', 'concept', 'Le concept · La Récré', 'Comment marche La Récré, et comment ses jeux sont pensés.'],
   ['chiffres/index.html', 'chiffres', 'Les chiffres · La Récré', 'Tout ce qui se joue à La Récré.'],
   ['carnet/index.html', 'carnet', 'Mon carnet · La Récré', 'Tes jeux explorés, tes records et les secrets que tu as trouvés.'],
+  ['galerie/index.html', 'galerie', 'La galerie · La Récré', 'Les personnages des jeux, à regarder de tous les côtés.'],
   ['aide/index.html', 'aide', 'Aide · La Récré', 'Les touches, le son, le téléphone : les réponses aux petits soucis.'],
   ['installer/index.html', 'installer', 'Installer La Récré', 'Mettre La Récré dans son téléphone ou son ordinateur, et jouer sans réseau.'],
   ['vie-privee/index.html', 'vie-privee', 'Vie privée · La Récré', 'Ce que le site garde, et ce qu\'il compte.'],
@@ -59,7 +60,7 @@ const LETTRES = [...'LARÉCRÉ'].map((l, i) => `<i style="--k:${COUL[i]}">${l}</
 const haut = ([, cle], r) => `<a class="evite" href="#contenu">Aller au contenu</a>
 <header class="haut"><div class="cadre">
   <a class="logo" href="${r || './'}" aria-label="La Récré, accueil"><span aria-hidden="true">${LETTRES.slice(0, 2).join('')}</span><span aria-hidden="true">${LETTRES.slice(2).join('')}</span></a>
-  <nav class="menu" id="menu" aria-label="Menu">${[['jeux', 'Les jeux'], ['concept', 'Le concept'], ['chiffres', 'Les chiffres'], ['carnet', 'Mon carnet']].map(([k, t]) => `<a href="${r}${k}/"${k === cle ? ' aria-current="page"' : ''}>${t}</a>`).join('')}<button type="button" class="outil theme">${THEME}<span>Thème</span></button></nav>
+  <nav class="menu" id="menu" aria-label="Menu">${[['jeux', 'Les jeux'], ['concept', 'Le concept'], ['chiffres', 'Les chiffres'], ['carnet', 'Mon carnet'], ['galerie', 'La galerie']].map(([k, t]) => `<a href="${r}${k}/"${k === cle ? ' aria-current="page"' : ''}>${t}</a>`).join('')}<button type="button" class="outil theme">${THEME}<span>Thème</span></button></nav>
   <button type="button" class="outil ouvre-recherche" aria-label="Chercher un jeu">${LOUPE}<span>Chercher</span><kbd aria-hidden="true">/</kbd></button>
   <button type="button" class="outil vers-cubes" aria-label="Passer à la table de cubes">${CUBE}<span>Version cubes</span></button>
   <button type="button" class="outil theme" aria-label="Changer de thème">${THEME}</button>
@@ -67,7 +68,7 @@ const haut = ([, cle], r) => `<a class="evite" href="#contenu">Aller au contenu<
 </div></header>`;
 const bas = (_, r) => `<footer class="bas"><div class="cadre">
   <p><button type="button" id="phrase">C'est la récré !</button></p>
-  <ul><li><a href="${r}jeux/">Les jeux</a></li><li><a href="${r}concept/">Le concept</a></li><li><a href="${r}chiffres/">Les chiffres</a></li><li><a href="${r}carnet/">Mon carnet</a></li><li><a href="${r}aide/">Aide</a></li><li><a href="${r}installer/">Installer</a></li><li><a href="${r}vie-privee/">Vie privée</a></li></ul>
+  <ul><li><a href="${r}jeux/">Les jeux</a></li><li><a href="${r}concept/">Le concept</a></li><li><a href="${r}chiffres/">Les chiffres</a></li><li><a href="${r}carnet/">Mon carnet</a></li><li><a href="${r}galerie/">La galerie</a></li><li><a href="${r}aide/">Aide</a></li><li><a href="${r}installer/">Installer</a></li><li><a href="${r}vie-privee/">Vie privée</a></li></ul>
 </div></footer>
 <dialog id="recherche" aria-label="Chercher un jeu">
   <div class="champ">${LOUPE}<input type="search" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="trouves"><button type="button" class="vide fermer" aria-label="Fermer">${CROIX}</button></div>

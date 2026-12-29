@@ -9,6 +9,7 @@ Demande de l'utilisateur, 29 décembre 2026 : **Rust est le moteur choisi.** Par
 - **On n'imite plus le JavaScript** : `games/paf/jeu.js` reste la version de secours, sans changement. Les essais qui comparent Rust au JavaScript (`suivre`, `rejouer`, `gestes`) ne sont plus la référence dès qu'une règle ou un geste change : les remplacer par les contrôles ci-dessous, ne pas les faire taire.
 - **Toujours une version jouable.** Une amélioration à la fois : photo avant, photo après, essais, commit. Pousser au moins toutes les 45 minutes.
 - Regarder l'écran lui-même (`versions.mjs`), en plein échange, ordinateur et téléphone, debout et couché. Un défaut est déjà passé parce que les essais relisaient l'image par un autre chemin.
+- **La galerie du site montre ces personnages** (`moteur/src/paf/vitrine.rs`) : elle doit suivre chaque changement. La contrôler et regarder ses photos avec `node galerie/essai.mjs dossier`.
 - Ne jamais inventer une mesure ni dire qu'un essai a été fait s'il ne l'a pas été.
 
 ## Tenir la vitesse

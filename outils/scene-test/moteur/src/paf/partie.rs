@@ -1,6 +1,7 @@
 //! Une partie de Paf, prête à dessiner : règles, animaux, balle, caméra, effets et décor vivant réunis dans un `Etat` de la scène. Copie de `frame`, `dress`, `balle` (jeu.js), des effets de terrain.js et de l'animation de decor-mer.js.
 //! `suivre` compare chaque nombre à un match entier joué en JavaScript. Ni son, ni fiches, ni plateforme : la page (ou l'application) lit `faits`, `ecran` et les scores.
 use super::{animal::{self, *}, regles::*}; use crate::scene::{Etat, Forme, Hemi, Scene, Soleil, Studio}; use serde::Deserialize; use std::{cell::RefCell, collections::HashMap, f64::consts::PI, rc::Rc};
+#[path = "vitrine.rs"] pub mod vitrine;
 type V = [f64; 3];
 /// à quoi sert un tirage au hasard : `suivre` rejoue chaque sorte à part
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Tirage { Regles, Cligne, Poudre, Secousse, Choix }

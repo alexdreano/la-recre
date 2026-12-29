@@ -1,5 +1,5 @@
 //! Paf prêt à jouer : une surface d'écran, la scène, la partie. Le navigateur (`web.rs`) et les téléphones (`natif.rs`) ne font qu'appeler ceci : toute règle ou image commune va ici, rien de propre à une plateforme.
-use crate::{agrandir::Agrandir, paf::{partie::*, regles::*}, rendu::{Etape, Moteur}, scene::{Etat, Scene}}; use std::sync::{Arc, Mutex};
+use crate::{agrandir::Agrandir, paf::{partie::*, regles::*}, rendu::{Etape, Moteur}, scene::{Etat, Scene}}; use std::sync::{Arc, Mutex}; pub use vitrine::Vue;
 /// une surface et sa carte graphique
 pub struct Ecran { pub app: wgpu::Device, pub file: wgpu::Queue, surface: wgpu::Surface<'static>, reglage: wgpu::SurfaceConfiguration, moteur: Moteur, reduction: f32, agrandir: Option<Agrandir>, /// MetalFX permis : seulement si on l'a demandé, il n'a encore tourné sur aucun appareil
     fx: bool, pub carte: String, perdue: Arc<Mutex<String>> }
@@ -36,10 +36,10 @@ impl Ecran {
 pub fn touches(t: u8) -> Touches { Touches { gauche: t & 1 > 0, droite: t & 2 > 0, haut: t & 4 > 0, bas: t & 8 > 0 } }
 
 /// Paf, joué. On fournit la durée de chaque image et les touches ; on lit `faits` (bruits, annonces) et `tableau`
-pub struct Jeu { pub ecran: Ecran, scene: Scene, pub partie: Partie }
+pub struct Jeu { pub ecran: Ecran, scene: Scene, pub partie: Partie, vitrine: Option<vitrine::Vitrine> }
 impl Jeu {
     /// `fichier` : paf.bin ; `alea` : un nombre entre 0 et 1
-    pub async fn ouvrir(i: &wgpu::Instance, surface: wgpu::Surface<'static>, taille: (u32, u32), fichier: &[u8], mut alea: impl FnMut() -> f64 + 'static) -> Result<Jeu, String> { let scene = crate::paquet::ouvrir(fichier)?; let partie = Partie::nouvelle(&scene, std::rc::Rc::new(std::cell::RefCell::new(move |_: Tirage| alea())))?; Ok(Jeu { ecran: Ecran::ouvrir(i, surface, taille, &scene).await?, scene, partie }) }
+    pub async fn ouvrir(i: &wgpu::Instance, surface: wgpu::Surface<'static>, taille: (u32, u32), fichier: &[u8], mut alea: impl FnMut() -> f64 + 'static) -> Result<Jeu, String> { let scene = crate::paquet::ouvrir(fichier)?; let partie = Partie::nouvelle(&scene, std::rc::Rc::new(std::cell::RefCell::new(move |_: Tirage| alea())))?; Ok(Jeu { ecran: Ecran::ouvrir(i, surface, taille, &scene).await?, scene, partie, vitrine: None }) }
     /// pourquoi la carte graphique a lâché ; vide si tout va bien
     pub fn perdue(&self) -> String { self.ecran.perdue.lock().unwrap().clone() }
     pub fn frapper(&mut self, lob: bool, t: u8) { self.partie.frapper(if lob { Coup::Lob } else { Coup::Rien }, touches(t)); }
@@ -54,6 +54,12 @@ impl Jeu {
     pub fn camp(&self, i: usize) -> &'static str { self.partie.joueurs[i].camp }
     /// portrait carré d'un joueur (rouge, vert, bleu, alpha) : dessiné tout de suite, lu quand la carte graphique a fini
     pub fn portrait(&mut self, i: usize, cote: u32) -> Result<impl Future<Output = Result<Vec<u8>, String>> + use<>, String> { let e = self.partie.portrait(i); let x = &mut self.ecran; x.moteur.dessiner(&x.app, &x.file, &self.scene, &e, (cote, cote), Etape::Scene, None); let l = x.moteur.relire(&x.app, &x.file, Etape::Scene)?; Ok(async move { Ok(crate::rendu::brut(&l.await?)) }) }
+    /// la galerie : l'animal à montrer (rangs dans `Partie::catalogue`)
+    pub fn exposer(&mut self, espece: usize, camp: usize, visiere: bool) { self.vitrine = Some(self.partie.vitrine(espece, camp, visiere)); }
+    /// avance et dessine l'animal exposé ; `fond` : une couleur unie, ou le bord de mer
+    pub fn montrer(&mut self, dt: f64, geste: usize, vue: vitrine::Vue, fond: Option<[f32; 3]>) -> bool { let (l, h) = self.ecran.taille(); let aspect = l as f64 / h as f64; self.partie.avancer(dt, touches(0), aspect); let Some(v) = &mut self.vitrine else { return false; }; v.avancer(dt.min(0.05), geste, &vue, &mut || 0.5); let e = self.partie.montrer(v, &vue, aspect, fond); self.ecran.dessiner(&self.scene, &e) }
+    /// la tête d'une espèce, en carré, sur une couleur
+    pub fn vignette(&mut self, espece: usize, cote: u32, fond: [f32; 3]) -> Result<impl Future<Output = Result<Vec<u8>, String>> + use<>, String> { let e = self.partie.vignette(espece, fond); let x = &mut self.ecran; x.moteur.dessiner(&x.app, &x.file, &self.scene, &e, (cote, cote), Etape::Scene, None); let l = x.moteur.relire(&x.app, &x.file, Etape::Scene)?; Ok(async move { Ok(crate::rendu::brut(&l.await?)) }) }
     /// l'image finie, relue dans la carte graphique (rouge, vert, bleu, alpha) : pour les vérifications
     pub async fn pixels(&mut self) -> Result<Vec<u8>, String> {
         let mut e = self.partie.etat.clone(); (e.ombre, e.reflet) = (true, true); let x = &mut self.ecran; let garde = x.app.push_error_scope(wgpu::ErrorFilter::Validation); x.moteur.dessiner(&x.app, &x.file, &self.scene, &e, x.taille(), Etape::Finale, None); let l = x.moteur.relire(&x.app, &x.file, Etape::Finale)?; if let Some(e) = garde.pop().await { return Err(dit(e)); }

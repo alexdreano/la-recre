@@ -1,13 +1,14 @@
 // Les animaux des jeux, à regarder de tous les côtés. Pour l'instant ceux de Paf : les vrais modèles et les vrais gestes de games/paf/perso.js, jamais des copies. Espèces, couleurs et tenues sont celles que le jeu tire au sort : un animal ajouté là-bas apparaît ici tout seul.
 // ?atelier ajoute de quoi retoucher : ralenti, finesse du pelage, comparaison avec une version précédente. Voir outils/scene-test/galerie/serveur.mjs
 import * as THREE from 'three';
+import { nom as nomDe } from './noms.js';
 import { brancherBruit } from '../../commun/rendu/bruit.js';
 const ATELIER = new URLSearchParams(location.search).has('atelier'), $ = i => document.getElementById(i), PI = Math.PI, borne = (v, a, b) => Math.max(a, Math.min(b, v)), doigt = matchMedia('(pointer: coarse)').matches, RACINE = new URL('../../', import.meta.url).href;
 const charger = async base => { const [P, F, A] = await Promise.all(['perso', 'formes', 'animaux'].map(n => import(`${base}games/paf/${n}.js`).catch(e => { if (n === 'animaux') return {}; throw e; }))); return { ...P, U: F.U, regrouper: A.regrouper }; // animaux.js n'existe pas dans les vieilles versions
  }, APRES = await charger(RACINE); let AVANT = null;
 // ce que le jeu peut tirer au sort
 const T = { especes: new Set(), camps: new Set(), tenues: new Set() }; for (let i = 0; i < 400; i++) for (const o of APRES.tirage()) { T.especes.add(o.espece); T.camps.add(o.accent); T.tenues.add(o.tenue); }
-const NOMS = { renard: 'Renard', lapin: 'Lapin', tamia: 'Tamia', panda: 'Panda', raton: 'Raton laveur', neige: 'Léopard des neiges', koala: 'Koala', roux: 'Panda roux', cochon: 'Cochon', bandeau: 'Bandeau', visiere: 'Visière' }, nom = c => NOMS[c] || c[0].toUpperCase() + c.slice(1);
+const nom = c => ({ bandeau: 'Bandeau', visiere: 'Visière' })[c] || nomDe(c);
 const GESTES = { repos: 'Repos', course: 'Course', droit: 'Coup droit', revers: 'Revers', smash: 'Smash', lob: 'Lob', service: 'Service', joie: 'Joie', depit: 'Dépit' }, VUES = { entier: ['Entier', .82, 5], visage: ['Visage', 1.2, 2.1], raquette: ['Raquette', .85, 2.4], pieds: ['Pieds', .2, 2] }, FINESSES = { pres: ['Ordinateur', false, 1], tel: ['Téléphone, de près', true, 1], loin: ['Téléphone, de loin', true, .6] };
 const LIEUX = { studio: { expo: 1, haut: '#b9c4f4', bas: '#d8d2ea', terre: '#8a7fa8', ciel: .9, astre: [.4, .6, 1], trans: 1, sol: ['#fff0dc', 2.1, [-5, 9, 7]], contre: ['#ffc4e2', .8], face: ['#ffffff', .25], fond: '#8496e2', court: ['#aab6f5', '#8d9bec'], titre: 'Studio' } };
 for (const [k, titre] of [['mer', 'Bord de mer'], ['serre', 'Serre'], ['aurore', 'Aurore'], ['ocean', 'Océan']]) try { LIEUX[k] = { ...(await import(`${RACINE}games/paf/decor-${k}.js`)).reglages, titre }; } catch { /* un lieu disparu */ }

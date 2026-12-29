@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr" data-page="galerie" data-racine="../">
+<head>
+<!-- commun:tete -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>La galerie · La Récré</title>
+<meta name="description" content="Les personnages des jeux, à regarder de tous les côtés.">
+<link rel="canonical" href="https://alexdreano.github.io/la-recre/galerie/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="La Récré">
+<meta property="og:title" content="La galerie · La Récré">
+<meta property="og:description" content="Les personnages des jeux, à regarder de tous les côtés.">
+<meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/accueil.jpg">
+<meta property="og:url" content="https://alexdreano.github.io/la-recre/galerie/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../portail/img/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../portail/img/icone-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>(h => { let m; try { m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('recre:mode'); } catch { /* stockage indisponible */ } h.dataset.mode = m === 'cubes' && h.dataset.page !== 'perdu' ? 'cubes' : 'simple'; })(document.documentElement);
+(h => { let t; try { t = localStorage.getItem('recre:theme'); } catch { /* stockage indisponible */ } h.dataset.choix = t === 'clair' || t === 'sombre' ? t : 'systeme'; h.dataset.theme = t === 'sombre' || t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'; if (h.dataset.theme === 'sombre') document.querySelector('meta[name=theme-color]').content = '#10262d'; })(document.documentElement);</script>
+<link rel="stylesheet" href="../commun/polices/site.css">
+<link rel="stylesheet" href="../portail/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./../commun/three-0.170.0/build/three.module.min.js",
+  "three/addons/": "./../commun/three-0.170.0/jsm/",
+  "rapier": "./../commun/rapier-0.14.0/rapier.es.js"
+} }
+</script>
+<!-- /commun:tete -->
+</head>
+<body>
+<div id="site">
+<!-- commun:haut -->
+<a class="evite" href="#contenu">Aller au contenu</a>
+<header class="haut"><div class="cadre">
+  <a class="logo" href="../" aria-label="La Récré, accueil"><span aria-hidden="true"><i style="--k:#dd4b3a">L</i><i style="--k:#2f7fb5">A</i></span><span aria-hidden="true"><i style="--k:#2f9468">R</i><i style="--k:#d2487f">É</i><i style="--k:#b9680f">C</i><i style="--k:#7a57c4">R</i><i style="--k:#1c7f8a">É</i></span></a>
+  <nav class="menu" id="menu" aria-label="Menu"><a href="../jeux/">Les jeux</a><a href="../concept/">Le concept</a><a href="../chiffres/">Les chiffres</a><a href="../carnet/">Mon carnet</a><a href="../galerie/" aria-current="page">La galerie</a><button type="button" class="outil theme"><svg class="t-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg><svg class="t-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.200" fill="currentColor"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg><svg class="t-n" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 3.200A9.200 9.200 0 1 0 21 15.800 8 8 0 0 1 15.500 3.200z" fill="currentColor"/></svg><span>Thème</span></button></nav>
+  <button type="button" class="outil ouvre-recherche" aria-label="Chercher un jeu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><span>Chercher</span><kbd aria-hidden="true">/</kbd></button>
+  <button type="button" class="outil vers-cubes" aria-label="Passer à la table de cubes"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g></svg><span>Version cubes</span></button>
+  <button type="button" class="outil theme" aria-label="Changer de thème"><svg class="t-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg><svg class="t-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.200" fill="currentColor"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg><svg class="t-n" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 3.200A9.200 9.200 0 1 0 21 15.800 8 8 0 0 1 15.500 3.200z" fill="currentColor"/></svg></button>
+  <button type="button" class="outil ouvre-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></header>
+<!-- /commun:haut -->
+<style>
+#contenu .ouverture { padding-block: clamp(22px, 3vw, 34px) 22px; } #contenu .ouverture h1 { font-size: clamp(36px, 4vw, 52px); } #contenu .ouverture .dit { margin-top: 8px; }
+.g-salle { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 26px; align-items: start; }
+#vue { position: relative; height: clamp(420px, calc(100vh - 262px), 780px); border-radius: 26px; overflow: hidden; background: #8fbfe0; cursor: grab; touch-action: pan-y; outline: 0; } #vue:active { cursor: grabbing; } #vue:focus-visible { box-shadow: 0 0 0 4px var(--tomate); }
+#vue canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } #qui { position: absolute; left: 22px; bottom: 18px; margin: 0; color: #fff; font-size: clamp(26px, 3.4vw, 44px); line-height: 1; text-shadow: 0 2px 12px #15323ab3; pointer-events: none; }
+#charge { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; margin: 0; font-size: 20px; font-weight: 700; color: #15323a; }
+.g-regler { display: grid; gap: 18px; } .g-regler fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } .g-regler legend { padding: 0; margin-bottom: 8px; font-weight: 700; } .g-regler [hidden] { display: none; }
+.g-l { display: flex; flex-wrap: wrap; gap: 7px; } .g-regler button { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 13px; border: 0; border-radius: 14px; background: var(--brume); color: var(--encre); cursor: pointer; } .g-regler button[aria-pressed=true] { background: var(--lagon); color: var(--sur-lagon); }
+@media (hover: hover) { .g-regler button:not([aria-pressed=true]):hover { background: var(--survol); } } .g-regler button:focus-visible { outline: 3px solid var(--tomate); outline-offset: 2px; }
+#especes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #especes button { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 8px 4px; font-size: 14px; line-height: 1.15; border-radius: 18px; } #especes :is(canvas, i) { width: 64px; height: 64px; border-radius: 50%; background: #cfd6fa; display: block; }
+#camps { margin-top: 10px; } #camps button { width: 44px; padding: 0; border-radius: 50%; border: 4px solid var(--fond); box-shadow: 0 0 0 2px var(--trait); } #camps button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--encre); }
+@media (max-width: 860px) { .g-salle { grid-template-columns: minmax(0, 1fr); gap: 18px; } #vue { height: min(58vh, 520px); } #especes { display: flex; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; } #especes button { flex: 0 0 86px; } }
+@media (max-width: 960px) and (max-height: 560px) and (orientation: landscape) { .g-salle { grid-template-columns: minmax(0, 1fr) 300px; } #vue { height: calc(100vh - 90px); min-height: 250px; } }
+</style>
+<main id="contenu">
+<div class="cadre bloc" style="padding-top:0">
+  <div class="ouverture"><h1>La galerie</h1><p class="dit">Les personnages de Paf, à regarder de tous les côtés.</p></div>
+  <div class="g-salle">
+    <div id="vue" data-page="1" tabindex="0" role="application" aria-label="Personnage en trois dimensions : glisser pour tourner, deux doigts ou les touches plus et moins pour approcher, flèches au clavier"><p id="charge">Les personnages arrivent…</p><h2 id="qui" aria-live="polite"></h2><div id="barre" hidden></div><span id="av" hidden></span><span id="ap" hidden></span></div>
+    <div class="g-regler">
+      <fieldset><legend>Personnage</legend><div id="especes"></div></fieldset>
+      <fieldset><legend>Geste</legend><div class="g-l" id="gestes"></div></fieldset>
+      <fieldset><legend>Vue</legend><div class="g-l" id="vues"></div></fieldset>
+      <fieldset><legend>Décor</legend><div class="g-l" id="lumieres"></div></fieldset>
+      <fieldset><legend>Tenue et couleur</legend><div class="g-l" id="tenues"></div><div class="g-l" id="camps"></div></fieldset>
+      <div hidden><input type="range" id="vitesse" min="0" max="1" step="0.05" value="1" aria-label="Vitesse"><button id="pas" type="button"></button><div id="finesses"></div><button id="comparer" type="button" aria-pressed="false"></button><p id="dit"></p></div>
+    </div>
+  </div>
+  <noscript><p>Active JavaScript pour voir les personnages.</p></noscript>
+</div>
+</main>
+<script type="module">
+// en version cubes, la page est cachée : l'animal n'arrive que si on revient au site simple
+const h = document.documentElement; let parti = false;
+async function partir() { if (parti || h.dataset.mode === 'cubes') return; parti = true; const c = document.querySelector('#charge'); try { await (await import('../app/animaux/galerie.js')).lancer(); c.remove(); h.dataset.pret = '1'; } catch (e) { console.warn(e); c.textContent = 'Impossible d\'afficher les personnages sur cet appareil.'; } }
+new MutationObserver(partir).observe(h, { attributes: true, attributeFilter: ['data-mode'] }); partir();
+</script>
+<!-- commun:bas -->
+<footer class="bas"><div class="cadre">
+  <p><button type="button" id="phrase">C'est la récré !</button></p>
+  <ul><li><a href="../jeux/">Les jeux</a></li><li><a href="../concept/">Le concept</a></li><li><a href="../chiffres/">Les chiffres</a></li><li><a href="../carnet/">Mon carnet</a></li><li><a href="../galerie/">La galerie</a></li><li><a href="../aide/">Aide</a></li><li><a href="../installer/">Installer</a></li><li><a href="../vie-privee/">Vie privée</a></li></ul>
+</div></footer>
+<dialog id="recherche" aria-label="Chercher un jeu">
+  <div class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg><input type="search" placeholder="Un jeu, un animal, une envie…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="trouves"><button type="button" class="vide fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="trouves" id="trouves" role="listbox" aria-label="Jeux trouvés"></div><p class="lu" aria-live="polite"></p>
+</dialog>
+<!-- /commun:bas -->
+</div>
+<!-- commun:scripts -->
+<script type="module" src="../portail/mesure.js"></script>
+<script type="module" src="../portail/site.js"></script>
+<!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->
+<script type="module">
+let moi; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
+if (location.hostname === 'alexdreano.github.io' && !moi) {
+  const s = document.createElement('script');
+  s.type = 'module'; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.dataset.cfBeacon = '{"token": "cb599e74e04e4cffa384b8e5fe0692e4"}';
+  document.body.append(s);
+}
+</script>
+<!-- /commun:scripts -->
+</body>
+</html>

@@ -135,3 +135,8 @@ h1, h2, h3 { font-family: var(--titre); font-weight: 400; line-height: 1.08; tex
 @media (max-width: 760px) { .une .cadre { padding-inline: 0; } .une .dit { padding-inline: var(--bord); } .eventail { justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 16px; padding: 18px 11vw 34px; } .eventail::-webkit-scrollbar { display: none; } .eventail .carte:nth-child(n) { flex: 0 0 78vw; order: 0; margin: 0; transform: none; scroll-snap-align: center; } .eventail .carte .vue { aspect-ratio: 1.180; } .eventail .carte:nth-child(n) h3 { font-size: 26px; bottom: -18px; } #plus .grille { grid-template-columns: 1fr 1fr; gap: 22px 14px; } #plus .carte p { display: none; } #plus .carte h3 { font-size: 21px; margin: 11px 0 0; } }
 @media (max-height: 560px) and (orientation: landscape) { .une h1 { font-size: 40px; } .une .dit { margin: 8px auto 14px; } .une .bouton.grand { min-height: 50px; font-size: 18px; } .une h2 { margin-top: 20px; } }
 [data-theme=sombre] .une { background: #18505a; }
+/* cinq pages dans le menu : rien ne passe sur deux lignes ; quand la place manque, la recherche et les cubes gardent leur seule icône */
+.menu a, .haut .outil { white-space: nowrap; }
+@media (min-width: 961px) { .haut .cadre { gap: 10px clamp(10px, 1.700vw, 28px); } .menu a { padding-inline: clamp(8px, 1vw, 14px); } }
+@media (min-width: 961px) and (max-width: 1080px) { .haut .menu a { padding-inline: 6px; font-size: 16px; } .haut .logo i { width: 25px; height: 25px; } }
+@media (min-width: 961px) and (max-width: 1320px) { .haut .outil:not(.theme) span, .haut .outil kbd { display: none; } }
