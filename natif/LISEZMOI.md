@@ -1,6 +1,6 @@
 # Les applications Android et iOS
 
-Une coque Capacitor 9 autour des jeux du site. Il faut Node 24 ou plus, Xcode et le SDK Android 37.
+Une coque Capacitor 9 autour des jeux du site. Il faut Node 24 ou plus, Xcode, le SDK Android 37, et [Rust](https://rustup.rs) pour l'iPhone : Xcode y construit le moteur de Paf (`ios/App/moteur.sh`, code dans `outils/scene-test/moteur/`).
 
 ```bash
 npm ci                    # une fois

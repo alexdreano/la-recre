@@ -63,9 +63,11 @@ class RecordsPlugin: CAPPlugin, CAPBridgedPlugin {
 
 class RecreViewController: CAPBridgeViewController {
     private var chargement: NSKeyValueObservation?
+    private var paf: PafMoteur? // Paf en Rust, dessiné sous la page : outils/scene-test/natif/ios/PafMoteur.swift
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(RecordsPlugin())
+        if let page = webView, let racine = Bundle.main.url(forResource: "public", withExtension: nil) { paf = PafMoteur(page: page, racine: racine) }
         // Au lancement, l'accueil s'affiche souvent avant de connaître les marges de l'écran et passe sous l'encoche.
         // Les changer d'un point, le temps que WebKit les transmette, puis les remettre : la page reçoit les bonnes.
         chargement = webView?.observe(\.isLoading) { [weak self] vue, _ in

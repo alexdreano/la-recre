@@ -1,5 +1,4 @@
 // Application d'essai : la page de Paf, le moteur natif dessous, et rien d'autre. Construite par construire.sh, sans projet Xcode ni signature, pour le simulateur seulement. Un robot joue ; ce qui se passe est écrit dans Documents/essai.txt.
-import Metal
 import UIKit
 import WebKit
 
@@ -28,15 +27,7 @@ final class Page: UIViewController, WKScriptMessageHandler {
     }
 }
 
-/// Simulateur seulement : wgpu essaie à l'ouverture les commandes indirectes de Metal, que le simulateur dit connaître puis punit en fermant l'application. Répondre « aucune » suffit : wgpu s'en passe, et Paf ne s'en sert pas
-func sansCommandesIndirectes() {
-    #if targetEnvironment(simulator)
-    guard let d = MTLCreateSystemDefaultDevice(), let c = object_getClass(d), let m = class_getInstanceMethod(c, NSSelectorFromString("newIndirectCommandBufferWithDescriptor:maxCommandCount:options:")) else { return }
-    let rien: @convention(block) (AnyObject, AnyObject, UInt, UInt) -> AnyObject? = { _, _, _, _ in nil }; method_setImplementation(m, imp_implementationWithBlock(rien))
-    #endif
-}
-
 @main final class Appli: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
-    func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool { sansCommandesIndirectes(); let w = UIWindow(frame: UIScreen.main.bounds); w.rootViewController = Page(); w.makeKeyAndVisible(); window = w; return true }
+    func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool { let w = UIWindow(frame: UIScreen.main.bounds); w.rootViewController = Page(); w.makeKeyAndVisible(); window = w; return true }
 }
