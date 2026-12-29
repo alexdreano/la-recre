@@ -1,0 +1,25 @@
+// Ce que tout le monde lit : la vue, les lumières, la matière et l'objet en cours. Les places viennent de rendu.rs.
+struct Soleil { couleur: vec4f, vers: vec4f }
+struct Vue { vp: mat4x4f, vue: mat4x4f, ombre: mat4x4f, oeil: vec4f, haut: vec4f, bas: vec4f, sol: vec4f, astre: vec4f, brume: vec4f, divers: vec4f, hemiCiel: vec4f, hemiTerre: vec4f, soleils: array<Soleil, 3>, zone: vec4f }
+// divers : fin de la brume, côté de la carte d'ombre, son biais, le biais le long de la normale. oeil.w : le temps
+struct Matiere { couleur: vec4f, lueur: vec4f, surface: vec4f, vernis: vec4f, reglages: array<vec4f, 4> }
+// surface : rugosité, métal, force du ciel, seuil. vernis : force, rugosité, répétition de la carte
+struct Objet { place: mat4x4f, normale: mat4x4f, divers: vec4f }
+@group(0) @binding(0) var<uniform> V: Vue;
+@group(0) @binding(1) var bruitT: texture_2d<u32>;
+@group(0) @binding(2) var envT: texture_2d<f32>;
+@group(0) @binding(3) var filtre: sampler;
+@group(0) @binding(4) var cuiteT: texture_2d<f32>;
+@group(0) @binding(5) var ombreT: texture_depth_2d;
+@group(1) @binding(0) var<uniform> M: Matiere;
+@group(1) @binding(1) var carteT: texture_2d<f32>;
+@group(1) @binding(2) var carteS: sampler;
+@group(2) @binding(0) var<uniform> O: Objet;
+@group(2) @binding(1) var<uniform> os: array<mat4x4f, 64>;
+
+fn lisse(a: f32, b: f32, x: f32) -> f32 { let t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); } // accepte a > b, contrairement à smoothstep
+fn aux(p: vec2f) -> vec4f { let i = p - 289. * floor(p / 289.); return bitcast<vec4f>(textureLoad(bruitT, vec2i(min(i, vec2f(288.))), 0)); }
+fn b1(p: vec2f) -> f32 { return aux(p).x; }
+fn bn(p: vec2f) -> f32 { let i = floor(p); var f = p - i; f = f * f * (3. - 2. * f); let h = aux(i); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+fn bf(q: vec2f) -> f32 { var p = q; var a = .5; var r = 0.; for (var i = 0; i < 4; i++) { r += a * bn(p); p = p * 2.03 + 7.1; a *= .5; } return r; }
+fn embrumer(c: vec3f, m: vec3f) -> vec3f { let z = -(V.vue * vec4f(m, 1.)).z; return mix(c, V.brume.rgb, lisse(V.brume.w, V.divers.x, z)); }

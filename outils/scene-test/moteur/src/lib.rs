@@ -1,0 +1,2 @@
+//! Moteur de La Récré : lit une scène, la dessine avec wgpu. Le même code pour Metal, Vulkan et le navigateur ; fenêtre, fichiers et sons restent dehors.
+pub mod maths; pub mod rendu; pub mod scene;

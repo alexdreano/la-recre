@@ -1,0 +1,134 @@
+//! Dessine une scène avec wgpu. Aucune fenêtre, aucun fichier, aucune plateforme ici : on donne une carte graphique et une image de la scène, on reçoit une texture.
+use crate::{maths::*, scene::*};
+use std::{borrow::Cow, collections::HashMap};
+use wgpu::util::DeviceExt;
+
+pub const COULEUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
+const PROF: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
+const LISSE: u32 = 4; // points de calcul par pixel, pour les bords
+const PAS: u64 = 256; // écart entre deux objets dans leur tampon commun
+const OS: usize = 64; // articulations au plus par squelette
+
+struct Dessin { objet: usize, part: Part, tuyau: usize, ombre: Option<usize>, ordre: f32, tampons: Vec<(usize, usize)>, matiere: usize }
+pub struct Moteur {
+    dessins: Vec<Dessin>, tuyaux: Vec<wgpu::RenderPipeline>, tampons: Vec<wgpu::Buffer>, par_attribut: HashMap<(usize, String), usize>, indices: Vec<Option<(usize, wgpu::IndexFormat)>>,
+    vue: wgpu::Buffer, objets: wgpu::Buffer, os: wgpu::Buffer, g_vue: wgpu::BindGroup, g_ombre: wgpu::BindGroup, g_matieres: Vec<wgpu::BindGroup>, g_objets: wgpu::BindGroup, carte_ombre: wgpu::TextureView, couleur: Option<Cible>,
+}
+struct Cible { taille: (u32, u32), lisse: wgpu::TextureView, prof: wgpu::TextureView, nette: wgpu::Texture }
+
+const BASE: &str = include_str!("commun/base.wgsl");
+const CUIT: &str = include_str!("commun/cuit.wgsl");
+const PLEIN: &str = concat!(include_str!("commun/lumiere.wgsl"), include_str!("paf/recettes.wgsl"), include_str!("commun/plein.wgsl"));
+
+fn vec4(v: [f32; 3], w: f32) -> [f32; 4] { [v[0], v[1], v[2], w] }
+
+/// entrées d'un sommet : nom dans le fichier, format, type dans le programme
+fn entree(nom: &str, a: &Attribut) -> (wgpu::VertexFormat, &'static str) {
+    use wgpu::VertexFormat::*;
+    match (a.donnees.genre.as_str(), a.n, a.normalise) { ("f32", 1, _) => (Float32, "f32"), ("f32", 2, _) => (Float32x2, "vec2f"), ("f32", 3, _) => (Float32x3, "vec3f"), ("f32", 4, _) => (Float32x4, "vec4f"), ("u32", 1, _) => (Uint32, "u32"), ("u16", 3, false) if a.pas == 4 => (Uint16x4, "vec4u"), ("u16", 2, true) => (Unorm16x2, "vec2f"), ("u8", 4, true) => (Unorm8x4, "vec4f"), x => panic!("attribut {nom} : format {x:?} inconnu") }
+}
+
+impl Moteur {
+    pub fn nouveau(app: &wgpu::Device, file: &wgpu::Queue, s: &Scene) -> Self {
+        let d = &s.d;
+        /* textures communes et cartes */
+        let textures: Vec<_> = d.toutes.iter().map(|t| texture(app, file, t, s.octets(&t.donnees))).collect();
+        let filtre = app.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
+        let uni = |n: u32, dynamique, vu| wgpu::BindGroupLayoutEntry { binding: n, visibility: vu, ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: dynamique, min_binding_size: None }, count: None };
+        let tex = |n: u32, t| wgpu::BindGroupLayoutEntry { binding: n, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Texture { sample_type: t, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }, count: None };
+        let ech = |n: u32| wgpu::BindGroupLayoutEntry { binding: n, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None };
+        let (tous, sommets) = (wgpu::ShaderStages::VERTEX_FRAGMENT, wgpu::ShaderStages::VERTEX); let lisible = wgpu::TextureSampleType::Float { filterable: true };
+        let plan = |e: &[wgpu::BindGroupLayoutEntry]| app.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: e });
+        let p_vue = plan(&[uni(0, false, tous), tex(1, wgpu::TextureSampleType::Uint), tex(2, lisible), ech(3), tex(4, lisible), tex(5, wgpu::TextureSampleType::Depth)]); let p_ombre = plan(&[uni(0, false, tous)]); let p_mat = plan(&[uni(0, false, tous), tex(1, lisible), ech(2)]); let p_obj = plan(&[uni(0, true, sommets), uni(1, true, sommets)]);
+        let tampon = |octets: u64, usage| app.create_buffer(&wgpu::BufferDescriptor { label: None, size: octets, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }); let u = wgpu::BufferUsages::UNIFORM;
+        let (vue, objets, os) = (tampon(4 * 256, u), tampon(PAS * d.objets.len() as u64, u), tampon((OS * 64 * d.squelettes.len().max(1)) as u64, u));
+        let profondeur = |w, h, n, usage| app.create_texture(&wgpu::TextureDescriptor { label: None, size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: n, dimension: wgpu::TextureDimension::D2, format: PROF, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | usage, view_formats: &[], texture_binding_view_dimension: None }).create_view(&Default::default());
+        let carte_ombre = profondeur(d.ombre.cote, d.ombre.cote, 1, wgpu::TextureUsages::TEXTURE_BINDING);
+        fn lie(b: &wgpu::Buffer, n: u64) -> wgpu::BindingResource<'_> { wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: b, offset: 0, size: std::num::NonZeroU64::new(n) }) } fn e(binding: u32, resource: wgpu::BindingResource<'_>) -> wgpu::BindGroupEntry<'_> { wgpu::BindGroupEntry { binding, resource } }
+        let groupe = |l: &wgpu::BindGroupLayout, e: &[wgpu::BindGroupEntry]| app.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: l, entries: e }); let vt = |i: usize| wgpu::BindingResource::TextureView(&textures[i]);
+        let g_vue = groupe(&p_vue, &[e(0, vue.as_entire_binding()), e(1, vt(d.places.bruit)), e(2, vt(d.places.env)), e(3, wgpu::BindingResource::Sampler(&filtre)), e(4, vt(d.places.ombre)), e(5, wgpu::BindingResource::TextureView(&carte_ombre))]); let g_ombre = groupe(&p_ombre, &[e(0, vue.as_entire_binding())]); let g_objets = groupe(&p_obj, &[e(0, lie(&objets, 144)), e(1, lie(&os, (OS * 64) as u64))]);
+        /* matières */
+        let g_matieres = d.matieres.iter().map(|m| {
+            let mut v = vec![vec4(m.couleur, m.opacite), vec4(m.lueur, 0.), [m.rugosite, m.metal, m.env, m.seuil], [m.vernis, m.vernis_rugosite, m.repetition[0], m.repetition[1]]]; let mut r = [0f32; 16]; for (a, b) in r.iter_mut().zip(&m.reglages) { *a = *b; } v.extend(r.chunks(4).map(|c| [c[0], c[1], c[2], c[3]]));
+            let b = app.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::cast_slice(&v), usage: u }); let t = m.carte.unwrap_or(d.places.ombre); let bord = if d.toutes[t].repete { wgpu::AddressMode::Repeat } else { wgpu::AddressMode::ClampToEdge };
+            let ec = app.create_sampler(&wgpu::SamplerDescriptor { address_mode_u: bord, address_mode_v: bord, mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, mipmap_filter: wgpu::MipmapFilterMode::Linear, anisotropy_clamp: (d.toutes[t].anisotropie as u16).clamp(1, 16), ..Default::default() });
+            groupe(&p_mat, &[e(0, b.as_entire_binding()), e(1, vt(t)), e(2, wgpu::BindingResource::Sampler(&ec))])
+        }).collect();
+        /* formes : un tampon par tableau, partagé quand deux attributs lisent le même */
+        let (mut tampons, mut par_place, mut par_attribut, mut indices) = (vec![], HashMap::new(), HashMap::new(), vec![]);
+        for (gi, g) in d.geometries.iter().enumerate() {
+            for (nom, a) in &g.attributs { let i = *par_place.entry(a.donnees.octets).or_insert_with(|| { tampons.push(app.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(nom), contents: &complet(s.octets(&a.donnees)), usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST })); tampons.len() - 1 }); par_attribut.insert((gi, nom.clone()), i); }
+            indices.push(g.indices.as_ref().map(|i| { tampons.push(app.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: &complet(s.octets(&i.donnees)), usage: wgpu::BufferUsages::INDEX })); (tampons.len() - 1, if i.donnees.genre == "u16" { wgpu::IndexFormat::Uint16 } else { wgpu::IndexFormat::Uint32 }) }));
+        }
+        /* un tuyau par programme et réglage, jamais deux fois le même */
+        let (mut tuyaux, mut faits, mut dessins) = (vec![], HashMap::<String, usize>::new(), vec![]); let reperes = s.image(0); let l_plein = app.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&p_vue), Some(&p_mat), Some(&p_obj)], immediate_size: 0 }); let l_ombre = app.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&p_ombre), None, Some(&p_obj)], immediate_size: 0 });
+        for (oi, o) in d.objets.iter().enumerate() { for p in &o.parts {
+            let (m, g) = (&d.matieres[p.matiere], &d.geometries[o.geometrie]); if m.transparente || m.base == "propre" || o.genre != "maillage" { continue; } // étape B3
+            let cuit = m.nom == "cuit"; let mut noms: Vec<&String> = g.attributs.keys().filter(|n| !(cuit && *n == "vent")).collect(); noms.sort(); let a_ = |n: &str| g.attributs.contains_key(n);
+            let formats: Vec<_> = noms.iter().map(|n| entree(n, &g.attributs[*n])).collect(); let nommer = |n: &str| if cuit && n == "position" { "place" } else if n == "normal" { "normale" } else if n == "color" { "couleur" } else { n }.to_string();
+            let struct_e = format!("struct E {{ {} }}\n", noms.iter().zip(&formats).enumerate().map(|(i, (n, f))| format!("@location({i}) {}: {}", nommer(n), f.1)).collect::<Vec<_>>().join(", "));
+            let retourne = o.squelette.is_none() && reperes.matrice(oi).is_some_and(|m| normales(&m).1 < 0.);
+            let carte = m.carte.is_some() && a_("uv"); let couleurs = m.sommets_colores && a_("color"); let recette = m.nom.replace('-', "_"); let connue = ["gazon_bande", "gazon_lignes", "dalle", "socle", "raquette", "poil"].contains(&recette.as_str()); let gazon = recette.starts_with("gazon"); let poil = recette == "poil";
+            let texte = if cuit { format!("{BASE}{struct_e}const CARTE = {carte};\n{}", CUIT.replace("UV_SOMMET", if carte { "e.uv" } else { "vec2f(0.)" })) } else {
+                let c = if !couleurs { "vec4f(1.)" } else if g.attributs["color"].n == 4 { "e.couleur" } else { "vec4f(e.couleur, 1.)" };
+                let place = format!("fn placer(e: E) -> Place {{ var p = e.position; {} {} }}\nfn peindre(b: vec4f, p: Point) -> vec4f {{ return peindre_{}(b, p); }}\nfn relief(n: vec3f, m: vec3f) -> vec3f {{ return {}; }}\n",
+                    if poil { "p += (normalize(e.normale + 1e-5) + e.peigne.xyz * e.couche * e.couche) * e.couche * e.peigne.w * e.grain.w;" } else { "" },
+                    if o.squelette.is_some() { "let o = os[e.os]; return Place((o * vec4f(p, 1.)).xyz, (o * vec4f(e.normale, 0.)).xyz);" } else { "return Place((O.place * vec4f(p, 1.)).xyz, normalize((O.normale * vec4f(e.normale, 0.)).xyz));" }, if connue { &recette } else { "standard" }, if gazon { "relief_gazon(n, m)" } else { "n" });
+                let cst = [("RECOIT", o.recoit), ("OMBRE_CUITE", m.ombre_cuite), ("VERNIS", m.vernis > 0.), ("VELOURS", gazon), ("LISERE", m.lisere), ("BRUME", m.brume), ("DEUX", m.faces == "deux"), ("CARTE", carte), ("UNIE", m.nom == "unie"), ("POIL", poil)].map(|(n, v)| format!("const {n} = {v};")).join(" ");
+                format!("{BASE}{struct_e}{cst}\n{place}{}", PLEIN.replace("COULEUR_SOMMET", c).replace("UV_SOMMET", if a_("uv") { "e.uv" } else { "vec2f(0.)" }).replace("GRAIN_SOMMET", if poil { "e.grain" } else { "vec4f(0.)" }).replace("COUCHE_SOMMET", if poil { "e.couche" } else { "0." })) };
+            let mut tuyau = |ombre: bool| { let faces = match (m.faces.as_str(), ombre) { ("deux", _) => None, (_, false) => Some(wgpu::Face::Back), (_, true) => Some(wgpu::Face::Front) }; *faits.entry(format!("{ombre}{faces:?}{retourne}{}{:?}{texte}", m.couverture, noms.iter().map(|n| (g.attributs[*n].pas, g.attributs[*n].debut)).collect::<Vec<_>>())).or_insert_with(|| {
+                let module = app.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(&m.nom), source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(&texte)) });
+                let attr: Vec<[wgpu::VertexAttribute; 1]> = noms.iter().zip(&formats).enumerate().map(|(i, (n, f))| { let a = &g.attributs[*n]; [wgpu::VertexAttribute { format: f.0, offset: (a.debut * largeur(&a.donnees.genre)) as u64, shader_location: i as u32 }] }).collect();
+                let entrees: Vec<_> = noms.iter().zip(&attr).map(|(n, x)| { let a = &g.attributs[*n]; Some(wgpu::VertexBufferLayout { array_stride: (a.pas * largeur(&a.donnees.genre)) as u64, step_mode: if a.par_exemplaire { wgpu::VertexStepMode::Instance } else { wgpu::VertexStepMode::Vertex }, attributes: x }) }).collect();
+                let cibles = [Some(COULEUR.into())]; tuyaux.push(app.create_render_pipeline(&wgpu::RenderPipelineDescriptor { label: Some(&m.nom), layout: Some(if ombre { &l_ombre } else { &l_plein }), vertex: wgpu::VertexState { module: &module, entry_point: Some(if ombre { "vsOmbre" } else { "vs" }), compilation_options: Default::default(), buffers: &entrees },
+                    primitive: wgpu::PrimitiveState { cull_mode: faces, front_face: if retourne { wgpu::FrontFace::Cw } else { wgpu::FrontFace::Ccw }, ..Default::default() }, depth_stencil: Some(wgpu::DepthStencilState { format: PROF, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::LessEqual), stencil: Default::default(), bias: Default::default() }),
+                    multisample: if ombre { Default::default() } else { wgpu::MultisampleState { count: LISSE, mask: !0, alpha_to_coverage_enabled: m.couverture } }, fragment: if ombre { None } else { Some(wgpu::FragmentState { module: &module, entry_point: Some("fs"), compilation_options: Default::default(), targets: &cibles }) }, multiview_mask: None, cache: None })); tuyaux.len() - 1 }) };
+            dessins.push(Dessin { objet: oi, part: p.clone(), tuyau: tuyau(false), ombre: if o.jette && !cuit { Some(tuyau(true)) } else { None }, ordre: o.ordre, tampons: noms.iter().enumerate().map(|(i, n)| (i, par_attribut[&(o.geometrie, n.to_string())])).collect(), matiere: p.matiere });
+        } }
+        dessins.sort_by(|a, b| a.ordre.total_cmp(&b.ordre)); Moteur { dessins, tuyaux, tampons, par_attribut, indices, vue, objets, os, g_vue, g_ombre, g_matieres, g_objets, carte_ombre, couleur: None }
+    }
+    pub fn tuyaux(&self) -> usize { self.tuyaux.len() }
+
+    /// dessine l'image `f` et rend la texture nette, en couleurs linéaires
+    pub fn dessiner(&mut self, app: &wgpu::Device, file: &wgpu::Queue, s: &Scene, f: usize, taille: (u32, u32)) -> &wgpu::Texture {
+        let (d, im) = (&s.d, s.image(f)); let c = &d.communs;
+        /* ce qui change à chaque image */
+        let vp = mul(&PROFONDEUR, &mul(&im.projection, &im.vue)); let ombre = mul(&PROFONDEUR, &mul(&d.ombre.projection, &d.ombre.vue)); let mut v: Vec<f32> = [vp, im.vue, ombre].concat();
+        for x in [vec4(im.oeil, im.temps), vec4(c.haut, c.trans), vec4(c.bas, 0.), vec4(c.sol, 0.), vec4(c.astre, 0.), [c.brume[0], c.brume[1], c.brume[2], c.brume[3]], [c.brume[4], d.ombre.cote as f32, d.ombre.biais, d.ombre.biais_normale], vec4(d.hemi.ciel, 0.), vec4(d.hemi.terre, 0.)] { v.extend(x); } for i in 0..3 { let (a, b) = d.soleils.get(i).map_or(([0.; 3], [0., 1., 0.]), |s| (s.couleur, s.vers)); v.extend(vec4(a, 0.)); v.extend(vec4(b, 0.)); } v.extend(d.ombre.zone); file.write_buffer(&self.vue, 0, bytemuck::cast_slice(&v));
+        for i in 0..d.objets.len() { if let Some(m) = im.matrice(i) { let mut o = m.to_vec(); o.extend(normales(&m).0); file.write_buffer(&self.objets, i as u64 * PAS, bytemuck::cast_slice(&o)); } }
+        for i in 0..d.squelettes.len() { let b = im.articulations(i); assert!(b.len() <= OS * 16); file.write_buffer(&self.os, (i * OS * 64) as u64, bytemuck::cast_slice(&b)); }
+        for (g, nom, v) in im.attributs() { file.write_buffer(&self.tampons[self.par_attribut[&(g, nom.to_string())]], 0, bytemuck::cast_slice(&v)); }
+        if self.couleur.as_ref().is_none_or(|c| c.taille != taille) {
+            let t = |format, n, usage| app.create_texture(&wgpu::TextureDescriptor { label: None, size: wgpu::Extent3d { width: taille.0, height: taille.1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: n, dimension: wgpu::TextureDimension::D2, format, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | usage, view_formats: &[], texture_binding_view_dimension: None });
+            self.couleur = Some(Cible { taille, lisse: t(COULEUR, LISSE, wgpu::TextureUsages::empty()).create_view(&Default::default()), prof: t(PROF, LISSE, wgpu::TextureUsages::empty()).create_view(&Default::default()), nette: t(COULEUR, 1, wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::TEXTURE_BINDING) });
+        }
+        let vus = im.visibles(); let mut e = app.create_command_encoder(&Default::default()); let cible = self.couleur.as_ref().unwrap(); let nette = cible.nette.create_view(&Default::default());
+        let prof = |view, store| Some(wgpu::RenderPassDepthStencilAttachment { view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.), store }), stencil_ops: None });
+        let tirer = |p: &mut wgpu::RenderPass, x: &Dessin, tuyau: usize| {
+            let o = &d.objets[x.objet]; p.set_pipeline(&self.tuyaux[tuyau]); p.set_bind_group(2, &self.g_objets, &[(x.objet as u64 * PAS) as u32, (o.squelette.unwrap_or(0) * OS * 64) as u32]); for (i, b) in &x.tampons { p.set_vertex_buffer(*i as u32, self.tampons[*b].slice(..)); }
+            let n = 0..d.geometries[o.geometrie].exemplaires; let k = x.part.debut..x.part.debut + x.part.nombre; if let Some((b, format)) = self.indices[o.geometrie] { p.set_index_buffer(self.tampons[b].slice(..), format); p.draw_indexed(k, 0, n); } else { p.draw(k, n); }
+        };
+        { let mut p = e.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("ombre"), depth_stencil_attachment: prof(&self.carte_ombre, wgpu::StoreOp::Store), ..Default::default() }); p.set_bind_group(0, &self.g_ombre, &[]); for x in self.dessins.iter().filter(|x| vus[x.objet]) { if let Some(t) = x.ombre { tirer(&mut p, x, t); } } }
+        { let mut p = e.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("scène"), color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &cible.lisse, depth_slice: None, resolve_target: Some(&nette), ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Discard } })], depth_stencil_attachment: prof(&cible.prof, wgpu::StoreOp::Discard), ..Default::default() }); p.set_bind_group(0, &self.g_vue, &[]); for x in self.dessins.iter().filter(|x| vus[x.objet]) { p.set_bind_group(1, &self.g_matieres[x.matiere], &[]); tirer(&mut p, x, x.tuyau); } }
+        file.submit([e.finish()]); &self.couleur.as_ref().unwrap().nette
+    }
+}
+fn largeur(genre: &str) -> usize { match genre { "u8" => 1, "u16" => 2, _ => 4 } }
+/// les tampons se remplissent par quatre octets
+fn complet(o: &[u8]) -> Cow<'_, [u8]> { if o.len() % 4 == 0 { Cow::Borrowed(o) } else { let mut v = o.to_vec(); v.resize(o.len().next_multiple_of(4), 0); Cow::Owned(v) } }
+
+/// envoie une texture ; ses versions réduites sont calculées par la carte graphique, chacune moyenne de la précédente
+fn texture(app: &wgpu::Device, file: &wgpu::Queue, t: &Texture, octets: &[u8]) -> wgpu::TextureView {
+    use wgpu::TextureFormat::*; let (format, pixel) = match t.format.as_str() { "r8" => (R8Unorm, 1), "rgba8" => (Rgba8Unorm, 4), "rgba8-srgb" => (Rgba8UnormSrgb, 4), "rgba16f" => (Rgba16Float, 8), "rgba32u" => (Rgba32Uint, 16), f => panic!("texture {f}") };
+    let n = if t.mips { t.largeur.max(t.hauteur).ilog2() + 1 } else { 1 }; let taille = wgpu::Extent3d { width: t.largeur, height: t.hauteur, depth_or_array_layers: 1 };
+    let x = app.create_texture(&wgpu::TextureDescriptor { label: Some(&t.nom), size: taille, mip_level_count: n, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | if n > 1 { wgpu::TextureUsages::RENDER_ATTACHMENT } else { wgpu::TextureUsages::empty() }, view_formats: &[], texture_binding_view_dimension: None });
+    file.write_texture(x.as_image_copy(), octets, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(t.largeur * pixel), rows_per_image: None }, taille);
+    if n > 1 {
+        let m = app.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("réduire"), source: wgpu::ShaderSource::Wgsl("@group(0) @binding(0) var t: texture_2d<f32>; @group(0) @binding(1) var s: sampler; struct S { @builtin(position) p: vec4f, @location(0) u: vec2f } @vertex fn vs(@builtin(vertex_index) i: u32) -> S { let u = vec2f(f32(i << 1 & 2), f32(i & 2)); return S(vec4f(u.x * 2. - 1., 1. - u.y * 2., 0., 1.), u); } @fragment fn fs(s_: S) -> @location(0) vec4f { return textureSampleLevel(t, s, s_.u, 0.); }".into()) });
+        let p = app.create_render_pipeline(&wgpu::RenderPipelineDescriptor { label: None, layout: None, vertex: wgpu::VertexState { module: &m, entry_point: None, compilation_options: Default::default(), buffers: &[] }, primitive: Default::default(), depth_stencil: None, multisample: Default::default(), fragment: Some(wgpu::FragmentState { module: &m, entry_point: None, compilation_options: Default::default(), targets: &[Some(format.into())] }), multiview_mask: None, cache: None });
+        let s = app.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() }); let v: Vec<_> = (0..n).map(|i| x.create_view(&wgpu::TextureViewDescriptor { base_mip_level: i, mip_level_count: Some(1), ..Default::default() })).collect(); let mut e = app.create_command_encoder(&Default::default());
+        for i in 1..n as usize { let g = app.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &p.get_bind_group_layout(0), entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&v[i - 1]) }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&s) }] }); let mut r = e.begin_render_pass(&wgpu::RenderPassDescriptor { color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &v[i], depth_slice: None, resolve_target: None, ops: Default::default() })], ..Default::default() }); r.set_pipeline(&p); r.set_bind_group(0, &g, &[]); r.draw(0..3, 0..1); }
+        file.submit([e.finish()]);
+    }
+    x.create_view(&Default::default())
+}
