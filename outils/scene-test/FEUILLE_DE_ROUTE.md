@@ -61,8 +61,8 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 
 `moteur/` ne contient qu'un essai qui liste les cartes graphiques. Tout le code Rust compile ; la liaison finale sur le Mac a été interrompue, donc rien n'a encore tourné avec `wgpu`.
 
-- [ ] **B1. Exporter la scène allégée** (`exporter.mjs`) : `scene.json` + `scene.bin`, 120 images d'une partie. Fini quand un relecteur retrouve le même nombre d'objets et de triangles que Three.js. Garder les gros fichiers hors du dépôt : ils se refont.
-- [ ] **B2. Objets opaques** : décor cuit, feuilles, sol, animaux, fourrure, ombre des animaux. Fini quand `moteur/` écrit un PNG sans fenêtre, comparé à la photo de Three.js.
+- [x] **B1. Exporter la scène allégée** (`exporter.mjs`) : `scene.json` + `scene.bin`, 120 images d'une partie. Fini quand un relecteur retrouve le même nombre d'objets et de triangles que Three.js. Garder les gros fichiers hors du dépôt : ils se refont. Fait : mêmes nombres d'appels, de triangles et de points que le compteur de Three.js, aux images 0, 60 et 119.
+- [x] **B2. Objets opaques** : décor cuit, feuilles, sol, animaux, fourrure, ombre des animaux. Fini quand `moteur/` écrit un PNG sans fenêtre, comparé à la photo de Three.js. Fait : écart moyen de 0,5 sur 255, seulement sur les bords lissés et les poils.
 - [ ] **B3. Le reste de l'image** : ciel, mer et miroir, verre, grillages, halos, particules, repère et sillage, image finale. Fini quand l'écart moyen avec Three.js est petit et expliqué.
 - [ ] **B4. MetalFX** : image calculée à 50 et 67 %, agrandie par le mode spatial, activable au lancement. Ne se vérifie que sur un appareil Apple.
 - [ ] **B5. Le jeu en Rust** : règles, balle, adversaires et animation portés de `jeu.js` et `perso.js`. Fini quand une partie rejouée avec les mêmes commandes donne la même trajectoire et le même score qu'en JavaScript.
