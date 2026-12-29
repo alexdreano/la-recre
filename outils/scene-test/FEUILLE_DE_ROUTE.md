@@ -18,6 +18,8 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
+**Passage en cours depuis le 29 décembre 2026, 06:22 UTC.**
+
 **Voie A finie. Voie B : B1, B2, B3, B5 et B7 bis finies ; prochaine étape : B6, le jeu complet en Rust, d'abord dans le navigateur.** Sur téléphone et au bord de mer, le vrai jeu JavaScript affiche déjà le décor cuit (`?leger=0` montre l'image complète) et marche sans réseau dans la PWA (`pwa.mjs`). Rien n'est publié sur le site.
 
 En Rust, vérifiés contre le JavaScript : l'image (`rendu.rs`), les règles (`paf/regles.rs`, cinq matchs entiers) et les gestes des neuf animaux (`paf/animal.rs`). Il reste à les relier. Plan de B6, un commit par ligne :
