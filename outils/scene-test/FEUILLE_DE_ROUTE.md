@@ -20,16 +20,9 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 Passage en cours depuis le 29 décembre 2026, 04:05 UTC.
 
-A1, A2, A2 bis et A3 finies. **Prochaine étape : A4.** Rien n'est encore dans le vrai jeu. Plan conseillé, un commit par ligne :
+**Voie A finie (A1 à A6), sans mesure du téléphone sur la version finale : la voie B commence.** Sur téléphone et au bord de mer, le vrai jeu affiche maintenant le décor cuit ; `?leger=0` montre l'image complète. Rien n'est publié : tout est sur cette branche.
 
-1. Outil `cuire.mjs` : ouvre Paf (`mer`, `tactile`) par `commun.mjs`, lance `alleger`, écrit dans `games/paf/leger/` les lots de `L.rendus` (position, `cuit`, uv, index ; comprimés par meshoptimizer) et l'image d'ombre `L.tv`. Relire le fichier et retrouver les mêmes nombres.
-2. `commun/meshoptimizer-<version>/` : le décodeur seul, avec sa licence (le simplificateur ne sert plus qu'à l'outil).
-3. Séparer dans `leger.js` ce qui cuit (outil) de ce qui affiche (jeu) : `games/paf/leger.js` et `games/paf/animaux.js`. Le hasard change le décor à chaque ouverture (`rnd` dans `decor-mer.js`) : le décor livré est celui d'une seule graine, et le jeu ne doit plus construire ce que le fichier contient déjà. C'est aussi ce qui supprime la préparation de 14 s.
-4. Brancher dans `terrain.js` pour téléphone et `mer` seulement ; à la moindre erreur, le rendu actuel. Exposer `miroir.voir`.
-5. `regrouper` à la création de chaque `Joueur`, avec son propre repli (vérifier `portraits()` dans `jeu.js`).
-6. Refaire `compare.mjs`, `betes.mjs`, puis `hors-ligne.mjs` et `verifier.mjs` ; regarder le poids ajouté.
-
-À demander à l'utilisateur, sans l'attendre : sur l'iPhone, le nouveau bouton « Comprendre ce qui freine » de `telephone/` (7 essais de 20 s, 5 minutes environ).
+À demander à l'utilisateur, sans l'attendre : sur l'iPhone, `node outils/scene-test/telephone/serveur.mjs` puis « Lancer » et « Comprendre ce qui freine » (5 minutes chacun). La page compare maintenant le vrai jeu avec et sans décor cuit.
 
 Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne environ moitié plus d'images par seconde, mais **reste loin du seuil de 60**. La maquette seule ne suffit pas.
 
@@ -40,6 +33,11 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 - Un sol dessiné pixel par pixel garde sa vraie matière, sauf s'il ne reçoit pas d'ombre (sable et récif) : sa lumière est alors cuite et seul son dessin est recalculé.
 - Sur téléphone, l'ombre des animaux n'est refaite qu'une image sur deux, comme dans le jeu actuel. La maquette la refaisait à chaque image : les mesures sur iPhone du tableau datent d'avant cette correction, et d'avant A3 : à refaire.
 - Paf allégé vise d'abord le téléphone. Sur ordinateur, garder l'image actuelle là où l'allègement se voit.
+
+- Décor livré : celui d'une seule graine (777), toujours le même au bord de mer sur téléphone. Mouettes, pétales, dalles et animaux restent tirés au hasard.
+- Le décodeur meshoptimizer est dans `commun/rendu/meshoptimizer-1.3.0/` et non dans `commun/` : `outils/hors-ligne.mjs`, hors du périmètre de cette branche, ne suit que les fichiers de `commun/rendu/`.
+- L'animal dont les pièces sont réunies ne sert que là où le décor est cuit : les trois autres lieux gardent exactement leur image.
+- À faire le jour de la fusion, hors du périmètre de cette branche : ajouter à `CLAUDE.md` et à `outils/verifier.mjs` la règle `node outils/scene-test/cuire.mjs mer --verifier` après tout changement de `decor-mer.js`, `terrain.js`, `flore.js` ou `formes.js`.
 
 - **Un seul moteur Rust partout, web compris** (souhait de l'utilisateur). Dès B2, le code commun ne dépend d'aucune plateforme : Metal, MetalFX, fenêtre, son et fichiers restent dans des parties séparées, activées selon la cible. Le moteur doit toujours compiler aussi pour `wasm32-unknown-unknown`. Sur le web : WebGPU, repli sur WebGL 2 si l'image le permet, sinon le jeu JavaScript. L'ordre des étapes et la règle de A6 ne changent pas.
 
@@ -55,9 +53,9 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 - [x] **A2. Le bord de mer, irréprochable.** Debout, couché et sur tablette, à plusieurs moments d'un match. Fini quand toutes les paires de photos ont été regardées et que chaque écart visible, rayures des pots comprises, est corrigé ou expliqué. Comparé couché, debout et sur tablette, aux images 150, 600 et 1100 (pas toutes les combinaisons). Écarts qui restent : fleurs et herbes penchées autrement par le vent, ombres fines du décor un peu plus nettes, feuillage flou des îles.
 - [x] **A2 bis. Comprendre l'écart sur iPhone.** Ajouter à `telephone/` des essais courts : définition réduite de moitié, sans animaux, sans image finale, temps de calcul seul. Ils se lancent sur le téléphone de l'utilisateur ; ne pas les attendre pour avancer.
 - [x] **A3. Moins de dessins.** `animaux.js` : une seule pièce par matière, qui suit les articulations du jeu. Au bord de mer, à l'image 150 debout : 206 dessins pour Paf actuel, 102 pour Paf allégé (177 avant cette étape). Les neuf espèces, dans cinq humeurs, donnent la même image à presque rien près (`betes.mjs`).
-- [ ] **A4. Dans le vrai jeu.** Porter l'allègement dans `games/paf/` pour les téléphones, dans le lieu « mer » seulement : simplificateur hébergé dans `commun/` avec sa licence, ou formes calculées d'avance si le chargement devient trop long ; retour à l'image actuelle si la préparation échoue. `leger.js` rappelle aujourd'hui tout l'ancien rendu, image finale comprise, une image sur huit rien que pour le mettre à jour. La préparation ne doit pas figer l'écran.
-- [ ] **A5. Partie complète.** Des robots jouent des matchs entiers aux trois niveaux, au bord de mer, et un match court dans chacun des trois autres lieux pour vérifier que rien n'y a changé : aucune erreur, mêmes règles, pause, reprise, rotation de l'écran, record et son. `hors-ligne.mjs` et `verifier.mjs` passent.
-- [ ] **A6. Bilan.** Avec les mesures du téléphone s'il y en a : seuil atteint, on s'arrête ici ; sinon, voie B.
+- [x] **A4. Dans le vrai jeu.** `cuire.mjs` écrit `games/paf/leger/mer.bin` (1,75 Mo) et `mer.webp` (91 Ko) ; `games/paf/leger.js` les affiche, `games/paf/animaux.js` réunit les pièces des animaux. À l'image 150 debout : 219 dessins pour l'image complète, 114 allégée. Toute panne ramène à l'image complète (`repli.mjs`, sept pannes provoquées). Ordinateur et trois autres lieux : aucun pixel changé (`pareil.mjs`).
+- [x] **A5. Partie complète.** `partie.mjs` : un match entier à chaque niveau au bord de mer, avec les vraies touches ; mêmes échanges et même score avec et sans décor cuit, puis pause, reprise, rotation, son, record, cinq revanches sans mémoire qui grossit. Une minute de match dans chacun des trois autres lieux.
+- [x] **A6. Bilan.** Aucune mesure du téléphone sur cette version : selon la règle, voie B.
 
 ### Voie B : moteur Rust
 
@@ -112,14 +110,17 @@ MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique compr
 
 ## Ce qu'il faut savoir
 
-- **Équité** : les deux moteurs reçoivent la même géométrie, les mêmes textures, la même définition, les mêmes effets. `L.rendus`, `L.uV` (ombre du décor sur le sol), `L.sols` et `L.image` de `leger.js` servent à l'export. Rust rejoue des images enregistrées : ne pas lui compter le calcul du jeu (0,6 ms côté JavaScript), et le dire.
-- `cuit` : rgb = lumière / 4 sur 16 bits, a = force du vent. `ZONE` place l'image d'ombre sur le sol. Le miroir n'est refait qu'une image sur huit. Couches Three.js : le bit 2 désigne ce qui se voit dans le miroir.
+- **Équité** : les deux moteurs reçoivent la même géométrie, les mêmes textures, la même définition, les mêmes effets. `games/paf/leger/mer.bin` et `mer.webp` contiennent déjà le décor cuit et son ombre ; `sc.sols` donne les sols. Rust rejoue des images enregistrées : ne pas lui compter le calcul du jeu (0,6 ms côté JavaScript), et le dire.
+- `ZONE` place l'image d'ombre sur le sol. Le miroir n'est refait qu'une image sur huit. Couches Three.js : le bit 2 désigne ce qui se voit dans le miroir.
 - Animaux : tubes dont positions et normales changent à chaque image, plus des pièces rigides. Aucun squelette. Fourrure : 9 couches de près, 5 de loin.
 - À porter en WGSL : l'éclairage standard de Three.js r170 (GGX, diffus / π, multi-diffusion), sa lecture d'environnement `textureCubeUV`, le liseré `LISERE`, le bruit `bn` et `bf` répété tous les 289 carreaux, la courbe de couleurs « Neutral ».
 - wgpu 31 : `buffers`, `targets` et `bind_group_layouts` prennent des `Option` ; `TRANSIENT_ATTACHMENT` évite d'écrire la profondeur en mémoire ; `as_hal`, `as_hal_mut` et `raw_command_buffer` donnent accès à Metal pour MetalFX (`objc2-metal-fx`). Le crate `bevy_metalfx` est un exemple à lire.
 - Sous Linux, remplacer la fonction `metal` de wgpu par `vulkan` selon la cible, et dessiner avec un pilote logiciel (Mesa lavapipe) si l'on peut l'installer.
-- `node compare.mjs couche dossier mer 600` (`debout`, `tablette` ; lieu ; moment du match en images) écrit les photos avant, allégée et leur écart multiplié par quatre. Il demande `playwright-core` ou `playwright`, et `meshoptimizer` (`PW=` leur dossier).
+- `node cuire.mjs` refait le décor cuit (15 s dans le cloud), à lancer après tout changement de `decor-mer.js`, `terrain.js`, `flore.js` ou `formes.js` ; `--verifier` dit s'il est à jour. `node repli.mjs dossier`, `node pareil.mjs ../avant` et `node partie.mjs dossier mer-1` prennent une à deux minutes : lancer les cas de `partie.mjs` et de `pareil.mjs` à part, trois à la fois au plus.
+- Le banc fige l'horloge de la page : `waitForFunction` de Playwright n'y avance pas, attendre depuis Node. `commun.mjs` resème le hasard à trois endroits (`SEMIS`), sinon décor cuit et décor complet n'ont ni les mêmes feuilles ni les mêmes animaux.
+- `mer.bin` : longueur de l'en-tête (4 octets), en-tête JSON (`zone`, `lots`), puis pour chaque lot quatre blocs comprimés par meshoptimizer : place (x, y, z entre `org` et `org + 65535 × pas`, racine de la force du vent), lumière (rgb × échelle × 4, sur 8 bits), uv, triangles.
+- `node compare.mjs couche dossier mer 600` (`debout`, `tablette`, `pc` ; lieu ; moment du match en images, 0 pour l'accueil) écrit les photos avant, allégée et leur écart multiplié par quatre. Il demande `playwright-core` ou `playwright`, et `meshoptimizer` (`PW=` leur dossier).
 - Dans le cloud : `npm i meshoptimizer` dans un dossier temporaire, y lier le Playwright déjà installé dans `node_modules/playwright`, puis `PW=ce/dossier DENSITE=2`. Une paire de photos prend une trentaine de secondes ; en lancer trois ou quatre à la fois. La vitesse n'y est pas mesurée.
 - `telephone/` : `version-essai` dans l'adresse (`leger-demi`, `-animaux`, `-image`, `-calcul`, `-rien`). `travail` est le temps médian passé dans le code à chaque image ; le reste de l'intervalle est de l'attente. `-image` retire aussi les bords lissés.
 - `node betes.mjs dossier` : chaque espèce de face, avant et après `regrouper`, écart chiffré et planche `betes.jpg` (un peu plus d'une minute dans le cloud).
-- Pièges rencontrés dans `leger.js` : une matière vue d'un seul côté doit le rester, sinon elle bouche le miroir ; Three.js retourne la lumière des faces vues de dos ; une ombre au milieu d'une longue pièce demande des sommets (`decouper`) ; la simplification se juge sur la racine de la lumière, plus proche de l'œil.
+- Pièges rencontrés en cuisant : une matière vue d'un seul côté doit le rester, sinon elle bouche le miroir ; Three.js retourne la lumière des faces vues de dos ; une ombre au milieu d'une longue pièce demande des sommets (`decouper`) ; la simplification se juge sur la racine de la lumière, plus proche de l'œil.
