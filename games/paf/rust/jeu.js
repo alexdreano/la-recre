@@ -1,18 +1,19 @@
 // Paf dans le moteur Rust : règles, animaux et image viennent de moteur_bg.wasm (outils/scene-test/moteur), la scène de paf.bin. Ici : fiches, tableau de score, touches, sons. Même contrat et mêmes écrans que ../jeu.js.
+// Dans l'application, natif.js remplace moteur.js : même moteur, sans navigateur entre lui et la carte graphique.
 // Demande WebGPU ; sans lui, ou à la moindre erreur, main.js garde le jeu en JavaScript. Se refait avec `node outils/scene-test/web/construire.mjs`.
 import { audio, lire, ecrire } from '../son.js';
 import { creerMusique, bruits } from '../musique.js';
 import { E, bouton, tactile as doigt } from '../cadre.js';
 import { creerFinesse } from '../../../commun/rendu/finesse.js';
-import ouvrir, { Jeu } from './moteur.js';
+import { present, Jeu as Natif } from './natif.js';
 const NIVEAUX = ['Facile', 'Moyen', 'Difficile'], JEUX = 2, PTS = ['0', '15', '30', '40'], G = 1, D = 2, H = 4, B = 8, PORTRAIT = 144;
 
 const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1.75 : 2, Math.sqrt((doigt ? 1.2e6 : 3.1e6) / (l * h))) * q; return [Math.max(1, Math.floor(l * r)), Math.max(1, Math.floor(h * r))]; };
 // charge tout et dessine une première image : un appareil qui n'y arrive pas se voit ici, avant la partie. Rend la fonction `start` du jeu
 export async function preparer(root) {
-  if (!navigator.gpu) throw new Error('pas de WebGPU'); const attente = E('jeu padel', '<div class="charge">On gonfle les balles…</div>'); root.append(attente); const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = taille(root.clientWidth || innerWidth, root.clientHeight || innerHeight);
+  if (!present && !navigator.gpu) throw new Error('pas de WebGPU'); const attente = E('jeu padel', '<div class="charge">On gonfle les balles…</div>'); root.append(attente); const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = taille(root.clientWidth || innerWidth, root.clientHeight || innerHeight);
   try {
-    const trop = new Promise((_, non) => setTimeout(non, 30000, new Error('trop long'))), charger = async () => { const [b] = await Promise.all([fetch(new URL('paf.bin', import.meta.url)).then(r => { if (!r.ok) throw new Error('paf.bin : ' + r.status); return r.arrayBuffer(); }), ouvrir()]); const j = await Jeu.ouvrir(toile, new Uint8Array(b)); j.avancer(0, 0); j.dessiner(); await j.attendre(); if (j.perdue) throw new Error(j.perdue); return j; };
+    const trop = new Promise((_, non) => setTimeout(non, 30000, new Error('trop long'))), charger = async () => { if (present) return Natif.ouvrir(toile); const [b, M] = await Promise.all([fetch(new URL('paf.bin', import.meta.url)).then(r => { if (!r.ok) throw new Error('paf.bin : ' + r.status); return r.arrayBuffer(); }), import('./moteur.js').then(async M => { await M.default(); return M; })]), j = await M.Jeu.ouvrir(toile, new Uint8Array(b)); j.avancer(0, 0); j.dessiner(); await j.attendre(); if (j.perdue) throw new Error(j.perdue); return j; };
     const j = await Promise.race([charger(), trop]); return (r, o) => start(r, o, j, toile);
   } catch (e) { toile.remove(); throw e; } finally { attente.remove(); }
 }
@@ -21,11 +22,11 @@ function start(root, { best = 0, garder, tactile, done }, moteur, toile) {
   const camp = c => `<div class="capsule ${c}"><span class="tete"></span><b>0</b><span class="jeux">${'<i></i>'.repeat(JEUX)}</span></div>`, ui = E('jeu padel', `<div class="pd-board">${camp('me')}${camp('foe')}</div><div class="pd-call"></div><div class="pd-tip"></div><div class="panneau"></div>`); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), callEl = $('.pd-call'), tipEl = $('.pd-tip'), zik = creerMusique(), vis = {}; let st = 'load', touches = 0, raf = 0, last = 0, mort = false, fini = false, foe = 0, record = best, tip = '', M = null, tirage = 0;
   { const n = Number((lire('padel:choix') || '0').split(',').pop()); if (NIVEAUX[n]) foe = n; }
-  const setSt = s => { st = s; ui.dataset.st = s; }, call = (t, c = '') => { callEl.replaceChildren(E('c ' + c, t)); }, setTip = t => { if (t !== tip) { tip = t; tipEl.innerHTML = t && `<span class="capsule">${t}</span>`; } };
+  const setSt = s => { st = s; ui.dataset.st = s; moteur.marche?.(s !== 'pause' && s !== 'over', vis.tout); }, call = (t, c = '') => { callEl.replaceChildren(E('c ' + c, t)); }, setTip = t => { if (t !== tip) { tip = t; tipEl.innerHTML = t && `<span class="capsule">${t}</span>`; } };
   const lireTableau = () => { const t = moteur.tableau(); M = t.length ? { p: [t[0], t[1]], g: [t[2], t[3]], srv: t[4], echange: t[5], tient: t[6], repere: !!t[7], phase: ['service', 'jeu', 'fini'][t[8]], pourMoi: !!t[9], loin: t[10], vers: [t[11], t[12]] } : null; };
 
   // le portrait de chaque animal sert d'icône au tableau de score
-  async function portraits() { const n = ++tirage, P = [0, 1].map(i => moteur.portrait(i, PORTRAIT)); ['.me', '.foe'].forEach((q, i) => $(q).style.setProperty('--camp', moteur.camp(i))); for (const [i, q] of [[0, '.me'], [1, '.foe']]) { const d = await P[i].catch(() => null); if (!d || n !== tirage || mort) return; const c = document.createElement('canvas'); c.width = c.height = PORTRAIT; c.getContext('2d').putImageData(new ImageData(d, PORTRAIT, PORTRAIT), 0, 0); $(q + ' .tete').replaceChildren(c); icones(); } }
+  async function portraits() { const n = ++tirage, P = [0, 1].map(i => moteur.portrait(i, PORTRAIT)); ['.me', '.foe'].forEach(async (q, i) => $(q).style.setProperty('--camp', await moteur.camp(i))); for (const [i, q] of [[0, '.me'], [1, '.foe']]) { const d = await P[i].catch(() => null); if (!d || n !== tirage || mort) return; const c = document.createElement('canvas'); c.width = c.height = PORTRAIT; c.getContext('2d').putImageData(new ImageData(d, PORTRAIT, PORTRAIT), 0, 0); $(q + ' .tete').replaceChildren(c); icones(); } }
   const icones = () => panel.querySelectorAll('.res span').forEach((e, i) => { const o = $((i ? '.foe' : '.me') + ' canvas'); if (!o || e.firstChild) return; const t = document.createElement('canvas'); t.width = t.height = o.width; t.getContext('2d').drawImage(o, 0, 0); e.append(t); });
   function tableau() { ['.me', '.foe'].forEach((c, i) => { const e = $(c), b = e.querySelector('b'), t = PTS[M.p[i]]; if (b.textContent !== t) { b.textContent = t; b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); } e.querySelectorAll('.jeux i').forEach((j, k) => j.classList.toggle('on', k < M.g[i])); e.classList.toggle('srv', M.srv === i); }); }
 

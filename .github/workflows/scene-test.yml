@@ -1,0 +1,24 @@
+# Essai du moteur Rust de Paf sur téléphone simulé, pour la seule branche claude/scene-test-wgpu : aucune clé, aucune signature, aucun envoi. Voir outils/scene-test/FEUILLE_DE_ROUTE.md.
+# Les Mac standard de GitHub sont gratuits pour un dépôt public ; ne pas en prendre d'autres ici.
+name: Essai du moteur Rust
+on:
+  push:
+    branches: [claude/scene-test-wgpu]
+    paths: ["outils/scene-test/moteur/**", "outils/scene-test/natif/**", "games/paf/rust/**", ".github/workflows/scene-test.yml"]
+permissions: { contents: read }
+concurrency: { group: scene-test, cancel-in-progress: true }
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: rustup toolchain install stable --profile minimal && rustup default stable && rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - run: bash outils/scene-test/natif/ios/construire.sh "$RUNNER_TEMP/paf-ios"
+      - name: Garder les photos
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with: { name: paf-ios, path: "${{ runner.temp }}/paf-ios", retention-days: 7, if-no-files-found: warn }
