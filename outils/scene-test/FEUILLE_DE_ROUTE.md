@@ -18,6 +18,8 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
+**Passage en cours depuis le 29 décembre 2026, 14 h 06 UTC** : réduire les `setBindGroup` du moteur (`rendu.rs`). L'essai iPhone lancé à 14 h 03 n'est pas à relancer ni à annuler.
+
 **L'utilisateur a choisi Rust (29 décembre 2026).** La suite du jeu est dans [REFONTE_RUST.md](REFONTE_RUST.md), sur la branche `claude/paf-rust-refonte`. Ici restent les vrais téléphones, et le branchement du moteur natif dans La Récré (`natif/LISEZMOI.md`). Les applications sont prêtes ; leur envoi attend la variable `APPLICATIONS` du dépôt, que seul l'utilisateur peut changer.
 
 - **Trop lent sur TestFlight** (version 1.0.0 (7), signalé par l'utilisateur) : Rust y passait par la page web. Deux réponses, **pas encore mesurées sur un vrai téléphone** : le moteur natif est branché dans l'application iPhone, et chaque image coûte bien moins (ci-dessous). Si l'appareil peine quand même, la finesse baisse seule : 100, 84, 71 puis 60 % (`Rythme`, `natif.rs`). L'étiquette donne les images par seconde du moteur et la finesse.
