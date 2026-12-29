@@ -3,7 +3,7 @@
 But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené jusqu'au bout **sans attendre de validation**. **Seuil fixé d'avance : 60 images par seconde stables après 10 minutes sur téléphone, avec une image au moins aussi belle.** Deux voies, dans cet ordre :
 
 - **Voie A, JavaScript allégé.** Utile dans tous les cas : c'est aussi d'elle que Rust reçoit sa scène.
-- **Voie B, moteur Rust (`wgpu`), avec et sans MetalFX.** Seulement si la voie A n'atteint pas le seuil sur le téléphone, ou si aucune mesure n'est encore arrivée une fois la voie A finie.
+- **Voie B, moteur Rust (`wgpu`), avec et sans MetalFX.** Menée jusqu'au bout, quelles que soient les mesures de la voie A (décision de l'utilisateur, 29 décembre 2026).
 
 ## Règles
 
@@ -32,12 +32,13 @@ En Rust, vérifiés contre le JavaScript : l'image (`rendu.rs`), les règles (`p
 6. **PWA** : le tout sans réseau ; JavaScript si WebGPU manque. Puis livrer sur la page privée, et passer à B7 : iOS, puis Android. La même page HTML peut rester au-dessus d'une couche Metal native.
 7. **B4** quand B7 tourne sur iOS. Ensuite seulement, C1 : la galerie 3D, tout de suite et sans redemander.
 
-Demandé à l'utilisateur, sans l'attendre : ouvrir la page privée sur l'iPhone, y jouer, et lancer « Comparer les vitesses ». S'il donne des chiffres, les noter plus bas : si le JavaScript allégé tient 60 images par seconde pendant 10 minutes, la voie B n'est plus nécessaire selon la règle, le lui dire.
+Demandé à l'utilisateur, sans l'attendre : ouvrir la page privée sur l'iPhone, y jouer, et lancer « Comparer les vitesses ». S'il donne des chiffres, les noter plus bas ; elles guident les réglages, elles n'arrêtent plus la voie B.
 
 Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne environ moitié plus d'images par seconde, mais **reste loin du seuil de 60**. La maquette seule ne suffit pas.
 
 ## Décisions
 
+- **Rust jusqu'au bout** (utilisateur, 29 décembre 2026, après la première comparaison sur son Mac) : tout le plan est à mener, B6, PWA, B7 iOS puis Android, B4 et B8, puis la galerie C1. L'ancienne règle « seuil atteint par le JavaScript, on s'arrête » ne s'applique plus. Le JavaScript allégé reste le repli quand WebGPU manque.
 - **Ordre des plateformes, fixé par l'utilisateur le 29 décembre 2026 : d'abord jouable dans l'application web et la PWA, ensuite iOS, enfin Android.** Donc : B7 bis, puis B5 et B6 directement dans le navigateur, puis la PWA sans réseau, puis B7 (iOS avant Android). Mettre en ligne reste interdit sans son accord exprès.
 - **Un seul lieu pour commencer : le bord de mer (`mer`)**, choisi par l'utilisateur. Les trois autres (`serre`, `aurore`, `ocean`) attendent la fin de ce premier jeu et gardent leur image actuelle.
 - La maquette gère aussi les trois autres lieux (fait avant de recevoir le choix ci-dessus) : gardé, sans y passer plus de temps. Aucun fichier du jeu n'a changé.
@@ -50,7 +51,7 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 - L'animal dont les pièces sont réunies ne sert que là où le décor est cuit : les trois autres lieux gardent exactement leur image.
 - À faire le jour de la fusion, hors du périmètre de cette branche : ajouter à `CLAUDE.md` et à `outils/verifier.mjs` la règle `node outils/scene-test/cuire.mjs mer --verifier` après tout changement de `decor-mer.js`, `terrain.js`, `flore.js` ou `formes.js`.
 
-- **Un seul moteur Rust partout, web compris** (souhait de l'utilisateur). Dès B2, le code commun ne dépend d'aucune plateforme : Metal, MetalFX, fenêtre, son et fichiers restent dans des parties séparées, activées selon la cible. Le moteur doit toujours compiler aussi pour `wasm32-unknown-unknown`. Sur le web : WebGPU, repli sur WebGL 2 si l'image le permet, sinon le jeu JavaScript. L'ordre des étapes et la règle de A6 ne changent pas.
+- **Un seul moteur Rust partout, web compris** (souhait de l'utilisateur). Dès B2, le code commun ne dépend d'aucune plateforme : Metal, MetalFX, fenêtre, son et fichiers restent dans des parties séparées, activées selon la cible. Le moteur doit toujours compiler aussi pour `wasm32-unknown-unknown`. Sur le web : WebGPU, repli sur WebGL 2 si l'image le permet, sinon le jeu JavaScript. L'ordre des étapes ne change pas.
 
 - **Livrer chaque étape testable sans attendre de retour** (demande de l'utilisateur, 29 décembre 2026) : une page privée claude.ai, « Paf, JavaScript contre Rust », `https://claude.ai/artifact/UatyuYJEJFi7ME97Wwvq1D`, à mettre à jour avec le contenu de `web/paquet/`. Aucune mise en ligne du site.
 
