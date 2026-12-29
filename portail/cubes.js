@@ -12,6 +12,7 @@ const ICO = {
   jeux: '<g stroke="#8a4a26" stroke-width="1.500"><rect x="4" y="17" width="11" height="10" rx="2.500" fill="#f3b562"/><rect x="17" y="17" width="11" height="10" rx="2.500" fill="#3f9fb0"/><rect x="10.500" y="5" width="11" height="10" rx="2.500" fill="#e87a9b"/></g>',
   concept: '<path d="M16 3a9 9 0 0 0-5 16.500V23h10v-3.500A9 9 0 0 0 16 3z" fill="#ffc24a"/><path d="M12 26h8M13.500 29h5" stroke="#8a4a26" stroke-width="2.600" stroke-linecap="round"/>',
   chiffres: '<rect x="4" y="17" width="7" height="11" rx="2.500" fill="#e87a9b"/><rect x="12.500" y="10" width="7" height="18" rx="2.500" fill="#f3b04a"/><rect x="21" y="4" width="7" height="24" rx="2.500" fill="#3f9fb0"/>',
+  galerie: '<rect x="3.500" y="4" width="25" height="24" rx="3.500" fill="#f3b562" stroke="#8a4a26" stroke-width="1.500"/><rect x="7.500" y="8" width="17" height="16" rx="1.500" fill="#8fd3ee"/><path d="M11 15.500 11.500 10.500 15 13h2l3.500-2.500.5 5q.500 6-5 6t-5-6z" fill="#e2553f"/><circle cx="14" cy="16.500" r="1.100" fill="#3a1c12"/><circle cx="18" cy="16.500" r="1.100" fill="#3a1c12"/>',
   carnet: '<rect x="6" y="3" width="21" height="26" rx="3.500" fill="#2f9468"/><rect x="11" y="8" width="12" height="7" rx="2" fill="#fff4dc"/><path d="M4 9h5M4 16h5M4 23h5" stroke="#8a4a26" stroke-width="2.600" stroke-linecap="round"/>',
 };
 const svg = d => `<svg viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;

@@ -1,6 +1,6 @@
 # Le moteur Rust de Paf dans une application
 
-Ce dossier construit deux applications **d'essai**, sans signature ni envoi. La Récré elle-même (`natif/` à la racine) n'a pas été touchée : ce qui suit dit quoi y brancher, le jour où l'utilisateur le demande.
+Ce dossier construit deux applications **d'essai**, sans signature ni envoi. L'application iPhone de La Récré reprend ce moteur ; celle d'Android, pas encore.
 
 | Fichier | Rôle |
 |---|---|
@@ -11,17 +11,15 @@ Ce dossier construit deux applications **d'essai**, sans signature ni envoi. La 
 
 La page garde fiches, tableau, touches et sons ; le moteur dessine sous elle. Le protocole est dans `games/paf/rust/natif.js`. Si quoi que ce soit manque ou échoue, la page repasse au JavaScript.
 
-## Brancher dans La Récré (pas encore fait, donc pas vérifié)
+Le moteur retrouve chaque objet par le rang de l'exemplaire et chaque forme par son premier sommet (`baseInstance` et `baseVertex` de Metal, puce A9 ou plus récente).
 
-**iOS**, dans `natif/ios/App/` :
-1. Compiler `libscene_paf.a` pour `aarch64-apple-ios`, l'ajouter au projet avec `paf.h` (en-tête de liaison) et `PafMoteur.swift` ; lier Metal, QuartzCore, `-lc++`, et MetalFX en liaison faible.
-2. Dans `RecreViewController`, une fois la page créée : garder `PafMoteur(page: webView!, racine: Bundle.main.url(forResource: "public", withExtension: nil)!)` dans une propriété.
-3. À vérifier : Capacitor fait de la page la vue principale du contrôleur, alors que `PafMoteur` glisse sa couche dans la vue parente. Si SwiftUI ne le permet pas, donner au contrôleur une vue qui contient les deux.
-4. La Récré accepte iOS 16, l'essai est compilé pour iOS 17 : recompiler avec `IPHONEOS_DEPLOYMENT_TARGET=16.0` et essayer.
+## Dans La Récré
 
-**Android**, dans `natif/android/app/` :
+**iOS : fait.** Xcode construit le moteur avant de compiler (`natif/ios/App/moteur.sh`, étape « Moteur Rust »), et `Records.swift` crée `PafMoteur` dès que la page existe. `PafMoteur.swift` et `paf.h` sont lus ici même : une seule copie. `natif/application/ios.sh` construit aussi la version d'un vrai iPhone, sans signature, puis fait visiter l'application au simulateur, sur la même machine que la publication.
+
+**Android : pas encore fait, donc pas vérifié.** Dans `natif/android/app/` :
 1. Copier `libpaf.so` dans `src/main/jniLibs/arm64-v8a/`. Sur un autre processeur, la bibliothèque manque et le jeu reste en JavaScript.
 2. `PafMoteur.java` va à côté de `MainActivity.java` : même paquet, attendu par `paf_jni.c`.
 3. Dans `MainActivity`, après `super.onCreate` : `new PafMoteur(getBridge().getWebView(), chemin -> getAssets().open("public/" + chemin))`. À vérifier : l'interface doit être en place avant l'ouverture de Paf ; l'accueil s'ouvre en premier, donc ce devrait être le cas.
 
-**Dans la page** : `games/paf/main.js` ne prend Rust qu'avec `?moteur=rust`. Dans l'application, le demander aussi quand `present` de `rust/natif.js` est vrai.
+**Dans la page** : `games/paf/rust/natif.js` se présente comme le moteur quand l'application répond ; rien d'autre à changer.

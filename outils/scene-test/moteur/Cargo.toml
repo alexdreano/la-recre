@@ -42,3 +42,9 @@ objc2-metal-fx = "0.3"
 lto = "thin"
 codegen-units = 1
 panic = "abort"
+# pour travailler : mêmes calculs, mais compilé par morceaux et repris là où on en était (cargo build --profile rapide)
+[profile.rapide]
+inherits = "release"
+lto = "off"
+codegen-units = 64
+incremental = true

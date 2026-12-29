@@ -1,23 +1,23 @@
 {
  "actuel": {
-  "dessins": 223,
-  "triangles": 708150,
-  "envoyes": 98514,
-  "telecharge": 970373,
-  "telechargeComprime": 304327
+  "dessins": 221,
+  "triangles": 711226,
+  "envoyes": 88657,
+  "telecharge": 972861,
+  "telechargeComprime": 305549
  },
  "allege": {
   "dessins": 118,
-  "triangles": 403555,
-  "envoyes": 99253,
-  "telecharge": 2851485,
-  "telechargeComprime": 2156853
+  "triangles": 409361,
+  "envoyes": 89869,
+  "telecharge": 2853973,
+  "telechargeComprime": 2158075
  },
  "rust": {
-  "dessins": 107,
-  "triangles": 384262,
-  "envoyes": 94690,
-  "telecharge": 4321365,
-  "telechargeComprime": 3234311
+  "dessins": 103,
+  "triangles": 679087,
+  "envoyes": 94938,
+  "telecharge": 5286096,
+  "telechargeComprime": 4014951
  }
 }

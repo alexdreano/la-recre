@@ -1,6 +1,7 @@
 // Paf en natif sur iPhone et iPad : une couche Metal sous la page, rendue transparente. La page garde fiches, tableau de score, touches et sons ; le moteur Rust dessine et tient l'horloge.
 // À brancher sur n'importe quelle WKWebView, celle de Capacitor comprise :  moteur = PafMoteur(page: webView, racine: dossier de www)
 // Protocole : games/paf/rust/natif.js. Tout se passe sur le fil principal, sauf l'ouverture.
+import Metal
 import QuartzCore
 import UIKit
 import WebKit
@@ -14,6 +15,14 @@ private final class Relais: NSObject, WKScriptMessageHandler {
     weak var but: PafMoteur?
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { if let t = m.body as? String { but?.recevoir(t) } }
 }
+
+/// Simulateur seulement : wgpu essaie à l'ouverture les commandes indirectes de Metal, que le simulateur dit connaître puis punit en fermant l'application. Répondre « aucune » suffit : wgpu s'en passe, et Paf ne s'en sert pas
+private let sansCommandesIndirectes: Void = {
+    #if targetEnvironment(simulator)
+    guard let d = MTLCreateSystemDefaultDevice(), let c = object_getClass(d), let m = class_getInstanceMethod(c, NSSelectorFromString("newIndirectCommandBufferWithDescriptor:maxCommandCount:options:")) else { return }
+    let rien: @convention(block) (AnyObject, AnyObject, UInt, UInt) -> AnyObject? = { _, _, _, _ in nil }; method_setImplementation(m, imp_implementationWithBlock(rien))
+    #endif
+}()
 
 final class PafMoteur: NSObject {
     private weak var page: WKWebView?
@@ -31,7 +40,7 @@ final class PafMoteur: NSObject {
     private(set) var images = 0
 
     init(page: WKWebView, racine: URL) {
-        self.page = page; self.racine = racine; super.init()
+        self.page = page; self.racine = racine; super.init(); _ = sansCommandesIndirectes
         let r = Relais(); r.but = self; page.configuration.userContentController.add(r, name: "pafMoteur")
     }
     deinit { fermer() }
@@ -50,6 +59,7 @@ final class PafMoteur: NSObject {
         case "touches": touches = UInt8(truncatingIfNeeded: n("touches"))
         case "marche": marche = oui("oui"); tout = oui("tout"); avant = 0; aRedessiner = true
         case "reduire": paf_reduire(j, (m["k"] as? NSNumber)?.floatValue ?? 1); aRedessiner = true
+        case "cadence": repondre(id, prendre(paf_cadence(j)), nil)
         case "moyen": repondre(id, prendre(paf_moyen(j)), nil)
         case "passer": for _ in 0..<min(600, max(0, n("images"))) { paf_avancer(j, 1.0 / 60, touches); page?.evaluateJavaScript("PafNatif.etat({partie:\(partie),\(prendre(paf_dire(j)).dropFirst()))") }; repondre(id, "", nil)
         case "camp": repondre(id, prendre(paf_camp(j, UInt32(max(0, n("i"))))), nil)

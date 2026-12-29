@@ -59,6 +59,7 @@ public final class PafMoteur implements SurfaceHolder.Callback, Choreographer.Fr
       case "touches": touches = m.optInt("touches"); break;
       case "marche": marche = m.optBoolean("oui"); tout = m.optBoolean("tout"); avant = 0; aRedessiner = true; break;
       case "reduire": reduire(jeu, (float) m.optDouble("k", 1)); aRedessiner = true; break;
+      case "cadence": repondre(id, cadence(jeu), null); break;
       case "moyen": repondre(id, moyen(jeu), null); break;
       case "passer": for (int k = Math.min(600, m.optInt("images")); k > 0; k--) { avancer(jeu, 1 / 60.0, touches); js("PafNatif.etat({partie:" + partie + "," + dire(jeu).substring(1) + ")"); } repondre(id, "", null); break;
       case "camp": repondre(id, camp(jeu, m.optInt("i")), null); break;
@@ -99,6 +100,7 @@ public final class PafMoteur implements SurfaceHolder.Callback, Choreographer.Fr
   private static native void tailler(long t, int l, int h);
   private static native void reduire(long t, float k);
   private static native String moyen(long t);
+  private static native String cadence(long t);
   private static native void choisir(long t);
   private static native void commencer(long t, int niveau);
   private static native void frapper(long t, boolean lob, int touches);

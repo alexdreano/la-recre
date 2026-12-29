@@ -1,0 +1,3 @@
+// Ouvre Paf en Rust et dit ce que la page écrit : à lancer dès qu'il retombe sur le JavaScript.   PW=… node console.mjs ['&animal=renard']
+import { serveur, chrome, FORMATS } from './commun.mjs'; const s = await serveur({}, true), n = await chrome(true), p = await n.newPage({ ...FORMATS.pc }); p.on('console', m => console.log(m.type(), m.text().slice(0, 1500))); p.on('pageerror', e => console.log('page', String(e).slice(0, 1500)));
+await p.goto(`http://127.0.0.1:${s.port}/games/paf-rust/index.html?test${process.argv[2] || ''}`); await p.waitForFunction(() => window.jeu, null, { timeout: 60000 }); await p.waitForTimeout(500); console.log(await p.evaluate(() => document.querySelector('.version')?.textContent)); await n.close(); s.fin();

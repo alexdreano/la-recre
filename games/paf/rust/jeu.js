@@ -6,27 +6,26 @@ import { creerMusique, bruits } from '../musique.js';
 import { E, bouton, tactile as doigt } from '../cadre.js';
 import { creerFinesse } from '../../../commun/rendu/finesse.js';
 import { present, Jeu as Natif } from './natif.js';
+import { charger as ouvrirMoteur } from './charger.js';
 const NIVEAUX = ['Facile', 'Moyen', 'Difficile'], JEUX = 2, PTS = ['0', '15', '30', '40'], G = 1, D = 2, H = 4, B = 8, PORTRAIT = 144;
 
 const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1.75 : 2, Math.sqrt((doigt ? 1.2e6 : 3.1e6) / (l * h))) * q; return [Math.max(1, Math.floor(l * r)), Math.max(1, Math.floor(h * r))]; };
-// wgpu réclame à l'appareil la liste complète des limites, noms récents compris ; un navigateur qui n'en connaît pas un, ou offre 15 au lieu de 16, refuse tout. Paf tient dans les limites d'origine : ne rien réclamer
-function sansReclamer() { const A = globalThis.GPUAdapter?.prototype, f = A?.requestDevice; if (!f || f.simple) return; A.requestDevice = function (d) { const { requiredLimits, ...reste } = d || {}; return f.call(this, reste); }; A.requestDevice.simple = true; }
 // ce que l'appareil dit de lui, pour comprendre un refus
 async function etatGpu() { try { if (!navigator.gpu) return `navigator.gpu absent${isSecureContext ? '' : ', page non sécurisée'}`; const a = await navigator.gpu.requestAdapter(); if (!a) return 'aucune carte proposée'; return ['maxTextureDimension2D', 'maxInterStageShaderVariables', 'maxColorAttachmentBytesPerSample', 'maxUniformBufferBindingSize'].map(k => a.limits[k]).join('/') + ' ' + [...a.features].length; } catch (e) { return String(e?.message || e); } }
 // charge tout et dessine une première image : un appareil qui n'y arrive pas se voit ici, avant la partie. Rend la fonction `start` du jeu
 export async function preparer(root) {
   if (!present && !navigator.gpu) throw new Error('pas de WebGPU'); const attente = E('jeu padel', '<div class="charge">On gonfle les balles…</div>'); root.append(attente); const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = taille(root.clientWidth || innerWidth, root.clientHeight || innerHeight);
-  try {
-    const trop = new Promise((_, non) => setTimeout(non, 30000, new Error('trop long'))), charger = async () => { if (present) return Natif.ouvrir(toile); const [b, M] = await Promise.all([fetch(new URL('paf.bin', import.meta.url)).then(r => { if (!r.ok) throw new Error('paf.bin : ' + r.status); return r.arrayBuffer(); }), import('./moteur.js').then(async M => { sansReclamer(); await M.default(); return M; })]), j = await M.Jeu.ouvrir(toile, new Uint8Array(b)); j.avancer(0, 0); j.dessiner(); await j.attendre(); if (j.perdue) throw new Error(j.perdue); return j; };
+  let lent; try {
+    /* la toute première fois, la carte graphique traduit le jeu : cela peut durer, on patiente plutôt que de tout jeter */ lent = setTimeout(() => { attente.firstElementChild.textContent = 'Première partie : on installe le court…'; }, 6000); const trop = new Promise((_, non) => setTimeout(non, 90000, new Error('trop long'))), charger = async () => { if (present) return Natif.ouvrir(toile); const j = await ouvrirMoteur(toile); const q = new URLSearchParams(location.search); ['animal', 'autre'].forEach((k, i) => q.has(k) && j.imposer(i, q.get(k))); j.avancer(0, 0); j.dessiner(); await j.attendre(); if (j.perdue) throw new Error(j.perdue); return j; };
     const j = await Promise.race([charger(), trop]); return (r, o) => start(r, o, j, toile);
-  } catch (e) { toile.remove(); throw new Error(`${e?.message || e} [${await etatGpu()}]`, { cause: e }); } finally { attente.remove(); }
+  } catch (e) { toile.remove(); throw new Error(`${e?.message || e} [${await etatGpu()}]`, { cause: e }); } finally { clearTimeout(lent); attente.remove(); }
 }
 
 function start(root, { best = 0, garder, tactile, done }, moteur, toile) {
   const camp = c => `<div class="capsule ${c}"><span class="tete"></span><b>0</b><span class="jeux">${'<i></i>'.repeat(JEUX)}</span></div>`, ui = E('jeu padel', `<div class="pd-board">${camp('me')}${camp('foe')}</div><div class="pd-call"></div><div class="pd-tip"></div><div class="panneau"></div>`); root.append(ui);
   const $ = s => ui.querySelector(s), panel = $('.panneau'), callEl = $('.pd-call'), tipEl = $('.pd-tip'), zik = creerMusique(), vis = {}; let st = 'load', touches = 0, raf = 0, last = 0, mort = false, fini = false, foe = 0, record = best, tip = '', M = null, tirage = 0;
   { const n = Number((lire('padel:choix') || '0').split(',').pop()); if (NIVEAUX[n]) foe = n; }
-  const setSt = s => { st = s; ui.dataset.st = s; moteur.marche?.(s !== 'pause' && s !== 'over', vis.tout); }, call = (t, c = '') => { callEl.replaceChildren(E('c ' + c, t)); }, setTip = t => { if (t !== tip) { tip = t; tipEl.innerHTML = t && `<span class="capsule">${t}</span>`; } };
+  const setSt = s => { st = s; ui.dataset.st = s; moteur.marche?.(s !== 'pause' && s !== 'over', vis.tout); if (moteur.cadence && /pause|end/.test(s)) moteur.cadence().then(v => { const [ips, finesse] = v.split(',').map(Number); if (ips) dispatchEvent(new CustomEvent('mesure', { detail: { type: 'natif', ips, finesse } })); }).catch(() => { }); }, call = (t, c = '') => { callEl.replaceChildren(E('c ' + c, t)); }, setTip = t => { if (t !== tip) { tip = t; tipEl.innerHTML = t && `<span class="capsule">${t}</span>`; } };
   const lireTableau = () => { const t = moteur.tableau(); M = t.length ? { p: [t[0], t[1]], g: [t[2], t[3]], srv: t[4], echange: t[5], tient: t[6], repere: !!t[7], phase: ['service', 'jeu', 'fini'][t[8]], pourMoi: !!t[9], loin: t[10], vers: [t[11], t[12]] } : null; };
 
   // le portrait de chaque animal sert d'icône au tableau de score
@@ -55,7 +54,7 @@ function start(root, { best = 0, garder, tactile, done }, moteur, toile) {
     const avant = M?.tient; lireTableau();
     for (const f of JSON.parse(moteur.faits())) {
       if (f.quoi === 'frappe') { bruits.frappe(f.coup, f.echange, f.moi); setTip(''); if (f.coup === 'smash') { call('Smash !', f.moi ? 'good' : 'bad'); setTimeout(() => M?.phase === 'jeu' && callEl.replaceChildren(), 500); } }
-      else if (f.quoi === 'sol') bruits.sol(f.force); else if (f.quoi === 'mur') bruits.mur(f.haut > 3); else if (f.quoi === 'filet') bruits.filet();
+      else if (f.quoi === 'sol') bruits.sol(f.force); else if (f.quoi === 'mur') bruits.mur(false); else if (f.quoi === 'grillage') bruits.mur(true); else if (f.quoi === 'filet') bruits.filet(); else if (f.quoi === 'rate' && f.moi) audio.noise({ dur: .16, vol: .06, type: 'bandpass', f: 480, q: .8, attack: .04 });
       else if (f.quoi === 'point') { setTip(''); call(f.jeu ? f.moi ? 'Jeu pour toi !' : 'Jeu pour ton rival' : f.dit, f.moi ? 'good' : 'bad'); tableau(); f.jeu ? bruits.jeu(f.moi) : bruits.point(f.moi); } else if (f.quoi === 'fin') return finir(f);
     }
     if (M.tient && !avant) servir(); else if (M.phase === 'jeu' && M.echange < 5 && M.g[0] + M.g[1] === 0) setTip(M.repere ? `Va dans le cercle, puis <kbd>${tactile ? 'Frapper' : 'Espace'}</kbd> quand il se referme` : '');
