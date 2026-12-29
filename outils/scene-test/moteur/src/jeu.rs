@@ -5,7 +5,9 @@ pub struct Ecran { pub app: wgpu::Device, pub file: wgpu::Queue, surface: wgpu::
 fn dit(e: impl std::fmt::Display) -> String { e.to_string() }
 impl Ecran {
     pub async fn ouvrir(i: &wgpu::Instance, surface: wgpu::Surface<'static>, (l, h): (u32, u32), scene: &Scene) -> Result<Ecran, String> {
-        let c = i.request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }).await.map_err(dit)?; let (app, file) = c.request_device(&Default::default()).await.map_err(dit)?;
+        let c = i.request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }).await.map_err(dit)?; 
+        // jamais plus que ce que l'appareil sait faire : un petit téléphone ou un simulateur refuserait tout
+        let (app, file) = c.request_device(&wgpu::DeviceDescriptor { required_limits: wgpu::Limits::default().or_worse_values_from(&c.limits()), ..Default::default() }).await.map_err(dit)?;
         // sans conversion automatique : l'image finale fait déjà le passage aux couleurs de l'écran
         let mut reglage = surface.get_default_config(&c, l.max(1), h.max(1)).ok_or("surface refusée")?; reglage.format = reglage.format.remove_srgb_suffix(); surface.configure(&app, &reglage); let perdue = Arc::new(Mutex::new(String::new())); { let p = perdue.clone(); app.set_device_lost_callback(move |_, m| *p.lock().unwrap() = if m.is_empty() { "sans explication".into() } else { m }); }
         let garde = app.push_error_scope(wgpu::ErrorFilter::Validation); let moteur = Moteur::nouveau(&app, &file, scene, reglage.format); if let Some(e) = garde.pop().await { return Err(dit(e)); } let n = c.get_info(); Ok(Ecran { app, file, surface, reglage, moteur, reduction: 1., agrandir: None, carte: format!("{} {} {:?}", n.name, n.driver, n.backend), perdue })
