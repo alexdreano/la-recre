@@ -17,6 +17,7 @@ export const JEUX = {
   dodo: { unite: 'bébés endormis' },
   but: { unite: 'points', choix: { Modes: { coupe: 'La coupe', defis: 'Les défis' } } },
   clac: { unite: 'victoires', choix: { Joueurs: { biscotte: 'Biscotte', cacahuete: 'Cacahuète', nougat: 'Nougat', tartine: 'Tartine', flocon: 'Flocon', reglisse: 'Réglisse', roupille: 'Roupille', paprika: 'Paprika', filou: 'Maître Filou', coupe: 'La Grande Coupe' } } },
+  boing: { unite: 'étoiles', choix: { Parcours: { potager: 'Le potager', gouter: 'Le goûter', etoiles: 'Les étoiles' } } },
   pfiou: { unite: 'clairières', choix: { Mondes: { foret: 'La forêt', grotte: 'La grotte', neige: 'La montagne', ciel: 'Les nuages' } } },
   bim: { unite: 'victoires', choix: { Adversaire: { deux: 'À deux', ...liste('Facile', 'Moyen', 'Difficile') } } },
   hop: { unite: 'étoiles', choix: { Mondes: liste('La clairière', 'Le grand vent', 'Le lac gelé', 'La grotte', 'La fête') } },
