@@ -18,19 +18,19 @@ But : un Paf complet, aussi beau qu'aujourd'hui et fluide sur téléphone, mené
 
 ## État
 
-Passage en cours depuis le 29 décembre 2026, 05:48 UTC (B7 bis).
+**Voie A finie. Voie B : B1, B2, B3, B5 et B7 bis finies ; prochaine étape : B6, le jeu complet en Rust, d'abord dans le navigateur.** Sur téléphone et au bord de mer, le vrai jeu JavaScript affiche déjà le décor cuit (`?leger=0` montre l'image complète) et marche sans réseau dans la PWA (`pwa.mjs`). Rien n'est publié sur le site.
 
-**Voie A finie (A1 à A6), sans mesure du téléphone sur la version finale. Voie B : B1, B2 et B3 finies ; prochaine étape : B5** (ou B7 bis, qui se vérifie aussi dans le cloud). Sur téléphone et au bord de mer, le vrai jeu affiche maintenant le décor cuit ; `?leger=0` montre l'image complète. Rien n'est publié : tout est sur cette branche.
+En Rust, vérifiés contre le JavaScript : l'image (`rendu.rs`), les règles (`paf/regles.rs`, cinq matchs entiers) et les gestes des neuf animaux (`paf/animal.rs`). Il reste à les relier. Plan de B6, un commit par ligne :
 
-Le moteur Rust redessine 120 images enregistrées, sans fenêtre, à l'identique de Paf allégé à l'œil. Il compile pour Linux et pour `wasm32-unknown-unknown` ; il n'a encore jamais tourné sur un Mac ni sur un téléphone, et sa vitesse n'est pas connue.
+1. **Scène vivante.** `Scene` reçoit un tableau `vivant: Option<Vec<f32>>`, rangé comme une image enregistrée (mêmes `pistes`) ; `Image::lire` le préfère au fichier. Le moteur de rendu ne change pas. `exporter.mjs --vif` donne une piste à tout ce que le jeu peut bouger, même immobile pendant l'enregistrement : balle, couture, halo, ombre, repère, sillage, ondes, grains, filet et bande, voiliers, mouettes, halo du phare, animaux ; et n'enregistre pas d'images.
+2. **La troupe.** Les neuf espèces dans la même scène, cachées sauf deux, décrites par `troupe.js` (articulations nommées). Deux animaux d'un match sont toujours différents : une seule copie par espèce suffit. La couleur du camp entre partout de façon affine : exporter avec un accent noir puis blanc donne, par sommet, `couleur = a + m × accent` (`m` dans l'alpha de la couleur) ; les cinq couleurs de la raquette se recalculent dans `reglages`. Deux versions seulement de la peau « uni » : bandeau, visière. Le nombre de couches de poils (9 de près, 5 de loin, hauteurs de `commun/rendu/couches.js`) devient un réglage par objet. Souder les sommets identiques avant d'enregistrer.
+3. **`paf/partie.rs`** : relie `Match` et deux `Animal`. Porter de `jeu.js` : `dress` (dont `local`, `sw`, `bs`, `joy`), `balle` (rotation, sillage), la caméra de `frame`, l'accueil et la fin (« vitrine ») ; de `terrain.js` : `onde`, `poudre`, secousse du filet, `net` ; de `decor-mer.js` : voiliers, mouettes, phare, halos. Comparer à `exporter.mjs` sur 120 images avec le même hasard, comme pour les règles.
+4. **La page `web/rust-jeu.html`** : fiches, score, joystick et boutons repris de `games/paf` (`cadre.js`, `tactile.js`, `style.css`), bruitages et musique de `musique.js` déclenchés par `Match.faits`. Portraits : une image par espèce, dessinée par le moteur. Pause, reprise, rotation, record.
+5. **Le poids.** `scene.bin` pèse 48 Mo parce que rien n'y est comprimé. Viser moins de 6 Mo : formes par meshoptimizer, images en WebP décodées par le navigateur, ciel préparé recalculé ou comprimé.
+6. **PWA** : le tout sans réseau ; JavaScript si WebGPU manque. Puis livrer sur la page privée, et passer à B7 : iOS, puis Android. La même page HTML peut rester au-dessus d'une couche Metal native.
+7. **B4** quand B7 tourne sur iOS. Ensuite seulement, C1 : la galerie 3D, tout de suite et sans redemander.
 
-Plan conseillé pour la suite :
-
-1. **B7 bis en premier si l'on veut un essai visible** : `moteur/` en WebAssembly (`wasm-bindgen`), une page dans `outils/scene-test/web/` qui rejoue `scene.json` et `scene.bin`, vérifiée dans Chromium avec un WebGPU logiciel. Il faut une fonction asynchrone à la place de `pollster`, et une surface à la place du PNG.
-2. **B5** : porter d'abord `step`, `launch`, `plays`, `ai`, `meHit` et `point` de `jeu.js`, avec un hasard semé commun, et comparer une partie entière coup par coup ; ensuite seulement `Tube.forme` et `Joueur.anime`, comparés aux pistes de `exporter.mjs` (articulations et attributs).
-3. **B4** : séparer la taille de calcul de la taille affichée (`Moteur::dessiner` prend déjà la taille en argument) peut se faire et se regarder ici ; MetalFX lui-même demande un appareil Apple.
-
-À demander à l'utilisateur, sans l'attendre : sur l'iPhone, `node outils/scene-test/telephone/serveur.mjs` puis « Lancer » et « Comprendre ce qui freine » (5 minutes chacun). La page compare maintenant le vrai jeu avec et sans décor cuit.
+Demandé à l'utilisateur, sans l'attendre : ouvrir la page privée sur l'iPhone, y jouer, et lancer « Comparer les vitesses ». S'il donne des chiffres, les noter plus bas : si le JavaScript allégé tient 60 images par seconde pendant 10 minutes, la voie B n'est plus nécessaire selon la règle, le lui dire.
 
 Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne environ moitié plus d'images par seconde, mais **reste loin du seuil de 60**. La maquette seule ne suffit pas.
 
@@ -76,7 +76,7 @@ Premières mesures sur iPhone reçues (voir plus bas) : l'allègement gagne envi
 - [x] **B2. Objets opaques** : décor cuit, feuilles, sol, animaux, fourrure, ombre des animaux. Fini quand `moteur/` écrit un PNG sans fenêtre, comparé à la photo de Three.js. Fait : écart moyen de 0,5 sur 255, seulement sur les bords lissés et les poils.
 - [x] **B3. Le reste de l'image** : ciel, mer et miroir, verre, grillages, halos, particules, repère et sillage, image finale. Fini quand l'écart moyen avec Three.js est petit et expliqué. Fait : 0,5 sur 255 pour la scène, 1,1 pour l'image finie, debout ; couché vérifié à une image. Restent les bords lissés, les poils et un léger écart d'arrondi : Three.js range ses couleurs sur 32 bits, Rust sur 64.
 - [ ] **B4. MetalFX** : image calculée à 50 et 67 %, agrandie par le mode spatial, activable au lancement. Ne se vérifie que sur un appareil Apple.
-- [ ] **B5. Le jeu en Rust** : règles, balle, adversaires et animation portés de `jeu.js` et `perso.js`. Fini quand une partie rejouée avec les mêmes commandes donne la même trajectoire et le même score qu'en JavaScript.
+- [x] **B5. Le jeu en Rust** : règles, balle, adversaires et animation portés de `jeu.js` et `perso.js`. Fini quand une partie rejouée avec les mêmes commandes donne la même trajectoire et le même score qu'en JavaScript. Fait : 54 800 images de match (écart sous 1e-13 m, victoires et défaites) et 504 poses des neuf espèces (écart sous 1e-5 m).
 - [ ] **B6. Jeu complet**, au bord de mer : commandes, son, tableau de bord, pause, record, rotation de l'écran.
 - [ ] **B7. iPhone et Android** : bibliothèque native et plugin Capacitor en plein écran. Compilée par un workflow séparé, déclenché par un push sur cette seule branche (GitHub n'offre le lancement à la main que pour un workflow déjà présent sur `main`), sans toucher à `applications.yml` ni aux clés, et sans envoi.
 - [x] **B7 bis. Le même moteur sur le web** : compilé en WebAssembly, ouvert dans une page d'essai de `outils/scene-test/`, sans remplacer le jeu publié. Fini quand la page affiche le bord de mer comme la version native et que le poids à télécharger est noté. La vitesse se compare à Paf allégé sur un vrai téléphone, dans le même navigateur.
@@ -145,6 +145,7 @@ MacBook Pro Intel, Radeon Pro 5300M, Chrome, attente de la carte graphique compr
 - Dans le cloud : `npm i meshoptimizer` dans un dossier temporaire, y lier le Playwright déjà installé dans `node_modules/playwright`, puis `PW=ce/dossier DENSITE=2`. Une paire de photos prend une trentaine de secondes ; en lancer trois ou quatre à la fois. La vitesse n'y est pas mesurée.
 - `telephone/` : `version-essai` dans l'adresse (`leger-demi`, `-animaux`, `-image`, `-calcul`, `-rien`). `travail` est le temps médian passé dans le code à chaque image ; le reste de l'intervalle est de l'attente. `-image` retire aussi les bords lissés.
 - `node betes.mjs dossier` : chaque espèce de face, avant et après `regrouper`, écart chiffré et planche `betes.jpg` (un peu plus d'une minute dans le cloud).
+- Règles et gestes : `node tracer.mjs` puis `cargo run --release -- rejouer scene` ; `node gestes.mjs` puis `-- gestes scene`. À relancer après tout changement de `jeu.js`, `perso.js` ou `formes.js`.
 - Web : `exporter.mjs`, puis `cargo build --release --lib --target wasm32-unknown-unknown`, `node web/assembler.mjs`, et `CHROME=/opt/pw-browsers/chromium xvfb-run -a node web/verifier.mjs dossier`. Un Chromium sans écran perd la carte graphique dès qu'une toile WebGPU s'affiche : la page mesurait alors du vide à 60 images par seconde. `Lecteur.perdue` l'arrête maintenant. Chrome est plus strict que wgpu sur le WGSL.
 - Sur un iPhone, WebGPU demande une page en `https` : le serveur local de `telephone/` ne suffit pas pour Rust.
 - `node pwa.mjs` : Paf dans la réserve de l'application, serveur coupé.
