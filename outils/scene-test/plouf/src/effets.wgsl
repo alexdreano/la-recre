@@ -13,7 +13,7 @@ fn vs_eclats(e: E, i: u32) -> S {
   if (e.s > 9.) {
     let g = e.uv.y; var d = vec3f(24., 8., 40.); var va = vec3f(.45, -.55, .15) * (.6 + g * .8); if (e.s > 29.) { d = vec3f(22., 11., 32.); va = vec3f(1.9, -17. - 6. * g, 0.); } else if (e.s > 19.) { d = vec3f(26., 3.8, 46.); va = vec3f(0.); }
     let o = vec3f(V.oeil.x * .5 - d.x * .5, 0., V.oeil.z - d.z + 3.); let w = e.position * d + va * T - o; p = o + w - d * floor(w / d); let z = -(V.vue * vec4f(p, 1.)).z; al = e.a * lisse(1.2, 3., z);
-    if (e.s > 29.) { al *= M.reglages[0].y; large_ = .03; forme = 6.; } else if (e.s > 19.) { p.y += .3 + sin(T * .8 + g * 70.) * .4; p.x += sin(T * .5 + g * 40.) * 1.1; al *= V.haut3.w * pow(.5 + .5 * sin(T * 1.7 + g * 50.), 2.); forme = 5.; } else { p.x += sin(T * (.7 + g) + g * 40.) * .35; a = T * (1. + g * 2.) + g * 50.; al *= lisse(8., 7.2, p.y) * lisse(0., .25, p.y) * (1. - V.haut3.w * .5); forme = 2.; }
+    if (e.s > 29.) { al *= M.reglages[0].y; large_ = .022; forme = 6.; } else if (e.s > 19.) { p.y += .3 + sin(T * .8 + g * 70.) * .4; p.x += sin(T * .5 + g * 40.) * 1.1; al *= V.haut3.w * pow(.5 + .5 * sin(T * 1.7 + g * 50.), 2.); forme = 5.; } else { p.x += sin(T * (.7 + g) + g * 40.) * .35; a = T * (1. + g * 2.) + g * 50.; al *= lisse(8., 7.2, p.y) * lisse(0., .25, p.y) * (1. - V.haut3.w * .5); forme = 2.; }
   }
   let c = V.vue * vec4f(p, 1.); if (e.s < .5) { al *= lisse(1.1, 2.3, -c.z); }
   let m = V.proj * vec4f(c.xy + q * vec2f(large_, 1.) * t * .5, c.zw); return S(vec4f(m.xy, m.w * .5 + m.z * .5, m.w), vec3f(p.y, 0., 0.), q * .5, vec4f(e.couleur, al), vec4f(forme, a, 0., 0.));

@@ -42,9 +42,9 @@ fn fs_collines(s: S) -> vec4f {
 }
 fn vs_montagnes(e: E) -> S { return vs_loin(e); }
 // Des montagnes : arêtes vives éclairées d'un côté, neige aux sommets, brume au pied. Le rang le plus loin est le plus haut
-fn crete(x: f32, k: f32) -> f32 { var r = 0.; var a = .6; var f = 1.; for (var i = 0; i < 4; i++) { let b = 1. - abs(2. * bn(vec2f(x * f + k * 7.3 + 60., k * 3.1 + f32(i) + 30.)) - 1.); r += a * b * b; a *= .45; f *= 2.15; } return r; }
+fn crete(x: f32, k: f32) -> f32 { var r = 0.; var a = .6; var f = 1.; for (var i = 0; i < 4; i++) { let b = 1. - abs(1.7 * bn(vec2f(x * f + k * 7.3 + 60., k * 3.1 + f32(i) + 30.)) - 1.); r += a * b * b; a *= .45; f *= 2.15; } return r; }
 fn fs_montagnes(s: S) -> vec4f {
-  let k = s.x.y; let a = s.c.x; let f = 5. + k * 2.2; let x = a * f; let y = s.uv.y; let t = .16 + .74 * crete(x, k); let z = t - y; let al = clamp(z / max(fwidth(z), .0005) + .5, 0., 1.);
+  let k = s.x.y; let a = s.c.x; let f = 3.4 + k * 1.5; let x = a * f; let y = s.uv.y; let t = .2 + .62 * crete(x, k); let z = t - y; let al = clamp(z / max(fwidth(z), .0005) + .5, 0., 1.);
   // les arêtes descendent en biais : la pente se lit d'autant plus loin sur la crête qu'on est bas
   let e = .035; let q = x + z * 1.5; let pente = (crete(q + e, k) - crete(q - e, k)) / (2. * e); let r = bn(vec2f(x * 9. + z * 20., z * 26. + k * 5.)) - .5; let d = vec3f(cos(a), 0., sin(a)); let n = normalize(-d * .55 + vec3f(-sin(a), 0., cos(a)) * (-pente * .8 + r * .5) + vec3f(0., .55, 0.));
   let neige = lisse(.30, .08, z + r * .12) * lisse(.42, .68, t); let c = mix(mix(vec3f(.20, .25, .42), vec3f(.30, .33, .46), r + .5), vec3f(.86, .88, .98), neige * .9); return vec4f(auLoin(c, n, clamp(.34 + .13 * k + .5 * lisse(.45, 0., y), 0., .94)), al);

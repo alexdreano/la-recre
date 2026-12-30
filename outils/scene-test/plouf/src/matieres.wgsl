@@ -7,9 +7,9 @@ fn ou(e: E) -> vec3f { var p = vec4f(e.position, 1.); if (e.couleur.a >= 6. && e
 @vertex fn vsOmbre(e: E) -> @builtin(position) vec4f { return V.ombre * vec4f(ou(e), 1.); }
 /// le dessus d'un nénuphar : dégradé, nervures qui se partagent, gouttes. `r` : la couleur, puis de combien le vernis brille
 fn limbe(q: vec2f) -> vec4f {
-  let r = length(q); let a = atan2(q.x, q.y); var c = mix(vec3f(.52, .80, .16), vec3f(.15, .57, .10), lisse(0., .25, r)); c = mix(c, vec3f(.03, .36, .11), lisse(.2, .75, r)); c = mix(c, vec3f(.10, .50, .13), lisse(.72, .93, r)); c = mix(c, vec3f(.78, .26, .23), lisse(.93, 1., r)); c *= .82 + .4 * bf(q * 3. + 30.);
+  let r = length(q); let a = atan2(q.x, q.y); var c = mix(vec3f(.52, .80, .16), vec3f(.15, .57, .10), lisse(0., .25, r)); c = mix(c, vec3f(.03, .36, .11), lisse(.2, .75, r)); c = mix(c, vec3f(.10, .50, .13), lisse(.72, .93, r)); c = mix(c, vec3f(.62, .30, .14), lisse(.95, 1., r)); c *= .82 + .4 * bf(q * 3. + 30.);
   // une nervure devient deux, puis quatre, en allant vers le bord
-  let k = 17.; let u = a / 6.2832 * k; let w = fwidth(r) * 1.2 + .004; var v = 0.; let d1 = abs(fract(u) - .5) / k * 6.2832 * r; v = lisse(.013 * (1.1 - r) + w, .004, d1); let e = lisse(.34, .62, r) * .25; let u2 = abs(fract(u) - .5); v = max(v, lisse(.009 * (1.2 - r) + w, .003, abs(u2 - e) / k * 6.2832 * r) * step(.34, r)); let e3 = lisse(.62, .88, r) * .12; v = max(v, lisse(.006 + w, .002, abs(abs(u2 - e) - e3) / k * 6.2832 * r) * step(.62, r) * .8); c = mix(c, vec3f(.62, .88, .28), v * .55 * lisse(1., .9, r)); return vec4f(c, v);
+  let k = 17.; let u = a / 6.2832 * k; let w = fwidth(r) * 1.2 + .004; var v = 0.; let d1 = abs(fract(u) - .5) / k * 6.2832 * r; v = lisse(.013 * (1.1 - r) + w, .004, d1); let e = lisse(.34, .62, r) * .25; let u2 = abs(fract(u) - .5); v = max(v, lisse(.009 * (1.2 - r) + w, .003, abs(u2 - e) / k * 6.2832 * r) * step(.34, r)); let e3 = lisse(.62, .88, r) * .12; v = max(v, lisse(.006 + w, .002, abs(abs(u2 - e) - e3) / k * 6.2832 * r) * step(.62, r) * .8); c = mix(c, vec3f(.62, .88, .28), v * .38 * lisse(1., .9, r)); return vec4f(c, v);
 }
 @fragment fn fs(s: S, @builtin(front_facing) devant: bool) -> @location(0) vec4f {
   let g = i32(floor(s.c.a)); let br = clamp((fract(s.c.a) - .05) / .9, 0., 1.); let v = normalize(V.oeil.xyz - s.m); var n = normalize(s.n); var c = max(s.c.rgb, vec3f(0.)); let nu = V.haut3.w; var ru = mix(.75, .28, br); var vernis = br; var passe = 0.; var lueur = 0.; let li = limbe(s.q.xz);
@@ -21,6 +21,7 @@ fn limbe(q: vec2f) -> vec4f {
     case 6: { let p = s.q.xz; let t = lisse(.03, -.02, min(min(length((p - vec2f(.03, -.52)) * vec2f(1., .9)) - .15, length((p - vec2f(-.09, -.1)) * vec2f(1., 1.)) - .14), min(length(p - vec2f(.08, .2)) - .11, length(p - vec2f(0., .72)) - .09))); c = mix(vec3f(.92, .93, .97), vec3f(1., .16, .03), t) * s.t.rgb; }
     case 7: { c = mix(s.t.rgb, vec3f(1., .97, .95), c.r); if (dot(n, v) < 0.) { n = -n; } passe = .6; lueur = .3; }
     case 8: { lueur = .2; }
+    case 9: { let p = s.q; if (p.x < .62) { let i = p.x * 15.; let j = atan2(p.y, abs(p.z)) * 7.; let fj = floor(j); let k = i + (fj - 2. * floor(fj * .5)) * .5; let w = fwidth(i) * 1.5; let d = length(vec2f(fract(k) - .5, fract(j) - .5)); c *= 1.12 - .34 * lisse(.36, .56 + w, d) * lisse(1.2, .3, w); if (p.y > -.14 && b1(vec2f(floor(k) + 40., fj + 40.)) > .68) { c = mix(c, vec3f(1., .67, .1), .62 * lisse(.52 + w, .34, d)); } } c += .06 * cos(vec3f(0., 2., 4.) + dot(n, v) * 9.); }
     default: { c *= s.t.rgb; }
   }
   let so = ombre(s.m, n); var o = eclairer(Surface(c, n, v, ru, 0., 0.), s.m, n) + c * lampes(s.m, n); let b = 1. - max(dot(n, v), 0.); let l = V.soleils[0].vers.xyz;
@@ -48,7 +49,7 @@ fn net(d: f32, w: f32) -> f32 { return clamp(.5 - d / w, 0., 1.); }
 fn corps(p: vec3f) -> vec3f {
   let x = p.x; let y = p.y; let z = p.z; var q = mix(VERT, CLAIRV, lisse(.55, 1.1, y) * .5); q = mix(q, FONCE, lisse(.42, .06, y) * .6); var t = 0.; var c = 0.; for (var i = 0; i < 13; i++) { let o = POIS[i]; let d = length(p - o.xyz); let r = o.w; t = max(t, 1. - lisse(r * .8, r, d)); c = max(c, lisse(r * 1.5, r * 1.05, d) * (1. - lisse(r, r * .7, d))); }
   q = mix(mix(q, CLAIRV, c * .5), NUITV, t * .82) * (1. + .07 * sin(x * 23. + y * 9.) * sin(y * 27. - z * 11.) - .16 * lisse(.12, 0., abs(x)) * lisse(.02, -.15, z)); let lx = .215 + .1 * sin(clamp((y - .1) / .9, 0., 1.) * PI * 1.1 + 2.4); q = mix(q, vec3f(1., .76, .095), (1. - lisse(.006, .045, abs(abs(x) - lx))) * lisse(.02, -.12, z) * lisse(.14, .4, y) * lisse(1.05, .84, y) * .65);
-  return mix(q, VENTRE, lisse(-.02, .09, z * 1.25 - y * .62 - .02 - x * x * .9 + select(0., .1, y < .5)) * step(y, .94));
+  return mix(q, VENTRE, lisse(-.02, .09, z * 1.25 - y * .62 - .02 - x * x * .9 + select(0., .1, y < .5)) * lisse(.97, .84, y));
 }
 /// le visage, dessiné comme sur une feuille de 1024 × 512 enroulée devant la tête : couleur et couverture
 fn visage(p: vec3f, hu: f32) -> vec4f {
