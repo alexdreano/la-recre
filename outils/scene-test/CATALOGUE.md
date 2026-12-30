@@ -1,6 +1,6 @@
 # Catalogue de ce qui peut être commun aux jeux
 
-Premier relevé, fait en cherchant les noms de fonctions dans le code des 30 jeux : **ordre de grandeur, pas un compte exact**. À vérifier jeu par jeu, en regardant les images, avant de mettre quoi que ce soit en commun. Rien n'est commencé : à reprendre avec l'utilisateur après le moteur Rust.
+Premier relevé, fait en cherchant les noms de fonctions dans le code des 30 jeux : **ordre de grandeur, pas un compte exact**. À vérifier jeu par jeu, en regardant les images, avant de mettre quoi que ce soit en commun. L'utilisateur a donné son accord le 30 décembre 2026 : c'est l'agent de fond qui le construit, voir `MIGRER.md`.
 
 | Famille | Éléments (nombre approximatif de jeux) |
 |---|---|

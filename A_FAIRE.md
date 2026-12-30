@@ -17,6 +17,5 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 - La visière des animaux.
 - Le moteur natif dans l'application Android.
 
-**À décider ensemble**
-- Le prochain jeu à passer en Rust, s'il y en a un.
-- Des animaux et des décors communs à plusieurs jeux (`outils/scene-test/CATALOGUE.md`).
+**En fond, dans le cloud**
+- Le moteur Rust pour Patatras, Plouf, Zou, Chut, Scritch, Badaboum et Boing, et le fonds commun de décors et d'animaux : `node outils/fond/file.mjs` dit où ça en est.

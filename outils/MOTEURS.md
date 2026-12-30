@@ -1,6 +1,6 @@
 # JavaScript ou Rust : ce qu'on a appris
 
-Paf a été fait de quatre façons, les 28 et 29 décembre 2026, pour choisir un moteur. **Choix : Rust pour les jeux qui le méritent, JavaScript pour tous les autres.** Unity est abandonné. La marche à suivre est dans `CLAUDE.md`, « Quel moteur pour un jeu ».
+Paf a été fait de quatre façons, les 28 et 29 décembre 2026, pour choisir un moteur. **Choix du 29 décembre : Rust pour les jeux qui le méritent. Depuis le 30 décembre, Rust devient le moteur normal**, et les jeux y passent un à un (`scene-test/MIGRER.md`) ; un nouveau jeu commence toujours en JavaScript. Unity est abandonné. La marche à suivre est dans `CLAUDE.md`, « Quel moteur pour un jeu ».
 
 | | JavaScript | JavaScript allégé | Rust |
 |---|---|---|---|

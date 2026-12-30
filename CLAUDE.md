@@ -55,6 +55,7 @@ Ouvrir les fichiers directement (`file://`) ne marche pas : il faut le serveur.
 | `commun/` | ce qui vient d'ailleurs, hébergé avec le site : Three.js, Rapier et les lettres, chacun avec sa licence. Le numéro de version est dans le nom du dossier |
 | `commun/rendu/` | ce que les jeux partagent pour la 3D : calculs de lumière inutiles évités (`lumieres.js`), lueurs et ombres de contact de Badaboum et de Chut (`lueurs.js`), finesse de l'image selon l'appareil (`finesse.js`, `?finesse=1` la fige), fourrures en couches (`couches.js`), ciel calculé seulement là où il se voit (`ciel.js`), herbe et fleurs découpées en zones (`zones.js`), groupes cachés au repos (`sommeil.js`), matières envoyées à la carte graphique avant la partie (`preparer.js`), image finale de 21 jeux : lointains flous, lueurs, couleurs (`image.js`), bruit des matières rangé dans une table (`bruit.js`). Chaque jeu garde ses matières et ses réglages d'image ; importer par chemin relatif, `../../commun/rendu/…` |
 | `natif/` | les projets Android et iOS, voir « Le paquet Android et iOS » |
+| `outils/fond/` | la file des travaux de fond et les règles de l'agent du cloud ; voir « Travaux de fond » |
 | `outils/` | paquet des applications (`embarquer.mjs`), vérification, objets 3D pour les vignettes, photos des cubes (`cubes.mjs`, `studio-cubes.js`) et leur planche (`planche-cubes.html`) ; rien n'est utilisé par le site |
 | `games/dring/` | « Dring », une petite épicerie qui grandit : quatre boutiques à la suite (village, port, montagne, marché de nuit), plans et contenu (`boutiques.js`), règles, clients, aides, imprévus et robot sans affichage (`economie.js`), chemins (`chemins.js`), prix calculés (`prix.js`) ; mise en scène, écrans et sauvegarde (`jeu.js`), lieux, sols et clôtures (`lieux.js`), étals, ateliers, cultures et décorations (`postes.js`), marchandises (`biens.js`), espèces (`betes.js`) dessinées par groupes avec leurs gestes (`peuple.js`), pièces, bulles, pancartes et photos des objets (`effets.js`), feuillages (`flore.js`), flou et lueurs (`image.js`), musique en deux bandes qui se superposent (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
 | `games/clac/` | « Clac », jeu de cartes : chaque carte posée devient une figurine, les deux équipes se chamaillent toutes seules, le premier à trois manches gagne une carte de l'adversaire ; 24 cartes, quatre familles et neuf joueurs (`cartes.js`), pouvoirs en plus des cartes dorées (`dorees.js`), manches, chamailleries, coup de pouce, coupe, robots et difficulté (`regles.js`), tous trois sans affichage ; déroulement, écrans, gestes et sauvegarde (`jeu.js`), table, figurines posées et leurs effets (`table.js`), ce que chaque table a de particulier et la coupe (`surprises.js`), figurines des cartes (`figurines.js`, `volumes.js`), joueurs d'en face (`joueurs.js`), emblèmes, cartes et tapis dessinés (`dessins.js`), quatre lieux (`lieux.js`), lumière et caméra (`monde.js`), feuillages (`flore.js`), éclats (`effets.js`), flou et lueurs (`image.js`), bruitages et lecture de la musique en deux bandes, calme et élan (`musique.js` lit `musique/*.m4a`, enregistrés avec `orchestre.js`), matières et outils (`formes.js`) |
@@ -66,16 +67,28 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 
 ## Quel moteur pour un jeu
 
-- **Un nouveau jeu commence toujours en JavaScript** : on valide d'abord l'idée et le plaisir de jouer.
-- **Le passage en Rust est long et coûteux.** Il est réservé à un jeu qu'on aime vraiment ou qui est populaire (`chiffres/`), et **seule la demande de l'utilisateur le déclenche** : on peut le proposer, jamais le commencer sans accord. Le JavaScript reste la version de secours.
+- **Rust devient le moteur normal** (décision de l'utilisateur, 30 décembre 2026). Les jeux y passent un à un, dans cet ordre : Patatras, Plouf, Zou, Chut, Scritch, Badaboum, Boing. C'est l'agent de fond qui s'en charge ; méthode et ordre des étapes : `outils/scene-test/MIGRER.md`. Un autre jeu de la liste, ou un autre ordre : seulement si l'utilisateur le demande.
+- **Un jeu passé en Rust garde son nom et son adresse** : plus de « Rust » dans un titre ou une carte. Le JavaScript reste dans son dossier, comme secours.
+- **Un nouveau jeu commence en JavaScript** : on valide d'abord l'idée et le plaisir de jouer.
 - **JavaScript allégé** (`games/paf-leger/`) : à garder. Pas encore la norme des jeux JavaScript ; on décidera après la comparaison notée dans `A_FAIRE.md`.
 - Unity est abandonné : ne pas y revenir.
 - Ce que les essais ont montré : `outils/MOTEURS.md`. Le moteur Rust : `outils/scene-test/FEUILLE_DE_ROUTE.md` et `REFONTE_RUST.md`.
 
+## Travaux de fond
+
+Un agent travaille en permanence dans le cloud, réveillé toutes les heures : migrations, moteur, images, vitesse. **Toute session peut lui confier du travail**, et doit y penser quand une tâche est longue, acceptée par l'utilisateur et vérifiable sans lui :
+
+```bash
+node outils/fond/file.mjs                                # ce qui attend, ce qui tourne, les questions pour l'utilisateur
+node outils/fond/file.mjs ajouter "Titre" < texte.md     # le but, les dossiers permis, ce qui ne bouge pas, quand c'est fini ; --urgent passe devant
+```
+
+Avant de toucher au moteur ou à un jeu en migration, regarder ce qui tourne : ne pas travailler à deux dans les mêmes dossiers. L'agent travaille sur `claude/atelier` et publie sur `dev`, jamais sur `main`. Règles : `outils/fond/LISEZMOI.md`.
+
 ## Quoi faire ensuite
 
 - `A_FAIRE.md` est la liste de ce qui reste, une ligne par sujet. La tenir à jour : retirer ce qui est fini, ajouter ce qui est remis à plus tard. La garder très courte.
-- **Quand l'utilisateur demande quoi faire** : lire `A_FAIRE.md`, lui rappeler ce qui y attend, et proposer aussi librement des idées nouvelles. Dire ce qui vient de la liste et ce qui est une idée, et ce qu'on ferait en premier.
+- **Quand l'utilisateur demande quoi faire** : lire `A_FAIRE.md` et la file de fond (surtout ses questions), lui rappeler ce qui y attend, et proposer aussi librement des idées nouvelles. Dire ce qui vient de la liste et ce qui est une idée, et ce qu'on ferait en premier.
 
 ## Règles du projet
 
