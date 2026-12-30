@@ -24,3 +24,13 @@ Prochaine étape précise, l'image (étape 3), sur le modèle de `patatras/` (à
 Pour cette machine : `apt-get update && apt-get install -y mesa-vulkan-drivers libvulkan1 webp`, `rustup target add wasm32-unknown-unknown`, `cargo install wasm-bindgen-cli --version 0.2.131 --locked` (deux minutes). Un essai de page en Chromium prend une minute ; un seul à la fois.
 
 **Note du 2026-12-30T06:21Z.** Étapes 3 à 6 faites : image, page, comparaison, habillage. 256 appels par image, 28 programmes, 4,1 Mo. Secours JavaScript, partie entière, doigt, rotation et paquet des applications vérifiés dans Chromium. Reste : essai-jeux sur tous les jeux, puis envoyer sur dev et finir.
+
+## Bilan, 2026-12-30T06:23Z
+
+**Fait.** Plouf tourne dans le moteur Rust, à la même adresse, avec le même nom et le même record ; le JavaScript prend le relais sans WebGPU ou à la moindre erreur. Neuf heures du jour, eau miroir, quatre tronçons de rives préparés, pont, tortues, lotus, lanternes, carpes, papillons, frelon, plante carnivore, brochet, grenouille vernie et ses fleurs. Vignette, trois scènes, image de cube et miniature refaites. Documentation à jour.
+
+**Vérifié.** Robots de trois adresses : aucune faute, aucun rang hors d'atteinte. Dans Chromium : trois formats, partie entière jusqu'à la fin avec de vraies touches, pause, reprise, record, revanche, doigt, rotation, secours JavaScript. 150 images sans noir. 256 appels par image en moyenne en pleine partie, 270 au plus (JavaScript : 1 695) ; 28 programmes ; 4,1 Mo, dont 0,71 de moteur. Tous les jeux démarrent ; Patatras ne change pas d'un pixel (trois moments). Paquet des applications assemblé.
+
+**Pas vérifié.** Vitesse, démarrage et son sur un vrai appareil : noté dans `A_FAIRE.md`. Paf n'a pas été recompilé : ses fichiers ne changent pas, mais comparer ses photos avant de le refaire, car `rendu.rs` range autrement les formes posées en beaucoup d'exemplaires.
+
+**Choix pris.** L'horizon ne se courbe plus. Le pont est plus haut, la caméra passe dessous sans le traverser. L'heure ne change que les couleurs ; la portée de la vue suit les couronnes, comme avant. Pas repris de l'ancien : la cascade du troisième tronçon et les rayons entre les arbres.
