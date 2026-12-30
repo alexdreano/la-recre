@@ -15,3 +15,5 @@
 **Fini quand** Paf passe tous ses contrôles sans différence et que le témoin s'ouvre dans Chromium, aux trois formats.
 
 **Note du 2026-12-30T02:05Z.** Étape 1 bien avancée : `ecran.rs` (surface et image), `betes/` (os, peau, poils), `Programmes` et `changent` dans `scene.rs` (fournis par le jeu), `paf/paquet.rs`. Quatre photos de `plateau` identiques à l'octet, robots identiques. Pour refaire la référence : `git worktree` sur le commit b5f052e, puis plateau, robots 100, sculpter, corps 20. Suite : option de compilation `paf`, jeu témoin, noyau physique, chargeur commun.
+
+**Note du 2026-12-30T02:20Z.** Étapes 1, 3, 4, 5 faites, 6 en partie : `temoin/` (photo, noir, essai), `moteur/src/{table,chantier,chambre,physique,horloge,telephone,decor}.rs`, `commun/rendu/moteur.js`, `web/module.mjs`, `web/essayer.mjs`. Paf : photos et robots identiques, `corps 20` identique. Modules : témoin 0,57 Mo (0,24 compressé), Paf 1,15. Reste : reconstruire Paf pour le navigateur et le comparer, écrire le mode d'emploi dans MIGRER.md, film et traversées pour tout jeu, dev.
