@@ -21,9 +21,16 @@ fn detoure(n: vec4f, v: vec2f) -> vec4f {
   let a = clamp(1. - n.a, 0., 1.); var c = n.rgb / max(a, .02); c += (textureSampleLevel(tQ, s, v, 0.).rgb * .4 + textureSampleLevel(tH, s, v, 0.).rgb * .5) * U.eclat; let y = dot(c, vec3f(.25, .6, .15)); c = max(mix(vec3f(y), c, U.sat), vec3f(0.));
   c = clamp(neutre(c), vec3f(0.), vec3f(1.)); c = select(1.055 * pow(c, vec3f(1. / 2.4)) - .055, c * 12.92, c <= vec3f(.0031308)); return vec4f(c * a, a);
 }
+// les rayons du soleil : la clarté du ciel, étirée depuis l'astre ; ce qui passe devant y laisse son ombre. Et l'air s'éclaire de son côté
+fn rayons(v: vec2f, p: vec2f, l: f32) -> vec3f {
+  let so = U.cz; let pas = (so - v) * .055; var q = v + pas * fract(52.9829 * fract(dot(floor(p), vec2f(.06711, .00584)))); var r = vec3f(0.); var w = 1.; var t = 0.;
+  for (var i = 0; i < 14; i++) { if (any(q < vec2f(0.)) || any(q > vec2f(1.))) { break; } let f = textureSampleLevel(tL, s, q, 0.); r += max(f.rgb - .45 * f.a, vec3f(0.)) * w; t += w; w *= .93; q += pas; }
+  let k = (so - v) * vec2f(U.taille.x / U.taille.y, 1.); let a = atan2(k.x, k.y); let b = .62 + .38 * sin(a * 21. + 1.) * sin(a * 37. + 2.) + .25 * sin(a * 9.);
+  let e = r / 9.5; return e / (1. + 2.2 * max(e.r, max(e.g, e.b))) * (exp(-length(k) * 1.25) * mix(1.15, .38, l) * b) * lisse(.1, .5, dot(e, vec3f(.25, .6, .15))) * U.vide.y;
+}
 @fragment fn fin(e: S) -> @location(0) vec4f {
   let n = lire(e.v); var c = n.rgb; let l = n.a; if (U.vide.x > .5) { return detoure(n, e.v); } let f = textureSampleLevel(tL, s, e.v, 0.); if (f.a > .01) { c = mix(c, f.rgb / f.a, lisse(.02, .45, l)); }
-  c += (textureSampleLevel(tQ, s, e.v, 0.).rgb * .55 + textureSampleLevel(tH, s, e.v, 0.).rgb * .75) * U.eclat; let y = dot(c, vec3f(.25, .6, .15)); c = max(mix(vec3f(y), c, U.sat), vec3f(0.)); c = mix(c, c * c * (3. - 2. * min(c, vec3f(1.))), .16 * step(max(c.r, max(c.g, c.b)), 1.));
+  c += (textureSampleLevel(tQ, s, e.v, 0.).rgb * .55 + textureSampleLevel(tH, s, e.v, 0.).rgb * .75) * U.eclat; if (U.vide.y > 0.) { c += rayons(e.v, e.p.xy, l); } let y = dot(c, vec3f(.25, .6, .15)); c = max(mix(vec3f(y), c, U.sat), vec3f(0.)); c = mix(c, c * c * (3. - 2. * min(c, vec3f(1.))), .16 * step(max(c.r, max(c.g, c.b)), 1.));
   let w = (e.v - .5) * vec2f(min(U.taille.x / U.taille.y, 1.4), 1.); c = mix(c, c * mix(U.ombre.rgb, vec3f(1.), .45), lisse(.42, 1., length(w)) * .55); c = clamp(neutre(c), vec3f(0.), vec3f(1.)); c = select(1.055 * pow(c, vec3f(1. / 2.4)) - .055, c * 12.92, c <= vec3f(.0031308));
   let g = vec2f(e.p.x, U.taille.y - e.p.y); return vec4f(c + (fract(sin(dot(g, vec2f(12.98, 78.2))) * 43758.5) - .5) / 255., 1.);
 }

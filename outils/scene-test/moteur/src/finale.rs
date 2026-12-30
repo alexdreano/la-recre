@@ -3,7 +3,8 @@ use crate::{rendu::COULEUR, scene};
 /// format de l'image finie quand elle n'est pas dessinée directement à l'écran
 pub const SORTIE: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 struct Tailles { taille: (u32, u32), refaites: u32, vues: Vec<wgpu::TextureView>, dim: Vec<(u32, u32)>, sortie: Option<wgpu::Texture>, dits: Vec<[f32; 20]>, un: Vec<wgpu::BindGroup>, tampons: Vec<wgpu::Buffer>, deux: wgpu::BindGroup, bref: wgpu::BindGroup }
-pub struct Finale { p1: wgpu::BindGroupLayout, p2: wgpu::BindGroupLayout, tuyaux: Vec<wgpu::RenderPipeline>, filtre: wgpu::Sampler, vide: wgpu::TextureView, t: Option<Tailles>, format: wgpu::TextureFormat }
+pub struct Finale { p1: wgpu::BindGroupLayout, p2: wgpu::BindGroupLayout, tuyaux: Vec<wgpu::RenderPipeline>, filtre: wgpu::Sampler, vide: wgpu::TextureView, t: Option<Tailles>, format: wgpu::TextureFormat, /// le soleil sur l'image (x, y : 0 à 1, peut en sortir) et la force de ses rayons ; 0 : aucun
+    pub astre: [f32; 3] }
 // passe : (programme, d'où elle lit : 0 la scène, puis 1 loin, 2 flou, 3 et 4 au quart, 5 et 6 au douzième ; où elle écrit : 7 l'écran)
 const PASSES: [(usize, usize, usize); 8] = [(0, 0, 1), (1, 1, 2), (2, 0, 3), (3, 3, 4), (3, 4, 3), (3, 3, 6), (3, 6, 5), (4, 0, 7)];
 impl Finale {
@@ -13,7 +14,7 @@ impl Finale {
         let p2 = app.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: &[tex(1, clair, false), tex(2, clair, false), tex(3, clair, false)] });
         let l = app.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&p1), Some(&p2)], immediate_size: 0 }); let m = app.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("image finale"), source: wgpu::ShaderSource::Wgsl(include_str!("commun/finale.wgsl").into()) });
         let tuyaux = ["loin", "flou", "vif", "gauss", "fin"].map(|n| app.create_render_pipeline(&wgpu::RenderPipelineDescriptor { label: Some(n), layout: Some(&l), vertex: wgpu::VertexState { module: &m, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] }, primitive: Default::default(), depth_stencil: None, multisample: Default::default(), fragment: Some(wgpu::FragmentState { module: &m, entry_point: Some(n), compilation_options: Default::default(), targets: &[Some(if n == "fin" { format } else { COULEUR }.into())] }), multiview_mask: None, cache: None })).into();
-        Finale { p1, p2, tuyaux, filtre: app.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() }), vide: cible(app, (1, 1), COULEUR).create_view(&Default::default()), t: None, format }
+        Finale { p1, p2, tuyaux, filtre: app.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() }), vide: cible(app, (1, 1), COULEUR).create_view(&Default::default()), t: None, format, astre: [0.; 3] }
     }
     pub fn image(&self) -> Option<&wgpu::Texture> { self.t.as_ref().and_then(|t| t.sortie.as_ref()) }
     #[allow(clippy::too_many_arguments)]
@@ -28,7 +29,7 @@ impl Finale {
         }
         let t = self.t.as_mut().unwrap(); let inv = |i: usize| (1. / t.dim[i].0 as f32, 1. / t.dim[i].1 as f32); let (q, h) = (inv(3), inv(5)); let px = [(0., 0.), inv(1), inv(0), (q.0, 0.), (0., q.1), (1.6 * h.0, 0.), (0., 1.6 * h.1), (0., 0.)];
         for (i, p) in PASSES.iter().enumerate() {
-            let u: [f32; 20] = [0., 0., px[i].0, px[i].1, 0., 0., 0., 0., r.ombre[0], r.ombre[1], r.ombre[2], 0., r.eclat, r.sat, r.flou * t.dim[1].1 as f32 / 400., expo, taille.0 as f32, taille.1 as f32, decoupe as u8 as f32, 0.]; if t.dits[i] != u { t.dits[i] = u; file.write_buffer(&t.tampons[i], 0, bytemuck::cast_slice(&u)); }
+            let u: [f32; 20] = [self.astre[0], self.astre[1], px[i].0, px[i].1, 0., 0., 0., 0., r.ombre[0], r.ombre[1], r.ombre[2], 0., r.eclat, r.sat, r.flou * t.dim[1].1 as f32 / 400., expo, taille.0 as f32, taille.1 as f32, decoupe as u8 as f32, self.astre[2]]; if t.dits[i] != u { t.dits[i] = u; file.write_buffer(&t.tampons[i], 0, bytemuck::cast_slice(&u)); }
             let mut passe = e.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("image finale"), color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: if p.2 == 7 { ecran.unwrap_or_else(|| &t.vues[7]) } else { &t.vues[p.2] }, depth_slice: None, resolve_target: None, ops: Default::default() })], ..Default::default() }); passe.set_pipeline(&self.tuyaux[p.0]); passe.set_bind_group(0, &t.un[i], &[]); passe.set_bind_group(1, if p.0 == 4 { &t.deux } else { &t.bref }, &[]); passe.draw(0..3, 0..1);
         }
     }
