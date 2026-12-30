@@ -18,14 +18,14 @@ Mettre en ligne depuis `main` ne construit rien : le build déjà testé est pro
 
 À brancher une fois, depuis un Mac où Xcode est relié au compte Apple :
 
-1. `npm ci && npm run preparer`, puis `npx cap open ios`. Dans Xcode : menu « Integrate », « Create Workflow… », choisir l'application « App ».
+1. `npm ci && npm run preparer`, puis `npx cap open ios`. Dans Xcode : navigateur de rapports (Cmd + 9), « Cloud », « Get Started », choisir l'application « App ». Si Xcode répond « Could not find item », un défaut connu : « File », « Save As Workspace… », rouvrir ce fichier et recommencer, puis valider dans le dépôt le `.xcworkspace` obtenu.
 2. « Grant Access » : relier son compte GitHub. **Le propriétaire du dépôt doit accepter l'application GitHub « Xcode Cloud »**, pour ce dépôt seulement.
-3. Régler le workflow :
+3. Régler le workflow (« Edit Workflow »). Apple propose de partir de `main` et des pull requests : **changer les deux**.
    - départ : « Branch Changes », branche `dev`, avec « Auto-cancel Builds » pour que seul le dernier changement soit construit. **Jamais de départ sur une pull request** : le dépôt est public ;
    - environnement : la dernière version d'Xcode 27 ;
    - action : « Archive », iOS, schéma « App », distribution « TestFlight and App Store ». Pas « TestFlight (Internal Testing Only) » : un tel build ne peut pas aller ensuite sur l'App Store ;
    - après : « TestFlight Internal Testing », groupe « Équipe ».
-4. [App Store Connect](https://appstoreconnect.apple.com/apps), l'application, onglet « Xcode Cloud », réglages, « Build Number » : mettre un nombre plus grand que le dernier build de TestFlight, sinon Apple refuse l'envoi.
+4. [App Store Connect](https://appstoreconnect.apple.com/apps), l'application, onglet « Xcode Cloud », réglages, « Build Number » : mettre un nombre plus grand que le dernier build de TestFlight, sinon Apple refuse l'envoi. Ce réglage n'apparaît qu'après le tout premier build, qui porte le numéro 1 : il est normal que son envoi échoue.
 5. Lancer un build à la main et vérifier qu'il arrive dans TestFlight.
 6. Seulement alors, dans les [variables GitHub](https://github.com/alexdreano/la-recre/settings/variables/actions) : `TESTFLIGHT` à `apple`. GitHub n'envoie plus rien tout seul depuis `dev`.
 
