@@ -59,5 +59,5 @@ impl Bete {
     }
     fn bete(&self) -> scene_paf::betes::bete::Bete { scene_paf::betes::bete::Bete { nom: String::new(), peau: 0, poils: 0, squelette: 0, gabarit: self.gabarit.clone(), volumes: vec![], defaire: self.defaire.clone(), repos: vec![] } }
     /// où est la tête, dans le repère du pantin
-    pub fn tete(&self) -> V { (self.os[TETE] * V(0., 0.16, 0.)) * K }
+    pub fn tete(&self) -> (V, Rot) { ((self.os[TETE] * V(0., 0.178, -0.012)) * K, self.os[TETE].r) }
 }

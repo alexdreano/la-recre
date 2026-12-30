@@ -1,8 +1,8 @@
 // Deux versions du même jeu : « JS allégé » (Three.js) et « Rust ». La page dit laquelle elle veut (`data-version` sur html) ; ici, on branche le moteur, et on dit, hors de la partie, laquelle tourne vraiment. Vient de games/paf/version.js.
 const H = document.documentElement, voulue = H.dataset.version || (/[?&]moteur=rust/.test(location.search) ? 'rust' : '');
-export async function choisirMoteur({ betes = {}, attente = 'Un instant' } = {}) {
+export async function choisirMoteur({ betes = {}, attente = 'Un instant', jeu } = {}) {
   if (voulue !== 'rust') return false; const racine = document.querySelector('#scene'), e = document.createElement('div'), tactile = matchMedia('(pointer: coarse)').matches; e.className = 'jeu'; e.innerHTML = `<div class="charge">${attente}…</div>`; racine.append(e); const t = performance.now(); let minuteur;
-  try { const { brancher } = await import('./theatre.js'), trop = new Promise((_, non) => { minuteur = setTimeout(non, 60000, new Error('trop long')); }); await Promise.race([brancher(racine, { betes, tactile, attente: (f, n) => { if (performance.now() - t > 5000) e.firstChild.textContent = `Première visite : on installe le décor… ${f} sur ${n}`; } }), trop]); H.dataset.moteur = 'rust'; }
+  try { const { brancher } = await import('./theatre.js'), trop = new Promise((_, non) => { minuteur = setTimeout(non, 60000, new Error('trop long')); }); await Promise.race([brancher(racine, { betes, tactile, jeu, attente: (f, n) => { if (performance.now() - t > 5000) e.firstChild.textContent = `Première visite : on installe le décor… ${f} sur ${n}`; } }), trop]); H.dataset.moteur = 'rust'; }
   catch (x) { H.dataset.panne = String(x?.message || x).slice(0, 600); console.warn('Moteur Rust indisponible, jeu dessiné par Three.js.', x); } finally { clearTimeout(minuteur); e.remove(); }
   annoncer(); return H.dataset.moteur === 'rust';
 }

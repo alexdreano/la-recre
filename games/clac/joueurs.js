@@ -23,6 +23,16 @@ const tetePoint = (a, y, e = 0) => { const n = Math.sqrt(Math.max(0, 1 - (y / .9
 let _r; const rond = () => _r ||= toile(64, 64, k => { const s = k.createRadialGradient(32, 32, 0, 32, 32, 32); s.addColorStop(0, '#fff'); s.addColorStop(.5, '#ffffffb0'); s.addColorStop(1, '#fff0'); k.fillStyle = s; k.fillRect(0, 0, 64, 64); });
 const mesh0 = (geo, m, par) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; o.receiveShadow = true; par.add(o); return o; };
 
+// le couvre-chef, posé sur une tête de rayon 1 : sert aussi à l'animal sculpté du moteur Rust
+export function coiffer(b, tete, espece, accent, uni = matiere({ roughness: .8, side: THREE.DoubleSide }), mesh = (geo, m, par) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; par.add(o); return o; }) {
+  const e = ESPECES[espece], blanc = C('#ffffff'); void e;
+    { const pale = C(accent).lerp(blanc, .72), lg = e.o === 'longue', genre = b.chapeau = lg ? 'noeud' : e.chap || 'cone', L = [], h = new THREE.Group(); h.position.set(lg ? .02 : .2, .84, .12); h.rotation.set(-.06, 0, lg ? 0 : -.24); tete.add(h);
+      if (genre === 'cone') { L.push(F(new THREE.ConeGeometry(.33, .8, 40, 16, true), accent, [0, .36, 0], { fn: (q, x, y, z) => { if (Math.sin(Math.atan2(x, z) + y * 13) > .1) q.copy(pale); } }), F(new THREE.TorusGeometry(.33, .05, 10, 36), '#ffd45a', [0, -.03, 0], { r: [PI / 2, 0, 0] })); for (let i = 0; i < 26; i++) { const a = i * 2.4, y = 1 - i / 13, k = Math.sqrt(Math.max(0, 1 - y * y)); L.push(F(boule(.055, 8), i % 3 ? '#fff6dc' : '#ffd45a', [Math.cos(a) * k * .1, .8 + y * .1, Math.sin(a) * k * .1])); } }
+      if (genre === 'haut') L.push(F(tour([[0, 0], [.5, 0], [.53, .025], [.5, .05], [.32, .06], [.3, .2], [.33, .52], [.33, .55], [.3, .56], [0, .57]], 40), accent, [0, -.06, 0]), F(tour([[.312, .07], [.33, .08], [.325, .2], [.306, .2]], 40), '#ffd45a', [0, -.06, 0]), F(boule(.085, 14), '#fff6dc', [.2, .1, .27]));
+      if (genre === 'noeud') { for (const s of [-1, 1]) L.push(F(nappe((u, v) => { const a = (v - .5) * 2.4, r = Math.sin(PI * (.1 + .75 * u)) * .27 * (.35 + u * .8); return [s * (.04 + u * .42), Math.sin(a) * r, Math.cos(a) * r * .55 * (1 - .3 * u)]; }, 10, 12), accent, [0, .05, 0], { fn: (q, x, y) => q.multiplyScalar(.82 + .3 * Math.abs(Math.sin(y * 24 + Math.abs(x) * 5))) }), F(nappe((u, v) => [s * (.05 + u * .3 + v * .1), -u * .34, .06 + Math.sin(u * 4 + v * 2) * .03], 6, 3), accent, [0, .02, 0])); L.push(F(boule(.095, 14), pale, [0, .05, .06], { s: [.85, 1.1, .8] })); }
+      mesh(fusion(L), uni, h); b.chap = h; }
+}
+
 export class Bete {
   constructor(espece, accent, leger = false) {
     const e = this.e = ESPECES[espece], g = this.g = new THREE.Group(), corps = this.corps = new THREE.Group(), tete = this.tete = new THREE.Group(); this.espece = espece; g.add(corps); corps.add(tete); tete.scale.setScalar(HS);
@@ -64,11 +74,7 @@ export class Bete {
     // joues qu'il gonfle pour souffler
     this.joues = [-1, 1].map(s => { const q = mesh0(peint(boule(.3, 20), e.v === '#4a1f22' ? '#fff0df' : e.v), mat, tete); q.position.set(s * .42, -.26, .72); q.visible = false; q.userData.s = s; return q; });
     // chapeau de fête : cône rayé, haut-de-forme ou gros nœud
-    { const pale = C(accent).lerp(blanc, .72), lg = e.o === 'longue', genre = this.chapeau = lg ? 'noeud' : e.chap || 'cone', L = [], h = new THREE.Group(); h.position.set(lg ? .02 : .2, .84, .12); h.rotation.set(-.06, 0, lg ? 0 : -.24); tete.add(h);
-      if (genre === 'cone') { L.push(F(new THREE.ConeGeometry(.33, .8, 40, 16, true), accent, [0, .36, 0], { fn: (q, x, y, z) => { if (Math.sin(Math.atan2(x, z) + y * 13) > .1) q.copy(pale); } }), F(new THREE.TorusGeometry(.33, .05, 10, 36), '#ffd45a', [0, -.03, 0], { r: [PI / 2, 0, 0] })); for (let i = 0; i < 26; i++) { const a = i * 2.4, y = 1 - i / 13, k = Math.sqrt(Math.max(0, 1 - y * y)); L.push(F(boule(.055, 8), i % 3 ? '#fff6dc' : '#ffd45a', [Math.cos(a) * k * .1, .8 + y * .1, Math.sin(a) * k * .1])); } }
-      if (genre === 'haut') L.push(F(tour([[0, 0], [.5, 0], [.53, .025], [.5, .05], [.32, .06], [.3, .2], [.33, .52], [.33, .55], [.3, .56], [0, .57]], 40), accent, [0, -.06, 0]), F(tour([[.312, .07], [.33, .08], [.325, .2], [.306, .2]], 40), '#ffd45a', [0, -.06, 0]), F(boule(.085, 14), '#fff6dc', [.2, .1, .27]));
-      if (genre === 'noeud') { for (const s of [-1, 1]) L.push(F(nappe((u, v) => { const a = (v - .5) * 2.4, r = Math.sin(PI * (.1 + .75 * u)) * .27 * (.35 + u * .8); return [s * (.04 + u * .42), Math.sin(a) * r, Math.cos(a) * r * .55 * (1 - .3 * u)]; }, 10, 12), accent, [0, .05, 0], { fn: (q, x, y) => q.multiplyScalar(.82 + .3 * Math.abs(Math.sin(y * 24 + Math.abs(x) * 5))) }), F(nappe((u, v) => [s * (.05 + u * .3 + v * .1), -u * .34, .06 + Math.sin(u * 4 + v * 2) * .03], 6, 3), accent, [0, .02, 0])); L.push(F(boule(.095, 14), pale, [0, .05, .06], { s: [.85, 1.1, .8] })); }
-      mesh(fusion(L), uni, h); this.chap = h; }
+    coiffer(this, tete, espece, accent, uni, mesh);
     // écharpe : un gros bourrelet tricoté et deux pans qui volent
     const maille = q => (c, x, y, z) => c.multiplyScalar(.82 + .22 * Math.abs(Math.sin(Math.atan2(x, z) * 22 + y * 60)));
     this.col = mesh(F(new THREE.TorusGeometry(.142, .058, 14, 40), accent, [0, 0, 0], { r: [PI / 2, 0, 0], s: [1.08, 1, 1.12], fn: maille() }), uni, corps); this.pans = [0, 1].map(i => { const t = new Tube(uni, 10, 10, (q, u) => q.copy(acc).multiplyScalar(.85 + .2 * Math.abs(Math.sin(u * 40))).lerp(blanc, u > .8 ? .75 : 0), [0, 0, 1]); corps.add(t.m); return t; });

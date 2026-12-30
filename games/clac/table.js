@@ -4,8 +4,8 @@ import { THREE, PI, C, V, rnd, borne, doux, matiere, greffe, peint, pose, fusion
 import { CARTES, FAMILLES } from './cartes.js';
 import { dessus, dos, tapis } from './dessins.js';
 import { creerBete } from './figurines.js';
-import { Bete as Pantin } from './joueurs.js';
-const Bete = peintre.rust ? peintre.rust.Bete : Pantin; // sculpté dans le moteur Rust, pantin de Three.js sinon
+import { Bete as Pantin, coiffer } from './joueurs.js';
+const Bete = peintre.rust ? class extends peintre.rust.Bete { constructor(espece, accent, leger) { super(espece, accent, leger); coiffer(this, this.tete, espece, accent); } } : Pantin; // sculpté dans le moteur Rust, pantin de Three.js sinon
 import { creerEffets } from './effets.js';
 import { creerSurprises } from './surprises.js';
 

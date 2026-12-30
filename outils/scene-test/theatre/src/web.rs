@@ -1,6 +1,9 @@
 //! Le théâtre dans une page : `commun/rendu/theatre.js` s'en sert. Tout y est numéroté par la page ; rien n'attend de réponse.
 use crate::{peintre::*, vie::*}; use scene_paf::{betes::bete::deballer, geo::V, scene::Finale}; use std::sync::{Arc, Mutex}; use wasm_bindgen::prelude::*;
 fn non(e: impl std::fmt::Display) -> JsError { JsError::new(&e.to_string()) }
+thread_local! { static PREVUS: std::cell::RefCell<String> = Default::default(); }
+/// à appeler avant `ouvrir` : les programmes à traduire d'avance, un par ligne (voir `cles`)
+#[wasm_bindgen] pub fn prevoir(l: String) { PREVUS.with(|p| *p.borrow_mut() = l); }
 #[wasm_bindgen] pub struct Jeu { app: wgpu::Device, file: wgpu::Queue, surface: wgpu::Surface<'static>, reglage: wgpu::SurfaceConfiguration, p: Peintre, betes: Vec<Bete>, os: Vec<f32>, pris: usize, perdue: Arc<Mutex<String>>, carte: String }
 /// numéros réservés aux formes des animaux : deux par animal, à partir d'ici
 const BETES: u32 = 1 << 20;
@@ -10,7 +13,7 @@ impl Jeu {
     pub async fn ouvrir(toile: web_sys::HtmlCanvasElement, fichier: Vec<u8>) -> Result<Jeu, JsError> {
         let (l, h) = (toile.width(), toile.height()); let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let surface = i.create_surface(wgpu::SurfaceTarget::Canvas(toile)).map_err(non)?; let c = i.request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }).await.map_err(non)?;
         let (app, file) = c.request_device(&wgpu::DeviceDescriptor { required_limits: wgpu::Limits::default().or_worse_values_from(&c.limits()), ..Default::default() }).await.map_err(non)?; let mut reglage = surface.get_default_config(&c, l.max(1), h.max(1)).ok_or_else(|| non("surface refusée"))?; reglage.format = reglage.format.remove_srgb_suffix(); surface.configure(&app, &reglage);
-        let perdue = Arc::new(Mutex::new(String::new())); { let p = perdue.clone(); app.set_device_lost_callback(move |_, m| *p.lock().unwrap() = if m.is_empty() { "sans explication".into() } else { m }); } let garde = app.push_error_scope(wgpu::ErrorFilter::Validation); let mut p = Peintre::nouveau(&app, &file, reglage.format); let v = miniz_oxide::inflate::decompress_to_vec(&fichier).map_err(|_| non("planche abîmée"))?; let cote = ((v.len() / 4) as f64).sqrt() as u32; let f = p.illustrer(&app, &file, 0, (cote, cote), &v, false, false); p.partager(&app, f, 0, 0); if let Some(e) = garde.pop().await { return Err(non(e)); }
+        let perdue = Arc::new(Mutex::new(String::new())); { let p = perdue.clone(); app.set_device_lost_callback(move |_, m| *p.lock().unwrap() = if m.is_empty() { "sans explication".into() } else { m }); } let garde = app.push_error_scope(wgpu::ErrorFilter::Validation); let mut p = Peintre::nouveau(&app, &file, reglage.format); let v = miniz_oxide::inflate::decompress_to_vec(&fichier).map_err(|_| non("planche abîmée"))?; let cote = ((v.len() / 4) as f64).sqrt() as u32; let f = p.illustrer(&app, &file, 0, (cote, cote), &v, false, false); p.partager(&app, f, 0, 0); PREVUS.with(|l| p.prevoir(&app, &l.borrow())); if let Some(e) = garde.pop().await { return Err(non(e)); }
         let n = c.get_info(); Ok(Jeu { app, file, surface, reglage, p, betes: vec![], os: vec![], pris: 0, perdue, carte: format!("{} {} {:?}", n.name, n.driver, n.backend) })
     }
     #[wasm_bindgen(getter)] pub fn perdue(&self) -> String { self.perdue.lock().unwrap().clone() }
@@ -31,8 +34,8 @@ impl Jeu {
     /// réglages de sa matière : tête, bouche, yeux
     pub fn reglages(&self, i: usize) -> Vec<f32> { self.betes[i].reglages.clone() }
     pub fn couches(&mut self, i: usize, n: u32) { self.betes[i].couches = n; }
-    /// d : vx, vz, saut, assis, plie, penche x z, torsion, mains (droite x y z, gauche x y z), vivacité, regard x y z, tête x y z, humeur (0 calme, joie, triste, effort, peur, sonné), joues, hanches, tassement, calme ; « pas un nombre » : non demandé. Rend les mains et la tête, dans les mesures de la page
-    pub fn animer(&mut self, i: usize, dt: f64, d: &[f64]) -> Vec<f64> { let v = |k: usize| if d[k].is_nan() { None } else { Some(V(d[k], d[k + 1], d[k + 2])) }; let n = |k: usize| (!d[k].is_nan()).then_some(d[k]); let z = |k: usize| n(k).unwrap_or(0.); let q = Demande { vx: z(0), vz: z(1), saut: z(2), assis: n(3), plie: z(4), penche: [z(5), z(6)], tw: z(7), mains: [v(8), v(11)], vite: z(14), regard: v(15), tete: v(18), humeur: [Humeur::Calme, Humeur::Joie, Humeur::Triste, Humeur::Effort, Humeur::Peur, Humeur::Sonne][(z(21) as usize).min(5)], joues: z(22), h: n(23), sq: n(24), calme: z(25) > 0.5 }; let b = &mut self.betes[i]; b.anime(dt, &q); let t = b.tete(); let [a, c] = b.tenues; vec![a.0, a.1, a.2, c.0, c.1, c.2, t.0, t.1, t.2] }
+    /// d : vx, vz, saut, assis, plie, penche x z, torsion, mains (droite x y z, gauche x y z), vivacité, regard x y z, tête x y z, humeur (0 calme, joie, triste, effort, peur, sonné), joues, hanches, tassement, calme ; « pas un nombre » : non demandé. Rend les mains, la place de la tête et son orientation (trois colonnes), dans les mesures de la page
+    pub fn animer(&mut self, i: usize, dt: f64, d: &[f64]) -> Vec<f64> { let v = |k: usize| if d[k].is_nan() { None } else { Some(V(d[k], d[k + 1], d[k + 2])) }; let n = |k: usize| (!d[k].is_nan()).then_some(d[k]); let z = |k: usize| n(k).unwrap_or(0.); let q = Demande { vx: z(0), vz: z(1), saut: z(2), assis: n(3), plie: z(4), penche: [z(5), z(6)], tw: z(7), mains: [v(8), v(11)], vite: z(14), regard: v(15), tete: v(18), humeur: [Humeur::Calme, Humeur::Joie, Humeur::Triste, Humeur::Effort, Humeur::Peur, Humeur::Sonne][(z(21) as usize).min(5)], joues: z(22), h: n(23), sq: n(24), calme: z(25) > 0.5 }; let b = &mut self.betes[i]; b.anime(dt, &q); let (t, r) = b.tete(); let [a, c] = b.tenues; vec![a.0, a.1, a.2, c.0, c.1, c.2, t.0, t.1, t.2, r.0.0, r.0.1, r.0.2, r.1.0, r.1.1, r.1.2, r.2.0, r.2.1, r.2.2] }
     /* ── une image ── */
     /// oublie les squelettes de l'image d'avant
     pub fn neuve(&mut self) { self.pris = 0; }
@@ -46,6 +49,7 @@ impl Jeu {
         use wgpu::CurrentSurfaceTexture as T; let t = match self.surface.get_current_texture() { T::Success(t) | T::Suboptimal(t) => t, _ => return false }; let m = |k: usize| -> [f32; 16] { c[k..k + 16].try_into().unwrap() }; let f = &c[64..]; let v = Vue { vue: m(0), projection: m(16), oeil: [lumiere[0], lumiere[1], lumiere[2]], ombre: (m(32), m(48)), lumiere: lumiere.to_vec(), finale: Finale { net: f[0], vite: f[1], fond: f[2], flou: f[3], eclat: f[4], sat: f[5], ombre: [f[6], f[7], f[8]] }, expo: f[9], creux: (f[10], f[11]), ombres: f[12] > 0.5, decoupe: f[13] > 0.5 };
         let e = t.texture.create_view(&Default::default()); self.p.peindre(&self.app, &self.file, (self.reglage.width, self.reglage.height), &v, objets, &self.os[..self.pris * 1024], plus, Some(&e)); self.file.present(t); true
     }
+    pub fn cles(&self) -> String { self.p.cles().join("\n") }
     /// dessins, triangles, programmes de la dernière image
     pub fn compte(&self) -> Vec<u32> { self.p.compte.to_vec() }
 }
