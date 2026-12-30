@@ -90,7 +90,7 @@ export function start(root, { best, garder, tactile, done }) {
   function cadrage() { const hautE = M.h > M.w, o = {}; if (st === 'play' || st === 'pause') { const d = o.duo = face(); ui.classList.toggle('face', d); document.body.classList.toggle('face', d); if (d) { o.bas = .17; o.haut = .13; } else if (tactile) { if (hautE) o.zoom = .94; o.bas = hautE ? .2 : .06; o.haut = hautE ? .12 : .12; } else { o.haut = .1; o.bas = .02; } if (ph === 'regle' || ph === 'coupe' && !d) { if (ph === 'regle') o.haut = d ? .4 : hautE ? .3 : tactile ? .44 : .3; } if (ph === 'coupe') o.haut = o.bas = .04; } else { ui.classList.remove('face'); document.body.classList.remove('face'); if (hautE) { o.bas = st === 'choix' ? .6 : .5; o.haut = .06; } else { o.dx = st === 'choix' ? .3 : .2; } } return o; }
   const finesse = creerFinesse(k => { M.affiner(k); T.finesse(k); });
   function dessiner(dt) { T.image(dt, t, cadrage()); }
-  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); finesse.image(x, t > 3 && st !== 'pause'); }
+  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = Math.max(0, x - last), dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); finesse.image(x, t > 3 && st !== 'pause'); }
   const go = () => { cancelAnimationFrame(id); last = performance.now(); id = requestAnimationFrame(boucle); };
 
   const dbg = { vis, pret: false, T, M, son, R, get N() { return N; }, get ph() { return ph; }, tenues,

@@ -1,5 +1,5 @@
 // Les musiciens de « Tralala » : six animaux en fourrure derrière le marimba. Leurs maillets connaissent les notes à venir et tombent pile dessus.
-import { teteSculptee } from '../../commun/rendu/tetes.js';
+import { teteSculptee } from '../../commun/rendu/tetes.js'; import { contourner } from '../../commun/rendu/ecart.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { THREE, PI, V, C, F, unir, boule, tour, tube, rouleau, cone, rnd, vers, borne, doux, halo, laque, mat } from './formes.js';
 
@@ -91,7 +91,7 @@ export function creerBete(nom, leger) {
     // bras : le bout du maillet est exactement où la note le demande, la main et le bras suivent
     mains.forEach((m, i) => {
       const c = cible[i]; m.tip.set(c.x, c.y + c.h, c.z); m.ep.set(m.s * .74, -.06, .28); corps.updateMatrix(); m.ep.applyMatrix4(corps.matrix);
-      A.copy(m.ep); A.y += .15 + c.h * .55; A.x += m.s * .25; A.sub(m.tip).setLength(1.5); m.h.copy(m.tip).add(A); m.main.position.copy(m.h); O.position.copy(m.h); O.lookAt(m.tip); m.main.quaternion.copy(O.quaternion);
+      A.copy(m.ep); A.y += .08 + c.h * .35; A.x += m.s * .55; A.z += .3; A.sub(m.tip).setLength(1.5); m.h.copy(m.tip).add(A); if (sculptee) contourner(m.h, m.tip, tete, { marge: .24 }); /* le manche garde sa longueur */ A.subVectors(m.h, m.tip).setLength(1.5); m.h.copy(m.tip).add(A); m.main.position.copy(m.h); O.position.copy(m.h); O.lookAt(m.tip); m.main.quaternion.copy(O.quaternion);
       B.subVectors(m.h, m.ep); const l = Math.max(.35, B.length()); m.bras.position.copy(m.ep); O.position.copy(m.ep); O.lookAt(m.h); m.bras.quaternion.copy(O.quaternion); m.bras.scale.set(1, 1, l);
     });
   }

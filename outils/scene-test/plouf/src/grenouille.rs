@@ -25,16 +25,22 @@ pub const VISAGE: usize = 30;
     Joie, Oups, Ravi }
 /// comment elle se tient : `e` de 0, assise, à 1, détendue ; `m` bras en avant pour amortir ; `n` bras levés ; `bat` : les jambes battent (en vol)
 #[derive(Clone, Copy, Default, Debug)] pub struct Tenue { pub e: f64, pub m: f64, pub n: f64, pub bat: f64 }
+/// ce qui la porte, quand il est à portée de pattes. `h` : hauteur du bassin au-dessus de l'appui ; `penche` : bascule du corps ; `ech` : ce qui l'étire
+#[derive(Clone, Copy, Debug)] pub struct Appui { pub h: f64, pub penche: f64, pub ech: V }
+/// le point autour duquel elle bascule
+pub const PIVOT: V = V(0., 0.45, 0.);
 /// une matrice qui étire
 pub fn etirer(x: f64, y: f64, z: f64) -> Rep { Rep { r: Rot(V(x, 0., 0.), V(0., y, 0.), V(0., 0., z)), p: NUL } }
 fn yxz(x: f64, y: f64, z: f64) -> Rot { Rot::y(y) * Rot::x(x) * Rot::z(z) }
-/// les os, dans l'ordre de `OS`, chacun placé dans le monde. `corps` : le bassin
-pub fn poser(corps: Rep, tete: Rot, t: Tenue) -> [Rep; OS] {
+/// les os, dans l'ordre de `OS`, chacun placé dans le monde. `corps` : le bassin. Tant que l'appui est à portée, pattes et mains y restent collées : le corps monte, elles se tendent ; il redescend, elles se posent d'abord et plient ensuite
+pub fn poser(corps: Rep, tete: Rot, t: Tenue, appui: Option<Appui>) -> [Rep; OS] {
     let mut o = [corps; OS]; let cou = V(0., 0.62, 0.05); o[TETE] = corps * Rep { r: tete, p: cou - tete * cou }; let k = t.e * t.e * (3. - 2. * t.e); let a = t.m.max(t.n);
     for c in 0..2 { let s = if c == 0 { -1. } else { 1. };
-        let mut membre = |i: usize, a: V, b: V, vers: V, l: f64, pied: Rot| { let (g, b) = pli(a, b, l, l, vers); let r = |p: V, q: V| corps * Rep { r: Rot::selon(q - p, V(1., 0.2, 0.3)), p }; o[os(c, i)] = r(a, g); o[os(c, i + 1)] = r(g, b); o[os(c, i + 2)] = corps * Rep { r: pied, p: b }; };
-        membre(0, V(s * mel(0.27, 0.23, k), mel(0.3, 0.27, k), mel(-0.14, -0.22, k)), V(s * mel(0.4, 0.5, k), mel(0.055, -0.16, k) + libm::sin(k * PI) * 0.06, mel(-0.2, -0.8, k) + t.bat * 0.08 * if c == 1 { 1. } else { -1. }), V(s * mel(0.75, 1., k), mel(0.35, 0.1, k), mel(1., 0.25, k)), 0.4, yxz(mel(0., 2.15, k), s * mel(0.62, 0.5, k), 0.));
-        membre(3, V(s * 0.27, mel(0.5, 0.56, a), 0.16), V(s * mel(mel(0.27, 0.36, t.m), 0.5, t.n), mel(mel(0.045, 0.3, t.m), 1., t.n), mel(mel(0.36, 0.6, t.m), 0.3, t.n)), V(s, -0.1, mel(-0.6, -0.2, a)), 0.25, yxz(mel(mel(0., 0.25, t.m), -1.2, t.n), s * mel(0.35, 0.1, a), 0.));
+        // la place assise, ramenée dans le repère du corps qui monte, bascule et s'étire ; `loin` : à quelle hauteur la patte lâche
+        let colle = |b: V, pied: Rot, assis: V, cap: f64, loin: f64| match appui { Some(s) if s.h < loin => { let w = 1. - doux(loin * 0.6, loin, s.h); let q = V(assis.0, (assis.1 - s.h) / s.ech.1, assis.2) - PIVOT; let q = Rot::x(s.penche) * q + PIVOT; (b.vers(q, w), pied.vers(Rot::x(s.penche) * Rot::y(cap), w).net()) } _ => (b, pied) };
+        let mut membre = |i: usize, a: V, (b, pied): (V, Rot), vers: V, l: f64| { let (g, b) = pli(a, b, l, l, vers); let r = |p: V, q: V| corps * Rep { r: Rot::selon(q - p, V(1., 0.2, 0.3)), p }; o[os(c, i)] = r(a, g); o[os(c, i + 1)] = r(g, b); o[os(c, i + 2)] = corps * Rep { r: pied, p: b }; };
+        membre(0, V(s * mel(0.27, 0.23, k), mel(0.3, 0.27, k), mel(-0.14, -0.22, k)), colle(V(s * mel(0.4, 0.5, k), mel(0.055, -0.16, k) + libm::sin(k * PI) * 0.06, mel(-0.2, -0.8, k) + t.bat * 0.08 * if c == 1 { 1. } else { -1. }), yxz(mel(0., 2.15, k), s * mel(0.62, 0.5, k), 0.), V(s * 0.4, 0.055, -0.2), s * 0.62, 0.52), V(s * mel(0.75, 1., k), mel(0.35, 0.1, k), mel(1., 0.25, k)), 0.4);
+        membre(3, V(s * 0.27, mel(0.5, 0.56, a), 0.16), colle(V(s * mel(mel(0.27, 0.36, t.m), 0.5, t.n), mel(mel(0.045, 0.3, t.m), 1., t.n), mel(mel(0.36, 0.6, t.m), 0.3, t.n)), yxz(mel(mel(0., 0.25, t.m), -1.2, t.n), s * mel(0.35, 0.1, a), 0.), V(s * 0.27, 0.045, 0.36), s * 0.35, if t.n > 0.2 { 0. } else { 0.16 }), V(s, -0.1, mel(-0.6, -0.2, a)), 0.25);
     } o
 }
 /// place de la i-ème fleur de la couronne, sur la tête
