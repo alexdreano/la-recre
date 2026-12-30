@@ -17,6 +17,11 @@ impl Lieu<'_> {
         for (q, (s, c, k)) in p.pts.iter().zip(&l) { let d = dans(q.p, g); o.place.extend([d[0], d[1], d[2], (q.poli * 255.) as u16 | (q.genre as u16) << 8]); o.uv.extend(q.uv.map(|v| (v / 0.005 + 32768.).round().clamp(0., 65535.) as u16)); o.normale.extend([petit(q.n.0), petit(q.n.1), petit(q.n.2), petit(q.lueur)]); o.lumiere.extend([q.c[0].sqrt(), q.c[1].sqrt(), q.c[2].sqrt(), *c].map(sur8)); o.jour.extend([s[0], s[1], s[2], (k / 4.).sqrt()].map(sur8)); }
         for t in &p.tri { let [a, b, c] = t.map(|i| p.pts[i as usize]); let n = (b.p - a.p).croix(c.p - a.p); if n.long() < 1e-10 { continue; } o.tri.extend(if n.dot(a.n + b.n + c.n) < 0. { [t[0], t[2], t[1]] } else { *t }); } o
     }
+    /// le bâti rangé par carrés de `cote` mètres, chacun caché quand la caméra ne le voit pas
+    pub fn pierres(&self, p: &Pile, cote: f64, loin: bool, rayons: usize) -> Vec<Pierre> {
+        let mut z: std::collections::BTreeMap<(i64, i64), Vec<[u32; 3]>> = Default::default(); for t in &p.tri { let c = t.map(|i| p.pts[i as usize].p); let c = (c[0] + c[1] + c[2]) * (1. / 3.); z.entry(((c.0 / cote).floor() as i64, (c.2 / cote).floor() as i64)).or_default().push(*t); }
+        z.values().map(|l| { let mut q = Pile::default(); let mut rang = std::collections::HashMap::new(); for t in l { q.tri.push(t.map(|i| *rang.entry(i).or_insert_with(|| { q.pts.push(p.pts[i as usize]); q.pts.len() as u32 - 1 }))); } self.pierre(&q, loin, rayons) }).collect()
+    }
     /// le feuillage rangé par carrés de `cote` mètres : chacun se cache quand la caméra ne le voit pas (`decor::zones`)
     pub fn feuillages(&self, l: &[Carte], cote: f64, loin: bool) -> Vec<Feuillage> { let mut z: std::collections::BTreeMap<(i64, i64), Vec<Carte>> = Default::default(); for f in l { z.entry(((f.p.0 / cote).floor() as i64, (f.p.2 / cote).floor() as i64)).or_default().push(*f); } z.values().map(|l| self.feuillage(l, loin)).collect() }
     pub fn feuillage(&self, l: &[Carte], loin: bool) -> Feuillage {
