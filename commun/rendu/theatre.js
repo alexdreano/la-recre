@@ -12,18 +12,30 @@ const borne = v => v < -1 ? -1 : v > 1 ? 1 : v, V3 = THREE.Vector3, _b = new V3(
 export async function brancher(racine, { betes = {}, attente, tactile = false, jeu = '' } = {}) {
   const toile = document.createElement('canvas'); toile.width = Math.max(4, racine.clientWidth || innerWidth); toile.height = Math.max(4, racine.clientHeight || innerHeight); let tic;
   try {
-    if (attente) tic = setInterval(() => { const { faits, tous } = avance(); attente(faits, tous); }, 400); const noms = [...new Set(Object.values(betes))], perte = new Promise((_, non) => guetter(non)); perte.catch(() => { });
+    const ecran = new Ecran(toile); if (attente) tic = setInterval(() => { const { faits, tous } = avance(); attente(faits, tous); }, 400); const noms = [...new Set(Object.values(betes))], perte = new Promise((_, non) => guetter(non)); perte.catch(() => { });
     const [M, ...L] = await Promise.race([Promise.all([charger(toile, { moteur: async () => { const [M, l] = await Promise.all([import('./theatre/moteur.js'), Object.keys(betes).length ? fetch(ICI(`programmes-${jeu}.txt`)).then(r => r.ok ? r.text() : '').catch(() => '') : '']); return { Jeu: M.Jeu, async default() { await M.default(); M.prevoir(l); } }; }, fichier: ICI('feuilles.bin') }), ...noms.map(n => fetch(ICI(n + '.bin')).then(r => { if (!r.ok) throw new Error(`${n} : ${r.status}`); return r.arrayBuffer(); }))]), perte]);
-    peintre.rust = new Pont(M, toile, betes, new Map(noms.map((n, i) => [n, new Uint8Array(L[i])])), tactile); return peintre.rust;
+    peintre.rust = new Pont(M, toile, betes, new Map(noms.map((n, i) => [n, new Uint8Array(L[i])])), tactile, ecran); return peintre.rust;
   } catch (e) { peintre.rust = null; throw new Error(`${e?.message || e} ${journal()}`, { cause: e }); } finally { clearInterval(tic); guetter(null); }
 }
 
 // Un programme demandé en cours de route se traduit à côté ; en l'attendant, ce qui s'en sert n'est pas dessiné, au lieu d'arrêter l'image. Ce qui ne se peint qu'une fois (portraits, motifs) attend, lui
-const programmes = { sauter: false, faits: new WeakMap() };
+const programmes = { sauter: false, faits: new WeakMap(), trous: 0 };
+// L'image se peint à part et n'arrive à l'écran qu'entière. Il lui manque des objets (programmes encore en route) : l'écran garde la précédente, `RETENUE` au plus en pleine partie, davantage pour la toute première. Et une toile qui change un instant de taille, pour relire un petit dessin, retrouve ce qu'elle montrait
+const RETENUE = 400, PREMIERE = 8000;
+class Ecran {
+  constructor(toile) {
+    const x = toile.getContext('webgpu'), regler = x.configure, prendre = x.getCurrentTexture; Object.assign(this, { x, prendre, direct: 0, tampon: null, pleine: false, depuis: 0, vue: false }); this.prete = new Promise(r => { this.montree = r; });
+    x.configure = d => { this.app = d.device; this.format = d.format; regler.call(x, { ...d, usage: (d.usage ?? GPUTextureUsage.RENDER_ATTACHMENT) | GPUTextureUsage.COPY_DST }); };
+    x.getCurrentTexture = () => { if (this.direct) return prendre.call(x); const l = toile.width, h = toile.height; let t = this.tampon; if (!t || t.width !== l || t.height !== h) { t?.destroy(); this.pleine = false; t = this.tampon = this.app.createTexture({ size: [l, h], format: this.format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING }); } return t; };
+  }
+  coller() { const t = this.tampon, c = this.x.canvas; if (!t || t.width !== c.width || t.height !== c.height) return; const e = this.app.createCommandEncoder(); e.copyTextureToTexture({ texture: t }, { texture: this.prendre.call(this.x) }, [t.width, t.height]); this.app.queue.submit([e.finish()]); }
+  // une image vient d'être peinte, à laquelle il manque `trous` dessins
+  montrer(trous) { const m = performance.now(); if (trous) { this.depuis ||= m; if (m - this.depuis < (this.vue ? RETENUE : PREMIERE)) { this.pleine = false; return; } } else this.depuis = 0; this.pleine = !trous; this.coller(); if (!this.vue) { this.vue = true; this.montree(); } }
+}
 function assouplir() {
   const A = GPUDevice.prototype, P = GPURenderPassEncoder.prototype; if (A.souple || !A.createRenderPipelineAsync) return; A.souple = true; const un = A.createRenderPipeline, prendre = P.setPipeline, J = programmes.faits;
-  A.createRenderPipeline = function (d) { if (d.layout === 'auto') return un.call(this, d); const v = { vrai: null, faire: () => un.call(this, d) }, jeton = {}; J.set(jeton, v); this.createRenderPipelineAsync(d).then(t => { v.vrai ||= t; programmes.arrive?.(); }, () => { }); return jeton; };
-  P.setPipeline = function (t) { const v = J.get(t); if (v && !v.vrai && !programmes.sauter) v.vrai = v.faire(); this.attend = !!v && !v.vrai; if (!this.attend) prendre.call(this, v ? v.vrai : t); };
+  A.createRenderPipeline = function (d) { if (d.layout === 'auto') return un.call(this, d); const v = { vrai: null, nom: d.label, faire: () => un.call(this, d) }, jeton = {}; J.set(jeton, v); this.createRenderPipelineAsync(d).then(t => { v.vrai ||= t; programmes.arrive?.(); }, () => { }); return jeton; };
+  P.setPipeline = function (t) { const v = J.get(t); if (v && !v.vrai && !programmes.sauter) v.vrai = v.faire(); this.attend = !!v && !v.vrai; this.nomme = v?.nom; if (!this.attend) prendre.call(this, v ? v.vrai : t); };
   // il arrive qu'un navigateur refuse de donner une image dessinée à l'instant : on la relit, comme avant
   const Q = GPUQueue.prototype, coller = Q.copyExternalImageToTexture;
   Q.copyExternalImageToTexture = function (s, d, t) {
@@ -32,12 +44,12 @@ function assouplir() {
       if (s.flipY) { const f = new Uint8ClampedArray(o.length), l = w * 4; for (let y = 0; y < h; y++) f.set(o.subarray(y * l, y * l + l), (h - 1 - y) * l); o = f; } this.writeTexture({ texture: d.texture, mipLevel: d.mipLevel || 0 }, o, { bytesPerRow: w * 4 }, [w, h]);
     }
   };
-  for (const n of ['draw', 'drawIndexed']) { const f = P[n]; P[n] = function (...a) { if (!this.attend) f.apply(this, a); }; }
+  for (const n of ['draw', 'drawIndexed']) { const f = P[n]; P[n] = function (...a) { if (this.attend) { programmes.trous++; if (globalThis.EXPLIQUE) (globalThis.TROUS ||= []).push([performance.now() | 0, this.nomme]); } else f.apply(this, a); }; }
 }
 
 class Pont {
   Bete = BeteRust;
-  constructor(M, toile, betes, octets, tactile) { Object.assign(this, { M, toile, betes, octets, tactile }); this.formes = new Map(); this.mats = new Map(); this.images = new Map(); this.libres = new Map(); this.pretes = new WeakSet(); this.net = 0; this.traduites = new Map(); this.toiles = new Map(); this.lit = false; this.reflet = null; this.n = 1; this.nm = 1; this.O = new Float32Array(PAR * 1024); this.k = 0; this.lum = new Float32Array(272); this.c = new Float32Array(149); this.vide = new Float32Array(256); this.vide[2] = 1; this.finale = null; this.compteur = 0; }
+  constructor(M, toile, betes, octets, tactile, ecran) { Object.assign(this, { M, toile, betes, octets, tactile, ecran }); this.formes = new Map(); this.mats = new Map(); this.images = new Map(); this.libres = new Map(); this.pretes = new WeakSet(); this.net = 0; this.traduites = new Map(); this.toiles = new Map(); this.lit = false; this.reflet = null; this.n = 1; this.nm = 1; this.O = new Float32Array(PAR * 1024); this.k = 0; this.lum = new Float32Array(272); this.c = new Float32Array(149); this.vide = new Float32Array(256); this.vide[2] = 1; this.finale = null; this.compteur = 0; }
   // ce que le jeu prend pour un WebGLRenderer
   rendu(libre, o = {}) {
     if (libre) {
@@ -53,29 +65,35 @@ class Pont {
   chaine(R) { this.enChaine = true; const p = this, A = { chaine: true, L: [], viewport: new THREE.Vector4(), scissor: new THREE.Vector4() }; let W = 4, H = 4; return { A, get W() { return W; }, get H() { return H; }, taille(w, h) { W = w; H = h; }, destroy() { }, finir(cam, net, o = {}) { const L = A.L; A.L = []; R.setRenderTarget(null); if (!L.length) return; const [a, b, c] = net; p.finale = { net: a, vite: b - a, fond: c - a, flou: Math.min(4, o.flou ?? 3), eclat: (o.eclat ?? .6) * .8, sat: (o.sat ?? 1.12) * .95, expo: o.expo, ombre: o.ombre?.isColor ? o.ombre : new THREE.Color(o.ombre || '#1a1a4c') }; const f = p.finale; p.finale = null; p.file = L.map(([S, cam, k]) => [R, S, cam, f, k]); p.bientot(); } }; }
   // les scènes d'une même image s'ajoutent, puis partent ensemble : à la fin du calcul en cours, ou dès que quelqu'un lit la toile
   bientot() { if (this.prevue) return; this.prevue = true; queueMicrotask(() => this.partir()); }
-  partir(lue) { this.prevue = false; const L = this.file; this.file = []; if (!L.length) return; this.derniere = L; this.quandDernier = performance.now(); const fin = L[0][3], G = []; for (const x of L) { const g = G.at(-1); if (g && g.cam === x[2] && !x[4] && !g.cadre) g.S.push(x[1]); else G.push({ R: x[0], cam: x[2], S: [x[1]], cadre: x[4], avant: x[5] }); } programmes.sauter = !lue; G.forEach((g, i) => { g.avant?.(); this.suite = { garder: i > 0, dernier: i === G.length - 1, cadre: g.cadre, seule: G.length === 1 }; this.dessiner(g.R, g.S[0], g.cam, fin, g.S.slice(1)); for (const s of g.S) this.preparerScene(s); }); programmes.sauter = false; this.suite = null; }
+  partir(lue) { this.prevue = false; const L = this.file; this.file = []; if (!L.length) return; this.derniere = L; this.quandDernier = performance.now(); programmes.trous = 0; const fin = L[0][3], G = []; for (const x of L) { const g = G.at(-1); if (g && g.cam === x[2] && !x[4] && !g.cadre) g.S.push(x[1]); else G.push({ R: x[0], cam: x[2], S: [x[1]], cadre: x[4], avant: x[5] }); } programmes.sauter = !lue; G.forEach((g, i) => { g.avant?.(); this.suite = { garder: i > 0, dernier: i === G.length - 1, cadre: g.cadre, seule: G.length === 1 }; this.dessiner(g.R, g.S[0], g.cam, fin, g.S.slice(1)); for (const s of g.S) this.preparerScene(s); }); programmes.sauter = false; this.suite = null; }
   // les couleurs d'un ciel préparé pour les reflets : en haut, à l'horizon, en bas
   versCible(R, S, cam, t) { const x = t.texture; let i = this.toiles.get(x.uuid); if (!i || i.l !== t.width || i.h !== t.height) { i = { id: this.M.toile(i?.id || 0, t.width, t.height, !!x.generateMipmaps, this.bords(x)), l: t.width, h: t.height, plat: !t.depthBuffer, neuve: true }; if (!this.toiles.has(x.uuid)) { const fin = () => { x.removeEventListener('dispose', fin); this.M.effacer(i.id); this.toiles.delete(x.uuid); }; x.addEventListener('dispose', fin); } this.toiles.set(x.uuid, i); this.quand = this.compteur; } const s = t.viewport, entier = !s || !s.x && !s.y && s.z >= t.width && s.w >= t.height, f = R.fond, fa = R.fondA ?? 1; const c = t.scissorTest ? t.scissor : null; i.r = new Float32Array([i.plat ? 1 : 0, !R.autoClear && !i.neuve ? 1 : 0, entier ? 0 : s.x, entier ? 0 : s.y, entier ? 0 : s.z, entier ? 0 : s.w, f?.r || 0, f?.g || 0, f?.b || 0, fa, c?.x || 0, c?.y || 0, c?.z || 0, c?.w || 0]); i.neuve = false; this.vers = i; this.dessiner(R, S, cam, { net: 1e4, vite: 1, fond: 1, flou: 0, eclat: 0, sat: 1, ombre: BLANC }); this.vers = null; return true; }
   bords(t) { return (t.wrapS === THREE.RepeatWrapping ? 1 : t.wrapS === THREE.MirroredRepeatWrapping ? 2 : 0) + (t.magFilter === THREE.NearestFilter ? 3 : 0); }
   // ce qui est peint dans une image, relu tout de suite : elle passe par la toile
-  relire(t, x, y, w, h, d) {
+  relire(t, x, y, w, h, d) { return this.petite(() => this.relire_(t, x, y, w, h, d)); }
+  photo(R, S, cam, n) { return this.petite(() => this.photo_(R, S, cam, n)); }
+  // la toile sert un instant à autre chose que l'image du jeu
+  petite(f) { if (!this.ecran.direct && this.file) this.partir(); this.ecran.direct++; try { return f(); } finally { if (!--this.ecran.direct) this.ecran.coller(); } }
+  relire_(t, x, y, w, h, d) {
     const x0 = t.texture, i = this.toiles.get(x0.uuid); if (!i) return; const c = this.toile, W = c.width, H = c.height, k = document.createElement('canvas'), g = k.getContext('2d', { willReadFrequently: true }); k.width = i.l; k.height = i.h; this.partir(); c.width = i.l; c.height = i.h; this.M.tailler(i.l, i.h);
     const tirer = q => { this.M.montrer(i.id, q); this.lire(g, () => g.drawImage(c, 0, 0)); return g.getImageData(x, y, w, h).data; }, a = tirer(x0.colorSpace === THREE.SRGBColorSpace ? 2 : 0), b = tirer(1); c.width = W; c.height = H; this.M.tailler(W, H); if (d instanceof Uint16Array || d instanceof Float32Array) { const n = d instanceof Uint16Array ? v => THREE.DataUtils.toHalfFloat(v / 255) : v => v / 255; for (let j = 0; j < w * h * 4; j++) d[j] = n(j % 4 === 3 ? b[j - 3] : a[j]); return; } for (let j = 0; j < w * h * 4; j += 4) { d[j] = a[j]; d[j + 1] = a[j + 1]; d[j + 2] = a[j + 2]; d[j + 3] = b[j]; }
   }
   // ce que Three.js laisse faire à un objet juste avant de le dessiner : un miroir y prépare son reflet
   avant(R, S, cam) { if (this.dedans) return; this.dedans = true; const f = o => { if (!o.visible) return; if (o.onBeforeRender !== RIEN && o.isMesh) { const p = programmes.sauter; o.onBeforeRender(R, S, cam, o.geometry, o.material, null); programmes.sauter = p; } for (const e of o.children) f(e); }; f(S); this.dedans = false; }
+  // ce qu'on voit d'un point, des quatre côtés, en haut et en bas : six petites vues côte à côte sur la même toile, lues d'un coup. Une lecture par vue arrêtait l'image six fois
   reflets(R, S, ou = OEIL.position) {
-    const n = 8, voir = (x, y, z, f) => { const c = new THREE.PerspectiveCamera(f, 1, .1, 1000); c.up.set(0, y ? 0 : 1, y ? 1 : 0); c.position.copy(ou); c.lookAt(ou.x + x, ou.y + y, ou.z + z); c.updateMatrixWorld(); const d = this.pixels(R, S, c, n); let r = 0, v = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; v += d[i + 1]; b += d[i + 2]; } const k = d.length / 4 * 255; return new THREE.Color().setRGB(r / k, v / k, b / k, THREE.SRGBColorSpace); };
-    const texture = new THREE.Texture(), H = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].map(d => voir(...d, 60)), m = new THREE.Color(0); for (const c of H) m.add(c.multiplyScalar(.25)); texture.userData.air = { haut: voir(0, 1, 0, 110), milieu: m, bas: m.clone(), terre: voir(0, -1, 0, 110) }; return { texture, dispose() { }, width: 1, height: 1 };
+    const n = 8, V = [[1, 0, 0, 60], [-1, 0, 0, 60], [0, 0, 1, 60], [0, 0, -1, 60], [0, 1, 0, 110], [0, -1, 0, 110]].map(([x, y, z, f]) => { const c = new THREE.PerspectiveCamera(f, 1, .1, 1000); c.up.set(0, y ? 0 : 1, y ? 1 : 0); c.position.copy(ou); c.lookAt(ou.x + x, ou.y + y, ou.z + z); c.updateMatrixWorld(); return c; }), d = this.petite(() => this.pixels_(R, S, V, n)), l = n * V.length;
+    const [a, b, c, e, haut, terre] = V.map((_, i) => { const q = [0, 0, 0]; for (let y = 0; y < n; y++) for (let x = i * n; x < i * n + n; x++) for (let j = 0; j < 3; j++) q[j] += d[(y * l + x) * 4 + j]; return new THREE.Color().setRGB(...q.map(v => v / (n * n * 255)), THREE.SRGBColorSpace); }), milieu = new THREE.Color(0); for (const k of [a, b, c, e]) milieu.add(k.multiplyScalar(.25)); const texture = new THREE.Texture(); texture.userData.air = { haut, milieu, bas: milieu.clone(), terre }; return { texture, dispose() { }, width: 1, height: 1 };
   }
-  pixels(R, S, cam, n) {
-    const t = this.toile, w = t.width, h = t.height, k = this.essai ||= document.createElement('canvas'); k.width = k.height = n; const x = k.getContext('2d', { willReadFrequently: true }); this.partir(); t.width = t.height = n; this.M.tailler(n, n); this.dessiner(R, S, cam, { net: 1e4, vite: 1, fond: 1, flou: 0, eclat: 0, sat: 1, ombre: BLANC }); this.lire(x, () => x.drawImage(t, 0, 0, n, n)); const d = x.getImageData(0, 0, n, n).data; t.width = w; t.height = h; this.M.tailler(w, h); return d;
+  pixels_(R, S, V, n) {
+    const t = this.toile, w = t.width, h = t.height, l = n * V.length, k = document.createElement('canvas'), su = this.suite; k.width = l; k.height = n; const x = k.getContext('2d', { willReadFrequently: true }); t.width = l; t.height = n; this.M.tailler(l, n);
+    V.forEach((cam, i) => { this.suite = { garder: i > 0, dernier: i === V.length - 1, cadre: [i * n, 0, n, n] }; this.dessiner(R, S, cam, { net: 1e4, vite: 1, fond: 1, flou: 0, eclat: 0, sat: 1, ombre: BLANC }); }); this.suite = su; this.lire(x, () => x.drawImage(t, 0, 0, l, n)); const d = x.getImageData(0, 0, l, n).data; t.width = w; t.height = h; this.M.tailler(w, h); return d;
   }
   lire(x, f) { this.lit = true; f(); this.lit = false; }
   // l'image finale, à la place de celle de commun/rendu/image.js : mêmes réglages
   image(R) { const p = this; return { taille() { }, destroy() { }, rendre(S, vues, d, o = {}) { const cam = Array.isArray(vues) ? vues[0].cam : vues, net = o.net ? d + o.net * .6 : d; p.finale = { net, vite: o.vite || 14, fond: o.fond || 60, flou: o.flou ?? 3, eclat: (o.eclat ?? .6) * .8, sat: (o.sat ?? 1.1) * .95, ombre: o.ombre?.isColor ? o.ombre : new THREE.Color(o.ombre || '#1a1a4c') }; R.render(S, cam); p.finale = null; } }; }
   // un objet détouré, n × n points : sur fond noir puis sur fond blanc, la différence dit ce qu'il couvre
-  photo(R, S, cam, n) {
+  photo_(R, S, cam, n) {
     const t = this.toile, w = t.width, h = t.height, av = S.background, e = R.toneMappingExposure, k = this.essai ||= document.createElement('canvas'); k.width = k.height = n; const x = k.getContext('2d', { willReadFrequently: true }), tirer = c => { S.background = c; this.dessiner(R, S, cam, { net: 1e4, vite: 1, fond: 1, flou: 0, eclat: 0, sat: 1.06, ombre: BLANC }); x.clearRect(0, 0, n, n); x.drawImage(t, 0, 0, n, n); return x.getImageData(0, 0, n, n); };
     t.width = t.height = n; this.M.tailler(n, n); R.toneMappingExposure = 1; const a = tirer(NOIR), b = tirer(BLANC); S.background = av; R.toneMappingExposure = e; t.width = w; t.height = h; this.M.tailler(w, h); const W = Math.max(1, b.data[0] - a.data[0]); for (let i = 0; i < a.data.length; i += 4) { const q = Math.max(0, Math.min(1, 1 - (b.data[i + 1] - a.data[i + 1]) / W)); for (let j = 0; j < 3; j++) a.data[i + j] = q > .01 ? Math.min(255, a.data[i + j] / q) : 0; a.data[i + 3] = q * 255; } return a;
   }
@@ -170,7 +188,7 @@ class Pont {
     // la vue du soleil
     const s = parSpot || di[0]; if (parSpot) parSpot.shadow.updateMatrices(parSpot); const sc = s?.castShadow && s.shadow.camera; c.set(cam.matrixWorldInverse.elements, 0); c.set(cam.projectionMatrix.elements, 16); if (sc && parSpot) { c.set(sc.matrixWorldInverse.elements, 32); c.set(sc.projectionMatrix.elements, 48); } else if (sc) { sc.position.setFromMatrixPosition(s.matrixWorld); _v.setFromMatrixPosition(s.target.matrixWorld); sc.lookAt(_v); sc.updateMatrixWorld(); sc.updateProjectionMatrix(); c.set(sc.matrixWorldInverse.elements, 32); c.set(sc.projectionMatrix.elements, 48); } else { c.set(UN.elements, 32); c.set(LOIN.elements, 48); }
     c[64] = fin.net; c[65] = fin.vite; c[66] = fin.fond; c[67] = fin.flou; c[68] = fin.eclat; c[69] = fin.sat; c[70] = fin.ombre.r; c[71] = fin.ombre.g; c[72] = fin.ombre.b; c[73] = (R.toneMappingExposure ?? 1) * (fin.expo || 1); c[74] = this.tactile || this.sobre ? 0 : (ud.creux ?? .85); c[75] = ud.rayon ?? .45; c[76] = 1; c[77] = 0; const su = this.suite; c[78] = su?.garder ? 1 : 0; c[79] = su && !su.dernier ? 1 : 0; const q = su?.cadre; c[80] = q ? q[0] : 0; c[81] = q ? q[1] : 0; c[82] = q ? q[2] : 0; c[83] = q ? q[3] : 0; if (su && (su.garder || q)) c[74] = 0;
-    if (this.vers) { this.M.dessiner_vers(this.vers.id, this.vers.l, this.vers.h, this.vers.r, c, L, ud.plus || this.vide, this.O.subarray(0, this.k * PAR)); return; } this.M.dessiner(c, L, ud.plus || this.vide, this.O.subarray(0, this.k * PAR)); if (this.compteur % 240 === 0) this.balayer();
+    if (this.vers) { this.M.dessiner_vers(this.vers.id, this.vers.l, this.vers.h, this.vers.r, c, L, ud.plus || this.vide, this.O.subarray(0, this.k * PAR)); return; } this.M.dessiner(c, L, ud.plus || this.vide, this.O.subarray(0, this.k * PAR)); if (!this.ecran.direct && !(su && !su.dernier)) this.ecran.montrer(programmes.sauter ? programmes.trous : 0); if (this.compteur % 240 === 0) this.balayer();
   }
   ciel(q) { if (!this.carre) { this.carre = this.n++; this.M.forme(this.carre, 0, new Uint8Array(216), new Uint32Array(0), 0, 0, 0, 0); } const i = this.ligne(this.carre, q.id, 0, 0, this.libreAussi ? -1e4 : 100, 0, 6, 1); /* un jeu peut avoir une couleur de fond et, dessus, son propre ciel */ this.O[i + 16] = this.O[i + 21] = this.O[i + 26] = this.O[i + 31] = 1; }
   // ce qui n'a pas servi depuis longtemps est rendu à la carte graphique

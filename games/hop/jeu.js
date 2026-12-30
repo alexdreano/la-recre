@@ -13,7 +13,7 @@ const ETOILE = '<svg viewBox="0 0 24 24"><path d="M12 2.500l2.800 6 6.500.800-4.
 const s1 = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
 
 export function start(root, { best = 0, garder, tactile, done }) {
-  const ui = E('jeu hop', `<div class="h-tab"><span class="h-et">${ETOILE}<b>0</b></span><span class="h-gr"></span><span class="h-co"></span></div><div class="h-pop"></div><div class="h-iris"></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
+  const ui = E('jeu hop', `<div class="h-tab"><span class="h-et">${ETOILE}<b>0</b></span><span class="h-gr"></span><span class="h-co"></span></div><div class="h-pop"></div><div class="iris h-iris"></div><div class="panneau"></div><div class="charge">Un instant…</div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.h-pop'), iris = $('.h-iris'), nEl = $('.h-et b'), etEl = $('.h-et'), grEl = $('.h-gr'), coEl = $('.h-co'), Q = new URLSearchParams(location.search);
   let sc, st = 'load', raf = 0, last = 0, dead = false, over = false, T = 0, M, J, W, choix = 0, reste = 0, x0 = 0, y0 = 0, G = {}, record = best; const held = new Set(), vis = {}, mus = creerMusique(), cmd = { dir: 0, saut: false, bas: false };
   const setSt = s => { st = s; ui.dataset.st = s; };
@@ -26,7 +26,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     .catch(e => { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; });
 
   function charger(i) { choix = i; W = sc.monter(i); M = W.M; mus.air(W.id); remettre(); ui.style.setProperty('--vif', MONDES[i].teinte); document.documentElement.style.setProperty('--vif', MONDES[i].teinte); G.cam = null; }
-  function remettre() { J = nouveau(M); J.sol = true; J.avantSaut = true; reste = 0; x0 = J.x; y0 = J.y; W.obj.remettre(); W.obj.deja(P.g[choix]); W.bet.remettre(); G = { cam: G.cam, serie: 0, tSerie: 0, chutes: 0, fete: 0, mort: 0, regard: 0, cy: J.y, av: 0, arret: 0, secrets: new Set(), pasT: 0, tuto: 0, cx: J.x, vitre: 0 }; iris.className = 'h-iris'; sc.hero.g.visible = true; dessineTab(); }
+  function remettre() { J = nouveau(M); J.sol = true; J.avantSaut = true; reste = 0; x0 = J.x; y0 = J.y; W.obj.remettre(); W.obj.deja(P.g[choix]); W.bet.remettre(); G = { cam: G.cam, serie: 0, tSerie: 0, chutes: 0, fete: 0, mort: 0, regard: 0, cy: J.y, av: 0, arret: 0, secrets: new Set(), pasT: 0, tuto: 0, cx: J.x, vitre: 0 }; iris.className = 'iris h-iris'; sc.hero.g.visible = true; dessineTab(); }
   const nPris = () => M.etoiles.reduce((n, e, i) => n + (!e.g && J.pris[i] ? 1 : 0), 0), nTot = () => M.etoiles.filter(e => !e.g).length;
   const grandes = (pris, vu) => M.etoiles.filter(e => e.g).map(e => `<i class="${pris(e.n) ? 'on' : vu?.(e.n) ? 'vu' : ''}">${ETOILE}</i>`).join('');
   function dessineTab() { nEl.textContent = nPris(); grEl.innerHTML = grandes(n => M.etoiles.some((e, i) => e.g && e.n === n && J.pris[i]), n => P.g[choix][n]); coEl.innerHTML = Array.from({ length: REG.coeurs }, (_, i) => `<i class="${i < J.coeurs ? '' : 'non'}">${COEUR}</i>`).join(''); }
@@ -78,7 +78,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (G.fete) return feter(dt);
     if (J.fin === 'chute' || J.fin === 'aie') { // l'iris se ferme, on repart du dernier moulinet
       G.mort += dt; J.t += dt; if (J.fin === 'chute') { J.vy -= 40 * dt; J.y = max(J.y + J.vy * dt, W.dec.eauY - 2); if (!G.plouf && J.y < W.dec.eauY + .3) { G.plouf = 1; sc.fx.eclats(J.x, W.dec.eauY + .2, W.id === 'vent' ? ['#fff', '#ffd8e0'] : ['#fff', '#8fe8f0'], 22, 1.7, 0); } } else { J.vy -= 40 * dt; J.y += J.vy * dt; J.x += J.vx * dt; }
-      x0 = J.x; y0 = J.y; if (G.mort > .18) iris.className = 'h-iris ferme'; if (G.mort > .62) { reprise(M, J); J.avantSaut = true; x0 = J.x; y0 = J.y; G.mort = 0; G.plouf = 0; G.cy = J.y; G.cam = null; G.av = 0; reste = 0; iris.className = 'h-iris ouvre'; dessineTab(); } return;
+      x0 = J.x; y0 = J.y; if (G.mort > .18) iris.className = 'iris h-iris ferme'; if (G.mort > .62) { reprise(M, J); J.avantSaut = true; x0 = J.x; y0 = J.y; G.mort = 0; G.plouf = 0; G.cy = J.y; G.cam = null; G.av = 0; reste = 0; iris.className = 'iris h-iris ouvre'; dessineTab(); } return;
     }
     if (G.arret > 0) { G.arret -= dt; return; } G.tSerie -= dt;
     cmd.dir = (held.has('R') ? 1 : 0) - (held.has('L') ? 1 : 0); cmd.saut = held.has('S'); cmd.bas = held.has('D');
