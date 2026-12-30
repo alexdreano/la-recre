@@ -14,10 +14,10 @@ function ensemble() {
   A.createRenderPipeline = function (d) { if (!attendus || d.layout === 'auto') return un.call(this, d); /* « auto » : interrogé aussitôt créé */ const v = { vrai: null, faire: () => un.call(this, d) }, jeton = {}; jetons.set(jeton, v); const note = { nom: d.label || 'sans nom', fin: 0 }, depart = performance.now(); programmes.push(note); const p = this.createRenderPipelineAsync(d).then(t => { v.vrai = t; note.fin = performance.now() - depart; }); p.catch(() => { }); attendus.push(p); return jeton; }; A.createRenderPipeline.simple = true;
   P.setPipeline = function (t) { const v = jetons.get(t); return prendre.call(this, v ? v.vrai ||= v.faire() : t); };
 }
-/** `moteur` : fonction qui importe le module écrit par wasm-bindgen ; `fichier` : adresse des données du jeu ; `classe` : ce que le module exporte */
+/** `moteur` : fonction qui importe le module écrit par wasm-bindgen ; `fichier` : adresse des données du jeu, ou plusieurs, mises bout à bout ; `classe` : ce que le module exporte */
 export async function charger(toile, { moteur, fichier, classe = 'Jeu' }) {
   if (!navigator.gpu) throw new Error('pas de WebGPU'); debut = performance.now(); etapes = []; programmes = [];
-  const donnees = fetch(fichier).then(r => { if (!r.ok) throw new Error(`${String(fichier).split('/').pop()} : ${r.status}`); return r.arrayBuffer(); }).then(b => { jalon('données'); return b; });
+  const donnees = Promise.all([fichier].flat().map(f => fetch(f).then(r => { if (!r.ok) throw new Error(`${String(f).split('/').pop()} : ${r.status}`); return r.arrayBuffer(); }))).then(l => { jalon('données'); return l.length > 1 ? new Blob(l).arrayBuffer() : l[0]; });
   const [b, M] = await Promise.all([donnees, moteur().then(async M => { sansReclamer(); ensemble(); await M.default(); jalon('moteur'); return M; })]);
   // une panne dans le moteur ne revient pas à celui qui l'appelle : sans cette écoute, on attendrait pour rien
   let entendre; const panne = new Promise((_, non) => { alerte = non; entendre = e => { const x = e.reason ?? e.error; if (/moteur|wasm/.test((e.filename || '') + x?.stack)) non(new Error('panne du moteur : ' + (x?.message || e.message))); }; }); panne.catch(() => { }); for (const n of ['error', 'unhandledrejection']) addEventListener(n, entendre);

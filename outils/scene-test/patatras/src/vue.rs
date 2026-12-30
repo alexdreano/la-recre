@@ -24,7 +24,8 @@ fn poser_eclats(s: &mut Scene, d: &mut De) -> (usize, Vec<Forme>) {
 }
 
 struct Camera { p: V, but: V, lacet: f64, angle: f64 }
-pub struct Partie { pub jeu: Jeu, pub corps: Corps, pub ecran: Ecran, etat: Etat, horloge: Horloge, avant: Instant, cam: Camera, eclats: Eclats, zones: Vec<Zone>, moments: Vec<Moment>, /// 0 matin, 1 couchant, 2 soir ; `vers` : où l'on va
+pub struct Partie { pub jeu: Jeu, pub corps: Corps, pub ecran: Ecran, etat: Etat, horloge: Horloge, /// touches enfoncées depuis le dernier pas : un écran rapide n'en perd aucune
+    gardees: u32, avant: Instant, cam: Camera, eclats: Eclats, zones: Vec<Zone>, moments: Vec<Moment>, /// 0 matin, 1 couchant, 2 soir ; `vers` : où l'on va
     heure: f64, vers: f64, z: [[f32; 4]; 2], planche: (usize, usize), decor: usize, t: f64, faits: Vec<Fait>, /// secondes depuis la dernière petite étoile d'étourdi
     orbite: f64, /// pour les photos : caméra posée à la main (œil, but, ouverture)
     pub fige: Option<(V, V, f64)> }
@@ -32,7 +33,7 @@ pub struct Partie { pub jeu: Jeu, pub corps: Corps, pub ecran: Ecran, etat: Etat
 pub fn ouvrir(fichier: &[u8], graine: u64) -> Result<(Scene, Partie), String> {
     let (d, n) = Decor::lire(fichier)?.ok_or("décor absent")?; let (peinture, m) = parc::lire_peinture(&fichier[n..])?; let modele = deballer(&fichier[n + m..])?.into_iter().next().ok_or("animal absent")?; let mut de = De::nouveau(graine); let (mut s, zones) = parc::poser(&d, &peinture);
     let decor = (de.un() * 3.) as usize; let planche = planche::poser(&mut s, decor); let b = ranger(&mut s, &modele); let (o, formes) = poser_eclats(&mut s, &mut de); let _ = o; let mut etat = s.repos(); etat.attributs = formes; etat.couches[b.poils] = Some(12); let maillot = [[0.03, 0.35, 0.35], [0.87, 0.12, 0.08], [0.2, 0.14, 0.7]][(decor + 2) % 3]; for o in [b.peau, b.poils] { etat.teintes[o] = maillot; }
-    let jeu = Jeu::nouveau(graine); let mut p = Partie { avant: Instant { p: jeu.p, corps: None, planche: None }, jeu, corps: Corps::nouveau(b, graine), ecran: Ecran::Accueil, etat, horloge: Horloge::nouvelle(PAS), cam: Camera { p: V(DEPART.0 - 5., 2., DEPART.2), but: DEPART + V(0., 1., 0.), lacet: PI / 2., angle: 50. }, eclats: Eclats { l: vec![Eclat::default(); N_ECLATS], i: 0, d: De::nouveau(graine + 1) }, zones, moments: moments(), heure: 1., vers: 1., z: [d.zone, d.heures.as_ref().ok_or("décor sans heures")?.zone], planche, decor, t: 0., faits: vec![], orbite: 0., fige: None }; p.montrer(0., 0., 0, 16. / 9.); Ok((s, p))
+    let jeu = Jeu::nouveau(graine); let mut p = Partie { avant: Instant { p: jeu.p, corps: None, planche: None }, jeu, corps: Corps::nouveau(b, graine), ecran: Ecran::Accueil, etat, horloge: Horloge::nouvelle(PAS), gardees: 0, cam: Camera { p: V(DEPART.0 - 5., 2., DEPART.2), but: DEPART + V(0., 1., 0.), lacet: PI / 2., angle: 50. }, eclats: Eclats { l: vec![Eclat::default(); N_ECLATS], i: 0, d: De::nouveau(graine + 1) }, zones, moments: moments(), heure: 1., vers: 1., z: [d.zone, d.heures.as_ref().ok_or("décor sans heures")?.zone], planche, decor, t: 0., faits: vec![], orbite: 0., fige: None }; p.montrer(0., 0., 0, 16. / 9.); Ok((s, p))
 }
 impl Partie {
     /// 0 matin, 1 couchant, 2 soir. `vite` : tout de suite
@@ -82,7 +83,7 @@ impl Partie {
 impl Regles for Partie {
     fn avancer(&mut self, dt: f64, touches: u32, aspect: f64) {
         self.faits.clear(); if self.ecran == Ecran::Pause { return self.montrer(0., 1., touches, aspect); } let mut a = 1.; let dt = dt.clamp(0., 0.05);
-        if self.ecran == Ecran::Jeu { let mut h = self.horloge; a = h.avancer(dt, |_| { self.avant = self.instant(); self.jeu.pas(touches); }); self.horloge = h; } self.montrer(dt, a, touches, aspect);
+        if self.ecran == Ecran::Jeu { let mut h = self.horloge; self.gardees |= touches; a = h.avancer(dt, |_| { self.avant = self.instant(); let t = touches | self.gardees; self.gardees = 0; self.jeu.pas(t); }); self.horloge = h; } self.montrer(dt, a, touches, aspect);
     }
     fn etat(&self) -> &Etat { &self.etat }
     /// une liste de [nom, nombres ou mots…]

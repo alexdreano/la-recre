@@ -1,5 +1,8 @@
 import { lancer } from './cadre.js';
-import { start } from './jeu.js';
+import { avecSecours } from '../../commun/rendu/moteur.js';
+
+// Le jeu tourne dans le moteur Rust (rust/jeu.js) ; sans WebGPU, ou à la moindre erreur, le jeu en JavaScript prend le relais. ?moteur=js le demande
+const js = () => import('./jeu.js'), { start } = /[?&]moteur=js/.test(location.search) ? await js() : await avecSecours(() => import('./rust/jeu.js'), js);
 
 // Commandes tactiles : renvoie une fonction appelée à chaque image (true : partie en cours).
 lancer(start, 'skate', ({ pad, jeu, button, stick, dirs, follow }) => {
