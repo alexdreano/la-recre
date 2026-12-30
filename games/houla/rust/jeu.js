@@ -4,7 +4,7 @@ import { creerMusique } from '../musique.js';
 import { E, bouton, tactile as doigt } from '../cadre.js';
 import { creerFinesse } from '../../../commun/rendu/finesse.js';
 import { charger, avance, journal, jalon, guetter } from '../../../commun/rendu/moteur.js';
-export const PLATEAUX = [{ id: 'clairiere', nom: 'La clairière' }, { id: 'plage', nom: 'La plage' }, { id: 'neige', nom: 'La neige' }]; const COEURS = 3, GRELOTS = 5;
+export const PLATEAUX = [['clairiere', 'Clairière'], ['plage', 'Plage'], ['potager', 'Potager'], ['neige', 'Neige'], ['lanternes', 'Lanternes', 'plage'], ['desert', 'Désert'], ['automne', 'Automne', 'clairiere'], ['etoiles', 'Étoiles']].map(([id, nom, air = id]) => ({ id, nom, air })), DERNIER = PLATEAUX.length - 1, TOUTES = PLATEAUX.length * 3; const COEURS = 3, GRELOTS = 5;
 const COEUR = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.3C21.5 12 19 15.5 12 21z"/><path class="b" d="M5.6 8.6A2.6 2.6 0 0 1 8 6.3"/></svg>';
 const GRELOT = '<svg viewBox="0 0 24 24"><circle class="a" cx="12" cy="3.6" r="2.1"/><circle cx="12" cy="13.6" r="8.4"/><path class="c" d="M3.8 13.2h16.4"/><path class="k" d="M12 15.6v4.6M8.2 17.6c2.400-1.900 5.200-1.900 7.600 0"/><path class="b" d="M7 10.400c.8-1.700 2.100-2.700 3.800-3"/></svg>';
 const ETOILE = '<svg viewBox="0 0 24 24"><path d="M12 2.300l2.900 6.100 6.700.900-4.900 4.600 1.200 6.700L12 17.400l-5.900 3.200 1.200-6.700L2.400 9.300l6.700-.9z"/></svg>';
@@ -25,9 +25,9 @@ function start(root, { garder, tactile, done }, moteur, toile) {
   const ui = E('jeu houla', `<div class="capsule ho-vie">${`<i>${COEUR}</i>`.repeat(COEURS)}</div><div class="capsule ho-grelots">${`<i>${GRELOT}</i>`.repeat(GRELOTS)}</div><div class="ho-pop"></div><div class="panneau"></div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.ho-pop'), vieEl = [...$('.ho-vie').children], grEl = [...$('.ho-grelots').children], musique = creerMusique(), vis = {};
   // étoiles gagnées, un nombre par plateau : 1 arrivé, 2 tous les grelots, 4 aucun choc
-  let etoiles = [0, 0, 0]; try { const l = JSON.parse(lire('houla:etoiles')); if (Array.isArray(l)) etoiles = etoiles.map((_, i) => l[i] & 7); } catch { /* première partie */ }
+  let etoiles = PLATEAUX.map(() => 0); try { const l = JSON.parse(lire('houla:etoiles')); if (Array.isArray(l)) etoiles = etoiles.map((_, i) => l[i] & 7); } catch { /* première partie */ }
   const total = () => etoiles.reduce((a, m) => a + compter(m), 0);
-  const voulu = PLATEAUX.findIndex(p => p.id === new URLSearchParams(location.search).get('plateau')); let k = voulu >= 0 ? voulu : Math.min(2, +(lire('houla:plateau') || 0) || 0);
+  const voulu = PLATEAUX.findIndex(p => p.id === new URLSearchParams(location.search).get('plateau')); let k = voulu >= 0 ? voulu : Math.min(DERNIER, +(lire('houla:plateau') || 0) || 0);
   let st = 'load', raf = 0, last = 0, over = false, T = moteur.tableau(), dit = '', q = 1, aTailler = true, visee = null, minuts = []; const tenues = new Set(), setSt = s => { st = s; ui.dataset.st = s; };
   const pop = (t, c = '') => { const e = E('p ' + c, t); popEl.replaceChildren(e); setTimeout(() => e.remove(), 1300); };
   const hud = () => { const d = T.slice(1, 3).join(); if (d === dit) return; dit = d; vieEl.forEach((v, i) => v.classList.toggle('non', i >= T[1])); grEl.forEach((g, i) => g.classList.toggle('on', i < T[2])); };
@@ -48,18 +48,18 @@ function start(root, { garder, tactile, done }, moteur, toile) {
   /* ── Écrans ── */
   const boutons = (a, ...autres) => `<p class="go">${bouton('Space', a, 'Espace', 1)}${autres.join('')}</p>`, QUITTER = bouton('Escape', 'La Récré', 'Échap'), ENCORE = bouton('KeyR', 'Recommencer', 'R'), rang = m => [1, 2, 4].map(b => `<i class="${m & b ? 'on' : ''}">${ETOILE}</i>`).join('');
   function intro() {
-    setSt('intro'); moteur.choisir(k); musique.air(PLATEAUX[k].id); T = moteur.tableau();
-    panel.replaceChildren(E('carte', `<h2>Houla !</h2><p>Penche le plateau et mène la bille sous l'arche.<br>Attention aux animaux et au décor !</p><div class="ho-choix">${PLATEAUX.map((p, i) => `<button type="button" data-k="${i}"><b>${p.nom}</b><span>${rang(etoiles[i])}</span></button>`).join('')}</div><dl class="cmd">${tactile ? '<dt>Glisse le doigt</dt><dd>pencher le plateau</dd>' : '<dt><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>pencher le plateau</dd>'}</dl>${total() ? `<p class="record">Tes étoiles : ${total()} sur 9</p>` : ''}${boutons('Jouer')}`));
+    setSt('intro'); moteur.choisir(k); musique.air(PLATEAUX[k].air); T = moteur.tableau();
+    panel.replaceChildren(E('carte', `<h2>Houla !</h2><p>Penche le plateau et mène la bille sous l'arche.<br>Attention aux animaux et au décor !</p><div class="ho-choix">${PLATEAUX.map((p, i) => `<button type="button" data-k="${i}"><b><small>${i + 1}</small> ${p.nom}</b><span>${rang(etoiles[i])}</span></button>`).join('')}</div><dl class="cmd">${tactile ? '<dt>Glisse le doigt</dt><dd>pencher le plateau</dd>' : '<dt><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>pencher le plateau</dd>'}</dl>${total() ? `<p class="record">Tes étoiles : ${total()} sur ${TOUTES}</p>` : ''}${boutons('Jouer')}`));
     for (const b of panel.querySelectorAll('[data-k]')) b.onclick = () => { b.blur(); audio.unlock(); musique.clic(); choisir(+b.dataset.k); }; marquer();
   }
   const marquer = () => panel.querySelectorAll('[data-k]').forEach((b, i) => { b.classList.toggle('on', i === k); b.setAttribute('aria-pressed', i === k); });
-  function choisir(n) { if (n === k) return; k = n; ecrire('houla:plateau', String(k)); moteur.choisir(k); musique.air(PLATEAUX[k].id); marquer(); }
-  function begin() { minuts.forEach(clearTimeout); minuts = []; audio.unlock(); ecrire('houla:plateau', String(k)); moteur.commencer(); musique.pause(false); musique.air(PLATEAUX[k].id); musique.depart(); T = moteur.tableau(); dit = ''; hud(); tenues.clear(); visee = null; popEl.replaceChildren(); setSt('play'); panel.replaceChildren(); }
+  function choisir(n) { if (n === k) return; k = n; ecrire('houla:plateau', String(k)); moteur.choisir(k); musique.air(PLATEAUX[k].air); marquer(); }
+  function begin() { minuts.forEach(clearTimeout); minuts = []; audio.unlock(); ecrire('houla:plateau', String(k)); moteur.commencer(); musique.pause(false); musique.air(PLATEAUX[k].air); musique.depart(); T = moteur.tableau(); dit = ''; hud(); tenues.clear(); visee = null; popEl.replaceChildren(); setSt('play'); panel.replaceChildren(); }
   function pause() { if (st !== 'play') return; setSt('pause'); moteur.pause(true); musique.pause(true); musique.roule(0); tenues.clear(); visee = null; panel.replaceChildren(E('carte', `<h2>Pause</h2>${boutons('Reprendre', ENCORE, QUITTER)}`)); }
   function reprendre() { if (st !== 'pause') return; setSt('play'); moteur.pause(false); musique.pause(false); panel.replaceChildren(); last = performance.now(); }
   function fin() {
-    const m = 1 | (T[2] >= GRELOTS ? 2 : 0) | (T[3] ? 0 : 4), avant = total(); etoiles[k] |= m; ecrire('houla:etoiles', JSON.stringify(etoiles)); garder(total()); setSt('end'); const suite = k < 2;
-    panel.replaceChildren(E('carte', `<h2 class="phrase">${m === 7 ? 'Parfait !' : 'Bravo !'}</h2><ul class="ho-bilan">${[[1, 'Arrivé sous l\'arche'], [2, `${T[2]} grelot${T[2] > 1 ? 's' : ''} sur ${GRELOTS}`], [4, T[3] ? `${T[3]} choc${T[3] > 1 ? 's' : ''}` : 'Aucun choc']].map(([b, t]) => `<li class="${m & b ? 'oui' : ''}"><i>${ETOILE}</i>${t}</li>`).join('')}</ul><p class="record">${total() > avant && avant ? 'De nouvelles étoiles ! ' : ''}Tes étoiles : ${total()} sur 9</p>${boutons(suite ? 'Plateau suivant' : 'Choisir un plateau', bouton('KeyR', 'Rejouer', 'R'), QUITTER)}`));
+    const m = 1 | (T[2] >= GRELOTS ? 2 : 0) | (T[3] ? 0 : 4), avant = total(); etoiles[k] |= m; ecrire('houla:etoiles', JSON.stringify(etoiles)); garder(total()); setSt('end'); const suite = k < DERNIER;
+    panel.replaceChildren(E('carte', `<h2 class="phrase">${m === 7 ? 'Parfait !' : 'Bravo !'}</h2><ul class="ho-bilan">${[[1, 'Arrivé sous l\'arche'], [2, `${T[2]} grelot${T[2] > 1 ? 's' : ''} sur ${GRELOTS}`], [4, T[3] ? `${T[3]} choc${T[3] > 1 ? 's' : ''}` : 'Aucun choc']].map(([b, t]) => `<li class="${m & b ? 'oui' : ''}"><i>${ETOILE}</i>${t}</li>`).join('')}</ul><p class="record">${total() > avant && avant ? 'De nouvelles étoiles ! ' : ''}Tes étoiles : ${total()} sur ${TOUTES}</p>${boutons(suite ? 'Plateau suivant' : 'Choisir un plateau', bouton('KeyR', 'Rejouer', 'R'), QUITTER)}`));
     [...panel.querySelectorAll('li')].forEach((l, i) => minuts.push(setTimeout(() => { l.classList.add('la'); if (l.classList.contains('oui')) musique.bilan(i); }, 350 + i * 380)));
   }
 
@@ -67,8 +67,8 @@ function start(root, { garder, tactile, done }, moteur, toile) {
   const MAP = { ArrowLeft: 'L', KeyA: 'L', KeyQ: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', KeyZ: 'U', ArrowDown: 'D', KeyS: 'D' }, quitter = () => { if (over) return; over = true; garder(total()); done({ score: total() }); };
   const kd = e => {
     const c = e.code, m = MAP[c]; if (m && c.startsWith('Arrow')) e.preventDefault(); if (m && st === 'play') { tenues.add(m); return; } if (e.repeat) return;
-    if (m && st === 'intro') { const n = k + (m === 'R' || m === 'D' ? 1 : -1); audio.unlock(); musique.clic(); choisir((n + 3) % 3); return; }
-    if (c === 'Space' || c === 'Enter') { e.preventDefault(); if (st === 'intro') begin(); else if (st === 'end') { if (k < 2) { k++; moteur.choisir(k); begin(); } else intro(); } else if (st === 'pause') { audio.unlock(); reprendre(); } }
+    if (m && st === 'intro') { const n = k + { R: 1, L: -1, D: 4, U: -4 }[m]; audio.unlock(); musique.clic(); choisir((n + PLATEAUX.length) % PLATEAUX.length); return; }
+    if (c === 'Space' || c === 'Enter') { e.preventDefault(); if (st === 'intro') begin(); else if (st === 'end') { if (k < DERNIER) { k++; moteur.choisir(k); begin(); } else intro(); } else if (st === 'pause') { audio.unlock(); reprendre(); } }
     else if (c === 'KeyR' && (st === 'pause' || st === 'end')) begin(); else if (c === 'KeyP') st === 'pause' ? reprendre() : pause(); else if (c === 'Escape') { if (st === 'play') pause(); else if (st !== 'load') quitter(); }
   }, ku = e => { tenues.delete(MAP[e.code]); }, lache = () => tenues.clear();
   addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', lache); intro(); last = performance.now(); raf = requestAnimationFrame(boucle);

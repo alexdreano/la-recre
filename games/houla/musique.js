@@ -1,10 +1,10 @@
-// Musique de « Houla ! » : un morceau par plateau (musique/*.m4a, écrits et joués par orchestre.js), en boucle, avec des fondus ; et les bruitages, accordés au morceau.
+// Musique de « Houla ! » : six morceaux pour les huit plateaux (musique/*.m4a, écrits et joués par orchestre.js), en boucle, avec des fondus ; et les bruitages, accordés au morceau.
 import { audio, midi } from './son.js';
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
-const DUREES = { clairiere: 68.5714, plage: 80, neige: 69.2308 }, MARGE = .5; // la boucle commence une demi-seconde après le début du fichier
+const DUREES = { clairiere: 68.5714, plage: 80, neige: 69.2308, potager: 64, desert: 76.8, etoiles: 68.5714 }, MARGE = .5; // la boucle commence une demi-seconde après le début du fichier
 const NIVEAU = .78, BAS = .2;
 // gamme douce de chaque morceau (cinq notes) : elle monte quand on réussit
-const GAMMES = { clairiere: [65, 67, 69, 72, 74], plage: [62, 64, 66, 69, 71], neige: [67, 69, 72, 74, 76] };
+const GAMMES = { clairiere: [65, 67, 69, 72, 74], plage: [62, 64, 66, 69, 71], neige: [67, 69, 72, 74, 76], potager: [67, 69, 71, 74, 76], desert: [65, 67, 69, 72, 74], etoiles: [67, 69, 72, 74, 76] };
 
 export function creerMusique() {
   let ro = null, nom = null, src = null, fini = false, enPause = false, rate = -1e9, gamme = GAMMES.clairiere; const bandes = new Map(), charge = new Set(), note = n => midi(gamme[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5));

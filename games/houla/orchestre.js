@@ -1,4 +1,4 @@
-// « Houla ! » : la partition et l'orchestre des trois morceaux originaux, un par plateau. Le jeu ne charge pas ce fichier : il a servi à enregistrer musique/*.m4a. L'orchestre est celui de « Boing ».
+// « Houla ! » : la partition et l'orchestre des six morceaux originaux (`air` dans rust/jeu.js dit quel plateau joue lequel). Le jeu ne charge pas ce fichier : il a servi à enregistrer musique/*.m4a. L'orchestre est celui de « Boing ».
 // Pour refaire un morceau : dans la console du navigateur, (await import('/games/houla/orchestre.js')).wav('clairiere') rend un fichier WAV
 // (une demi-seconde de marge de chaque côté de la boucle), puis : ffmpeg -i clairiere.wav -c:a aac -b:a 128k games/houla/musique/clairiere.m4a
 // Si la durée d'un morceau change, la recopier dans DUREES de musique.js (partition('clairiere').duree).
@@ -8,7 +8,27 @@ const midi = n => 440 * Math.pow(2, (n - 69) / 12), TAUX = 44100, PI = Math.PI;
 const C1c = 'F C/E Dm7 A#maj7 F/A Gm7 C7 F', C1 = 'C5:1 F5:.5 G5:.5 A5:1.5 F5:.5 G5:1 E5:.5 F5:.5 G5:2 F5:1 A5:.5 C6:.5 D6:1.5 C6:.5 A#5:1 A5:.5 G5:.5 F5:2 C5:1 F5:.5 G5:.5 A5:1 C6:1 D6:1 A#5:1 G5:1.5 A5:.5 G5:1 E5:1 C5:1 E5:1 F5:3 r:1', C1o = 'A4:2 C5:2 G4:4 F4:2 A4:2 D5:2 A#4:2 C5:4 A#4:2 D5:2 E4:2 G4:2 A4:4';
 const P1c = 'Dmaj7 Bm7 Em7 A7 F#m7 Bm7 Em7>A7 D', P1 = 'F#5:1.5 E5:.5 D5:1 A4:1 B4:1.5 D5:.5 F#5:2 G5:1.5 F#5:.5 E5:1 B4:1 C#5:1.5 E5:.5 G5:2 A5:1.5 G5:.5 F#5:1 C#5:1 D5:1.5 F#5:.5 B5:2 G5:1 E5:1 C#5:1 E5:1 D5:3 r:1', P1o = 'A4:4 F#4:4 G4:4 E4:4 A4:4 B4:4 G4:2 A4:2 F#4:4';
 const N1c = 'C Em7 Fmaj7 C/E Dm7 G7 Am7 G7 C Em7 Fmaj7 C/E Dm7 G7 C C', N1 = 'G5:2 E5:1 B5:2 G5:1 A5:1 C6:1 A5:1 G5:3 F5:1 A5:1 D6:1 B5:2 G5:1 C6:1 B5:1 A5:1 G5:3 G5:2 E5:1 B5:2 G5:1 A5:1 C6:1 E6:1 D6:2 C6:1 A5:1 F5:1 D5:1 B4:1 D5:1 G5:1 C5:3 C5:2 r:1', N1o = 'E4:3 G4:3 A4:3 C5:3 A4:3 B4:3 C5:3 B4:3 E4:3 G4:3 A4:3 C5:3 A4:3 B4:3 G4:3 E4:2 r:1';
+const J1c = 'G D/F# Em7 C G/B Am7 D7 G', J1 = 'B5:.5 A5:.5 G5:1 D5:1 G5:1 A5:1 F#5:1 D5:2 G5:.5 F#5:.5 E5:1 B4:1 E5:1 G5:1 E5:1 C5:2 D5:1 G5:1 B5:1.5 A5:.5 C6:1 A5:1 E5:1 A5:1 F#5:1 A5:1 D6:1 C6:1 B5:3 r:1', J1o = 'D5:4 A4:4 B4:4 C5:2 E5:2 D5:4 C5:4 A4:2 F#4:2 G4:3 r:1';
+const D1c = 'Dm C Dm A#maj7 Gm7 Dm/F A7sus4 A7', D1 = 'D5:1.5 E5:.5 F5:1 A5:1 G5:1.5 F5:.5 E5:2 F5:1 D5:1 A4:1 D5:1 F5:1.5 A5:.5 D6:2 A#5:1.5 A5:.5 G5:1 D5:1 F5:1 A5:1 D5:2 E5:1 G5:1 D5:1 E5:1 C#5:3 r:1', D1o = 'A4:4 G4:4 A4:4 F4:2 A4:2 D5:4 A4:4 A4:4 G4:3 r:1';
+const S1c = 'Fmaj7 G/F Em7 Am7 Dm7 G7 C C', S1 = 'C6:2 A5:1 E5:1 D6:2 B5:1 G5:1 B5:1.5 G5:.5 E5:2 C6:1 A5:1 E5:2 F5:1 A5:1 D6:1.5 C6:.5 B5:1 G5:1 D5:1 F5:1 E5:3 G5:1 C5:3 r:1', S1o = 'A4:4 B4:4 G4:4 E4:2 A4:2 F4:4 G4:2 B4:2 G4:4 E4:3 r:1';
 const AIRS = {
+  // le potager : on trotte entre les choux
+  potager: { bpm: 120, tps: 4, parties: [
+    { ac: J1c, ch: J1, qui: { bois: .9, clarinette: .55 }, cordes: .35, basse: .8, danse: .5 },
+    { ac: J1c, ch: J1, qui: { flute: .8, lames: .2 }, co: J1o, qc: { celli: .55 }, cordes: .55, basse: .9, danse: .55 },
+    { ac: 'Em B7/D# Em7/D A7/C# C G/B Am7 D7', ch: 'E5:1 G5:1 B5:2 A5:1 F#5:1 D#5:2 G5:1.5 F#5:.5 E5:1 B4:1 C#5:1 E5:1 A5:2 G5:1 E5:1 C5:1 E5:1 D5:1 G5:1 B5:2 C6:1.5 B5:.5 A5:1 E5:1 F#5:1 A5:1 D6:2', qui: { violons: .65, celli: .55 }, cordes: .85, arpege: .5, basse: .95, cor: .5 },
+    { ac: J1c, ch: J1, qui: { clarinette: .55, violons: .4, lames: .22 }, co: J1o, qc: { celli: .6 }, cordes: .75, basse: .95, danse: .55, cor: .4 }] },
+  // le désert : une caravane, le vent sur les dunes
+  desert: { bpm: 100, tps: 4, parties: [
+    { ac: D1c, ch: D1, qui: { clarinette: .8 }, cordes: .45, basse: .8, danse: .45 },
+    { ac: D1c, ch: D1, qui: { flute: .75, lames: .25 }, co: D1o, qc: { celli: .6 }, cordes: .6, basse: .9, danse: .5 },
+    { ac: 'F C/E Dm7 A#maj7 F/A Gm7 C7 A7', ch: 'A5:1.5 G5:.5 F5:1 C5:1 G5:2 E5:2 F5:1 A5:1 D6:1.5 C6:.5 A#5:1 A5:1 F5:2 C6:1.5 A5:.5 F5:1 A5:1 A#5:1 G5:1 D5:2 E5:1 G5:1 A#5:1 G5:1 A5:1 E5:1 C#5:2', qui: { violons: .65, celli: .55 }, cordes: .85, arpege: .5, basse: .9, cor: .5 },
+    { ac: D1c, ch: D1, qui: { clarinette: .5, violons: .45 }, co: D1o, qc: { celli: .65 }, cordes: .75, basse: .95, danse: .5, cor: .4 }] },
+  // les étoiles : on flotte
+  etoiles: { bpm: 84, tps: 4, parties: [
+    { ac: S1c, ch: S1, qui: { lames: .5, piano: .6 }, cordes: .45, choeur: .45, basse: .6, perles: .12 },
+    { ac: 'Am7 Em7 Fmaj7 C/E Dm7 A7/C# Dm7 G7', ch: 'A5:1 C6:1 E6:2 D6:1 B5:1 G5:2 A5:1.5 C6:.5 F5:2 G5:3 E5:1 F5:1 A5:1 D6:2 C#6:1 A5:1 E5:2 D5:1 F5:1 A5:1 C6:1 B5:2 G5:2', qui: { violons: .65, celli: .55 }, cordes: .9, arpege: .5, basse: .9, cor: .5, choeur: .4 },
+    { ac: S1c, ch: S1, qui: { flute: .75, lames: .28 }, co: S1o, qc: { celli: .65 }, cordes: .75, arpege: .4, basse: .85, choeur: .5 }] },
   // la clairière au matin : la bille se promène, le nez au vent
   clairiere: { bpm: 112, tps: 4, parties: [
     { ac: C1c, ch: C1, qui: { clarinette: .8, lames: .22 }, cordes: .35, basse: .8, danse: .5 },
