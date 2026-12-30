@@ -3,7 +3,9 @@ use scene_paf::{geo::*, physique::Sol}; use std::sync::OnceLock;
 /// rayon des courbes ; longueur au sol d'une courbe de hauteur `h`
 pub const R: f64 = 3.; pub fn large(h: f64) -> f64 { (R * R - (R - h) * (R - h)).sqrt() }
 /// là où la clôture et la fresque arrêtent le skateur
-pub const LIM: (f64, f64) = (52.3, 34.3); pub const CLOTURE: (f64, f64, f64) = (52.78, 34.78, 4.);
+pub const LIM: (f64, f64) = (52.3, 34.3); /// demi-côtés du sol peint
+pub const BX: f64 = 54.; pub const BZ: f64 = 36.;
+pub const CLOTURE: (f64, f64, f64) = (52.78, 34.78, 4.);
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Axe { X, Z }
 /// une courbe : axe de montée, sens, place du bord dans ce sens, centre et demi-largeur, hauteur, plateforme, couleur
 #[derive(Clone, Copy, Debug)] pub struct Quarter { pub ax: Axe, pub s: f64, pub lip: f64, pub c: f64, pub w: f64, pub h: f64, pub deck: f64, pub d: f64, pub ton: &'static str }

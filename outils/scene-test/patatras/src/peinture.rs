@@ -1,6 +1,6 @@
 //! La grande peinture du sol, vue de dessus : rubans, fleurs, rameaux, frises. Des polygones en mètres, remplis avec des bords doux. Rouge, vert, bleu : la couleur (racine) ; alpha : peint ou non.
 use crate::plan::*; use scene_paf::{geo::*, modeles::{decor::forme::{courbe, C3}, hexa}}; use std::f64::consts::{PI, TAU};
-pub const BX: f64 = 54.; pub const BZ: f64 = 36.; type P = (f64, f64);
+type P = (f64, f64);
 pub mod ton { pub const CREME: &str = "#fff0da"; pub const CORAIL: &str = "#f0604f"; pub const PECHE: &str = "#ffa877"; pub const PETROLE: &str = "#1c7f8e"; pub const MENTHE: &str = "#5cc7a9"; pub const LILAS: &str = "#a78ae6"; pub const PRUNE: &str = "#6a4a9e"; pub const MIEL: &str = "#eaa652"; pub const ROSE: &str = "#f78db0"; }
 use ton::*;
 pub struct Toile { pub l: usize, pub h: usize, k: f64, c: Vec<[f32; 4]> }
