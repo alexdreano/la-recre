@@ -69,10 +69,12 @@ pub fn courbe(x: f64, z: f64) -> Option<Courbe> {
 impl Courbe { /// ce point a-t-il franchi le bord ?
     pub fn hors(&self, x: f64, z: f64) -> bool { let p = plan(); if self.bowl { p.bowls[self.i].creux(x, z) <= 0. } else { let q = &p.quarters[self.i]; q.avance(x, z) >= q.d } } }
 pub fn normale(x: f64, z: f64) -> V { const E: f64 = 0.04; let m = if courbe(x, z).is_some() { 4.6 } else { 1.2 }; let g = |a: f64, b: f64| { let v = (a - b) / (2. * E); if v.abs() > m { 0. } else { v } }; V(-g(haut(x + E, z), haut(x - E, z)), 1., -g(haut(x, z + E), haut(x, z - E))).unit() }
+/// douze directions, à plat
+pub const DIRS: [(f64, f64); 12] = { const C: f64 = 0.8660254037844387; [(1., 0.), (C, 0.5), (0.5, C), (0., 1.), (-0.5, C), (-C, 0.5), (-1., 0.), (-C, -0.5), (-0.5, -C), (0., -1.), (0.5, -C), (C, -0.5)] };
 /// Que touche un corps de rayon `r` en `p`, qui va vers `v` ? La direction de l'obstacle, à plat
 pub fn obstacle(p: V, v: V, r: f64) -> Option<V> {
-    const D: [(f64, f64); 12] = { const C: f64 = 0.8660254037844387; [(1., 0.), (C, 0.5), (0.5, C), (0., 1.), (-0.5, C), (-C, 0.5), (-1., 0.), (-C, -0.5), (-0.5, -C), (0., -1.), (0.5, -C), (C, -0.5)] }; let (x, y, z) = (p.0, p.1, p.2); let mut o = (0., 0.); let mut n = 0;
-    if courbe(x, z).is_none() { for (a, b) in D { if a * v.0 + b * v.2 > 1e-12 { let mut h = haut(x, z); for i in 1..5 { let t = r * i as f64 / 4.; let k = haut(x + a * t, z + b * t); if k - h > 0.12 && k > y + 0.16 { o.0 += a; o.1 += b; n += 1; break; } h = k; } } } }
+    let (x, y, z) = (p.0, p.1, p.2); let mut o = (0., 0.); let mut n = 0;
+    if courbe(x, z).is_none() { for (a, b) in DIRS { if a * v.0 + b * v.2 > 1e-12 { let mut h = haut(x, z); for i in 1..5 { let t = r * i as f64 / 4.; let k = haut(x + a * t, z + b * t); if k - h > 0.12 && k > y + 0.16 { o.0 += a; o.1 += b; n += 1; break; } h = k; } } } }
     for s in &plan().barres { let (dx, dz) = (s.b.0 - s.a.0, s.b.1 - s.a.1); let t = b01(((x - s.a.0) * dx + (z - s.a.1) * dz) / (dx * dx + dz * dz)); let (a, b) = (s.a.0 + dx * t - x, s.a.1 + dz * t - z); let d = a.hypot_(b); let (bas, ht) = (mel(s.bas.0, s.bas.1, t), mel(s.haut.0, s.haut.1, t)); if d < if s.plein { 0.3 } else { 0.2 } && d > 1e-4 && y < ht - 0.1 && y + 1.45 > bas && a * v.0 + b * v.2 > 0. { o.0 += a / d; o.1 += b / d; n += 1; } }
     for c in &ILOTS { let (a, b) = (c.x - x, c.z - z); let d = a.hypot_(b); if d < c.r + r - 0.05 && d > 1e-4 && a * v.0 + b * v.2 > 0. { o.0 += a / d; o.1 += b / d; n += 1; } } if x.abs() >= LIM.0 && x * v.0 > 0. { o.0 += x.signum() * 3.; n += 1; } if z.abs() >= LIM.1 && z * v.2 > 0. { o.1 += z.signum() * 3.; n += 1; }
     let l = o.0.hypot_(o.1); if n == 0 || l < 1e-3 { None } else { Some(V(o.0 / l, 0., o.1 / l)) }
