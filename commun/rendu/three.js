@@ -4,4 +4,4 @@ import * as T from '../three-0.170.0/build/three.module.min.js';
 import { peintre } from './branche.js';
 export const WebGLRenderer = function (o) { return peintre.rust ? peintre.rust.rendu(true, o) : new T.WebGLRenderer(o); };
 // les reflets préparés : le moteur a les siens, il ne lui faut que les couleurs du ciel
-export const PMREMGenerator = function (R) { return R.rust ? { fromScene: S => R.rust.reflets(R, S), fromEquirectangular: t => ({ texture: t, dispose() { } }), compileEquirectangularShader() { }, dispose() { } } : new T.PMREMGenerator(R); };
+export const PMREMGenerator = function (R) { return R.rust ? { fromScene: (S, flou, pres, loin, o) => R.rust.reflets(R, S, o?.position), fromEquirectangular: t => ({ texture: t, dispose() { } }), compileEquirectangularShader() { }, dispose() { } } : new T.PMREMGenerator(R); };
