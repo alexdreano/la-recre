@@ -1,0 +1,30 @@
+//! Fabrique et contrôle le témoin, sans fenêtre. Dans temoin/ :
+//!   cargo run --profile rapide -- batir                  écrit web/temoin.bin (sol, arbre, renard)
+//!   cargo run --profile rapide -- photo dossier [s…]     le photographie aux trois formats, après s secondes de jeu
+//!   cargo run --profile rapide -- noir 200               joue et dessine 200 images : aucune ne doit noircir
+#[cfg(target_arch = "wasm32")] fn main() {}
+#[cfg(not(target_arch = "wasm32"))] type Rien = Result<(), Box<dyn std::error::Error>>;
+#[cfg(not(target_arch = "wasm32"))]
+fn main() -> Rien {
+    use scene_paf::{chambre::*, table::Regles}; use std::{fs, path::Path}; use temoin::*; let a: Vec<String> = std::env::args().skip(1).collect(); let lire = || -> Result<_, Box<dyn std::error::Error>> { Ok(ouvrir(&fs::read("web/temoin.bin")?, 5)?) };
+    // un robot : il pousse de côté puis de l'autre
+    let robot = |k: usize| [touches::HAUT, touches::DROITE, touches::BAS, touches::GAUCHE, touches::HAUT | touches::DROITE][k / 45 % 5];
+    match a.iter().map(|s| s.as_str()).collect::<Vec<_>>()[..] {
+        ["batir"] => batir()?,
+        ["photo", d, ref n @ ..] => { fs::create_dir_all(d)?; for (nom, t) in FORMATS { for s in if n.is_empty() { &["0.8", "4"][..] } else { n } { let (scene, mut j) = lire()?; let mut c = Chambre::ouvrir(&scene)?; for k in 0..(s.parse::<f64>()? * 60.) as usize { j.avancer(1. / 60., robot(k), t.0 as f64 / t.1 as f64); } c.photo(&scene, j.etat(), t, &Path::new(d).join(format!("{nom}-{s}.png")))?; println!("{nom} {s} s : {} programmes, bille {:.2?}", c.moteur.tuyaux(), j.tableau()); } } }
+        ["noir", n] => { let (scene, mut j) = lire()?; if !Chambre::ouvrir(&scene)?.noir(&scene, &mut j, n.parse()?, |_, k| robot(k))? { std::process::exit(1); } }
+        _ => { eprintln!("temoin batir|photo|noir : voir l'en-tête de src/main.rs"); std::process::exit(2) }
+    } Ok(())
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn batir() -> Rien {
+    use scene_paf::{betes::bete, decor::Decor, geo::*, modeles::{self, decor::{feuille::*, forme::*, lumiere::*, *}}, physique::Sol}; use temoin::*;
+    let mut d = De::nouveau(21); let mut sol = nappe(190, 190, [0.1, 0.26, 0.05], |u, v| { let (x, z) = ((u - 0.5) * 30., (v - 0.5) * 30.); let (r, l) = (x.hypot(z), 7.2); let k = if r > l { (l + (r - l) * 0.35) / r } else { 1. }; let h = Pre.haut(x * k, z * k).min(2.1); V(x, h, z) }); for q in &mut sol.pts { if q.n.1 < 0. { q.n = -q.n; } }
+    let sol = sol.teindre(|p, n, _| { let t = bruits(p * 0.5); let k = 0.75 + 0.5 * t; [0.17 * k + 0.12 * (1. - n.1), 0.33 * k, 0.09 * k] });
+    let mut j = Jardin::default(); let pied = V(ARBRE.0, Pre.haut(ARBRE.0, ARBRE.2), ARBRE.2); j.arbre(&mut d, pied, 1.35, &CERISE, FLEURS, V(0.2, 0., 0.15), "#7a4a40", 1.);
+    // l'horizon : un cercle de buissons
+    for i in 0..26 { let a = i as f64 / 26. * std::f64::consts::TAU; let r = d.entre(8.6, 10.5); let p = V(r * a.cos(), 0., r * a.sin()); if p.2 > 3.5 { continue; } /* pas devant la caméra */ let t = [&CERISE, &NEIGE, &MAUVE, &CORAIL][i % 4]; let h = Pre.haut(p.0 * 0.75, p.2 * 0.75).min(2.); let c = V(p.0, h + 0.2, p.2); j.touffe(&mut d, c, d_entre(i), 0.8, c, t, BOUTONS, 0.3, 1.3, 0.3); }
+    let bois = j.bois.clone(); let mut dur = sol.clone(); dur.ajouter(bois.clone()); let m = Monde::nouveau(&[&dur], j.touffes.clone(), 2., 9.); let (atlas, cote) = planche(); let o = Decor { pierres: vec![pierre(&m, &sol, false, 48), pierre(&m, &bois, false, 40)], feuillages: vec![feuillage(&m, &j.cartes, false)], atlas, cote: cote as u32, sol: vec![255, 255], sol_taille: [1, 1], zone: [-1., -1., 2., 2.], soleil: SOLEIL.map(|v| v as f32), vers: [VERS.0 as f32, VERS.1 as f32, VERS.2 as f32], libre: m.ambiance(V(0., 60., 0.), HAUT, 256, 1).map(|v| v as f32) };
+    let mut f = o.ecrire(); let n = f.len(); f.extend(bete::emballer(&[modeles::sculpter("renard").unwrap()])); std::fs::create_dir_all("web")?; std::fs::write("web/temoin.bin", &f)?; println!("web/temoin.bin : décor {} ko, renard {} ko, {} feuilles", n / 1000, (f.len() - n) / 1000, j.cartes.len()); Ok(())
+}
+#[cfg(not(target_arch = "wasm32"))] fn d_entre(i: usize) -> f64 { 0.9 + (i * 7 % 5) as f64 * 0.14 }

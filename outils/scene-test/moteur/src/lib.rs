@@ -1,6 +1,7 @@
 //! Moteur de La Récré : lit une scène, la dessine avec wgpu. Le même code pour Metal, Vulkan et le navigateur ; fenêtre, fichiers et sons restent dehors.
 //! En haut, ce qui sert à tous les jeux. En bas, Paf, derrière l'option `paf` : un autre jeu prend ce moteur avec `default-features = false` (voir `../temoin`).
-pub mod agrandir; pub mod betes; pub mod decor; pub mod ecran; pub mod finale; pub mod geo; pub mod horloge; pub mod maths; pub mod paquet; pub mod physique; pub mod rendu; pub mod scene;
+pub mod agrandir; pub mod betes; pub mod chantier; pub mod decor; pub mod ecran; pub mod finale; pub mod geo; pub mod horloge; pub mod maths; pub mod paquet; pub mod physique; pub mod rendu; pub mod scene; pub mod table;
+#[cfg(not(target_arch = "wasm32"))] pub mod chambre;
 #[cfg(not(target_arch = "wasm32"))] pub mod telephone;
 #[cfg(not(target_arch = "wasm32"))] #[path = "../../modeles/mod.rs"] pub mod modeles;
 

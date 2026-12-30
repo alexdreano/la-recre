@@ -39,4 +39,4 @@ impl Atelier {
     }
     pub fn photo(&mut self, e: &Etat, (l, h): (u32, u32), vers: &Path) -> Rien { let mut e = e.clone(); (e.ombre, e.reflet) = (true, true); self.moteur.dessiner(&self.app, &self.file, &self.scene, &e, (l, h), Etape::Finale, None); let o = pollster::block_on(self.moteur.relire(&self.app, &self.file, Etape::Finale)?)?; let v: Vec<u8> = o.chunks(4).flat_map(|c| [c[0], c[1], c[2]]).collect(); ecrire_png(vers, &v, l, h) }
 }
-pub fn ecrire_png(f: &Path, v: &[u8], w: u32, h: u32) -> Rien { let mut p = png::Encoder::new(std::fs::File::create(f)?, w, h); p.set_color(png::ColorType::Rgb); p.write_header()?.write_image_data(v)?; Ok(()) }
+pub use crate::chambre::ecrire_png;
