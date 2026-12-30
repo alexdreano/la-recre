@@ -24,3 +24,8 @@ Prochaine étape précise :
 5. `web.rs` et la page `games/patatras/rust/`, sur le modèle du témoin.
 
 À surveiller : fichier sous 6 Mo hors musique et 350 appels (133 dessins vus de haut, chacun avec sa liaison : regrouper si besoin) ; ombre du mur sur la fresque absente ; murets de l'escalier à regarder de près ; peinture du sol à comprimer (aplats).
+
+**Note du 2026-12-30T05:05Z.** Étapes 3 et 4 faites. Dans `outils/scene-test/patatras/` : `batir` puis `animaux` écrivent `web/*.bin`, à copier dans `games/patatras/rust/` ; `photo dossier renard 1 roule pres` photographie un moment (liste dans SCENES). Module web : `PW=… node web/module.mjs patatras ../../games/patatras/rust` (il faut wasm-bindgen-cli 0.2.131, binaryen@124 et playwright dans PW). La page est `games/patatras/rust/jeu.js`, choisie par défaut par `main.js`, JavaScript en secours (`?moteur=js` le force).
+Vérifié dans Chromium : 291 appels debout, 323 sur ordinateur, 334 couché ; 26 programmes ; touches, saut, flip, pause, rotation, retour au départ, quitter ; secours sans WebGPU et avec un fichier abîmé ; robots sans faute ; paquet des applications.
+Poids : parc 5,0 Mo, animal 0,3 Mo (un seul par visite), moteur 0,78 Mo (0,32 comprimé).
+Suite : étape 5 (comparer à Chut, Miam, Hop et à l'ancien), étape 6 (vignette, trois scènes, cube, miniatures), étape 7 (CLAUDE.md, A_FAIRE.md, puis dev).
