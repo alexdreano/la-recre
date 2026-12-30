@@ -5,7 +5,8 @@ use crate::{geo::*, scene::*}; use serde::{Deserialize, Serialize}; use std::col
     pub jour: Vec<u8>, /// place dans la matière, un cran tous les 5 mm
     pub uv: Vec<u16> }
 /// une image de feuilles par point. `place` : x, y, z, prise au vent ; `sorte` : dessin, tour, taille
-#[derive(Default, Clone)] pub struct Feuillage { pub loin: bool, pub org: [f32; 3], pub pas: [f32; 3], pub place: Vec<u16>, pub normale: Vec<i8>, pub lumiere: Vec<u8>, pub sorte: Vec<u8>, pub jour: Vec<u8> }
+#[derive(Default, Clone)] pub struct Feuillage { pub loin: bool, /// déjà dans l'ordre voulu par le jeu (voir `ranger`)
+    pub range: bool, pub org: [f32; 3], pub pas: [f32; 3], pub place: Vec<u16>, pub normale: Vec<i8>, pub lumiere: Vec<u8>, pub sorte: Vec<u8>, pub jour: Vec<u8> }
 #[derive(Clone)] pub struct Decor { pub pierres: Vec<Pierre>, pub feuillages: Vec<Feuillage>, pub atlas: Vec<u8>, pub cote: u32, /// soleil et ciel sur le sol, deux octets par point
     pub sol: Vec<u8>, pub sol_taille: [u32; 2], pub zone: [f32; 4], pub soleil: [f32; 3], pub vers: [f32; 3], /// lumière du ciel sur un sol bien dégagé
     pub libre: [f32; 3], /// lieu à plusieurs heures. `sol` a alors quatre octets par point : soleil pour trois moments, puis ciel
@@ -34,7 +35,7 @@ impl Decor {
         if o.get(..4) != Some(MARQUE) { return Ok(None); } let n = |i: usize| Some(u32::from_le_bytes(o.get(i..i + 4)?.try_into().ok()?) as usize); let non = "décor coupé"; let (a, b) = (n(4).ok_or(non)?, n(8).ok_or(non)?); let fin = 12 + a + b; let t: Tete = serde_json::from_slice(o.get(12..12 + a).ok_or(non)?).map_err(|e| format!("décor : {e}"))?;
         let v = miniz_oxide::inflate::decompress_to_vec(o.get(12 + a..fin).ok_or(non)?).map_err(|e| format!("décor abîmé : {e:?}"))?; let mut k = 0; let h = t.lampes.is_some(); let i8s = |v: Vec<u8>| v.into_iter().map(|x| x as i8).collect(); let mut lire = || -> Option<Decor> {
             let pierres = t.pierres.iter().map(|l| Some(Pierre { loin: l.loin, org: l.org, pas: l.pas, place: sortir16(&v, &mut k, 4, l.points)?, normale: i8s(sortir8(&v, &mut k, 4, l.points)?), lumiere: sortir8(&v, &mut k, 4, l.points)?, jour: if h { sortir8(&v, &mut k, 4, l.points)? } else { vec![] }, uv: if h { sortir16(&v, &mut k, 2, l.points)? } else { vec![] }, tri: sortir_tri(&v, &mut k, l.tri)? })).collect::<Option<_>>()?;
-            let feuillages = t.feuillages.iter().map(|l| Some(Feuillage { loin: l.loin, org: l.org, pas: l.pas, place: sortir16(&v, &mut k, 4, l.points)?, normale: i8s(sortir8(&v, &mut k, 4, l.points)?), lumiere: sortir8(&v, &mut k, 4, l.points)?, sorte: sortir8(&v, &mut k, 4, l.points)?, jour: if h { sortir8(&v, &mut k, 4, l.points)? } else { vec![] } })).collect::<Option<_>>()?;
+            let feuillages = t.feuillages.iter().map(|l| Some(Feuillage { loin: l.loin, range: false, org: l.org, pas: l.pas, place: sortir16(&v, &mut k, 4, l.points)?, normale: i8s(sortir8(&v, &mut k, 4, l.points)?), lumiere: sortir8(&v, &mut k, 4, l.points)?, sorte: sortir8(&v, &mut k, 4, l.points)?, jour: if h { sortir8(&v, &mut k, 4, l.points)? } else { vec![] } })).collect::<Option<_>>()?;
             let atlas = sortir8(&v, &mut k, 4, (t.cote * t.cote) as usize)?; let sol = sortir8(&v, &mut k, if h { 4 } else { 2 }, (t.sol[0] * t.sol[1]) as usize)?; let heures = match t.lampes { Some((taille, zone)) => Some(Heures { lampes: sortir8(&v, &mut k, 4, (taille[0] * taille[1]) as usize)?, taille, zone }), None => None }; Some(Decor { pierres, feuillages, atlas, cote: t.cote, sol, sol_taille: t.sol, zone: t.zone, soleil: t.soleil, vers: t.vers, libre: t.libre, heures }) }; Ok(Some((lire().ok_or(non)?, fin)))
     }
 }
@@ -48,13 +49,42 @@ pub fn matiere(nom: &str, reglages: Vec<f32>, carte: Option<usize>) -> Matiere {
 }
 /// soleil, et ciel sur un sol dégagé : les derniers réglages de chaque matière du décor
 pub fn lumieres(d: &Decor) -> Vec<f32> { let mut v = d.soleil.to_vec(); v.push(0.); v.extend(d.libre); v.push(0.); v }
+impl Feuillage {
+    /// les mêmes feuilles, dans le désordre : en dessiner une partie seulement éclaircit partout pareil
+    pub fn melange(&self, graine: u64) -> Feuillage {
+        let n = self.place.len() / 4; let mut de = crate::horloge::De::nouveau(graine + 1); let mut o: Vec<usize> = (0..n).collect(); for i in (1..n).rev() { o.swap(i, (de.un() * (i + 1) as f64) as usize); } self.dans(&o)
+    }
+    fn dans(&self, o: &[usize]) -> Feuillage {
+        fn m<T: Copy>(v: &[T], o: &[usize]) -> Vec<T> { if v.is_empty() { vec![] } else { o.iter().flat_map(|i| v[i * 4..i * 4 + 4].iter().copied()).collect() } }
+        Feuillage { loin: self.loin, range: true, org: self.org, pas: self.pas, place: m(&self.place, o), normale: m(&self.normale, o), lumiere: m(&self.lumiere, o), sorte: m(&self.sorte, o), jour: m(&self.jour, o) }
+    }
+}
+impl Feuillage {
+    /// Pour un jeu qui avance toujours vers les z négatifs, caméra à `cote` au plus du milieu : range les feuilles pour que les dernières servent le plus loin, et retire celles qui ne serviraient jamais.
+    /// Rend, pour chacune, jusqu'où elle sert : la distance entre la caméra et z = 0 (croissante). À une distance `d`, il reste à dessiner celles dont le nombre dépasse `d`
+    pub fn ranger(&self, clair: f64, cote: f64, graine: u64) -> (Feuillage, Vec<f32>) {
+        let mut de = crate::horloge::De::nouveau(graine + 1); let mut l: Vec<(f32, usize)> = self.place.chunks(4).enumerate().filter_map(|(i, q)| { let c = |k: usize| self.org[k] as f64 + q[k] as f64 * self.pas[k] as f64; let u = de.un(); let x = (c(0).abs() - cote).max(0.); if u < PART { return Some((f32::MAX, i)); } let r = clair / u; (r > x).then(|| (((r * r - x * x).sqrt() + c(2)) as f32, i)) }).collect();
+        l.sort_by(|a, b| a.0.total_cmp(&b.0)); let mut f = self.dans(&l.iter().map(|q| q.1).collect::<Vec<_>>()); f.range = true; (f, l.into_iter().map(|q| q.0).collect())
+    }
+}
+impl Pierre {
+    /// Pour un jeu qui avance toujours vers les z négatifs : les triangles du plus proche au plus lointain, par tranches d'un mètre, pour ne pas calculer ce qui sera caché. `coupes` : rangs que l'ordre ne doit pas franchir
+    pub fn devant(&mut self, coupes: &[u32]) {
+        let z = |i: u32| self.org[2] as f64 + self.place[i as usize * 4 + 2] as f64 * self.pas[2] as f64; let mut l: Vec<(i32, [u32; 3])> = self.tri.chunks(3).map(|t| (-(t.iter().map(|i| z(*i)).fold(f64::MIN, f64::max).floor() as i32), [t[0], t[1], t[2]])).collect();
+        let mut b: Vec<usize> = coupes.iter().map(|c| *c as usize / 3).chain([0, l.len()]).collect(); b.sort(); for w in b.windows(2) { l[w[0]..w[1]].sort_by_key(|t| t.0); } self.tri = l.into_iter().flat_map(|t| t.1).collect();
+    }
+}
+/// jamais moins que cette part
+pub const PART: f64 = 0.35;
+/// ce qui reste d'un feuillage à cette distance, quand il s'éclaircit à partir de `clair` : même calcul que `part` dans lieu.wgsl
+pub fn part(d: f32, clair: f32) -> f32 { if clair <= 0. { 1. } else { (clair / d.max(0.01)).clamp(PART as f32, 1.) } }
 /// pose les pierres et les feuillages
 pub fn planter(s: &mut Scene, d: &Decor) {
     let Scene { d: q, bin, .. } = s; let atlas = q.toutes.len(); q.toutes.push(Texture { nom: "feuillage".into(), largeur: d.cote, hauteur: d.cote, format: "rgba8".into(), repete: false, mips: true, anisotropie: 1., donnees: poser(bin, "u8", &d.atlas), calcul: None });
     let at = |normalise, par_exemplaire, nombre, donnees| Attribut { n: 4, pas: 4, debut: 0, normalise, par_exemplaire, nombre, donnees }; let place = |o: [f32; 3], p: [f32; 3]| vec![o[0], o[1], o[2], p[0], p[1], p[2], 0., 0.];
     let h = d.heures.is_some();
     for p in &d.pierres { let n = p.place.len() / 4; let mut a = HashMap::from([("place".to_string(), at(false, false, n, poser(bin, "u16", bytemuck::cast_slice(&p.place)))), ("normal".into(), at(true, false, n, poser(bin, "i8", bytemuck::cast_slice(&p.normale)))), ("lumiere".into(), at(true, false, n, poser(bin, "u8", &p.lumiere)))]); if h { a.insert("jour".into(), at(true, false, n, poser(bin, "u8", &p.jour))); a.insert("uv".into(), Attribut { n: 2, pas: 2, ..at(true, false, n, poser(bin, "u16", bytemuck::cast_slice(&p.uv))) }); } let i = Indices { nombre: p.tri.len() as u32, donnees: poser(bin, "u32", bytemuck::cast_slice(&p.tri)) }; let mut r = place(p.org, p.pas); r.extend(lumieres(d)); objet(q, a, n as u32, Some(i), 1, matiere(if h { "batis" } else { "roche" }, r, None), if p.loin { 2. } else { 0. }, p.loin); }
-    for p in &d.feuillages { let n = p.place.len() / 4; let mut a = HashMap::from([("place".to_string(), at(false, true, n, poser(bin, "u16", bytemuck::cast_slice(&p.place)))), ("normal".into(), at(true, true, n, poser(bin, "i8", bytemuck::cast_slice(&p.normale)))), ("lumiere".into(), at(true, true, n, poser(bin, "u8", &p.lumiere))), ("sorte".into(), at(false, true, n, poser(bin, "u8", &p.sorte)))]); let mut r = place(p.org, p.pas); r.extend(lumieres(d)); if h { a.insert("jour".into(), at(true, true, n, poser(bin, "u8", &p.jour))); } let mut m = matiere(if h { "plante" } else { "feuille" }, r, Some(atlas)); m.faces = "deux".into(); objet(q, a, 6, None, n as u32, m, if p.loin { 2.1 } else { 0.1 }, p.loin); }
+    for (rang, p) in d.feuillages.iter().enumerate() { let melange; let p = if p.range { p } else { melange = p.melange(rang as u64); &melange }; let n = p.place.len() / 4; let mut a = HashMap::from([("place".to_string(), at(false, true, n, poser(bin, "u16", bytemuck::cast_slice(&p.place)))), ("normal".into(), at(true, true, n, poser(bin, "i8", bytemuck::cast_slice(&p.normale)))), ("lumiere".into(), at(true, true, n, poser(bin, "u8", &p.lumiere))), ("sorte".into(), at(false, true, n, poser(bin, "u8", &p.sorte)))]); let mut r = place(p.org, p.pas); r.extend(lumieres(d)); if h { a.insert("jour".into(), at(true, true, n, poser(bin, "u8", &p.jour))); } let mut m = matiere(if h { "plante" } else { "feuille" }, r, Some(atlas)); m.faces = "deux".into(); objet(q, a, 6, None, n as u32, m, if p.loin { 2.1 } else { 0.1 }, p.loin); }
 }
 
 /// ce qu'il faut pour ne pas dessiner ce que la caméra ne voit pas : l'objet, son centre, son rayon
@@ -63,9 +93,9 @@ pub fn planter(s: &mut Scene, d: &Decor) {
 pub fn zones(d: &Decor, premier: usize) -> Vec<Zone> { let f = |i: usize, o: [f32; 3], pas: [f32; 3], place: &[u16], plus: f64| { let (mut a, mut b) = ([u16::MAX; 3], [0u16; 3]); for q in place.chunks(4) { for k in 0..3 { a[k] = a[k].min(q[k]); b[k] = b[k].max(q[k]); } } let c = |v: [u16; 3]| V(o[0] as f64 + v[0] as f64 * pas[0] as f64, o[1] as f64 + v[1] as f64 * pas[1] as f64, o[2] as f64 + v[2] as f64 * pas[2] as f64); let (a, b) = (c(a), c(b)); Zone { objet: premier + i, centre: (a + b) * 0.5, rayon: (b - a).long() / 2. + plus } }; d.pierres.iter().map(|p| (p.org, p.pas, &p.place, 0.)).chain(d.feuillages.iter().map(|p| (p.org, p.pas, &p.place, 0.8))).enumerate().map(|(i, (o, p, l, plus))| f(i, o, p, l, plus)).collect() }
 /// montre ou cache chaque zone selon la caméra de `e`, et celles qui sont plus loin que `loin`. À appeler après avoir placé la caméra
 pub fn cacher(e: &mut Etat, l: &[Zone], loin: f64) { let v = &e.vue; let au = |k: usize, c: V| v[k] as f64 * c.0 + v[4 + k] as f64 * c.1 + v[8 + k] as f64 * c.2 + v[12 + k] as f64; let (px, py) = (e.projection[0] as f64, e.projection[5] as f64); let (nx, ny) = ((1. + px * px).sqrt(), (1. + py * py).sqrt());
-    for q in l { let (x, y, z) = (au(0, q.centre), au(1, q.centre), -au(2, q.centre)); let r = q.rayon; e.vus[q.objet] = z > -r && z < loin + r && (x.abs() * px - z) / nx < r && (y.abs() * py - z) / ny < r; } }
+    for q in l { let (x, y, z) = (au(0, q.centre), au(1, q.centre), -au(2, q.centre)); let r = q.rayon; e.loins[q.objet] = (z - r).max(0.) as f32; e.vus[q.objet] = z > -r && z < loin + r && (x.abs() * px - z) / nx < r && (y.abs() * py - z) / ny < r; } }
 #[cfg(test)] mod essais_zones { use super::*;
     /// une zone cachée n'a aucun point à l'écran, une zone montrée sans raison coûte seulement un dessin
-    #[test] fn rien_de_visible_n_est_cache() { let mut de = crate::horloge::De::nouveau(3); let s = Scene::monter(crate::scene::Scene::lire(VIDE).unwrap(), vec![], Programmes::default(), vec![]).unwrap(); let mut caches = 0; for _ in 0..4000 { let mut e = s.repos(); e.vus = vec![true]; let mut p = |k: f64| V(de.entre(-k, k), de.entre(0., 3.), de.entre(-k, k)); let (oeil, but) = (p(9.), p(5.)); (e.vue, e.projection) = crate::chantier::regarder(oeil, but, 40., [0.5, 1.8][(oeil.0 > 0.) as usize]); let z = Zone { objet: 0, centre: p(30.), rayon: 2. }; cacher(&mut e, &[z], 60.); if e.vus[0] { continue; } caches += 1; for _ in 0..60 { let q = z.centre + V(p(1.).0, p(1.).0, p(1.).0).unit() * 2.; let f = |m: &[f32; 16], k: usize, q: [f64; 3]| m[k] as f64 * q[0] + m[4 + k] as f64 * q[1] + m[8 + k] as f64 * q[2] + m[12 + k] as f64; let v = [0, 1, 2].map(|k| f(&e.vue, k, [q.0, q.1, q.2])); let w = -v[2]; if w > 0.5 && w < 60. { assert!((v[0] * e.projection[0] as f64).abs() > w || (v[1] * e.projection[5] as f64).abs() > w, "{z:?}"); } } } assert!(caches > 1000); }
+    #[test] fn rien_de_visible_n_est_cache() { let mut de = crate::horloge::De::nouveau(3); let s = Scene::monter(crate::scene::Scene::lire(VIDE).unwrap(), vec![], Programmes::default(), vec![]).unwrap(); let mut caches = 0; for _ in 0..4000 { let mut e = s.repos(); e.vus = vec![true]; e.loins = vec![0.]; let mut p = |k: f64| V(de.entre(-k, k), de.entre(0., 3.), de.entre(-k, k)); let (oeil, but) = (p(9.), p(5.)); (e.vue, e.projection) = crate::chantier::regarder(oeil, but, 40., [0.5, 1.8][(oeil.0 > 0.) as usize]); let z = Zone { objet: 0, centre: p(30.), rayon: 2. }; cacher(&mut e, &[z], 60.); if e.vus[0] { continue; } caches += 1; for _ in 0..60 { let q = z.centre + V(p(1.).0, p(1.).0, p(1.).0).unit() * 2.; let f = |m: &[f32; 16], k: usize, q: [f64; 3]| m[k] as f64 * q[0] + m[4 + k] as f64 * q[1] + m[8 + k] as f64 * q[2] + m[12 + k] as f64; let v = [0, 1, 2].map(|k| f(&e.vue, k, [q.0, q.1, q.2])); let w = -v[2]; if w > 0.5 && w < 60. { assert!((v[0] * e.projection[0] as f64).abs() > w || (v[1] * e.projection[5] as f64).abs() > w, "{z:?}"); } } } assert!(caches > 1000); }
     const VIDE: &str = r##"{"taille":[1,1],"miroir":null,"communs":{"haut":[0,0,0],"bas":[0,0,0],"sol":[0,0,0],"astre":[0,1,0],"trans":1,"brume":[0,0,0,1,2],"exposition":1,"envForce":1},"hemi":{"ciel":[0,0,0],"terre":[0,0,0]},"image":{"net":1,"vite":1,"fond":1,"flou":1,"eclat":1,"sat":1,"ombre":[0,0,0]},"soleils":[],"ombre":{"cote":1,"biais":0,"biaisNormale":0,"projection":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"vue":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"zone":[0,0,1,1]},"geometries":[],"matieres":[],"squelettes":[],"objets":[],"textures":[],"places":{"bruit":0,"env":0,"ombre":0}}"##;
 }

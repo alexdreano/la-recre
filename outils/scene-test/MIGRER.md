@@ -61,6 +61,27 @@ PW=dossier CHROME=/opt/pw-browsers/chromium xvfb-run -a node web/essayer.mjs out
 
 Repères à noter avant et après, sans carte graphique : appels par image (Paf : environ 265 debout), dessins, triangles, octets envoyés, programmes à traduire au premier démarrage, poids. Plafonds : **350 appels par image, 6 Mo par jeu hors musique** ; le premier démarrage ne doit pas demander plus de programmes que Paf (45), et moins si possible, car c'est ce qui fait attendre. Rien ne s'alloue pendant une image. Au repos (pause, onglet caché), rien ne se calcule. Un dépassement se paie ailleurs ou se réserve à l'ordinateur.
 
+**Compter ce que calcule la carte graphique** : `COMPTE=1` devant une commande `photo` donne, passe par passe, les sommets et les points calculés (en nombre de points de l'image : 1 serait parfait), les matières les plus chères, et le temps du processeur. À faire avant et après, sur ordinateur et `FORMAT=debout`.
+
+Ce que le moteur fait pour un nouveau jeu, à demander :
+- `Etat::clair` : distance où les feuillages s'éclaircissent, chaque feuille grandissant d'autant ; le reflet n'en garde que 40 %. Dans un jeu qui avance toujours vers les z négatifs, `Feuillage::ranger` retire en plus ce qui ne serait jamais assez près, et `Pierre::devant` range les triangles du plus proche au plus lointain, une fois, au chargement.
+- `decor::cacher` note aussi la distance de chaque zone (`Etat::loins`) : à ordre égal, le plus proche se dessine d'abord. Les grandes surfaces (sol, mur) prennent un `ordre` plus grand que le bâti qui les cache.
+- `Etat::alterner` : reflet une image sur deux, lu avec la vue où il a été dessiné.
+- Fourrure : moins de couches quand l'animal est petit (voir `patatras/src/vue.rs`).
+
+Mesuré le 30 décembre 2026 (milliers de sommets, reflet compris ; points calculés par point de l'image, hors reflet), avant → après :
+
+| Jeu, moment | Sommets, ordinateur | Points, ordinateur | Sommets, debout | Points, debout |
+|---|---|---|---|---|
+| Patatras, accueil | 801 → 724 | 2,45 → 2,21 | 680 → 602 | 2,57 → 2,29 |
+| Patatras, en roulant | 1059 → 814 | 2,25 → 2,13 | 967 → 735 | 2,28 → 2,08 |
+| Plouf, accueil | 1868 → 1142, puis 772 | 2,49 → 2,47 | 1872 → 1143, puis 773 | 2,34 → 2,30 |
+| Plouf, en jeu | 1996 → 1191, puis 800 | 2,70 → 2,65 | 1996 → 1188, puis 798 | 2,48 → 2,44 |
+| Zou, salon | 1001 → 1278, puis 792 | 3,48 → 2,75 | 1001 → 1278, puis 792 | 4,22 → 3,16 |
+| Zou, toits | 1148 → 821 sans reflet | 3,62 → 2,79 | 1141 → 814 sans reflet | 3,58 → 2,68 |
+
+« puis » : l'image d'après, qui garde le reflet. Les triangles de Zou, rangés par distance, se partagent moins de sommets : c'est le prix des points gagnés. Écarté, avec la raison : l'ombre une image sur deux (elle ne coûte que des sommets, 1 à 120 milliers, et l'ombre du héros sur lui-même tremblerait) ; fondre les huit passes finales (les sept petites font ensemble 0,4 point par point de l'image) ; des listes de dessin toutes prêtes (`RenderBundle` : préparer une image prend 0,3 à 0,4 ms) ; l'ombre calculée aux sommets des poils (ils sont presque aussi nombreux que les points : une seule lecture au lieu de quatre a suffi).
+
 ## Le fonds commun
 
 Relevé du 30 décembre 2026 sur les sept jeux, hors fichiers communs : chacun a son propre `formes.js` ou `bois.js` qui refait presque les mêmes outils.

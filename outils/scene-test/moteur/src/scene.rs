@@ -83,7 +83,9 @@ pub struct Etat {
     pub teintes: Vec<[f32; 3]>, pub couches: Vec<Option<u32>>, /// par objet : sommets de triangles à ne pas dessiner, à la fin (une pièce de tenue absente)
     pub retraits: Vec<u32>, /// distance où commencent les lointains flous ; None : celle de la scène
     pub net: Option<f32>, /// refaire l'ombre et le reflet à cette image
-    pub ombre: bool, pub reflet: bool, /// autre lumière que celle de la scène, sur un fond uni
+    pub ombre: bool, pub reflet: bool, /// par objet : à quelle distance il commence. À ordre égal, le plus proche se dessine d'abord : ce qu'il cache n'est pas calculé
+    pub loins: Vec<f32>, /// distance où les feuillages commencent à s'éclaircir, chaque feuille grandissant d'autant (voir `decor::cacher`) ; 0 : jamais
+    pub clair: f32, /// autre lumière que celle de la scène, sur un fond uni
     pub studio: Option<Studio>, /// la lumière du moment, à la place de celle de la scène
     pub jour: Option<Box<crate::heures::Jour>>,
 }
@@ -92,6 +94,10 @@ pub struct Etat {
 #[derive(Clone)] pub struct Studio { pub fond: [f32; 3], pub hemi: Hemi, pub soleils: Vec<Soleil>, /// rien derrière : l'image finie est transparente là où il n'y a pas d'objet, et les objets se font de l'ombre
     pub decoupe: bool }
 
+impl Etat {
+    /// Le reflet une image sur deux, ou tout de suite si la caméra saute. L'eau le lit avec la vue où il a été dessiné (`rendu.rs`) : il ne tremble pas. `derniere` : d'où il a été vu ; aucune : il faut le refaire
+    pub fn alterner(&mut self, derniere: &mut Option<([f32; 3], bool)>) { let o = self.oeil; self.reflet = derniere.is_none_or(|(p, fait)| !fait || (0..3).map(|k| (p[k] - o[k]).powi(2)).sum::<f32>() > 1.); *derniere = Some((if self.reflet { o } else { derniere.unwrap().0 }, self.reflet)); }
+}
 impl Scene {
     pub fn lire(json: &str) -> Result<Description, String> { serde_json::from_str(json).map_err(|e| format!("scene.json : {e}")) }
     pub fn monter(d: Description, bin: Vec<u8>, programmes: Programmes, changent: Vec<(usize, String)>) -> Result<Self, String> {
@@ -108,7 +114,7 @@ impl Scene {
     /// tout à sa place de départ, rien de caché, caméra à placer
     pub fn repos(&self) -> Etat {
         let n = self.d.objets.len(); const UN: [f32; 16] = [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
-        Etat { vue: UN, projection: UN, oeil: [0.; 3], pres: 0.5, loin: 900., temps: 0., vus: vec![true; n], matrices: self.d.objets.iter().map(|o| o.matrice.unwrap_or(UN)).collect(), os: vec![vec![]; self.d.squelettes.len()], uniformes: vec![], attributs: vec![], teintes: vec![[0.; 3]; n], couches: vec![None; n], retraits: vec![0; n], net: None, ombre: true, reflet: true, studio: None, jour: None }
+        Etat { vue: UN, projection: UN, oeil: [0.; 3], pres: 0.5, loin: 900., temps: 0., vus: vec![true; n], matrices: self.d.objets.iter().map(|o| o.matrice.unwrap_or(UN)).collect(), os: vec![vec![]; self.d.squelettes.len()], uniformes: vec![], attributs: vec![], teintes: vec![[0.; 3]; n], couches: vec![None; n], retraits: vec![0; n], net: None, ombre: true, reflet: true, loins: vec![0.; n], clair: 0., studio: None, jour: None }
     }
     /// l'image `f` de la partie enregistrée avec la scène
     pub fn image(&self, f: usize) -> Etat { self.enregistree(self.d.images.as_ref().expect("scène sans images enregistrées"), &self.bin, f) }

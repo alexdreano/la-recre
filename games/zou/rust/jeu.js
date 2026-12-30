@@ -7,7 +7,7 @@ import { charger, avance, journal, jalon, guetter } from '../../../commun/rendu/
 const LIEUX = ['La maison', 'Le village', 'La mer'], VIES = 3, nf = v => Math.round(v).toLocaleString('fr-FR');
 const PLI = '<svg viewBox="0 0 32 24"><path d="M1.500 12 30.500 1.500 21 22.500 14.500 15.200z"/><path d="M30.500 1.500 14.500 15.200V22l3.600-3.700" fill="none"/></svg>';
 const ANNEAU = '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" stroke-dasharray="4.4 1.36"/></svg>';
-const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1.75 : 2, Math.sqrt((doigt ? 1.2e6 : 3.1e6) / (l * h))) * q; return [Math.max(1, Math.floor(l * r)), Math.max(1, Math.floor(h * r))]; };
+const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1.75 : 2, Math.sqrt((doigt ? 1.2e6 : 2.2e6) / (l * h))) * q; return [Math.max(1, Math.floor(l * r)), Math.max(1, Math.floor(h * r))]; };
 
 // charge tout et dessine une première image : un appareil qui n'y arrive pas se voit ici, avant la partie. Rend la fonction `start` du jeu
 export async function preparer(root = document.querySelector('#scene')) {
