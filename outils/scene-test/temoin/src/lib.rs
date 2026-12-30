@@ -14,7 +14,7 @@ fn pose(p: V) -> V { V(p.0, Pre.haut(p.0, p.2), p.2) }
 pub fn volumes() -> Vec<(Solide, Toucher)> { let bois = Toucher { rend: 0.7, frotte: 0.1, sous: 0.3 }; vec![(Solide::Cylindre { pied: pose(ARBRE), r: 0.26, h: 2. }, bois), (Solide::Capsule { a: pose(RENARD) + V(0., 0.3, 0.), b: pose(RENARD) + V(0., 0.8, 0.), r: 0.3 }, Toucher { rend: 0.9, ..bois })] }
 
 /* ── La lumière : pour l'instant, celle où le décor a été préparé (voir CATALOGUE.md, élément 1) ── */
-pub const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("decor.wgsl"), include_str!("../../moteur/src/commun/decor.wgsl")), effets: include_str!("effets.wgsl"), recettes: "", connues: &[] };
+pub const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("decor.wgsl"), include_str!("../../moteur/src/commun/decor.wgsl")), effets: include_str!("effets.wgsl"), recettes: "", connues: &[], heures: false };
 fn air(d: V) -> [f32; 3] { let y = b01(d.1) as f32; let t = y.sqrt(); let m = |a: f32, b: f32| a + (b - a) * t; let sol = if d.1 < 0. { 0.55 } else { 1. }; [m(1.0, 0.30) * sol, m(0.58, 0.36) * sol, m(0.46, 0.85) * sol] }
 fn lumiere(vers: [f32; 3]) -> Lumiere { let v = V(vers[0] as f64, vers[1] as f64, vers[2] as f64); Lumiere { vers: v, soleil: [4.2, 2.43, 1.24], autres: vec![([1.5, 1.3, 1.19], V(0.26, 0.4, 0.88))], ciel: [0.41, 0.41, 1.19], terre: [0.88, 0.38, 0.36], haut: [0.27, 0.27, 0.79], bas: [1., 0.52, 0.35], brume: ([0.93, 0.53, 0.45], 12., 60.), ombre: 7., finale: Finale { net: 11., vite: 14., fond: 60., flou: 3., eclat: 0.6, sat: 1.12, ombre: [0.07, 0.014, 0.144] }, exposition: 1. } }
 

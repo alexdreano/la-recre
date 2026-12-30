@@ -1,15 +1,15 @@
 //! Le bord de mer de Paf : une terrasse fleurie au-dessus d'une baie, quand le soleil descend. Bâti, planté et éclairé ici ; le jeu ne lit que le résultat.
 //!   dans moteur/ : cargo run --release -- batir      écrit moteur/jeu/decor.bin
-pub mod baie; pub mod feuille; pub mod forme; pub mod lumiere; pub mod terrasse;
+pub mod baie; pub mod feuille; pub mod forme; pub mod jour; pub mod lampes; pub mod lumiere; pub mod terrasse;
 use crate::{geo::*, decor::*}; use feuille::*; use forme::*; use lumiere::*;
 pub const EAU: f64 = -2.4;
 /// coin et taille de l'image de lumière du sol, en mètres
 pub const ZONE: [f64; 4] = [-9.8, -14.2, 19.6, 28.4];
 fn octets(c: C3) -> [u8; 4] { let m = c[0].max(c[1]).max(c[2]).max(1e-4); let e = (m / 4.).sqrt().min(1.); let q = (e * 255.).ceil().max(1.); let k = (q / 255.).powi(2) * 4.; [c[0] / k, c[1] / k, c[2] / k].map(|v| (b01(v).sqrt() * 255.).round() as u8).iter().copied().chain([q as u8]).collect::<Vec<_>>().try_into().unwrap() }
-fn petit(v: f64) -> i8 { (v.clamp(-1., 1.) * 127.).round() as i8 }
+pub fn petit(v: f64) -> i8 { (v.clamp(-1., 1.) * 127.).round() as i8 }
 /// range des points sur 16 bits
-fn grille(p: impl Iterator<Item = V> + Clone) -> ([f32; 3], [f32; 3]) { let (mut a, mut b) = ([1e9f64; 3], [-1e9f64; 3]); for q in p { for (k, v) in [q.0, q.1, q.2].into_iter().enumerate() { a[k] = a[k].min(v); b[k] = b[k].max(v); } } (a.map(|v| v as f32), std::array::from_fn(|k| ((b[k] - a[k]).max(1e-3) / 65535.) as f32)) }
-fn dans(q: V, (a, s): ([f32; 3], [f32; 3])) -> [u16; 3] { let q = [q.0, q.1, q.2]; std::array::from_fn(|k| ((q[k] - a[k] as f64) / s[k] as f64).round().clamp(0., 65535.) as u16) }
+pub fn grille(p: impl Iterator<Item = V> + Clone) -> ([f32; 3], [f32; 3]) { let (mut a, mut b) = ([1e9f64; 3], [-1e9f64; 3]); for q in p { for (k, v) in [q.0, q.1, q.2].into_iter().enumerate() { a[k] = a[k].min(v); b[k] = b[k].max(v); } } (a.map(|v| v as f32), std::array::from_fn(|k| ((b[k] - a[k]).max(1e-3) / 65535.) as f32)) }
+pub fn dans(q: V, (a, s): ([f32; 3], [f32; 3])) -> [u16; 3] { let q = [q.0, q.1, q.2]; std::array::from_fn(|k| ((q[k] - a[k] as f64) / s[k] as f64).round().clamp(0., 65535.) as u16) }
 /// une pile éclairée. Les normales commandent l'endroit de chaque triangle
 pub fn pierre(m: &Monde, p: &Pile, loin: bool, rayons: usize) -> Pierre {
     let l = partager(&p.pts, |i, q| { let s = m.soleil(q.p, q.n); let nl = q.n.dot(VERS).max(0.); let a = m.ambiance(q.p, q.n, rayons, i as u64); (s, std::array::from_fn::<f64, 3, _>(|k| q.c[k] * (SOLEIL[k] * nl * s + a[k]) + q.c[k] * q.lueur)) });
@@ -28,5 +28,5 @@ pub fn batir() -> Decor {
     let mut fins = mince.clone(); fins.tri.retain(|t| t.iter().all(|i| mince.pts[*i as usize].p.1 < 5.1)); let s = sol(&m, &[&monde, &fins], &j.cartes, &lire, ZONE, (980, 1420)); let libre = m.ambiance(V(0., 60., 0.), HAUT, 256, 1); println!("sol : {:.1} s", t0.elapsed().as_secs_f64());
     let pres = pierre(&m, &tout, false, 40); let fpres = feuillage(&m, &j.cartes, false); println!("terrasse : {} points, {} triangles, {} feuilles, {:.1} s", tout.pts.len(), tout.tri.len(), j.cartes.len(), t0.elapsed().as_secs_f64());
     let (ile, k) = baie::batir(); let m = Monde::nouveau(&[&ile], k.touffes.clone(), 16., 24.); let mut tout = ile.clone(); tout.ajouter(k.bois.clone()); let loin = pierre(&m, &tout, true, 24); let floin = feuillage(&m, &k.cartes, true); println!("baie : {} points, {} triangles, {} feuilles, {:.1} s", tout.pts.len(), tout.tri.len(), k.cartes.len(), t0.elapsed().as_secs_f64());
-    Decor { pierres: vec![pres, loin], feuillages: vec![fpres, floin], atlas, cote: cote as u32, sol: s.rg, sol_taille: [s.l as u32, s.h as u32], zone: ZONE.map(|v| v as f32), soleil: SOLEIL.map(|v| v as f32), vers: [VERS.0 as f32, VERS.1 as f32, VERS.2 as f32], libre: libre.map(|v| v as f32) }
+    Decor { pierres: vec![pres, loin], feuillages: vec![fpres, floin], atlas, cote: cote as u32, sol: s.rg, sol_taille: [s.l as u32, s.h as u32], zone: ZONE.map(|v| v as f32), soleil: SOLEIL.map(|v| v as f32), vers: [VERS.0 as f32, VERS.1 as f32, VERS.2 as f32], libre: libre.map(|v| v as f32), heures: None }
 }

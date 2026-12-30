@@ -8,20 +8,7 @@ fn ggx(l: vec3f, v: vec3f, n: vec3f, f0: vec3f, r: f32) -> vec3f {
 }
 fn dfg(nv: f32, r: f32) -> vec2f { let q = r * vec4f(-1., -.0275, -.572, .022) + vec4f(1., .0425, 1.04, -.04); return vec2f(-1.04, 1.04) * (min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y) + q.zw; }
 
-// ciel préparé : six faces par niveau de flou, rangées dans une seule image de 768 × 1024
-fn face(d: vec3f, niveau: f32) -> vec3f {
-  let a = abs(d); var f: f32; var uv: vec2f;
-  if (a.x > a.z && a.x > a.y) { uv = vec2f(select(-d.z, d.z, d.x > 0.), d.y) / a.x; f = select(3., 0., d.x > 0.); }
-  else if (a.z >= a.x && a.z > a.y) { uv = vec2f(select(d.x, -d.x, d.z > 0.), d.y) / a.z; f = select(5., 2., d.z > 0.); }
-  else { uv = vec2f(-d.x, select(d.z, -d.z, d.y > 0.)) / a.y; f = select(4., 1., d.y > 0.); }
-  let plus = max(4. - niveau, 0.); let cote = exp2(max(niveau, 4.)); uv = .5 * (uv + 1.) * (cote - 2.) + 1.; if (f > 2.) { uv.y += cote; f -= 3.; }
-  uv += vec2f(f * cote + plus * 48., 4. * (256. - cote)); return textureSampleLevel(envT, filtre, uv / vec2f(768., 1024.), 0.).rgb * V.ecran.z;
-}
-fn ciel(d: vec3f, r: f32) -> vec3f {
-  var m: f32; if (r >= .8) { m = (1. - r) / .2 - 2.; } else if (r >= .4) { m = (.8 - r) * 3. / .4 - 1.; } else if (r >= .305) { m = (.4 - r) / .095 + 2.; } else if (r >= .21) { m = (.305 - r) / .095 + 3.; } else { m = -2. * log2(1.16 * r); }
-  m = clamp(m, -2., 8.); let i = floor(m); let f = m - i; let c = face(d, i); if (f == 0.) { return c; } return mix(c, face(d, i + 1.), f);
-}
-
+// `ciel` et `ombreCuite` viennent de prepare.wgsl, ou de heures.wgsl si le lieu a plusieurs heures
 // ombre adoucie sur quatre cases de côté, comme PCFSoftShadowMap. La carte est rangée de haut en bas, Three.js compte de bas en haut
 fn ombre(m: vec3f, n: vec3f) -> f32 {
   let p = V.ombre * vec4f(m + n * V.divers.w, 1.); let q = vec3f(p.xy * .5 + .5, p.z); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.)) || q.z + V.divers.z > 1.) { return 1.; }
@@ -29,7 +16,6 @@ fn ombre(m: vec3f, n: vec3f) -> f32 {
   let N = V.divers.y; let t = q.xy * N + .5; let c = floor(t); let f = t - c; let z = q.z + V.divers.z; let pa = 2. - f; let pb = 1. + f; let a = (c - 1.5 + 1. / pa) / N; let b = (c + .5 + f / pb) / N;
   return (textureSampleCompareLevel(ombreT, ombreS, vec2f(a.x, 1. - a.y), z) * pa.x * pa.y + textureSampleCompareLevel(ombreT, ombreS, vec2f(b.x, 1. - a.y), z) * pb.x * pa.y + textureSampleCompareLevel(ombreT, ombreS, vec2f(a.x, 1. - b.y), z) * pa.x * pb.y + textureSampleCompareLevel(ombreT, ombreS, vec2f(b.x, 1. - b.y), z) * pb.x * pb.y) / 9.;
 }
-fn ombreCuite(m: vec3f) -> f32 { let u = (m.xz - V.zone.xy) / V.zone.zw; let s = textureSampleLevel(cuiteT, filtre, u, 0.).r; return select(1., s, all(u >= vec2f(0.)) && all(u <= vec2f(1.))); }
 
 // velours du gazon (Charlie, Neubelt) : reglages[0].w, [1].xy : ciel ; [1].z : ce que le velours retire ; [1].w, [2].xy : sa couleur ; [2].z : sa finesse
 fn velours(l: vec3f, v: vec3f, n: vec3f, inv: f32) -> f32 { let nl = clamp(dot(n, l), 0., 1.); let nv = clamp(dot(n, v), 0., 1.); let nh = clamp(dot(n, normalize(l + v)), 0., 1.); return nl * pow(max(1. - nh * nh, .0078), inv * .5) * (2. + inv) / 6.2832 * min(1., 1. / (4. * (nl + nv - nl * nv))); }

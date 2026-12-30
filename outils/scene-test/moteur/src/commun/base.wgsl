@@ -1,6 +1,7 @@
 // Ce que tout le monde lit : la vue, les lumières, la matière et l'objet en cours. Les places viennent de rendu.rs.
 struct Soleil { couleur: vec4f, vers: vec4f }
-struct Vue { vp: mat4x4f, vue: mat4x4f, ombre: mat4x4f, oeil: vec4f, haut: vec4f, bas: vec4f, sol: vec4f, astre: vec4f, brume: vec4f, divers: vec4f, hemiCiel: vec4f, hemiTerre: vec4f, soleils: array<Soleil, 3>, zone: vec4f, miroir: mat4x4f, ecran: vec4f, proj: mat4x4f, net: vec4f }
+struct Vue { vp: mat4x4f, vue: mat4x4f, ombre: mat4x4f, oeil: vec4f, haut: vec4f, bas: vec4f, sol: vec4f, astre: vec4f, brume: vec4f, divers: vec4f, hemiCiel: vec4f, hemiTerre: vec4f, soleils: array<Soleil, 3>, zone: vec4f, miroir: mat4x4f, ecran: vec4f, proj: mat4x4f, net: vec4f, moments: array<Soleil, 3>, haut3: vec4f, milieu3: vec4f, bas3: vec4f, terre3: vec4f, halo: vec4f, rebond: vec4f, maitre: vec4f, lampes: vec4f }
+// depuis `moments` : seulement pour un lieu à plusieurs heures (heures.rs). haut3.w : nuit ; milieu3.w : lampes ; bas3.w : part du ciel dans la lumière ; maitre : le soleil qui porte l'ombre ; lampes : coin et taille de leur carte
 // miroir : du monde à l'image reflétée. ecran : largeur, hauteur, part du ciel dans la lumière. Objet.divers : couleur du camp
 // divers : fin de la brume, côté de la carte d'ombre, son biais, le biais le long de la normale. oeil.w : le temps
 struct Matiere { couleur: vec4f, lueur: vec4f, surface: vec4f, vernis: vec4f, reglages: array<vec4f, 4> }

@@ -17,7 +17,7 @@ fn lumiereDouce(base: vec3f, n: vec3f, t: vec3f, v: vec3f, m: vec3f, creux: f32,
   for (var i = 0; i < 3; i++) { let l = V.soleils[i].vers.xyz; var k = V.soleils[i].couleur.rgb; if (i == 0) { k *= so; } let nl = dot(n, l); let w = .3; c += base * k * IPI * max((nl + w) / (1. + w), 0.) * mix(vec3f(1.), vec3f(1., .86, .8), .5 - .5 * nl);
     c += (base * .75 + .12) * k * trans * pow(max(dot(-v, l), 0.), 3.) * bord * bord * .85; if (brille > 0.) { let tl = dot(t, normalize(l + v)); let sp = pow(max(1. - tl * tl, 0.), 28.); c += k * brille * sp * max(nl + .25, 0.) * (base * .6 + .1); } }
   let hemi = mix(V.hemiTerre.rgb, V.hemiCiel.rgb, .5 * n.y + .5) * V.ecran.z + mix(V.hemiTerre.rgb, V.hemiCiel.rgb, .5 * n.y + .5) * (1. - V.ecran.z); let doux = ciel(n, 1.) * M.surface.z; let cr = mix(vec3f(creux), pow(vec3f(creux), vec3f(.75, 1., 1.05)), .8);
-  c += base * (hemi * IPI + doux) * cr; c += mix(V.sol.rgb, V.haut.rgb, .35) * V.ecran.z * (.3 + .7 * max(n.y, 0.)) * bord * bord * bord * .5 * (base * .8 + .2) * creux; return c;
+  c += base * (hemi * IPI + doux + lampes(m, n)) * cr; c += mix(V.sol.rgb, V.haut.rgb, .35) * V.ecran.z * (.3 + .7 * max(n.y, 0.)) * bord * bord * bord * .5 * (base * .8 + .2) * creux; return c;
 }
 fn cercle(p: vec2f, c: vec2f, r: f32) -> f32 { return length(p - c) - r; }
 /// largeur d'un point de l'écran, dans l'unité du dessin en cours : mesurée une fois, hors de tout choix, comme l'exigent les navigateurs

@@ -62,7 +62,8 @@ pub struct Description {
 #[derive(Clone, Copy, Default)] pub struct Programmes { /// matières « decor » : un en-tête, puis une partie par matière, chacune annoncée par « //=== nom ». L'en-tête donne `const VERS` (d'où vient le soleil) et `fn air(v)` (le ciel dans une direction), dont `commun/decor.wgsl` se sert
     pub decor: &'static str, /// matières « propre », points et images : une paire vs_nom, fs_nom par effet
     pub effets: &'static str, /// motifs des matières ordinaires : une fonction peindre_nom par matière de `connues`
-    pub recettes: &'static str, pub connues: &'static [&'static str] }
+    pub recettes: &'static str, pub connues: &'static [&'static str], /// le lieu a plusieurs heures : `Etat::jour` est toujours donné (voir heures.rs)
+    pub heures: bool }
 pub struct Scene { pub d: Description, pub bin: Vec<u8>, /// les animaux sculptés, rangés à la suite
     pub betes: Vec<crate::betes::bete::Bete>, /// les programmes de la carte graphique propres au jeu
     pub programmes: Programmes, /// (forme, attribut) que le jeu réécrit en route
@@ -80,7 +81,8 @@ pub struct Etat {
     pub retraits: Vec<u32>, /// distance où commencent les lointains flous ; None : celle de la scène
     pub net: Option<f32>, /// refaire l'ombre et le reflet à cette image
     pub ombre: bool, pub reflet: bool, /// autre lumière que celle de la scène, sur un fond uni
-    pub studio: Option<Studio>,
+    pub studio: Option<Studio>, /// la lumière du moment, à la place de celle de la scène
+    pub jour: Option<Box<crate::heures::Jour>>,
 }
 /// une forme qui change ; `change` : à renvoyer à la carte graphique
 #[derive(Clone)] pub struct Forme { pub geometrie: usize, pub nom: String, pub nombres: Vec<f32>, pub change: bool }
@@ -103,7 +105,7 @@ impl Scene {
     /// tout à sa place de départ, rien de caché, caméra à placer
     pub fn repos(&self) -> Etat {
         let n = self.d.objets.len(); const UN: [f32; 16] = [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
-        Etat { vue: UN, projection: UN, oeil: [0.; 3], pres: 0.5, loin: 900., temps: 0., vus: vec![true; n], matrices: self.d.objets.iter().map(|o| o.matrice.unwrap_or(UN)).collect(), os: vec![vec![]; self.d.squelettes.len()], uniformes: vec![], attributs: vec![], teintes: vec![[0.; 3]; n], couches: vec![None; n], retraits: vec![0; n], net: None, ombre: true, reflet: true, studio: None }
+        Etat { vue: UN, projection: UN, oeil: [0.; 3], pres: 0.5, loin: 900., temps: 0., vus: vec![true; n], matrices: self.d.objets.iter().map(|o| o.matrice.unwrap_or(UN)).collect(), os: vec![vec![]; self.d.squelettes.len()], uniformes: vec![], attributs: vec![], teintes: vec![[0.; 3]; n], couches: vec![None; n], retraits: vec![0; n], net: None, ombre: true, reflet: true, studio: None, jour: None }
     }
     /// l'image `f` de la partie enregistrée avec la scène
     pub fn image(&self, f: usize) -> Etat { self.enregistree(self.d.images.as_ref().expect("scène sans images enregistrées"), &self.bin, f) }
