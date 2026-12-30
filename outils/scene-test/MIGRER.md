@@ -25,6 +25,8 @@ Une étape = un essai qui passe, un commit, une note dans la file.
 
 **Premier jeu passé : Patatras** (`patatras/`), à lire après le témoin. `corps.rs` pose un animal du fonds (pieds collés, membres pliés, chute, queue, écharpe, oreilles, humeurs), `vue.rs` tient caméra et effets (300 points, un seul dessin), `parc.rs` pose le décor, `main.rs` photographie et habille (`chambre::cube` fait l'image du cube), `games/patatras/rust/jeu.js` est la page. Mesuré : 233 appels par image debout, 323 sur ordinateur, 334 couché ; 26 programmes ; 5,0 Mo de parc, 0,3 par animal, 0,32 de moteur comprimé.
 
+**Deuxième jeu passé : Plouf** (`plouf/`), à lire pour un lieu qui défile. `rives.rs` prépare quatre tronçons éclairés avec les bords de leurs voisins, `vallee.rs` les pose à la suite en changeant seulement leur origine ; `heures::passage` donne autant de moments qu'on veut, leurs soleils venant de trois côtés ; `formes.rs` dessine beaucoup d'exemplaires d'une forme en un seul appel (matrice et teinte par exemplaire) ; la matière nommée « mer » reçoit l'image reflétée, `os[…]` lui donne ses réglages. Chrome refuse `fwidth` dans un `switch` et `&&` mêlé à `||` sans parenthèses, que wgpu laisse passer : essayer la page tôt.
+
 Le modèle est [`temoin/`](temoin/) : une bille, un arbre, un renard, sans une ligne de Paf. Le recopier, changer le nom dans `Cargo.toml`, puis remplacer pièce par pièce.
 
 | Fichier du témoin | Rôle |

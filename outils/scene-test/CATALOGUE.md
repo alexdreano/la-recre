@@ -15,6 +15,7 @@ Les éléments 1 à 9 de la liste existent, sans toucher à l'image de Paf (iden
 | Bois, mosaïque, métal | `commun/matieres.wgsl`, `forme.rs` (`pave_bois`, `.matiere(…)`) | une seule matière pour tout le bâti : un seul dessin |
 | Terrazzo, pochoir | `commun/images.wgsl` (`calculee`), `matieres.wgsl` (`pochoir`) | calculé par la carte graphique au chargement : rien à télécharger |
 | Ours, tenues | `especes.rs`, `modeles/tenues.rs` | `sculpter_en("ours", &Tenue::nue().avec(Habit::Sac, …))` ; l'écharpe a quatre os à mener (`TRAINE`) |
+| Montagnes, sol d'herbe | `commun/ciel.wgsl` (`montagnes`), `lieu.wgsl` (`TERRE`) | `lointains::anneaux("montagnes", …)` ; `.matiere(TERRE, …)` |
 | Zones cachées hors de la vue | `decor::{zones, cacher}`, `Lieu::feuillages` | indispensable dans un grand lieu |
 
 **À savoir** : au loin, un arbre en fleurs se fait avec `rond(…, FLEURS, 0.2)` ; `arbre` s'y troue, et le changer changerait la baie de Paf. Les volumes de choc d'un décor restent au jeu, avec les mêmes mesures que le dessin. Restent les éléments 10 à 15.

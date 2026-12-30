@@ -1,4 +1,5 @@
 // Ouvre un jeu du moteur Rust dans Chromium, aux trois formats : il démarre, sa console se tait, l'image n'est ni noire ni figée, et on compte ce qu'il demande à la carte graphique.
+//   IMAGES=8 : combien d'images jouer (40 d'ordinaire ; une image lourde demande plusieurs secondes sans carte graphique)
 //   TOUCHES=4 : la touche tenue pendant l'essai
 //   PW=dossier CHROME=/opt/pw-browsers/chromium xvfb-run -a node web/essayer.mjs page dossier [pc|debout|couche]      un seul format : à lancer à trois en même temps      page : outils/scene-test/temoin/web/index.html
 // La page doit poser `document.body.dataset.st` à « play » et offrir, avec ?test, `window.jeu` : avancer(dt, touches), dessiner(), pixels(), tableau(), faits(). Aucune vitesse mesurée ici.
@@ -12,9 +13,9 @@ for (const [nom, F] of Object.entries(FORMATS).filter(f => !seul || f[0] === seu
   // un vrai jeu attend sur sa fiche : on lance la partie, et on prend le moteur en main
   if (st === 'intro' || st === 'choix') { await p.evaluate(() => { jeu.dbg.vis.off = true; jeu.dbg.stop?.(); }); await new Promise(r => setTimeout(r, 900)); writeFileSync(join(D, nom + '-accueil.png'), await p.screenshot({ timeout: 60000 })); await p.evaluate(() => { jeu.dbg.begin(); jeu.dbg.stop?.(); const m = jeu.dbg.moteur; window.jeu_ = window.jeu; window.jeu = m; }); st = await p.evaluate(() => document.body.dataset.st || document.querySelector('.jeu').dataset.st); await new Promise(r => setTimeout(r, 100)); st = await p.evaluate(() => document.body.dataset.st); }
   if (st !== 'play') { bon = false; console.log(`✗ ${nom} : ${await p.evaluate(() => document.documentElement.dataset.panne || 'ne démarre pas')} ${dits.slice(0, 3).join(' | ')}`); await p.close(); continue; }
-  const r = await p.evaluate(async touches => {
-    const clair = v => { let q = 0; for (let i = 0; i < v.length; i += 4) q += v[i] + v[i + 1] + v[i + 2]; return q / v.length * 4 / 3; }, a = await jeu.pixels(), programmes = (A.createRenderPipelineAsync || 0) + (A.createRenderPipeline || 0); for (const k in A) delete A[k]; const N = 40, faits = []; for (let i = 0; i < N; i++) { jeu.avancer(1 / 60, touches); faits.push(...JSON.parse(jeu.faits())); jeu.dessiner(); await new Promise(requestAnimationFrame); }
+  const r = await p.evaluate(async ([touches, N]) => {
+    const clair = v => { let q = 0; for (let i = 0; i < v.length; i += 4) q += v[i] + v[i + 1] + v[i + 2]; return q / v.length * 4 / 3; }, a = await jeu.pixels(), programmes = (A.createRenderPipelineAsync || 0) + (A.createRenderPipeline || 0); for (const k in A) delete A[k]; const faits = []; for (let i = 0; i < N; i++) { jeu.avancer(1 / 60, touches); faits.push(...JSON.parse(jeu.faits())); jeu.dessiner(); await new Promise(requestAnimationFrame); }
     const C = { ...A }; const b = await jeu.pixels(); let bouge = 0; for (let i = 0; i < a.length; i += 4) bouge += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) > 24; return { appels: Math.round(Object.values(C).reduce((a, v) => a + v, 0) / N), dessins: Math.round(((C.draw || 0) + (C.drawIndexed || 0)) / N), programmes, clair: [clair(a), clair(b)].map(Math.round), bouge: +(bouge / a.length * 400).toFixed(1), faits: faits.length, tableau: [...jeu.tableau()].map(v => +v.toFixed(2)) };
-  }, +(process.env.TOUCHES || 8));
+  }, [+(process.env.TOUCHES || 8), +(process.env.IMAGES || 40)]);
   const ok = !dits.length && r.appels <= PLAFOND && r.clair.every(c => c > 25) && r.bouge > .2; bon &&= ok; console.log(ok ? '✓' : '✗', nom, JSON.stringify(r), dits.slice(0, 3).join(' | ')); writeFileSync(join(D, nom + '.png'), await p.screenshot({ timeout: 60000 })); await p.close();
 } await n.close(); s.fin(); if (!bon) process.exit(1);
