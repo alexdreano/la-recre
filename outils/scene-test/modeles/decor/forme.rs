@@ -28,6 +28,8 @@ impl Pile {
     pub fn matiere(mut self, genre: u8, f: impl Fn(V, V) -> [f64; 2]) -> Pile { for q in &mut self.pts { q.genre = genre; q.uv = f(q.p, q.n); } self }
     /// du bois, le fil dans le sens de `sens` ; à demander avant de poser la pièce. `lames` : en planches, sinon d'un seul morceau
     pub fn bois(self, sens: V, lames: bool) -> Pile { let s = sens.unit(); self.matiere(if lames { PLANCHES } else { PIECE }, |p, n| { let a = [V(1., 0., 0.), HAUT, V(0., 0., 1.)].into_iter().filter(|a| a.dot(s).abs() < 0.9).min_by(|a, b| a.dot(n).abs().total_cmp(&b.dot(n).abs())).unwrap(); let t = a.le_long(s).unit(); [p.dot(s), p.dot(t)] }) }
+    /// retourne les faces dont la normale s'éloigne de `v`
+    pub fn vers(mut self, v: V) -> Pile { for q in &mut self.pts { if q.n.dot(v) < 0. { q.n = -q.n; } } self }
     pub fn lueur(mut self, k: f64) -> Pile { for q in &mut self.pts { q.lueur = k; } self }
     /// change chaque couleur selon la place
     pub fn teindre(mut self, f: impl Fn(V, V, C3) -> C3) -> Pile { for q in &mut self.pts { q.c = f(q.p, q.n, q.c); } self }
@@ -37,11 +39,14 @@ impl Pile {
 /// une nappe `f(u, v)`, normales calculées
 pub fn nappe(nu: usize, nv: usize, c: C3, f: impl Fn(f64, f64) -> V) -> Pile { let g = crate::modeles::maillage::nappe(nu, nv, f); Pile { pts: g.p.into_iter().zip(g.n).map(|(p, n)| Pt { p, n, c, poli: 0., lueur: 0., uv: [0.; 2], genre: 0 }).collect(), tri: g.t } }
 /// un pavé aux arêtes rondes, découpé tous les `pas` pour que la lumière y varie ; posé sur y = 0
-pub fn pave(l: V, r: f64, pas: f64, c: C3) -> Pile {
+pub fn pave(l: V, r: f64, pas: f64, c: C3) -> Pile { faces(l, r, pas, c, &|_, _| ([0.; 2], UNI)) }
+/// un pavé de bois, le fil dans le sens de `sens` (0 : x, 1 : y, 2 : z). `lames` : en planches, sinon d'un seul morceau
+pub fn pave_bois(l: V, r: f64, pas: f64, c: C3, sens: usize, lames: bool) -> Pile { faces(l, r, pas, c, &|axe, p| { let p = [p.0, p.1, p.2]; let t = if axe == sens { (sens + 1) % 3 } else { 3 - axe - sens }; let u = if axe == sens { p[3 - sens - t] } else { p[sens] }; ([u + axe as f64 * 1.7, p[t]], if lames { PLANCHES } else { PIECE }) }) }
+fn faces(l: V, r: f64, pas: f64, c: C3, matiere: &dyn Fn(usize, V) -> ([f64; 2], u8)) -> Pile {
     let mut o = Pile::default(); let d = V(l.0 / 2., l.1 / 2., l.2 / 2.); let r = r.min(d.0).min(d.1).min(d.2); let coupe = |a: f64| -> Vec<f64> { let n = (((a - r) * 2.) / pas).ceil().max(1.) as usize; let mut v = vec![-a, -a + r * 0.3]; for i in 0..=n { v.push(-a + r + (a - r) * 2. * i as f64 / n as f64); } v.extend([a - r * 0.3, a]); v };
     for (axe, s) in [(0, 1.), (0, -1.), (1, 1.), (1, -1.), (2, 1.), (2, -1.)] {
         let a = [d.0, d.1, d.2]; let (iu, iv) = ((axe + 1) % 3, (axe + 2) % 3); let (cu, cv) = (coupe(a[iu]), coupe(a[iv])); let debut = o.pts.len() as u32;
-        for v in &cv { for u in &cu { let mut q = [0.; 3]; q[axe] = a[axe] * s; q[iu] = *u; q[iv] = *v; let q = V(q[0], q[1], q[2]); let coeur = V(borne(q.0, -d.0 + r, d.0 - r), borne(q.1, -d.1 + r, d.1 - r), borne(q.2, -d.2 + r, d.2 - r)); let n = (q - coeur).unit(); o.pts.push(Pt { p: coeur + n * r + V(0., d.1, 0.), n, c, poli: 0., lueur: 0., uv: [0.; 2], genre: 0 }); } }
+        for v in &cv { for u in &cu { let mut q = [0.; 3]; q[axe] = a[axe] * s; q[iu] = *u; q[iv] = *v; let q = V(q[0], q[1], q[2]); let coeur = V(borne(q.0, -d.0 + r, d.0 - r), borne(q.1, -d.1 + r, d.1 - r), borne(q.2, -d.2 + r, d.2 - r)); let n = (q - coeur).unit(); let p = coeur + n * r + V(0., d.1, 0.); let (uv, genre) = matiere(axe, p); o.pts.push(Pt { p, n, c, poli: 0., lueur: 0., uv, genre }); } }
         let w = cu.len() as u32; for j in 0..cv.len() as u32 - 1 { for i in 0..w - 1 { let k = debut + j * w + i; let q = if s > 0. { [[k, k + 1, k + w + 1], [k, k + w + 1, k + w]] } else { [[k, k + w + 1, k + 1], [k, k + w, k + w + 1]] }; o.tri.extend(q); } }
     } o
 }
