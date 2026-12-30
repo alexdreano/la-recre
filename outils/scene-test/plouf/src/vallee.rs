@@ -1,8 +1,11 @@
 //! La vallée dans la scène : les rives préparées par `rives.rs`, posées à la suite les unes des autres à mesure qu'on avance, l'eau, le ciel et l'air.
 use crate::{formes::{self, Piece}, heures::Heure, riviere::*}; use scene_paf::{chantier::{self, Point}, decor::{self, matiere, objet, Decor, Zone}, geo::*, heures::teinte, horloge::De, lointains, scene::*}; use std::collections::HashMap;
 pub const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("matieres.wgsl"), include_str!("../../moteur/src/commun/lieu.wgsl")), effets: concat!(include_str!("../../moteur/src/commun/ciel.wgsl"), include_str!("effets.wgsl")), recettes: "", connues: &[], heures: true, images: "", reflet: 3 };
+/// d'ici en mètres, les feuillages s'éclaircissent peu à peu, chaque feuille grandissant d'autant
+const CLAIR: f64 = 24.;
 /// un lot de décor : son objet, sa matière, ses réglages au départ, ce qu'il occupe
-struct Lot { objet: usize, matiere: usize, reglages: Vec<f32>, zone: Zone, exemplaires: u32 }
+struct Lot { objet: usize, matiere: usize, reglages: Vec<f32>, zone: Zone, /// jusqu'où sert chaque feuille (voir `Feuillage::ranger`)
+    sert: Vec<f32> }
 /// quatre lots par tronçon : bâti et sol, feuillage qui se reflète, herbes proches, herbes du fond
 pub struct Vallee { lots: Vec<[Lot; 4]>, ou: Vec<i64>, pub eau: usize, pub ronds: usize, pub voute: usize, pub air: usize, lampes: [f32; 4] }
 /// une réserve de points : place, couleur, (taille, tour), forme, force
@@ -15,8 +18,8 @@ fn brises(d: &mut De) -> Points { let mut l = vide(90 + 80 + 170); let tons = ["
 pub fn ouvrir(fichier: &[u8], heures: &[Heure], graine: u64) -> Result<(Scene, Vallee, Vec<Piece>), String> {
     let (mut d, n) = Decor::lire(fichier)?.ok_or("décor absent")?; let pieces = formes::lire(&fichier[n..])?; { let h = d.heures.as_mut().ok_or("décor sans heures")?; let un = h.lampes.clone(); h.lampes = un.repeat(NB + 1); h.taille[1] *= NB as u32 + 1; h.zone[3] *= NB as f32 + 1.; }
     let m: Vec<_> = heures.iter().take(3).map(|h| h.m.clone()).collect(); let mut s = chantier::lieu(PROGRAMMES, &d, &m); s.d.miroir = Some(EAU as f32); let mut de = De::nouveau(graine);
-    let o = chantier::ciel(&mut s, "voute"); s.d.objets[o].miroir = true; let voute = s.d.objets[o].parts[0].matiere; let premier = s.d.objets.len(); decor::planter(&mut s, &d); let zones = decor::zones(&d, premier); let (np, _) = (d.pierres.len(), 0);
-    let lot = |s: &Scene, o: usize| { let q = &s.d.objets[o]; let m = q.parts[0].matiere; Lot { objet: o, matiere: m, reglages: s.d.matieres[m].reglages.clone(), zone: zones[o - premier], exemplaires: s.d.geometries[q.geometrie].exemplaires } }; let lots: Vec<[Lot; 4]> = (0..np).map(|i| [premier + i, premier + np + i * 3, premier + np + i * 3 + 1, premier + np + i * 3 + 2].map(|o| lot(&s, o))).collect();
+    let o = chantier::ciel(&mut s, "voute"); s.d.objets[o].miroir = true; let voute = s.d.objets[o].parts[0].matiere; let premier = s.d.objets.len(); let mut sert: Vec<Vec<f32>> = vec![vec![]; d.pierres.len()]; for (i, f) in d.feuillages.iter_mut().enumerate() { let (g, l) = f.ranger(CLAIR, 4., i as u64); *f = g; sert.push(l); } for p in &mut d.pierres { p.devant(&[]); } decor::planter(&mut s, &d); let zones = decor::zones(&d, premier); let (np, _) = (d.pierres.len(), 0);
+    let mut lot = |s: &Scene, o: usize| { let q = &s.d.objets[o]; let m = q.parts[0].matiere; Lot { objet: o, matiere: m, reglages: s.d.matieres[m].reglages.clone(), zone: zones[o - premier], sert: std::mem::take(&mut sert[o - premier]) } }; let lots: Vec<[Lot; 4]> = (0..np).map(|i| [premier + i, premier + np + i * 3, premier + np + i * 3 + 1, premier + np + i * 3 + 2].map(|o| lot(&s, o))).collect();
     let q = |x: f64, z: f64| Point { p: V(x, 0., z), n: HAUT, c: [1.; 3] }; let eau = chantier::forme(&mut s, "mer", &[q(-13., 16.), q(13., 16.), q(13., -170.), q(-13., -170.)], &[[0, 1, 2], [0, 2, 3]], vec![], false); s.d.squelettes.push(Squelette { articulations: 64 }); let ronds = s.d.squelettes.len() - 1; s.d.objets[eau].squelette = Some(ronds);
     for o in [lointains::anneaux(&mut s, "montagnes", &[(420., 104., -8.), (360., 76., -7.), (300., 50., -6.)], -7.), lointains::nuages(&mut s, graine % 97 + 3, 26, 0.9)] { s.d.objets[o].miroir = true; } let (_, air) = points(&mut s, &brises(&mut de), false, 8.);
     let lampes = d.heures.as_ref().unwrap().zone; let ou = vec![i64::MIN; lots.len()]; Ok((s, Vallee { lots, ou, eau, ronds, voute, air, lampes }, pieces))
@@ -26,7 +29,8 @@ impl Vallee {
     pub fn suivre(&mut self, e: &mut Etat, z: f64, loin: f64) -> [f32; 4] {
         let k0 = (-z / LONG).floor() as i64; for k in k0..k0 + NB as i64 { let i = k.rem_euclid(NB as i64) as usize; let dz = -(k as f64) * LONG; if self.ou[i] != k { self.ou[i] = k; for l in &self.lots[i] { let mut r = l.reglages.clone(); r[2] += dz as f32; match e.uniformes.iter_mut().find(|u| u.0 == l.matiere) { Some(u) => u.1 = r, None => e.uniformes.push((l.matiere, r)) } } }
             let zones: [Zone; 4] = std::array::from_fn(|j| { let z = self.lots[i][j].zone; Zone { centre: z.centre + V(0., 0., dz), ..z } }); decor::cacher(e, &zones, loin * 1.6);
-            for (l, bout) in [(2, dz), (3, dz - LONG / 2.)] { let d = z - bout; let part = if d < 26. { 1. } else if d < 60. { 0.6 } else { 0.3 }; let l = &self.lots[i][l]; e.couches[l.objet] = Some((l.exemplaires as f64 * part) as u32); } }
-        e.matrices[self.eau] = Rep { r: DROIT, p: V(0., EAU, z) }.m4(); let mut l = self.lampes; l[1] = (-(k0 + NB as i64 + 1) as f64 * LONG) as f32; l
+            for l in &self.lots[i][1..] { e.couches[l.objet] = Some((l.sert.len() - l.sert.partition_point(|s| (*s as f64) < z - dz)) as u32); }
+        }
+        e.clair = CLAIR as f32; e.matrices[self.eau] = Rep { r: DROIT, p: V(0., EAU, z) }.m4(); let mut l = self.lampes; l[1] = (-(k0 + NB as i64 + 1) as f64 * LONG) as f32; l
     }
 }

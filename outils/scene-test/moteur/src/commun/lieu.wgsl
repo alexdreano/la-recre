@@ -42,8 +42,10 @@ var<private> pixel: f32;
 struct S { @builtin(position) ecran: vec4f, @location(0) k: vec3f, @location(1) uv: vec2f, @location(2) deux: vec3f }
 const COINS = array<vec2f, 6>(vec2f(-1., -1.), vec2f(1., -1.), vec2f(1., 1.), vec2f(-1., -1.), vec2f(1., 1.), vec2f(-1., 1.));
 const SECONDE = array<vec3f, 16>(vec3f(.86, .40, .30), vec3f(.4), vec3f(1., .74, .30), vec3f(.4), vec3f(1., .60, .10), vec3f(.4), vec3f(.4), vec3f(.4), vec3f(.4), vec3f(.30, .46, .20), vec3f(.30, .52, .18), vec3f(.50, .50, .24), vec3f(.26, .44, .16), vec3f(.4), vec3f(.4), vec3f(.32, .50, .22));
+// au loin, moins de feuilles, mais plus grandes : le même feuillage. V.net.w : où cela commence ; V.ecran.w : la part qu'un reflet en garde
+fn ampleur(p: vec3f) -> f32 { let d = length(p - V.oeil.xyz); let part = select(1., clamp(V.net.w / max(d, .01), .35, 1.), V.net.w > 0.) * V.ecran.w; return 1. / sqrt(part); }
 @vertex fn vs(e: E, @builtin(vertex_index) i: u32) -> S {
-  var p = M.reglages[0].xyz + vec3f(e.place.xyz) * vec3f(M.reglages[0].w, M.reglages[1].xy); let t = f32(e.sorte.z) / 255.; let demi = t * t * 2.; let q = COINS[i]; let droit = e.sorte.x >= 8u;
+  var p = M.reglages[0].xyz + vec3f(e.place.xyz) * vec3f(M.reglages[0].w, M.reglages[1].xy); let t = f32(e.sorte.z) / 255.; let demi = t * t * 2. * ampleur(p); let q = COINS[i]; let droit = e.sorte.x >= 8u;
   let x = vec3f(V.vue[0].x, V.vue[1].x, V.vue[2].x); let y = vec3f(V.vue[0].y, V.vue[1].y, V.vue[2].y); var d: vec3f; let ve = V.oeil.w * 1.25 + p.x * .42 + p.z * .31; let f = f32(e.place.w) / 65535.; let air = vec3f(sin(ve) + .4 * sin(ve * 2.7 + p.y), 0., cos(ve * .8 + p.y) * .7);
   if (droit) { d = (x * q.x + normalize(vec3f(0., 1., 0.) + y * .35) * q.y) * demi; p += air * f * .07 * (q.y + 1.); } else { let a = f32(e.sorte.y) / 255. * 6.2832 + sin(ve * 1.3 + p.y * 3.) * .10 * f; let r = vec2f(cos(a) * q.x - sin(a) * q.y, sin(a) * q.x + cos(a) * q.y); d = (x * r.x + y * r.y) * demi; p += air * f * .05; }
   let n = normalize(vec3f(select(e.normale.x, -e.normale.x, M.reglages[0].w < 0.), e.normale.yz)); var l = ciel(n, 1.) * e.lumiere.a + V.rebond.rgb * (1. - e.lumiere.a) * .8; for (var k = 0; k < 3; k++) { let nl = dot(n, V.moments[k].vers.xyz); let s = e.jour[k]; l += V.moments[k].couleur.rgb * IPI * s * (max(nl * .72 + .28, 0.) + .35 * max(-nl, 0.) * (1. - s * .3) + .22 * vec3f(1.12, .95, .78)); }
