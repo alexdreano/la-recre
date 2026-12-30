@@ -39,7 +39,7 @@ fn vs_tache(e: E) -> S { let r = M.reglages; let q = vec2f(e.uv.x * r[1].x, e.uv
 fn fs_tache(s: S) -> vec4f { return vec4f(V.rebond.rgb * .1, M.reglages[0].w * lisse(1., .2, length(s.uv))); }
 // Deux fils blancs au bout des ailes. a : leur force
 fn vs_fil(e: E) -> S { return S(V.vp * vec4f(e.position, 1.), e.position, e.uv, vec4f(0.), vec4f(e.a, 0., 0., 0.)); }
-fn fs_fil(s: S) -> vec4f { return vec4f(ciel_blanc(), s.x.x * (1. - s.uv.y * s.uv.y) * lisse(2., 7., length(s.d - V.oeil.xyz))); }
+fn fs_fil(s: S) -> vec4f { return vec4f(ciel_blanc(), s.x.x * max(1. - s.uv.y * s.uv.y, 0.) * lisse(2., 7., length(s.d - V.oeil.xyz))); }
 fn ciel_blanc() -> vec3f { let so = V.soleils[0].couleur.rgb; return mix(so / max(max(so.r, so.g), .01), vec3f(1.), .5) * mix(1., .8, V.haut3.w); }
 // Tout ce qui vole. uv : taille en mètres, tour ; s : forme (0 papier, 1 goutte, 2 halo) ; à partir de 10, ce qui suit la caméra : 10 poussière dorée, 20 trait de vitesse, 30 rafale des bords. reglages : (poussière, traits, bord, rafales), (cap de la vue)
 fn vs_eclats(e: E, i: u32) -> S {

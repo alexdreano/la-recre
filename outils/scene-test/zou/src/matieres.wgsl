@@ -12,15 +12,20 @@ fn ou(e: E) -> vec3f { let p = vec4f(e.position, 1.); return vec3f(dot(e.ra, p),
   let q = u * vec2f(60., 90.); c *= (.965 + .05 * bn(q + 40.) + .03 * bn(q * 3.7 + 90.)) * s.c.z;
   let so = ombre(s.m, n); let l = V.soleils[0].vers.xyz; var o = eclairer(Surface(c, n, v, .62, 0., 0.), s.m, n) + c * lampes(s.m, n);
   // le jour traverse le papier : l'aile à contre-jour s'éclaire
-  o += c * mix(vec3f(1.), c, .5) * V.soleils[0].couleur.rgb * IPI * .55 * max(-dot(n, l), 0.) * mix(.5, 1., so); let b = 1. - max(dot(n, v), 0.); o += mix(V.soleils[0].couleur.rgb * .25, V.haut3.rgb, .3) * b * b * b * .45 * (.4 + .6 * c); o += c * (.05 + .09 * V.haut3.w); return sain(vec4f(o * mix(1., .6, s.t.a), 0.));
+  o += c * mix(vec3f(1.), c, .5) * V.soleils[0].couleur.rgb * IPI * .55 * max(-dot(n, l), 0.) * mix(.5, 1., so); let b = 1. - max(dot(n, v), 0.); o += mix(V.soleils[0].couleur.rgb * .25, V.haut3.rgb, .3) * b * b * b * .45 * (.4 + .6 * c); o += c * (.05 + .09 * V.haut3.w);
+  // le papier blanc reste blanc : sans cela, un grand ciel bleu le teindrait tout entier
+  let gris = dot(o, vec3f(.3, .55, .15)); o = mix(o, gris * c / max(dot(c, vec3f(.3, .55, .15)), .02) * vec3f(1.02, 1., .97), .5); return sain(vec4f(o * mix(1., .6, s.t.a), 0.));
 }
 //=== verre
 // Les anneaux : une couronne de papier plissé, qui s'efface quand on la traverse. ton.a : de 0, il attend, à 1, c'est le prochain ; négatif : il se défait
 struct S { @builtin(position) ecran: vec4f, @location(0) m: vec3f, @location(1) n: vec3f, @location(2) c: vec4f, @location(3) @interpolate(flat) t: vec4f }
 @vertex fn vs(e: E) -> S { let p = vec4f(e.position, 1.); let m = vec3f(dot(e.ra, p), dot(e.rb, p), dot(e.rc, p)); let n = e.normale; return S(V.vp * vec4f(m, 1.), m, normalize(vec3f(dot(e.ra.xyz, n), dot(e.rb.xyz, n), dot(e.rc.xyz, n))), e.couleur, e.ton); }
-@fragment fn fs(s: S) -> @location(0) vec4f {
+// ce qu'elle laisse voir se compte en points, un sur quatre, deux… : mélangée, elle cacherait encore ce qui est derrière elle
+struct F { @location(0) c: vec4f, @builtin(sample_mask) points: u32 }
+const POINTS = array<u32, 5>(0u, 1u, 9u, 11u, 15u);
+@fragment fn fs(s: S) -> F {
   let D = length(V.oeil.xyz - s.m); let v = (V.oeil.xyz - s.m) / D; var n = normalize(s.n); if (dot(n, v) < 0.) { n = -n; } let c = max(s.t.rgb, vec3f(0.)) * s.c.z; let vif = max(s.t.a, 0.); let so = ombre(s.m, n); let l = V.soleils[0].vers.xyz; var o = c * (ciel(n, 1.) * .8 + V.rebond.rgb * .5 + V.soleils[0].couleur.rgb * IPI * (max(dot(n, l), 0.) + .4 * max(-dot(n, l), 0.)) * so); o += c * (.42 + .35 * V.haut3.w + vif * (.35 + .25 * sin(V.oeil.w * 5.))); let b = 1. - max(dot(n, v), 0.); o += (c * .6 + .3) * b * b * .35;
-  let a = lisse(3.5, 12., D) * (1. - max(-s.t.a, 0.)); let z = -(V.vue * vec4f(s.m, 1.)).z; return sain(vec4f(mix(o, V.brume.rgb, lisse(V.brume.w, V.divers.x * .8, z) * .7), a * lisse(330., 230., D)));
+  let a = lisse(3.5, 12., D) * (1. - max(-s.t.a, 0.)) * lisse(330., 230., D); let grain = fract(52.98 * fract(dot(floor(s.ecran.xy), vec2f(.06711, .00584)))); let k = u32(clamp(a * 4. + grain, 0., 4.)); if (k == 0u) { discard; } let z = -(V.vue * vec4f(s.m, 1.)).z; return F(sain(vec4f(mix(o, V.brume.rgb, lisse(V.brume.w, V.divers.x * .8, z) * .7), 1.)), POINTS[k]);
 }
 //=== mer
 // La mer : un miroir que la houle déforme, des lagons clairs autour des îlots et le long du village, l'écume, le chemin de soleil. carteT : l'image reflétée. os[0] : couleurs (large, bord) ; os[1] à os[3] : dix îlots (x, z, rayon) ; os[4][0] : le village, de z à z

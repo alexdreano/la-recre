@@ -13,3 +13,11 @@
 /* le manche se pose sous le doigt, partout sur l'écran */
 .t-zone{width:100%}.t-base{opacity:.42}
 @media (prefers-reduced-motion:reduce){.z-pop .p,.z-serie.hop{animation-duration:.01s;animation-fill-mode:none}}
+/* le tableau de bord de la version Rust : des capsules, qui glissent à leur place au départ */
+.zou.neuf .capsule{position:absolute;top:var(--t);text-shadow:none;transition:translate .5s cubic-bezier(.3,1.5,.5,1),opacity .3s}.zou.neuf .z-score{right:calc(var(--r) + 122px)}.zou.neuf .z-score b{display:inline;font:inherit;letter-spacing:0;padding-top:.14em;min-width:1ch;text-align:right}.zou.neuf .z-score span{font-size:15px;opacity:.8;padding-top:.2em}.zou.neuf .z-score span:empty{display:none}.zou.neuf .z-score svg{fill:none;stroke:var(--vif);stroke-width:4.4;filter:drop-shadow(0 2px 2px #0c2c5080)}
+.zou.neuf .z-vie{gap:7px}.zou.neuf .z-vie i{width:31px;transition:scale .4s cubic-bezier(.3,1.8,.5,1),opacity .4s,rotate .4s}.zou.neuf .z-vie svg{width:31px;height:auto}.zou.neuf .z-vie .non{opacity:.3;scale:.76;rotate:24deg}
+.zou.neuf .z-serie{background:color-mix(in srgb,var(--vif) 88%,transparent);color:var(--ink);translate:-50% 0;font-size:28px;line-height:1;padding-top:.1em}.zou.neuf .z-serie:empty{opacity:0;translate:-50% -80px}
+.zou.neuf:not([data-st=play]) .capsule{visibility:visible;opacity:0;translate:0 -80px}.zou.neuf:not([data-st=play]) .z-serie{translate:-50% -80px}
+.touch .zou.neuf .z-score,.touch.zou.neuf .z-score{right:calc(var(--r) + 112px);top:var(--t)}.touch .zou.neuf .z-score b{font-size:23px}.touch .zou.neuf .z-score span{font-size:12px}.touch .zou.neuf .z-vie :is(i,svg){width:26px}.touch .zou.neuf .z-serie{font-size:23px}
+@media (orientation:portrait){.zou.neuf .z-score,.touch .zou.neuf .z-score{right:var(--r);top:calc(var(--t) + 56px)}.zou.neuf:not([data-st=play]) .z-score{translate:0 -140px}}
+@media (prefers-reduced-motion:reduce){.zou.neuf .capsule,.zou.neuf .z-vie i{transition:none}}

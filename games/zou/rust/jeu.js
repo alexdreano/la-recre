@@ -6,6 +6,7 @@ import { creerFinesse } from '../../../commun/rendu/finesse.js';
 import { charger, avance, journal, jalon, guetter } from '../../../commun/rendu/moteur.js';
 const LIEUX = ['La maison', 'Le village', 'La mer'], VIES = 3, nf = v => Math.round(v).toLocaleString('fr-FR');
 const PLI = '<svg viewBox="0 0 32 24"><path d="M1.500 12 30.500 1.500 21 22.500 14.500 15.200z"/><path d="M30.500 1.500 14.500 15.200V22l3.600-3.700" fill="none"/></svg>';
+const ANNEAU = '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" stroke-dasharray="4.4 1.36"/></svg>';
 const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1.75 : 2, Math.sqrt((doigt ? 1.2e6 : 3.1e6) / (l * h))) * q; return [Math.max(1, Math.floor(l * r)), Math.max(1, Math.floor(h * r))]; };
 
 // charge tout et dessine une première image : un appareil qui n'y arrive pas se voit ici, avant la partie. Rend la fonction `start` du jeu
@@ -19,7 +20,7 @@ export async function preparer(root = document.querySelector('#scene')) {
 }
 
 function start(root, { best = 0, garder, tactile, done }, moteur, toile) {
-  const ui = E('jeu zou', `<div class="z-score"><b>0</b><span></span></div><div class="z-vie">${`<i>${PLI}</i>`.repeat(VIES)}</div><div class="z-serie"></div><div class="z-pop"></div><div class="panneau"></div>`);
+  const ui = E('jeu zou neuf', `<div class="capsule z-score">${ANNEAU}<b>0</b><span></span></div><div class="capsule z-vie">${`<i>${PLI}</i>`.repeat(VIES)}</div><div class="capsule z-serie"></div><div class="z-pop"></div><div class="panneau"></div>`);
   root.append(ui); const $ = s => ui.querySelector(s), panel = $('.panneau'), popEl = $('.z-pop'), scoreEl = $('.z-score b'), recEl = $('.z-score span'), vieEl = [...$('.z-vie').children], serEl = $('.z-serie'), zic = creerMusique(), vis = {}, manche = { x: 0, y: 0 };
   // points, avions, série, mètres, anneaux, allure, roulis, prise de l'air, lieu, nuit, en vol
   let st = 'load', raf = 0, last = 0, over = false, record = best, T = moteur.tableau(), dit = '', tenues = 0, q = 1, aTailler = true; const setSt = s => { st = s; ui.dataset.st = s; };
