@@ -35,6 +35,6 @@ Relevé du 30 décembre 2026 sur les sept jeux, hors fichiers communs : chacun a
 | 4 jeux | fourrure, nappes, pièces peintes |
 | 3 jeux | liseré de lumière, matières greffées, image finale, tiges, tubes, pavés arrondis |
 
-Ce sont les mêmes noms, **pas forcément les mêmes dessins** : à comparer image contre image. Le moteur en a déjà une bonne part : `modeles/decor/feuille.rs` (seize feuilles et fleurs), `forme.rs` (pavés, pièces tournées, tubes), `lumiere.rs` (lumière préparée d'avance), `modeles/corps.rs` et `especes.rs` (neuf animaux), `commun/pelage.wgsl`. `CATALOGUE.md` donne les familles et les principes.
+Ce sont les mêmes noms, **pas forcément les mêmes dessins** : à comparer image contre image. Le moteur en a déjà une bonne part : `modeles/decor/feuille.rs` (seize feuilles et fleurs), `forme.rs` (pavés, pièces tournées, tubes), `lumiere.rs` (lumière préparée d'avance), `modeles/corps.rs` et `especes.rs` (neuf animaux), `commun/pelage.wgsl`. **`CATALOGUE.md` est l'étude de référence** : liste ordonnée des éléments à construire, physique, charte, comptages, et photos dans `etude/`. À lire avant de commencer un jeu.
 
 **Harmoniser n'est pas uniformiser** : mêmes arbres, mêmes animaux, même façon de tenir la lumière, mais chaque jeu garde son lieu, son heure, ses deux ou trois couleurs et quelques objets à lui.
