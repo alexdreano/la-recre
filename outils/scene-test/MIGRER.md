@@ -57,6 +57,18 @@ PW=dossier CHROME=/opt/pw-browsers/chromium xvfb-run -a node web/essayer.mjs out
 - La lumière a jusqu'à trois heures par lieu (`heures.rs`) ; le témoin en change toutes les 20 secondes. L'ombre d'un sol se lit dans une image vue de dessus, relief compris (`Lieu::sol`, `auSol` dans un programme) : préparée aux sommets, elle se verrait en escalier.
 - Ce qui existe déjà dans le fonds commun : tableau en tête de `CATALOGUE.md`. Le regarder avant de dessiner quoi que ce soit.
 
+## Le théâtre : un jeu Three.js dessiné par le moteur
+
+Clac, Pfiou et Ouste suivent un autre chemin : les règles et la mise en scène restent en JavaScript, le moteur dessine tout ce que montre la scène Three.js. Utile pour un jeu fait de fiches et de tours, où les règles ne coûtent rien ; pour un jeu d'adresse, préférer la méthode ci-dessus.
+
+- **La page** : `choisirMoteur` (`commun/rendu/version.js`) branche `commun/rendu/theatre.js`, qui remplace le `WebGLRenderer`, traduit formes, matières et lumières, puis envoie une liste d'objets par image. Sans WebGPU, le jeu continue avec Three.js.
+- **Une matière à elle** : `enRust(matiere, programme, reglages)` (`commun/rendu/peintre.js`) la relie à un programme de `theatre/src/programmes.wgsl`. Une matière Three.js ordinaire passe sans rien écrire.
+- **Un animal sculpté** : une ligne dans `theatre/src/troupe.rs`, puis `cargo run --profile rapide -- batir nom` dans `theatre/` ; il obéit aux mêmes demandes que l'ancien pantin (`BeteRust`).
+- **Refaire le module** : `PW=dossier node web/module.mjs theatre ../../commun/rendu/theatre`. Contrôler les programmes d'abord : `EXPLIQUE=1 cargo run --profile rapide -- programmes`.
+- `commun/rendu/theatre/programmes-<jeu>.txt` : les programmes traduits dès le chargement, sinon chacun arrête l'image à sa première apparition. À refaire quand une matière change : jouer une partie avec `?test`, puis recopier `(jeu.dbg.M || jeu.dbg.sc).R.rust.M.cles()`.
+
+Mesuré le 30 décembre 2026 sur un MacBook Pro M1 Pro, finesse entière : 8,8 ms de carte graphique par image pour Clac, 11 pour Pfiou, 12,5 pour Ouste. Les creux (`creux.wgsl`) en prennent environ 2 ; le téléphone s'en passe.
+
 ## Tenir la vitesse
 
 Repères à noter avant et après, sans carte graphique : appels par image (Paf : environ 265 debout), dessins, triangles, octets envoyés, programmes à traduire au premier démarrage, poids. Plafonds : **350 appels par image, 6 Mo par jeu hors musique** ; le premier démarrage ne doit pas demander plus de programmes que Paf (45), et moins si possible, car c'est ce qui fait attendre. Rien ne s'alloue pendant une image. Au repos (pause, onglet caché), rien ne se calcule. Un dépassement se paie ailleurs ou se réserve à l'ordinateur.

@@ -16,7 +16,8 @@ const THREE = 'commun/three-0.170.0/', RAPIER = 'commun/rapier-0.14.0/rapier.es.
 function suivre(f, S) {
   if (S.has(f)) return; S.add(f); const t = readFileSync(f, 'utf8'), ici = m => join(dirname(f), m).replace(/\\/g, '/');
   if (/\.css$/.test(f)) for (const [, u] of t.matchAll(/url\(([^)]+)\)/g)) S.add(ici(u));
-  else if (f.startsWith(THREE + 'jsm/') || f.startsWith('commun/rendu/')) for (const [, m] of t.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)) suivre(m === 'three' ? THREE + 'build/three.module.min.js' : ici(m), S);
+  else if (f.startsWith(THREE + 'jsm/') || f.startsWith('commun/rendu/')) for (const [, m] of t.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) suivre(m === 'three' ? THREE + 'build/three.module.min.js' : ici(m), S);
+  if (f === 'commun/rendu/theatre.js') for (const x of lister('commun/rendu/theatre')) S.add(x); // le moteur Rust, ses feuillages et ses animaux
 }
 function externes(L) {
   const t = src(L), S = new Set(); if (/(from|import)\s*\(?\s*['"]three['"]/.test(t)) suivre(THREE + 'build/three.module.min.js', S); for (const [, a] of t.matchAll(/['"]three\/addons\/([^'"]+\.js)['"]/g)) suivre(THREE + 'jsm/' + a, S);
