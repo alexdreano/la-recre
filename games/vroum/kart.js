@@ -100,7 +100,7 @@ function tete(p) {
   }
   if (n === 'manchot') T.push(...[-1, 0, 1].map(k => pose(peint(boule(.05, 10, 8), p.poil), k * .035, .49 - Math.abs(k) * .015, -.02, 0, [.55, 1.7, .55], -.3, -k * .4)));
   G.add(fondre(T, m.poil), fondre(O, m.oeil)); const lunettes = L1.map((l, i) => l.length ? fondre(l, i ? m.oeil : m.poil) : null).filter(Boolean); if (lunettes.length) G.add(...lunettes);
-  const sculptee = teteSculptee(G, n === 'manchot' ? 'pingouin' : n, { garde: lunettes, taille: .475, leger: true, poils: 5 }); return { G, mob, sculptee }; // avec le moteur Rust, la tête de Paf, sous les mêmes lunettes
+  const sculptee = teteSculptee(G, n === 'manchot' ? 'pingouin' : n, { garde: lunettes, taille: .475, leger: true, poils: 4 }); return { G, mob, sculptee }; // avec le moteur Rust, la tête de Paf, sous les mêmes lunettes
 }
 
 export function creerKart(p, finesse = 1) {
