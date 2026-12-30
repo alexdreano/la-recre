@@ -65,7 +65,8 @@ pub struct Description {
     pub effets: &'static str, /// motifs des matières ordinaires : une fonction peindre_nom par matière de `connues`
     pub recettes: &'static str, pub connues: &'static [&'static str], /// le lieu a plusieurs heures : `Etat::jour` est toujours donné (voir heures.rs)
     pub heures: bool, /// images calculées au chargement, en plus de `commun/images.wgsl` : une fonction fs_nom par image
-    pub images: &'static str }
+    pub images: &'static str, /// l'image reflétée est tant de fois plus petite que l'écran ; 0 : quatre
+    pub reflet: u32 }
 pub struct Scene { pub d: Description, pub bin: Vec<u8>, /// les animaux sculptés, rangés à la suite
     pub betes: Vec<crate::betes::bete::Bete>, /// les programmes de la carte graphique propres au jeu
     pub programmes: Programmes, /// (forme, attribut) que le jeu réécrit en route

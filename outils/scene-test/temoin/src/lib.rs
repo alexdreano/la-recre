@@ -14,7 +14,7 @@ fn pose(p: V) -> V { V(p.0, Pre.haut(p.0, p.2), p.2) }
 pub fn volumes() -> Vec<(Solide, Toucher)> { let bois = Toucher { rend: 0.7, frotte: 0.1, sous: 0.3 }; vec![(Solide::Cylindre { pied: pose(ARBRE), r: 0.26, h: 2. }, bois), (Solide::Capsule { a: pose(RENARD) + V(0., 0.3, 0.), b: pose(RENARD) + V(0., 0.8, 0.), r: 0.3 }, Toucher { rend: 0.9, ..bois })] }
 
 /* ── La lumière : trois moments qui se suivent, sans rien recalculer (heures.rs) ── */
-pub const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("decor.wgsl"), include_str!("../../moteur/src/commun/lieu.wgsl")), effets: include_str!("../../moteur/src/commun/ciel.wgsl"), recettes: "", connues: &[], heures: true, images: "" };
+pub const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("decor.wgsl"), include_str!("../../moteur/src/commun/lieu.wgsl")), effets: include_str!("../../moteur/src/commun/ciel.wgsl"), recettes: "", connues: &[], heures: true, images: "", reflet: 0 };
 
 /// ce que veut dire chaque touche
 pub mod touches { pub const GAUCHE: u32 = 1; pub const DROITE: u32 = 2; pub const HAUT: u32 = 4; pub const BAS: u32 = 8; }

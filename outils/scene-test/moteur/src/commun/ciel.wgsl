@@ -40,3 +40,12 @@ fn fs_collines(s: S) -> vec4f {
   let k = s.x.y; let a = s.c.x; let p = vec2f(cos(a), sin(a)) * (3. + k * 1.3) + 20. + k * 17.; let e = .012; let h = (.34 + .52 * bf(p) + .05 * bn(p * 14.) + .018 * bn(p * 60.)) * .86; let t = vec2f(-sin(a), cos(a)) * e; let pente = (bf(p + t) - bf(p - t)) / e; let y = s.uv.y; let g = h - y; let al = clamp(g / max(fwidth(g), .0005) + .5, 0., 1.);
   let q = vec2f(a * (24. + 6. * k), y * 11.); let bosse = bn(q) * .6 + bn(q * 2.3 + 5.) * .4; let n = normalize(-s.d * .8 + vec3f(-sin(a), 0., cos(a)) * (-pente * .16 + (bosse - .5) * .9) + vec3f(0., .75, 0.)); let c = mix(vec3f(.10, .27, .12), vec3f(.34, .44, .16), lisse(.3, .75, bosse + g * .5)); return vec4f(auLoin(c, n, clamp(.18 + .2 * k + .45 * lisse(.4, 0., y), 0., .92)), al);
 }
+fn vs_montagnes(e: E) -> S { return vs_loin(e); }
+// Des montagnes : arêtes vives éclairées d'un côté, neige aux sommets, brume au pied. Le rang le plus loin est le plus haut
+fn crete(x: f32, k: f32) -> f32 { var r = 0.; var a = .6; var f = 1.; for (var i = 0; i < 4; i++) { let b = 1. - abs(2. * bn(vec2f(x * f + k * 7.3 + 60., k * 3.1 + f32(i) + 30.)) - 1.); r += a * b * b; a *= .45; f *= 2.15; } return r; }
+fn fs_montagnes(s: S) -> vec4f {
+  let k = s.x.y; let a = s.c.x; let f = 5. + k * 2.2; let x = a * f; let y = s.uv.y; let t = .16 + .74 * crete(x, k); let z = t - y; let al = clamp(z / max(fwidth(z), .0005) + .5, 0., 1.);
+  // les arêtes descendent en biais : la pente se lit d'autant plus loin sur la crête qu'on est bas
+  let e = .035; let q = x + z * 1.5; let pente = (crete(q + e, k) - crete(q - e, k)) / (2. * e); let r = bn(vec2f(x * 9. + z * 20., z * 26. + k * 5.)) - .5; let d = vec3f(cos(a), 0., sin(a)); let n = normalize(-d * .55 + vec3f(-sin(a), 0., cos(a)) * (-pente * .8 + r * .5) + vec3f(0., .55, 0.));
+  let neige = lisse(.30, .08, z + r * .12) * lisse(.42, .68, t); let c = mix(mix(vec3f(.20, .25, .42), vec3f(.30, .33, .46), r + .5), vec3f(.86, .88, .98), neige * .9); return vec4f(auLoin(c, n, clamp(.34 + .13 * k + .5 * lisse(.45, 0., y), 0., .94)), al);
+}

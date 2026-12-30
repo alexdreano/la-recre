@@ -616,8 +616,10 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 name = "plouf"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
  "js-sys",
  "libm",
+ "miniz_oxide 0.9.1",
  "scene-paf",
  "serde_json",
  "wasm-bindgen",

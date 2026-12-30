@@ -2,7 +2,8 @@
 use crate::geo::*;
 pub type C3 = [f64; 3];
 /// matières d'un point, lues par `commun/lieu.wgsl` dans un lieu à plusieurs heures
-pub const UNI: u8 = 0; pub const PLANCHES: u8 = 1; pub const PIECE: u8 = 2; pub const MOSAIQUE: u8 = 3; pub const METAL: u8 = 4;
+pub const UNI: u8 = 0; pub const PLANCHES: u8 = 1; pub const PIECE: u8 = 2; pub const MOSAIQUE: u8 = 3; pub const METAL: u8 = 4; /// herbe rase et terre
+pub const TERRE: u8 = 5;
 /// un point : place, normale, couleur propre, brillance (0 mat, 1 poli), lueur propre
 #[derive(Clone, Copy)] pub struct Pt { pub p: V, pub n: V, pub c: C3, pub poli: f64, pub lueur: f64, /// place dans la matière, en mètres (planches, mosaïque), et laquelle : `UNI`, `PLANCHES`…
     pub uv: [f64; 2], pub genre: u8 }

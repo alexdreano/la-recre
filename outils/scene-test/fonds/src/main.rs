@@ -3,7 +3,7 @@
 //!   cargo run --profile rapide -- debout dossier [heure…]    téléphone
 //!   VUE=nom … pour une autre vue (voir VUES)
 use scene_paf::{lointains, betes::{bete::*, squelette::*}, chambre::Chambre, chantier::{self, Point}, decor::{self, Decor}, geo::*, heures::{self, parc}, modeles::{self, decor::{feuille::*, forme::*, jour::*, lampes::*, lumiere::*}}, scene::*}; use std::{fs, path::Path};
-const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("matieres.wgsl"), include_str!("../../moteur/src/commun/lieu.wgsl")), effets: include_str!("../../moteur/src/commun/ciel.wgsl"), recettes: "", connues: &[], heures: true, images: "" };
+const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("matieres.wgsl"), include_str!("../../moteur/src/commun/lieu.wgsl")), effets: include_str!("../../moteur/src/commun/ciel.wgsl"), recettes: "", connues: &[], heures: true, images: "", reflet: 0 };
 const ZONE: [f64; 4] = [-27., -8., 58., 28.];
 /// (nom, œil, but, ouverture)
 const VUES: [(&str, V, V, f64); 10] = [("finesses", V(21., 2.6, 27.5), V(21., 2., 14.), 40.), ("profil", V(-4.4, 1.25, 0.4), V(-1.3, 0.62, 1.1), 26.), ("tenues", V(0., 1.05, 5.6), V(0., 0.66, 1.2), 34.), ("dos", V(-0.6, 1.3, -3.2), V(0., 0.66, 1.2), 34.), ("arbres", V(21., 3.2, 12.5), V(21., 2.2, -1.), 46.), ("matieres", V(-17.2, 1.9, 6.6), V(-17.6, 0.7, 0.), 44.), ("bois", V(-18.4, 1.25, 3.2), V(-19.4, 0.5, 0.2), 40.), ("ensemble", V(0.6, 2.1, 9.4), V(0., 1.55, 0.), 40.), ("pres", V(1.6, 1.0, 4.4), V(0.7, 0.75, 0.4), 34.), ("arbre", V(-3.4, 1.7, 5.2), V(-2.2, 2.2, -1.6), 46.)];

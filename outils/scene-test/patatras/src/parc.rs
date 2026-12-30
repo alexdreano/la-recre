@@ -1,6 +1,6 @@
 //! Le parc dans la scène : ce que `lieu.rs` a préparé, plus ce qui se calcule sur place (ciel, sol peint, mur, eau, herbe). Sert au jeu comme aux photos.
 use crate::plan::*; use scene_paf::{chantier::{self, Point}, decor::{self, Decor}, geo::*, heures::{self, Moment}, lointains, scene::*}; use std::f64::consts::TAU;
-pub const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("matieres.wgsl"), include_str!("../../moteur/src/commun/lieu.wgsl")), effets: concat!(include_str!("../../moteur/src/commun/ciel.wgsl"), include_str!("effets.wgsl")), recettes: "", connues: &[], heures: true, images: "" };
+pub const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("matieres.wgsl"), include_str!("../../moteur/src/commun/lieu.wgsl")), effets: concat!(include_str!("../../moteur/src/commun/ciel.wgsl"), include_str!("effets.wgsl")), recettes: "", connues: &[], heures: true, images: "", reflet: 0 };
 pub fn moments() -> Vec<Moment> { let mut l = heures::parc(); l[0].vers = V(-0.42, 0.62, 0.55); l[1].vers = V(0.86, 0.34, 0.5); l[2].vers = V(0.8, 0.5, -0.45); l[2].heros = 2.3; for (m, (a, b)) in l.iter_mut().zip([(70., 420.), (80., 440.), (60., 380.)]) { m.brume.1 = a; m.brume.2 = b; m.finale.net = 22.; m.finale.vite = 26.; m.finale.fond = 120.; } l }
 /// le terrain hors du parc ; un lac au sud
 pub const LAC: (f64, f64, f64, f64) = (40., 128., 150., 84.); pub const EAU: f64 = -1.35; pub fn d_lac(x: f64, z: f64) -> f64 { let (a, b) = (x - LAC.0, z - LAC.1); (a / LAC.2).hypot(b / LAC.3) + 0.03 * (b.atan2(a) * 7.).sin() }
