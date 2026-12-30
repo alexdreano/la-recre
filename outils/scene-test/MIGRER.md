@@ -23,6 +23,8 @@ Une étape = un essai qui passe, un commit, une note dans la file.
 
 ## Écrire un jeu dans le moteur
 
+**Premier jeu passé : Patatras** (`patatras/`), à lire après le témoin. `corps.rs` pose un animal du fonds (pieds collés, membres pliés, chute, queue, écharpe, oreilles, humeurs), `vue.rs` tient caméra et effets (300 points, un seul dessin), `parc.rs` pose le décor, `main.rs` photographie et habille (`chambre::cube` fait l'image du cube), `games/patatras/rust/jeu.js` est la page. Mesuré : 291 appels par image debout, 323 sur ordinateur, 334 couché ; 26 programmes ; 5,0 Mo de parc, 0,3 par animal, 0,32 de moteur comprimé.
+
 Le modèle est [`temoin/`](temoin/) : une bille, un arbre, un renard, sans une ligne de Paf. Le recopier, changer le nom dans `Cargo.toml`, puis remplacer pièce par pièce.
 
 | Fichier du témoin | Rôle |
