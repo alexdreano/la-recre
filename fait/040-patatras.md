@@ -29,3 +29,17 @@ Prochaine étape précise :
 Vérifié dans Chromium : 291 appels debout, 323 sur ordinateur, 334 couché ; 26 programmes ; touches, saut, flip, pause, rotation, retour au départ, quitter ; secours sans WebGPU et avec un fichier abîmé ; robots sans faute ; paquet des applications.
 Poids : parc 5,0 Mo, animal 0,3 Mo (un seul par visite), moteur 0,78 Mo (0,32 comprimé).
 Suite : étape 5 (comparer à Chut, Miam, Hop et à l'ancien), étape 6 (vignette, trois scènes, cube, miniatures), étape 7 (CLAUDE.md, A_FAIRE.md, puis dev).
+
+## Bilan, 2026-12-30T05:20Z
+
+**Fait.** Patatras tourne dans le moteur Rust, par défaut, à la même adresse, avec ses records ; le JavaScript reste en secours. Parc, cinq animaux et leurs tenues, planches, figures, prises, chute en peluche, redressement, poussière, étoiles, pétales, jet du bassin. Nouvelles vignette, scènes et image de cube. Publié sur dev (27ca016).
+
+**Vérifié.** Robots : 180 parties de deux minutes, 0 faute (rien ne se traverse ni ne se coince). 200 images dessinées, aucune noire. Dans Chromium : démarrage aux trois formats, 323 appels par image sur ordinateur, 233 debout, 334 couché (plafond 350), 26 programmes ; touches, saut, flip, pause, rotation, retour au départ, quitter ; secours JavaScript sans WebGPU et avec un fichier abîmé. Les 31 jeux s'ouvrent, vérificateur vert, paquet des applications assemblé.
+
+**Pas pu être vérifié.** Images par seconde, vrai téléphone, sons à l'oreille : noté dans A_FAIRE.md. Le jeu Rust n'a pas été joué au doigt : le joystick reprend le code de la version JavaScript, seul son affichage a été vu.
+
+**Choix pris.** Caméra plus de côté sur téléphone, pour voir le visage. Un seul animal est téléchargé par visite. Poids de la première visite : environ 5,6 Mo hors musique. L'image du cube ne se refait plus avec cubes.mjs mais avec « patatras habiller ».
+
+**Corrigé dans le fonds commun.** Semelle des baskets ouverte par-dessous ; feuillages rangés sur une même grille (un tiers d'appels en moins). Paf n'a pas été recompilé avec ces changements : ses essais sont à refaire à sa prochaine compilation.
+
+**Reste imparfait.** La peinture usée du sol paraît un peu carrelée de très près ; pas d'ombre du mur sur la fresque.
