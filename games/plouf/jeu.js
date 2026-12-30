@@ -100,7 +100,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     if (n !== n0) { G.n = n; avancer(); musique.vol(.56, G.couronnes); if (n - G.ra > 45) heure(); if (w.t > 5) { G.z = -n * PAS; const r = rangs.find(q => q.i > n && q.pads.length); w.b.fuite = 1; G.vol = null; G.span = r.i - n; G.sauve = 1; G.x1 = G.x; G.pad = r.pads[0]; G.D = .95; G.h = .5; G.dy = G.y - .12; G.dp = 2; for (const b of [...G.betes]) if (b.type === 'note') lacher(b); } }
   }
   function cueillir(f, r) {
-    sc.S.remove(f.m); r.fl = null; sc.gouttes(f.x, f.y, r.z + PAS / 2, 12, .8, '#' + FLEURS[f.k].toString(16).padStart(6, '0')); G.score += 5; G.fleurs++; G.fleurs < 5 && musique.fleur(G.fleurs);
+    sc.S.remove(f.m); r.fl = null; sc.gouttes(f.x, f.y, r.z + PAS / 2, 12, .8, '#' + FLEURS[f.k].toString(16).padStart(6, '0')); G.score += 5; if (G.fleurs >= 5) G.fleurs = 0; /* cueillie pendant la fête : la couronne suivante commence */ G.fleurs++; G.fleurs < 5 && musique.fleur(G.fleurs);
     if (G.fleurs === 5) { G.fete = 1.5; G.couronnes++; G.score += 25; G.vie = Math.min(COEURS, G.vie + 1); heure(); G.regard = 1.5; gren.face('joie'); pop('Couronne complète !', 'gros'); musique.couronne(); for (let i = 0; i < 5; i++) sc.rond(G.x + (i - 2) * 1.7, G.z - 2 - Math.abs(i - 2), '#' + FLEURS[i].toString(16).padStart(6, '0'), .9); for (let i = 0; i < 5; i++) sc.gouttes(G.x, G.y + 1, G.z, 9, 1.3, '#' + FLEURS[i].toString(16).padStart(6, '0')); } dessine();
   }
   // mâchoires refermées, frelon ou brochet touché : un cœur de moins, puis on repart plus loin
