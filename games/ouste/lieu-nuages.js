@@ -4,6 +4,7 @@ import { TONS, lanterne, guirlande } from './flore.js';
 import { Atelier, DALLES, chemin, flotte, bruine, pierre } from './terrain.js';
 const bosse = (x, z) => .5 + .5 * Math.sin(x * .9 + Math.sin(z * .7)) * Math.cos(z * .8 + x * .2);
 export const sol = (x, z) => { const d = Math.abs(z - chemin(x)); return doux(2.8, 5, d) * (.35 + .5 * bosse(x, z)) + doux(6, 9, d) * .5 * bosse(x * .6, z * .6) - doux(7.5, 13, d) * 5; }, hauteur = sol;
+export const PAYS = 'nuages'; // son ciel dans le moteur Rust (monde.js)
 export const TEMPS = { brume: ['#8488c8', '#ffd8dc'], haut: ['#8088e0', '#b8d0ff'], bas: ['#9088d0', '#f0c0e8'], terre: ['#7070b8', '#c890e0'], sol: ['#c0c0ff', '#ffd8a0'], contre: ['#90b0ff', '#ff9fb8'], face: ['#c8c8ff', '#fff0f4'], ombre: ['#1a1a5c', '#5a3a94'] };
 export const FORCE = { sol: [1.0, 2.5], ciel: [.95, .62], eclat: [.78, .6], expo: [.84, .8], sat: [.95, 1.34], pres: [44, 90], loin: [190, 460] }, ASTRE = [.3, .2, -1], REFLET = '#ffd0dc';
 export const CIEL = `float az=atan(v.x,-v.z); vec3 s=mix(vec3(1.,.72,.60),vec3(.98,.62,.76),smoothstep(-.1,.08,v.y)); s=mix(s,vec3(.36,.58,.98),smoothstep(.02,.22,v.y)); s=mix(s,vec3(.12,.30,.82),smoothstep(.2,.8,v.y)); vec2 p=v.xz/(y+.2)*.9+vec2(uT*.008,0.); if(y>.05){ float f=bf(p); if(f>.48) s=mix(s,mix(vec3(1.,.66,.72),vec3(1.12,1.,.94),smoothstep(-.05,.12,f-bf(p+uAstre.xz*.2))),smoothstep(.48,.68,f)*smoothstep(.05,.2,y)*.85); } s+=vec3(1.,.76,.42)*(pow(a,6.)*.42+pow(a,100.)*1.7); { float rr=distance(v,normalize(vec3(-.55,-.12,-1.))),u=(rr-.56)/.10; if(u>0.&&u<1.){ vec3 ar=clamp(vec3(abs(u*4.-3.)-.6,1.4-abs(u*4.-2.2),1.4-abs(u*4.-.9)),0.,1.); ar.r=clamp(max(1.5-abs(u*4.-3.8),.7-abs(u*4.+.1)),0.,1.); s=mix(s,ar*1.1+.1,.5*smoothstep(0.,.15,u)*smoothstep(1.,.85,u)); } }
@@ -16,7 +17,7 @@ const flottante = (L, J, x, y, z, s, t) => { L.push(pose(peint(tour([[0, -1.7], 
 const montgolfiere = (E, K, x, y, z, s, a, b) => { E.push(pose(peint(tour([[.16, -.95], [.3, -.8], [.72, -.35], [1, .25], [.92, .75], [.6, 1.08], [0, 1.22]], 40), a, (q, u, v, w) => { if (Math.sin(Math.atan2(u, w) * 6) > 0) q.set(b); }), x, y, z, 0, s), pose(peint(pave(.36, .28, .36, .05), '#a8683e'), x, y - 1.65 * s, z, 0, s)); for (const k of [-1, 1]) E.push(peint(tuyau([[x + k * .16 * s, y - 1.38 * s, z], [x + k * .2 * s, y - .95 * s, z]], .015 * s, 3, 5), '#7a4a38')); };
 
 export function monter(o) {
-  const A = new Atelier(o), { g, mk, leger } = o, { L, D, H, J } = A, N = []; A.sol(sol, '#ffffff', COTON + DALLES({ terre: ['#f0c8e0', '#ffe8e4'], dalle: ['#ffd9a8', '#fff2d8'], large: 2.2, vides: .3 }), { rough: 1, z0: -16, z1: 14 });
+  const A = new Atelier(o), { g, mk, leger } = o, { L, D, H, J } = A, N = []; A.sol(sol, '#ffffff', COTON + DALLES({ terre: ['#f0c8e0', '#ffe8e4'], dalle: ['#ffd9a8', '#fff2d8'], large: 2.2, vides: .3 }), { rough: 1, z0: -16, z1: 14, motif: 15 });
   // bords moutonneux, devant et derrière, et une mer de nuages dessous
   for (let i = 0; i < 190; i++) { const x = -17 + i * .76 + rnd(-.3, .3), z = chemin(x) + (i % 3 ? -rnd(4.2, 7.6) : rnd(4.4, 7)), s = rnd(.45, 1.05); N.push(pose(nuage(s, 5), x, sol(x, z) - .25 * s, z, rnd(-.5, .5))); }
   for (let i = 0; i < 90; i++) { const x = rnd(-50, 160), z = -rnd(17, 60); N.push(pose(nuage(rnd(2, 5), 7, '#ffffff', '#a878dc'), x, -rnd(3.5, 6.5), z, rnd(-.4, .4))); }

@@ -152,7 +152,7 @@ fn dresser(e: C, i: u32, x: vec3f, y: vec3f) -> vec3f { let ob = objets[u32(M.su
 @vertex fn vs(e: C, @builtin(vertex_index) i: u32) -> F {
   let x = vec3f(V.vue[0].x, V.vue[1].x, V.vue[2].x); let y = vec3f(V.vue[0].y, V.vue[1].y, V.vue[2].y); let m = dresser(e, i, x, y); let n = normalize(e.n.xyz); let c = couleurS(e.c.rgb); let g = u32(e.k.x * 255. + .5); let v = normalize(e.a.xyz - V.oeil.xyz);
   var l = ciel(n, 1.) * 1.05 + mix(V.hemiTerre.rgb, V.hemiCiel.rgb, .5 * n.y + .5) * IPI; for (var k = 0; k < 3; k++) { let nl = dot(n, V.soleils[k].vers.xyz); l += V.soleils[k].couleur.rgb * IPI * (max(nl * .72 + .28, 0.) + .3 * max(-nl, 0.) + select(0., .2, k == 0)); } l += V.sol.rgb * (.05 + pow(max(dot(v, V.astre.xyz), 0.), 4.) * .45) * M.suite[0].y;
-  let q = COINS[i]; let grad = 1. + dot((m - e.a.xyz) / max(e.a.w, .001), V.astre.xyz * .16 + vec3f(0., .12, 0.)); let gf = f32(g); return F(V.vp * vec4f(m, 1.), l * grad, (vec2f(gf % 4., floor(gf / 4.)) + vec2f(q.x, -q.y) * .5 + .5) * .25, SECONDE[g], m, n, c);
+  let q = COINS[i]; let grad = 1. + dot((m - e.a.xyz) / max(e.a.w, .001), V.astre.xyz * .16 + vec3f(0., .12, 0.)); let gf = f32(g); let herbe_ = select(1., 1.25 + .3 * q.y, u32(e.k.z * 255. + .5) == 1u); return F(V.vp * vec4f(m, 1.), l * grad * herbe_, (vec2f(gf % 4., floor(gf / 4.)) + vec2f(q.x, -q.y) * .5 + .5) * .25, SECONDE[g], m, n, c);
 }
 @vertex fn vsOmbre(e: C, @builtin(vertex_index) i: u32) -> @builtin(position) vec4f { let z = V.soleils[0].vers.xyz; let x = normalize(cross(vec3f(0., 1., 0.), z)); let q = COINS[i]; let s = step(length(q), 9.); return V.ombre * vec4f(e.a.xyz + (x * q.x + cross(z, x) * q.y) * e.a.w * .52 * s, 1.); }
 struct R { @location(0) c: vec4f, @builtin(sample_mask) points: u32 }

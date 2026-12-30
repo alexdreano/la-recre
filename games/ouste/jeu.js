@@ -7,7 +7,8 @@ import { creerMonde } from './monde.js';
 import { creerEffets } from './effets.js';
 import { creerAccessoires } from './accessoires.js';
 import { creerMusique } from './musique.js';
-import { Bete } from './betes.js';
+import { Bete as Pantin } from './betes.js';
+import { peintre } from '../../commun/rendu/peintre.js';
 import { Ronchon } from './ronchons.js';
 import { PAS, chemin } from './terrain.js';
 import { HEROIQUES, RONCHONNEURS, MANIES } from './gestes.js';
@@ -18,6 +19,7 @@ import * as X from './ecrans.js';
 import { I, signe, iconeGeste, famille } from './icones.js';
 import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
+const Bete = peintre.rust ? peintre.rust.Bete : Pantin; // sculpté dans le moteur Rust, pantin de Three.js sinon
 const { CHAPITRES, N, etape } = A, tete = X.tete;
 const PAYS = { val: () => import('./lieu-val.js'), plage: () => import('./lieu-plage.js'), grotte: () => import('./lieu-grotte.js'), cimes: () => import('./lieu-cimes.js'), nuages: () => import('./lieu-nuages.js') };
 const MENACE = { foncer: 'fonce sur', souffler: 'souffle sur', sauter: 'saute sur' }, SORT = { deux: 'deux fois', chipe: 'et veut des étoiles', endort: 'pour l’endormir', mouille: 'pour le tremper', gele: 'pour le geler' };
