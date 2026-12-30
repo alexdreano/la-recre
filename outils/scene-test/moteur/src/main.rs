@@ -18,13 +18,13 @@
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use scene_paf::{maths::f16, rendu::{Etape, Moteur}, scene::Scene}; use std::{fs, path::Path};
-    let a: Vec<String> = std::env::args().skip(1).collect(); let lire = |d: &str| -> Result<Scene, Box<dyn std::error::Error>> { if Path::new(d).join("paf.bin").exists() && std::env::var("BRUT").is_err() { return Ok(scene_paf::paquet::ouvrir(&fs::read(Path::new(d).join("paf.bin"))?)?); } Ok(Scene::lire(&fs::read_to_string(Path::new(d).join("scene.json"))?, fs::read(Path::new(d).join("scene.bin"))?)?) };
+    let a: Vec<String> = std::env::args().skip(1).collect(); let lire = |d: &str| -> Result<Scene, Box<dyn std::error::Error>> { if Path::new(d).join("paf.bin").exists() && std::env::var("BRUT").is_err() { return Ok(scene_paf::paf::paquet::ouvrir(&fs::read(Path::new(d).join("paf.bin"))?)?); } Ok(scene_paf::paf::paquet::monter(Scene::lire(&fs::read_to_string(Path::new(d).join("scene.json"))?)?, fs::read(Path::new(d).join("scene.bin"))?)?) };
     let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     match a.iter().map(|s| s.as_str()).collect::<Vec<_>>()[..] {
         ["cartes"] => for c in pollster::block_on(i.enumerate_adapters(wgpu::Backends::all())) { println!("{:?}", c.get_info()); },
         ["compter", d] => { let s = lire(d)?; let mut cles: Vec<_> = s.d.comptes.iter().collect(); cles.sort(); let mut bon = true; for (k, n) in cles { let (t, f) = k.split_once('-').unwrap(); let vu = s.compter(&s.image(f.parse()?), t == "opaque"); bon &= vu == *n; println!("{} {k} : {} dessins, {} triangles, {} points{}", if vu == *n { "✓" } else { "✗" }, vu[0], vu[1], vu[2], if vu == *n { String::new() } else { format!(" ; Three.js : {n:?}") }); } if !bon { std::process::exit(1); } }
         ["sculpter", ref n @ ..] => scene_paf::atelier::sculpter(if n.is_empty() { &scene_paf::modeles::SCULPTEES } else { n }, Path::new("jeu/betes.bin"))?,
-        ["reunir", jeu, decor, betes] => fs::write(jeu, scene_paf::paquet::reunir(&fs::read(jeu)?, &fs::read(decor)?, &fs::read(betes)?)?)?,
+        ["reunir", jeu, decor, betes] => fs::write(jeu, scene_paf::paf::paquet::reunir(&fs::read(jeu)?, &fs::read(decor)?, &fs::read(betes)?)?)?,
         ["batir"] => { let d = scene_paf::modeles::decor::batir(); let o = d.ecrire(); println!("decor.bin : {} ko", o.len() / 1000); fs::write("jeu/decor.bin", o)? },
         ["corps", ref n @ ..] => if !scene_paf::controle::corps(n.first().map_or(Ok(20), |n| n.parse())?) { std::process::exit(1); },
         ["poser", nom, d, ref r @ ..] => {
@@ -39,7 +39,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ["effets", d] => { fs::create_dir_all(d)?; scene_paf::plateau::Plateau::ouvrir()?.effets(Path::new(d))?; }
         ["noir", d, ref n @ ..] => if !scene_paf::plateau::Plateau::ouvrir()?.noir(Path::new(d), n.first().map_or(Ok(45.), |n| n.parse())?)? { std::process::exit(1); },
         ["couts", ref n @ ..] => { let mut p = scene_paf::plateau::Plateau::ouvrir()?; for n in n { p.couts(n)?; } }
-        ["mesurer", ref noms @ ..] => { let mut s = scene_paf::paquet::ouvrir(&fs::read("../../../games/paf/rust/paf.bin")?)?; let mut l = vec![]; for m in scene_paf::paf::bete::deballer(&fs::read("jeu/betes.bin")?)? { if noms.is_empty() || noms.iter().any(|n| *n == m.nom) { l.push(scene_paf::paf::bete::ranger(&mut s, &m)); } } let suivant = std::sync::atomic::AtomicUsize::new(0); std::thread::scope(|t| for _ in 0..5 { t.spawn(|| while let Some(b) = l.get(suivant.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) { scene_paf::essai_geste::mesurer(b); }); }); }
+        ["mesurer", ref noms @ ..] => { let mut s = scene_paf::paf::paquet::ouvrir(&fs::read("../../../games/paf/rust/paf.bin")?)?; let mut l = vec![]; for m in scene_paf::paf::bete::deballer(&fs::read("jeu/betes.bin")?)? { if noms.is_empty() || noms.iter().any(|n| *n == m.nom) { l.push(scene_paf::paf::bete::ranger(&mut s, &m)); } } let suivant = std::sync::atomic::AtomicUsize::new(0); std::thread::scope(|t| for _ in 0..5 { t.spawn(|| while let Some(b) = l.get(suivant.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) { scene_paf::essai_geste::mesurer(b); }); }); }
         ["allure"] => if !scene_paf::controle::allure(8) { std::process::exit(1); },
         ["robots", ref n @ ..] => if !scene_paf::controle::robots(n.first().map_or(Ok(100), |n| n.parse())?) { std::process::exit(1); },
         ["gestes", d] => { let j: serde_json::Value = serde_json::from_str(&fs::read_to_string(Path::new(d).join("gestes.json"))?)?; let mut bon = true; for a in j.as_array().unwrap() { match gestes(a) { Ok(t) => println!("✓ {t}"), Err(e) => { bon = false; println!("✗ {} : {e}", a["espece"]); } } } if !bon { std::process::exit(1); } }

@@ -58,8 +58,15 @@ pub struct Description {
     #[serde(rename = "textures")] pub toutes: Vec<Texture>, pub places: TexturesCommunes,
 }
 
+/// Ce que `rendu.rs` assemble avec `commun/` pour dessiner une matière. Un jeu en fournit le texte (WGSL) ; ce dont il ne se sert pas reste vide
+#[derive(Clone, Copy, Default)] pub struct Programmes { /// matières « decor » : un en-tête, puis une partie par matière, chacune annoncée par « //=== nom »
+    pub decor: &'static str, /// matières « propre », points et images : une paire vs_nom, fs_nom par effet
+    pub effets: &'static str, /// motifs des matières ordinaires : une fonction peindre_nom par matière de `connues`
+    pub recettes: &'static str, pub connues: &'static [&'static str] }
 pub struct Scene { pub d: Description, pub bin: Vec<u8>, /// les animaux sculptés, rangés à la suite
-    pub betes: Vec<crate::paf::bete::Bete> }
+    pub betes: Vec<crate::betes::bete::Bete>, /// les programmes de la carte graphique propres au jeu
+    pub programmes: Programmes, /// (forme, attribut) que le jeu réécrit en route
+    pub changent: Vec<(usize, String)> }
 
 /// Ce qui change d'une image à l'autre : lu dans un enregistrement (`Scene::image`), ou tenu à jour par un jeu (`Scene::repos`, puis ses champs)
 #[derive(Clone)]
@@ -81,11 +88,9 @@ pub struct Etat {
     pub decoupe: bool }
 
 impl Scene {
-    pub fn lire(json: &str, bin: Vec<u8>) -> Result<Self, String> {
-        Self::monter(serde_json::from_str(json).map_err(|e| format!("scene.json : {e}"))?, bin)
-    }
-    pub fn monter(d: Description, bin: Vec<u8>) -> Result<Self, String> {
-        let s = Scene { d, bin, betes: vec![] };
+    pub fn lire(json: &str) -> Result<Description, String> { serde_json::from_str(json).map_err(|e| format!("scene.json : {e}")) }
+    pub fn monter(d: Description, bin: Vec<u8>, programmes: Programmes, changent: Vec<(usize, String)>) -> Result<Self, String> {
+        let s = Scene { d, bin, betes: vec![], programmes, changent };
         // aucune place ne doit sortir du fichier
         let attributs = s.d.geometries.iter().flat_map(|g| g.attributs.values().map(|a| &a.donnees).chain(g.indices.iter().map(|i| &i.donnees)));
         for p in attributs.chain(s.d.toutes.iter().map(|t| &t.donnees)).chain(s.d.images.iter().map(|i| &i.donnees)) { if p.octets + p.taille > s.bin.len() { return Err(format!("scene.bin est trop court : {p:?}")); } }
@@ -93,7 +98,7 @@ impl Scene {
     }
     pub fn octets(&self, p: &Donnees) -> &[u8] { &self.bin[p.octets..p.octets + p.taille] }
     /// (forme, attribut) réécrits d'une image à l'autre ; tout le reste ne bouge jamais dans la mémoire de la carte graphique
-    pub fn changeants(&self) -> std::collections::HashSet<(usize, String)> { let mut v: std::collections::HashSet<_> = crate::paf::partie::changeants(&self.d).into_iter().collect(); if let Some(i) = &self.d.images { v.extend(i.pistes.iter().filter(|p| p.quoi == "attribut").map(|p| (p.geometrie.unwrap(), p.nom.clone().unwrap()))); } v }
+    pub fn changeants(&self) -> std::collections::HashSet<(usize, String)> { let mut v: std::collections::HashSet<_> = self.changent.iter().cloned().collect(); if let Some(i) = &self.d.images { v.extend(i.pistes.iter().filter(|p| p.quoi == "attribut").map(|p| (p.geometrie.unwrap(), p.nom.clone().unwrap()))); } v }
     pub fn nombre(&self) -> usize { self.d.images.as_ref().map_or(0, |i| i.nombre) }
     /// tout à sa place de départ, rien de caché, caméra à placer
     pub fn repos(&self) -> Etat {

@@ -29,12 +29,12 @@ struct Cible { taille: (u32, u32), lisse: wgpu::TextureView, prof: wgpu::Texture
 
 const BASE: &str = include_str!("commun/base.wgsl");
 const CUIT: &str = include_str!("commun/cuit.wgsl");
-/// le décor bâti : l'en-tête commun, l'ombre des joueurs, puis la partie de `nom`
-fn partie_decor(nom: &str) -> String { let mut l = include_str!("paf/decor.wgsl").split("//=== "); let tete = l.next().unwrap(); let p = l.find(|p| p.lines().next() == Some(nom)).unwrap_or_else(|| panic!("décor : matière {nom} inconnue")); format!("const RECOIT = true; const OMBRE_CUITE = false; const VERNIS = false; const VELOURS = false;\n{}{tete}//{p}", include_str!("commun/lumiere.wgsl")) }
-const EFFETS: &str = include_str!("paf/effets.wgsl");
-const BETE: &str = concat!(include_str!("commun/lumiere.wgsl"), include_str!("paf/bete.wgsl"));
-const PELAGE: &str = concat!(include_str!("commun/lumiere.wgsl"), include_str!("paf/recettes.wgsl"), include_str!("commun/pelage.wgsl"));
-const PLEIN: &str = concat!(include_str!("commun/lumiere.wgsl"), include_str!("paf/recettes.wgsl"), include_str!("commun/plein.wgsl"));
+const LUMIERE: &str = include_str!("commun/lumiere.wgsl");
+const BETE: &str = include_str!("betes/bete.wgsl");
+const PELAGE: &str = include_str!("commun/pelage.wgsl");
+const PLEIN: &str = include_str!("commun/plein.wgsl");
+/// le décor bâti : l'éclairage commun, l'en-tête du jeu, puis la partie de `nom`
+fn partie_decor(decor: &str, nom: &str) -> String { let mut l = decor.split("//=== "); let tete = l.next().unwrap(); let p = l.find(|p| p.lines().next() == Some(nom)).unwrap_or_else(|| panic!("décor : matière {nom} inconnue")); format!("const RECOIT = true; const OMBRE_CUITE = false; const VERNIS = false; const VELOURS = false;\n{LUMIERE}{tete}//{p}") }
 
 /// EXPLIQUE=1 : dit où un programme de la carte graphique est mal écrit
 #[cfg(not(target_arch = "wasm32"))]
@@ -108,21 +108,21 @@ impl Moteur {
             let formats: Vec<_> = noms.iter().map(|n| entree(n, &g.attributs[*n])).collect(); let nommer = |n: &str| if cuit && n == "position" { "place" } else if n == "normal" { "normale" } else if n == "color" { "couleur" } else { n }.to_string();
             let struct_e = format!("struct E {{ {}{} }}\n", if effet || cuit { "" } else { "@builtin(instance_index) exemplaire: u32, " }, noms.iter().zip(&formats).enumerate().map(|(i, (n, f))| format!("@location({i}) {}: {}", nommer(n), f.1)).collect::<Vec<_>>().join(", "));
             let retourne = o.squelette.is_none() && normales(&reperes.matrices[oi]).1 < 0.;
-            let carte = m.carte.is_some() && a_("uv"); let couleurs = m.sommets_colores && a_("color"); let recette = m.nom.replace('-', "_"); let connue = ["gazon_bande", "gazon_lignes", "dalle", "socle", "raquette", "poil", "maille", "verre"].contains(&recette.as_str()); let gazon = recette.starts_with("gazon"); let poil = recette == "poil";
+            let carte = m.carte.is_some() && a_("uv"); let couleurs = m.sommets_colores && a_("color"); let recette = m.nom.replace('-', "_"); let connue = s.programmes.connues.contains(&recette.as_str()); let gazon = recette.starts_with("gazon"); let poil = recette == "poil";
             let texte = if effet {
                 // les effets partagent un même programme : ce qu'une forme ne contient pas est rempli par zéro
                 let lire = |n: &str, sinon: &str| if a_(n) && !image { format!("a.{}", nommer(n)) } else { sinon.to_string() }; let plein = format!("E({}, {}, {}, {}, {})", lire("position", "vec3f(0.)"), lire("uv", "vec2f(0.)"), lire("color", "vec3f(0.)"), lire("s", "0."), lire("a", "0."));
                 let (entrees, appel) = if image { ("@builtin(vertex_index) i: u32", "i".to_string()) } else if points || m.nom == "sillage" { ("a: A, @builtin(vertex_index) i: u32", format!("{plein}, i")) } else { ("a: A", plein) };
-                format!("{base}{}struct E {{ position: vec3f, uv: vec2f, couleur: vec3f, s: f32, a: f32 }}\n{EFFETS}@vertex fn vs({entrees}, @builtin(instance_index) exemplaire: u32) -> S {{ numero = {}; return vs_{recette}({appel}); }}\n@fragment fn fs(s: S) -> @location(0) vec4f {{ return sain(fs_{recette}(s)); }}\n", if image { String::new() } else { struct_e.replace("struct E", "struct A") }, rang.replace("e.", ""))
-            } else if m.base == "bete" { let poils = m.nom == "pelage"; format!("{base}{struct_e}const RECOIT = true; const OMBRE_CUITE = false; const VERNIS = false; const VELOURS = false; const BRUME = {}; const PELAGE = {poils};\n{}", m.brume, BETE.replace("RANG", rang).replace("HAUTEUR", if poils { "(e.couche + 1.) / max(os[62][2].w, 1.)" } else { "0." })) }
-            else if m.base == "decor" { format!("{base}{struct_e}{}", partie_decor(&m.nom).replace("RANG", rang)) }
+                format!("{base}{}struct E {{ position: vec3f, uv: vec2f, couleur: vec3f, s: f32, a: f32 }}\n{}@vertex fn vs({entrees}, @builtin(instance_index) exemplaire: u32) -> S {{ numero = {}; return vs_{recette}({appel}); }}\n@fragment fn fs(s: S) -> @location(0) vec4f {{ return sain(fs_{recette}(s)); }}\n", if image { String::new() } else { struct_e.replace("struct E", "struct A") }, s.programmes.effets, rang.replace("e.", ""))
+            } else if m.base == "bete" { let poils = m.nom == "pelage"; format!("{base}{struct_e}const RECOIT = true; const OMBRE_CUITE = false; const VERNIS = false; const VELOURS = false; const BRUME = {}; const PELAGE = {poils};\n{LUMIERE}{}", m.brume, BETE.replace("RANG", rang).replace("HAUTEUR", if poils { "(e.couche + 1.) / max(os[62][2].w, 1.)" } else { "0." })) }
+            else if m.base == "decor" { format!("{base}{struct_e}{}", partie_decor(s.programmes.decor, &m.nom).replace("RANG", rang)) }
             else if cuit { format!("{base}{struct_e}const CARTE = {carte};\n{}", CUIT.replace("UV_SOMMET", if carte { "e.uv" } else { "vec2f(0.)" })) } else {
                 let c = if !couleurs { "vec4f(1.)" } else if o.teinte { "vec4f(e.couleur.rgb + e.couleur.a * objets[RANG].divers.rgb, 1.)" } else if g.attributs["color"].n == 4 { "e.couleur" } else { "vec4f(e.couleur, 1.)" };
                 let place = format!("fn placer(e: E) -> Place {{ var p = e.position; {} {} }}\nfn peindre(b: vec4f, p: Point) -> vec4f {{ return peindre_{}(b, p); }}\nfn relief(n: vec3f, m: vec3f) -> vec3f {{ return {}; }}\n",
                     if poil { "p += (normalize(e.normale + 1e-5) + e.peigne.xyz * e.couche * e.couche) * e.couche * e.peigne.w * e.grain.w;" } else { "" },
                     if o.squelette.is_some() { "let o = os[e.os]; return Place((o * vec4f(p, 1.)).xyz, (o * vec4f(e.normale, 0.)).xyz);" } else { "return Place((objets[RANG].place * vec4f(p, 1.)).xyz, normalize((objets[RANG].normale * vec4f(e.normale, 0.)).xyz));" }, if connue { &recette } else { "standard" }, if gazon { "relief_gazon(n, m)" } else { "n" });
                 let cst = [("RECOIT", o.recoit), ("OMBRE_CUITE", m.ombre_cuite), ("VERNIS", m.vernis > 0.), ("VELOURS", gazon), ("LISERE", m.lisere), ("BRUME", m.brume), ("DEUX", m.faces == "deux"), ("CARTE", carte), ("UNIE", m.nom == "unie"), ("POIL", poil), ("FONDUE", m.transparente)].map(|(n, v)| format!("const {n} = {v};")).join(" ");
-                format!("{base}{struct_e}{cst}\n{place}{}", if poil && m.metal == 0. && m.vernis == 0. { PELAGE } else { PLEIN }.replace("COULEUR_SOMMET", c).replace("UV_SOMMET", if a_("uv") { "e.uv" } else { "vec2f(0.)" }).replace("GRAIN_SOMMET", if poil { "e.grain" } else { "vec4f(0.)" }).replace("COUCHE_SOMMET", if poil { "e.couche" } else { "0." })).replace("RANG", rang) };
+                format!("{base}{struct_e}{cst}\n{place}{}", [LUMIERE, s.programmes.recettes, if poil && m.metal == 0. && m.vernis == 0. { PELAGE } else { PLEIN }].concat().replace("COULEUR_SOMMET", c).replace("UV_SOMMET", if a_("uv") { "e.uv" } else { "vec2f(0.)" }).replace("GRAIN_SOMMET", if poil { "e.grain" } else { "vec4f(0.)" }).replace("COUCHE_SOMMET", if poil { "e.couche" } else { "0." })).replace("RANG", rang) };
             // (pas, par exemplaire, [(format, place, rang)]) par tampon lu ; `lus` : quel tampon, à partir d'où
             let (mut plan_, mut lus): (Vec<(usize, bool, Vec<(wgpu::VertexFormat, usize, usize)>)>, Vec<(usize, u64)>) = (vec![], vec![]);
             for (b, pas, places) in &meles[o.geometrie] { let l: Vec<_> = noms.iter().enumerate().filter_map(|(i, n)| places.get(*n).map(|p| (formats[i].0, *p, i))).collect(); if let Some(x) = l.first() { plan_.push((*pas, g.attributs[noms[x.2]].par_exemplaire || points, l)); lus.push((*b, 0)); } }

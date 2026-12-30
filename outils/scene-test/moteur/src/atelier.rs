@@ -13,7 +13,7 @@ pub struct Vue { pub angle: f64, pub haut: f64, pub loin: f64, pub vise: V, pub 
 pub struct Atelier { app: wgpu::Device, file: wgpu::Queue, moteur: Moteur, pub scene: Scene, pub betes: Vec<Bete> }
 impl Atelier {
     pub fn ouvrir(scene: &Path, betes: &Path) -> Result<Atelier, Box<dyn std::error::Error>> {
-        let mut scene = crate::paquet::ouvrir(&std::fs::read(scene)?)?; scene.betes.clear(); let betes = deballer(&std::fs::read(betes)?)?.iter().map(|m| ranger(&mut scene, m)).collect();
+        let mut scene = crate::paf::paquet::ouvrir(&std::fs::read(scene)?)?; scene.betes.clear(); let betes = deballer(&std::fs::read(betes)?)?.iter().map(|m| ranger(&mut scene, m)).collect();
         let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let c = pollster::block_on(i.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }))?; let (app, file) = pollster::block_on(c.request_device(&wgpu::DeviceDescriptor { required_limits: c.limits(), ..Default::default() }))?;
         let moteur = Moteur::nouveau(&app, &file, &scene, crate::finale::SORTIE); Ok(Atelier { app, file, moteur, scene, betes })
     }
