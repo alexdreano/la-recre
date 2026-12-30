@@ -15,3 +15,19 @@ export function teteSculptee(tete, espece, { garde = [], taille = 1, place = CAL
   neuve.geometry = { dispose() { b.libere(); } }; // un jeu qui jette son animal parcourt ses formes et les libère : la tête rend sa place avec elles
   return { b, neuve, vieux, finesse(k) { b.finesse(k); }, montrer(oui) { neuve.visible = oui; vieux.visible = !oui; }, anime(dt, { humeur, joues = 0, saut = 0, vz = 0 } = {}) { d.humeur = humeur; d.joues = joues; d.saut = saut; d.vz = vz; b.anime(dt, d); }, libere() { b.libere(); neuve.removeFromParent(); } };
 }
+// Les têtes sculptées d'une foule dessinée d'un coup (peuple.js) : les plus proches seulement. La foule cache la tête en boules de ceux qui en ont une (iT.w à 1).
+//   const F = fouleSculptee(S, { especes: { chat: 'minou' }, max: 16, leger })
+//   F?.poser(cle, nom, matrice, { rx, ry, rz, haut, balance, humeur }, dt)   vrai : cet animal a sa tête ; `cle` : l'objet du jeu, le même d'une image à l'autre
+//   F?.finir()                                                              à la fin de l'image : rend les têtes de ceux qui ne sont plus là
+export function fouleSculptee(S, { especes = {}, max = 16, leger = false } = {}) {
+  if (!peintre.rust?.octets?.size) return null; const vus = new Map(); let tour = 0;
+  const neuve = nom => { const g = new THREE.Group(), marche = new THREE.Group(), tete = new THREE.Group(); g.matrixAutoUpdate = false; tete.rotation.order = 'YXZ'; marche.add(tete); g.add(marche); const s = teteSculptee(tete, especes[nom] || nom, { leger }); if (!s) return null; S.add(g); return { g, marche, tete, s, nom }; };
+  return {
+    poser(cle, nom, matrice, { rx = 0, ry = 0, rz = 0, haut = 0, balance = 0, humeur = '' }, dt) {
+      let v = vus.get(cle); if (v && v.nom !== nom) { v.s.libere(); v.g.removeFromParent(); vus.delete(cle); v = null; } if (!v) { if (vus.size >= max) return false; v = neuve(nom); if (!v) return false; vus.set(cle, v); }
+      v.tour = tour; v.g.matrix.copy(matrice); v.marche.rotation.z = balance; v.marche.position.y = haut; v.tete.position.set(0, 1.32, .04); v.tete.rotation.set(rx, ry, rz); v.s.anime(dt, { humeur }); return true;
+    },
+    finir() { for (const [k, v] of vus) if (v.tour !== tour) { v.s.libere(); v.g.removeFromParent(); vus.delete(k); } tour++; },
+    jeter() { for (const v of vus.values()) { v.s.libere(); v.g.removeFromParent(); } vus.clear(); },
+  };
+}
