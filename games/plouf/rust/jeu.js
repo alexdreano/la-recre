@@ -9,7 +9,7 @@ const AIRS = [['matin', 0], ['matin', 2], ['soir', 0], ['soir', -2], ['nuit', 0]
 const nf = v => Math.round(v).toLocaleString('fr-FR');
 const COEUR = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.3A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.3C21.5 12 19 15.5 12 21z"/><path class="b" d="M5.6 8.6A2.6 2.6 0 0 1 8 6.3"/></svg>';
 const FLEUR = `<svg viewBox="0 0 24 24">${[0, 72, 144, 216, 288].map(a => `<path d="M12 12.4C7.6 9.6 7.9 2.4 12 1.9c4.1.5 4.4 7.7 0 10.5z" transform="rotate(${a} 12 12.4)"/>`).join('')}<circle class="b" cx="9.8" cy="6" r="1.1"/><circle class="k" cx="12" cy="12.4" r="3.1"/></svg>`, FEUILLE = '<svg viewBox="0 0 24 24"><ellipse class="o" cx="12" cy="14.6" rx="10.4" ry="6.6"/><path d="M12.2 12.6 20.6 8.6C22 10 22.4 11.4 22.4 12.6c0 3.7-4.7 6.6-10.4 6.6S1.6 16.3 1.6 12.6 6.3 6 12 6c2 0 4 .4 5.6 1z"/><path class="b" d="M4.6 11.6c.8-1.8 3-2.9 5.4-3.3"/></svg>';
-const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1.75 : 2, Math.sqrt((doigt ? 1.2e6 : 3.1e6) / (l * h))) * q; return [Math.max(1, Math.floor(l * r)), Math.max(1, Math.floor(h * r))]; };
+const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1.75 : 2, Math.sqrt((doigt ? 1.2e6 : 2.2e6) / (l * h))) * q; return [Math.max(1, Math.floor(l * r)), Math.max(1, Math.floor(h * r))]; };
 
 // charge tout et dessine une première image : un appareil qui n'y arrive pas se voit ici, avant la partie. Rend la fonction `start` du jeu
 export async function preparer(root = document.querySelector('#scene')) {

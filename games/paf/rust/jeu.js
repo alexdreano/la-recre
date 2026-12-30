@@ -9,7 +9,7 @@ import { present, Jeu as Natif } from './natif.js';
 import { charger as ouvrirMoteur, avance, journal, jalon, guetter } from './charger.js';
 const NIVEAUX = ['Facile', 'Moyen', 'Difficile'], JEUX = 2, PTS = ['0', '15', '30', '40'], G = 1, D = 2, H = 4, B = 8, PORTRAIT = 144, CAMERAS = ['Vue de loin', 'Vue de près', 'Derrière l’épaule'];
 
-const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1.75 : 2, Math.sqrt((doigt ? 1.2e6 : 3.1e6) / (l * h))) * q; return [Math.max(1, Math.floor(l * r)), Math.max(1, Math.floor(h * r))]; };
+const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1.75 : 2, Math.sqrt((doigt ? 1.2e6 : 2.2e6) / (l * h))) * q; return [Math.max(1, Math.floor(l * r)), Math.max(1, Math.floor(h * r))]; };
 // ce que l'appareil dit de lui, pour comprendre un refus
 async function etatGpu() { try { if (!navigator.gpu) return `navigator.gpu absent${isSecureContext ? '' : ', page non sécurisée'}`; const a = await navigator.gpu.requestAdapter(); if (!a) return 'aucune carte proposée'; return ['maxTextureDimension2D', 'maxInterStageShaderVariables', 'maxColorAttachmentBytesPerSample', 'maxUniformBufferBindingSize'].map(k => a.limits[k]).join('/') + ' ' + [...a.features].length; } catch (e) { return String(e?.message || e); } }
 // charge tout et dessine une première image : un appareil qui n'y arrive pas se voit ici, avant la partie. Rend la fonction `start` du jeu

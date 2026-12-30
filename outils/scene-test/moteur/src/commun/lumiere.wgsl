@@ -17,6 +17,8 @@ fn ombre(m: vec3f, n: vec3f) -> f32 {
   return (textureSampleCompareLevel(ombreT, ombreS, vec2f(a.x, 1. - a.y), z) * pa.x * pa.y + textureSampleCompareLevel(ombreT, ombreS, vec2f(b.x, 1. - a.y), z) * pb.x * pa.y + textureSampleCompareLevel(ombreT, ombreS, vec2f(a.x, 1. - b.y), z) * pa.x * pb.y + textureSampleCompareLevel(ombreT, ombreS, vec2f(b.x, 1. - b.y), z) * pb.x * pb.y) / 9.;
 }
 
+/// la même en une seule lecture : son bord est plus net, ce que des poils ne laissent pas voir
+fn ombreVive(m: vec3f, n: vec3f) -> f32 { let p = V.ombre * vec4f(m + n * V.divers.w, 1.); let q = vec3f(p.x * .5 + .5, .5 - p.y * .5, p.z + V.divers.z); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.)) || q.z > 1.) { return 1.; } return textureSampleCompareLevel(ombreT, ombreS, q.xy, q.z); }
 // velours du gazon (Charlie, Neubelt) : reglages[0].w, [1].xy : ciel ; [1].z : ce que le velours retire ; [1].w, [2].xy : sa couleur ; [2].z : sa finesse
 fn velours(l: vec3f, v: vec3f, n: vec3f, inv: f32) -> f32 { let nl = clamp(dot(n, l), 0., 1.); let nv = clamp(dot(n, v), 0., 1.); let nh = clamp(dot(n, normalize(l + v)), 0., 1.); return nl * pow(max(1. - nh * nh, .0078), inv * .5) * (2. + inv) / 6.2832 * min(1., 1. / (4. * (nl + nv - nl * nv))); }
 

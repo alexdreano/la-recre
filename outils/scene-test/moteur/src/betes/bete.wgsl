@@ -13,7 +13,7 @@ fn porter(e: E, h: f32) -> Peau {
 fn h3(q: vec3f) -> vec3f { var p = fract(q * vec3f(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 /// la lumière sur une matière douce : `trans` laisse passer le contre-jour, `gaine` borde la silhouette
 fn lumiereDouce(base: vec3f, n: vec3f, t: vec3f, v: vec3f, m: vec3f, creux: f32, trans: f32, brille: f32) -> vec3f {
-  let l0 = V.soleils[0].vers.xyz; let pied = m - l0 * (max(m.y, 0.) / max(l0.y, .2)); let so = ombre(m, n) * mix(1., ombreCuite(pied), .8); var c = vec3f(0.); let bord = 1. - max(dot(v, n), 0.);
+  let l0 = V.soleils[0].vers.xyz; let pied = m - l0 * (max(m.y, 0.) / max(l0.y, .2)); var so: f32; if (PELAGE) { so = ombreVive(m, n); } else { so = ombre(m, n); } so *= mix(1., ombreCuite(pied), .8); var c = vec3f(0.); let bord = 1. - max(dot(v, n), 0.);
   for (var i = 0; i < 3; i++) { let l = V.soleils[i].vers.xyz; var k = V.soleils[i].couleur.rgb; if (i == 0) { k *= so; } let nl = dot(n, l); let w = .3; c += base * k * IPI * max((nl + w) / (1. + w), 0.) * mix(vec3f(1.), vec3f(1., .86, .8), .5 - .5 * nl);
     c += (base * .75 + .12) * k * trans * pow(max(dot(-v, l), 0.), 3.) * bord * bord * .85; if (brille > 0.) { let tl = dot(t, normalize(l + v)); let sp = pow(max(1. - tl * tl, 0.), 28.); c += k * brille * sp * max(nl + .25, 0.) * (base * .6 + .1); } }
   let hemi = mix(V.hemiTerre.rgb, V.hemiCiel.rgb, .5 * n.y + .5) * V.ecran.z + mix(V.hemiTerre.rgb, V.hemiCiel.rgb, .5 * n.y + .5) * (1. - V.ecran.z); let doux = ciel(n, 1.) * M.surface.z; let cr = mix(vec3f(creux), pow(vec3f(creux), vec3f(.75, 1., 1.05)), .8);

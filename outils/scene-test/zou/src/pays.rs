@@ -9,7 +9,7 @@ pub fn lire_retour(o: &[u8], combien: usize) -> Option<Vec<Retour>> { let o = mi
 /// un exemplaire d'un tronçon : ses objets (bâti, feuillage), leur matière et leurs réglages au départ
 struct Place { objets: Vec<(usize, usize, Vec<f32>, Zone)>, pris: Option<usize>, /// sommets de triangles en tout, puis sans les petites pièces ; feuilles
     tout: u32, coupes: [u32; 4], feuilles: u32 }
-pub struct Pays { /// par tronçon : exemplaires à l'endroit, puis retournés
+pub struct Pays { reflet: Option<([f32; 3], bool)>, /// par tronçon : exemplaires à l'endroit, puis retournés
     places: Vec<[Vec<Place>; 2]>, pub eau: usize, pub mer: usize, pub voute: usize, monts: usize, /// la côte au loin : sa hauteur, et combien elle se troue au large
     pub cotes: usize, nuees: (usize, usize), rais: Vec<Option<(usize, usize)>>, vus: Vec<usize> }
 pub const NUEES: usize = 150;
@@ -28,7 +28,7 @@ fn fenetres(k: usize) -> Vec<[f64; 6]> { let f = |l: &[(f64, f64, f64, f64)]| l.
 pub fn ouvrir(o: &[u8], heures: &[Heure], graine: u64) -> Result<(Scene, Pays), String> {
     let (mut d, n) = Decor::lire(o)?.ok_or("décor absent")?; let retour = lire_retour(&o[n..], NOMS.len()).ok_or("soleils retournés absents")?; let m: Vec<_> = heures.iter().take(3).map(|h| h.m.clone()).collect(); let mut s = chantier::lieu(PROGRAMMES, &d, &m); s.d.miroir = Some(MER as f32);
     let v = chantier::ciel(&mut s, "voute"); s.d.objets[v].miroir = true; let voute = s.d.objets[v].parts[0].matiere; let atlas = s.d.toutes.len(); { let donnees = poser(&mut s.bin, "u8", &d.atlas); s.d.toutes.push(Texture { nom: "feuillage".into(), largeur: d.cote, hauteur: d.cote, format: "rgba8".into(), repete: false, mips: true, anisotropie: 1., donnees, calcul: None }); } d.atlas = vec![]; let fin = lumieres(&d);
-    let mut places = vec![]; for k in 0..NOMS.len() { let dehors = k > 4; let combien = if (5..8).contains(&k) || (9..12).contains(&k) { 2 } else { 1 }; let (p, f) = (std::mem::take(&mut d.pierres[k]), std::mem::take(&mut d.feuillages[k])); let mut deux: [Vec<Place>; 2] = [vec![], vec![]]; let np = p.place.len() / 4; if np == 0 { places.push(deux); continue; }
+    let mut places = vec![]; for k in 0..NOMS.len() { let dehors = k > 4; let combien = if (5..8).contains(&k) || (9..12).contains(&k) { 2 } else { 1 }; let (mut p, f) = (std::mem::take(&mut d.pierres[k]), std::mem::take(&mut d.feuillages[k])); let mut deux: [Vec<Place>; 2] = [vec![], vec![]]; let np = p.place.len() / 4; if np == 0 { places.push(deux); continue; } p.devant(&retour[k].1);
         let un = Decor { pierres: vec![p], feuillages: vec![f], atlas: vec![], sol: vec![], heures: None, ..d.clone() }; let mut zones = decor::zones(&un, 0); let (p, f) = (&un.pierres[0], &un.feuillages[0]); let nf = f.place.len() / 4;
         for r in 0..2 { let jours = match (r, &retour[k].0) { (0, _) => (p.jour.clone(), f.jour.clone()), (_, Some(j)) => j.clone(), _ => continue }; let at = |genre: &str, normalise, par_exemplaire, nombre, v: &[u8], bin: &mut Vec<u8>| Attribut { n: 4, pas: 4, debut: 0, normalise, par_exemplaire, nombre, donnees: poser(bin, genre, v) }; let b = &mut s.bin;
             let ap = HashMap::from([("place".to_string(), at("u16", false, false, np, bytemuck::cast_slice(&p.place), b)), ("normal".into(), at("i8", true, false, np, bytemuck::cast_slice(&p.normale), b)), ("lumiere".into(), at("u8", true, false, np, &p.lumiere, b)), ("jour".into(), at("u8", true, false, np, &jours.0, b)), ("uv".into(), Attribut { n: 2, pas: 2, ..at("u16", true, false, np, bytemuck::cast_slice(&p.uv), b) })]); let i = Indices { nombre: p.tri.len() as u32, donnees: poser(b, "u32", bytemuck::cast_slice(&p.tri)) };
@@ -43,7 +43,7 @@ pub fn ouvrir(o: &[u8], heures: &[Heure], graine: u64) -> Result<(Scene, Pays), 
     // le jour qui entre : des lames le long de chaque fenêtre, étirées vers où va la lumière
     let mut rais = vec![]; for k in 0..NOMS.len() { let f = fenetres(k); if f.is_empty() { rais.push(None); continue; } let mut l = vide(0); let mut t = vec![]; let mut lame = |p: V, d: V, l: &mut [(&'static str, usize, Vec<f32>); 5]| { let o = (l[3].2.len()) as u32; for i in 0..=5 { for c in 0..2 { let q = p + d * c as f64; l[0].2.extend([q.0 as f32, q.1 as f32, q.2 as f32]); l[1].2.extend([i as f32 / 5., c as f32, 0.]); l[2].2.extend([0.; 2]); l[3].2.push(0.); l[4].2.push(1.); } if i > 0 { let q = o + (i - 1) * 2; t.extend([q, q + 1, q + 2, q + 2, q + 1, q + 3]); } } };
         for [x, y, z, ux, uz, h] in f { for i in 0..7 { let u = (i as f64 + 0.5) / 7.; lame(V(x + ux * u, y, z + uz * u), V(0., h, 0.), &mut l); } for i in 0..4 { lame(V(x, y + h * (i as f64 + 0.5) / 4., z), V(ux, 0., uz), &mut l); } } rais.push(Some(effet(&mut s, "rai", &l, &t, None, false, true, 5.))); }
-    Ok((s, Pays { places, eau, mer, voute, monts, cotes, nuees, rais, vus: vec![] }))
+    Ok((s, Pays { reflet: None, places, eau, mer, voute, monts, cotes, nuees, rais, vus: vec![] }))
 }
 impl Pays {
     /// l'indice, dans `Etat::attributs`, des cinq colonnes des nuages : à préparer avec `formes`
@@ -58,7 +58,7 @@ impl Pays {
                 let d = oeil.2 - c.z0; let k = [(55., 0), (90., 1), (160., 2), (240., 3)].iter().filter(|s| d > s.0).map(|s| s.1 + 1).max().unwrap_or(0); e.retraits[p.objets[0].0] = if k == 0 { 0 } else { p.tout - p.coupes[k - 1] }; if let Some(f) = p.objets.get(1) { e.couches[f.0] = Some(if d < 90. { p.feuilles } else if d < 180. { p.feuilles * 2 / 3 } else { p.feuilles / 3 }); } } None => for q in &p.objets { e.vus[q.0] = false; } } } decor::cacher(e, &zones, 420.);
         // d'une pièce, on ne voit la suivante que par sa porte ; et rien de dehors avant le salon
         let ici = m.lieu(oeil.2); if ici.lieu == 0 { for p in self.places.iter().flatten().flatten() { let Some(c) = p.pris.and_then(|r| m.ici.iter().find(|c| c.rang == r)) else { continue }; if c.etape > ici.etape && ici.k != 4 && ici.rang + 2 < m.ici.iter().find(|q| q.etape > ici.etape).map_or(0, |q| q.rang) { for q in &p.objets { e.vus[q.0] = false; } } } }
-        let dehors = ici.lieu > 0 || m.ici.iter().any(|c| c.lieu > 0 && oeil.2 - c.z0 < 130.); e.vus[self.mer] = dehors; e.reflet = dehors; e.vus[self.nuees.0] = dehors; e.vus[self.monts] = true; e.matrices[self.mer] = Rep { r: DROIT, p: V(oeil.0, MER, oeil.2) }.m4();
+        let dehors = ici.lieu > 0 || m.ici.iter().any(|c| c.lieu > 0 && oeil.2 - c.z0 < 130.); e.vus[self.mer] = dehors; if dehors { e.alterner(&mut self.reflet); } else { e.reflet = false; self.reflet = None; } e.vus[self.nuees.0] = dehors; e.vus[self.monts] = true; e.matrices[self.mer] = Rep { r: DROIT, p: V(oeil.0, MER, oeil.2) }.m4();
         for (k, r) in self.rais.iter().enumerate() { if let Some((o, mat)) = r { match m.ici.iter().filter(|c| c.k == k && c.z0 > oeil.2 - 150. && c.z1 < oeil.2 + 20.).max_by(|a, b| a.z0.total_cmp(&b.z0)) { Some(c) => { e.vus[*o] = true; let mut r = [0.; 16]; r[0] = c.z0 as f32; regler(e, *mat, &r); } None => e.vus[*o] = false } } }
     }
     fn nuages(&self, e: &mut Etat, m: &Monde, ou: usize) {
