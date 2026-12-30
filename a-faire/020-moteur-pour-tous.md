@@ -13,3 +13,5 @@
 **Ce qui ne bouge pas** : Paf, au pixel près et règle pour règle (`robots`, `corps`, `noir`, photos avant et après, `appels.mjs`), et la galerie. Ne pas renommer `outils/scene-test/` : d'autres sessions y travaillent. Fusionner `origin/dev` souvent : la panne de démarrage de Paf sur MacBook Pro M2 s'y corrige peut-être en ce moment.
 
 **Fini quand** Paf passe tous ses contrôles sans différence et que le témoin s'ouvre dans Chromium, aux trois formats.
+
+**Note du 2026-12-30T02:05Z.** Étape 1 bien avancée : `ecran.rs` (surface et image), `betes/` (os, peau, poils), `Programmes` et `changent` dans `scene.rs` (fournis par le jeu), `paf/paquet.rs`. Quatre photos de `plateau` identiques à l'octet, robots identiques. Pour refaire la référence : `git worktree` sur le commit b5f052e, puis plateau, robots 100, sculpter, corps 20. Suite : option de compilation `paf`, jeu témoin, noyau physique, chargeur commun.
