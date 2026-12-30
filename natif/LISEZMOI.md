@@ -42,6 +42,7 @@ npm test                             # les essais du script et des décisions
 
 - **Nouvelle version** : changer `version` dans `package.json`, lancer `node scripts/version.mjs` (le projet Xcode suit, Gradle lit le fichier), écrire les nouveautés dans `fastlane/metadata/ios/fr-FR/release_notes.txt` et `android/fr-FR/changelogs/default.txt` (500 caractères au plus). Le numéro de build se calcule seul : le dernier du store + 1.
 - Une version déjà en ligne n'est plus envoyée, ni en test ni en production : tant que `version` ne change pas, un push ne publie rien et reste vert.
+- **Quel Mac construit l'application iPhone** (Apple, GitHub ou un Mac à soi), et comment en viser un : [MACS.md](MACS.md).
 - Un envoi iOS resté sans Mac chez GitHub est relancé tout seul, six fois au plus, par `.github/workflows/relance.yml`.
 - Un push sur `main` sans build de test de cette version échoue : passer d'abord par `dev`.
 - Les textes de la fiche ne partent pas tout seuls : seules les nouveautés suivent chaque version. Apple n'en prend pas pour une première version.
@@ -63,7 +64,7 @@ Jamais dans le dépôt, ni dans une capture : le dépôt et les journaux de GitH
 | `RECRE_ANDROID_KEY_PASSWORD` | le même | mot de passe de la clé |
 | `RECRE_PLAY_JSON_PATH` : chemin | `RECRE_PLAY_JSON` : son texte | compte de service Google |
 
-Variables GitHub, qui ne sont pas secrètes : `APPLICATIONS` à `oui` met en marche les envois en test depuis `dev` ; `APPLICATIONS_EN_LIGNE` à `oui`, en plus, autorise `main` à mettre en ligne (à ne poser qu'une fois le nom et les fiches décidés) ; `APPLICATIONS_IOS` ou `APPLICATIONS_ANDROID` à `non` coupe un store ; `RECRE_PLAY_BROUILLON` à `oui` tant que Google Play présente l'application comme un brouillon.
+Variables GitHub, qui ne sont pas secrètes : `APPLICATIONS` à `oui` met en marche les envois en test depuis `dev` ; `APPLICATIONS_EN_LIGNE` à `oui`, en plus, autorise `main` à mettre en ligne (à ne poser qu'une fois le nom et les fiches décidés) ; `APPLICATIONS_IOS` ou `APPLICATIONS_ANDROID` à `non` coupe un store ; `TESTFLIGHT` et `RECRE_MAC` choisissent le Mac, voir [MACS.md](MACS.md) ; `RECRE_PLAY_BROUILLON` à `oui` tant que Google Play présente l'application comme un brouillon.
 
 ### À faire une fois, à la main
 
