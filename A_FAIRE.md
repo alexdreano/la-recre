@@ -22,5 +22,8 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 - La visière des animaux.
 - Le moteur natif dans l'application Android.
 
+**Les jeux dessinés par le théâtre**
+- Animaux sculptés comme à Paf dans les autres jeux : seuls Clac et Ouste ! les ont, chaque jeu a ses propres animaux et gestes.
+
 **En fond, dans le cloud**
 - Le moteur Rust pour Chut, Scritch, Badaboum et Boing, et le fonds commun de décors et d'animaux : `node outils/fond/file.mjs` dit où ça en est.
