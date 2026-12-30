@@ -14,7 +14,7 @@ impl Graine {
 pub const D: O = O { m: UNI, l: 0., s: 0., poli: 0.25, r: 0.15, ry: 0., dur: true, n: 20, tourne: false }; pub const MOU: O = O { dur: false, ..D };
 pub struct Troncon { pub nom: String, pub l: f64, pub pile: Pile, pub jardin: Jardin, d: De, pub corps: Vec<Corps>, pub courants: Vec<Courant>, pub routes: Vec<Vec<(V, bool)>>, pub iles: Vec<[f64; 3]>, pub lampes: Vec<Lampe>, /// fenêtres : coin, côté le long du mur, hauteur ; vitres : centre, largeur, hauteur
     pub rayons: Vec<[f64; 6]>, pub verres: Vec<[f64; 5]>, /// nuages : centre, taille
-    pub nuages: Vec<(V, f64)>, pub sol: Sol, mat: Rep, ry: f64 }
+    pub nuages: Vec<[f64; 4]>, pub sol: Sol, mat: Rep, ry: f64 }
 
 /* ── Formes, centrées sur l'origine sauf mention ── */
 pub fn ici(x: f64, y: f64, z: f64) -> Rep { Rep { r: DROIT, p: V(x, y, z) } }
@@ -69,16 +69,16 @@ impl Troncon {
     pub fn boule(&mut self, x: f64, y: f64, z: f64, r: f64, c: &str, o: O) { self.add(boule(r, o.n, hexa(c)).en(x, y, z), o); if o.dur { self.rond(x, y, z, r); } }
     /* contacts */
     pub fn rond(&mut self, x: f64, y: f64, z: f64, r: f64) { let c = self.lieu(x, y, z); self.sphere(c, r); }
-    pub fn sphere(&mut self, c: V, r: f64) { self.corps.push(Corps { f: Forme::Boule { c, r }, a: [c.0 - r, c.1 - r, c.2 - r, c.0 + r, c.1 + r, c.2 + r] }); }
-    #[allow(clippy::too_many_arguments)] pub fn boite(&mut self, x: f64, y: f64, z: f64, w: f64, h: f64, d: f64, ry: f64) { let p = self.lieu(x, y, z); let ry = ry + self.ry; let (c, s) = (ry.cos(), ry.sin()); let pl = [[c, 0., -s, w / 2.], [-c, 0., s, w / 2.], [0., 1., 0., h / 2.], [0., -1., 0., h / 2.], [s, 0., c, d / 2.], [-s, 0., -c, d / 2.]].map(|[a, b, e, f]| [a, b, e, a * p.0 + b * p.1 + e * p.2 + f]).to_vec(); let (ex, ez) = ((c.abs() * w + s.abs() * d) / 2., (s.abs() * w + c.abs() * d) / 2.); self.corps.push(Corps { f: Forme::Plans(pl), a: [p.0 - ex, p.1 - h / 2., p.2 - ez, p.0 + ex, p.1 + h / 2., p.2 + ez] }); }
-    pub fn cyl(&mut self, x: f64, y: f64, z: f64, r: f64, h: f64) { let p = self.lieu(x, y, z); self.corps.push(Corps { f: Forme::Fut { x: p.0, z: p.2, y0: p.1, y1: p.1 + h, r }, a: [p.0 - r, p.1, p.2 - r, p.0 + r, p.1 + h, p.2 + r] }); }
+    pub fn sphere(&mut self, c: V, r: f64) { self.corps.push(Corps { f: Volume::Boule { c, r }, a: [c.0 - r, c.1 - r, c.2 - r, c.0 + r, c.1 + r, c.2 + r] }); }
+    #[allow(clippy::too_many_arguments)] pub fn boite(&mut self, x: f64, y: f64, z: f64, w: f64, h: f64, d: f64, ry: f64) { let p = self.lieu(x, y, z); let ry = ry + self.ry; let (c, s) = (ry.cos(), ry.sin()); let pl = [[c, 0., -s, w / 2.], [-c, 0., s, w / 2.], [0., 1., 0., h / 2.], [0., -1., 0., h / 2.], [s, 0., c, d / 2.], [-s, 0., -c, d / 2.]].map(|[a, b, e, f]| [a, b, e, a * p.0 + b * p.1 + e * p.2 + f]).to_vec(); let (ex, ez) = ((c.abs() * w + s.abs() * d) / 2., (s.abs() * w + c.abs() * d) / 2.); self.corps.push(Corps { f: Volume::Plans(pl), a: [p.0 - ex, p.1 - h / 2., p.2 - ez, p.0 + ex, p.1 + h / 2., p.2 + ez] }); }
+    pub fn cyl(&mut self, x: f64, y: f64, z: f64, r: f64, h: f64) { let p = self.lieu(x, y, z); self.corps.push(Corps { f: Volume::Fut { x: p.0, z: p.2, y0: p.1, y1: p.1 + h, r }, a: [p.0 - r, p.1, p.2 - r, p.0 + r, p.1 + h, p.2 + r] }); }
     /// un toit à deux pentes : le faîte suit x, ou z si `axe`
-    #[allow(clippy::too_many_arguments)] pub fn prisme(&mut self, x: f64, y: f64, z: f64, w: f64, h: f64, d: f64, axe: bool) { let demi = if axe { w } else { d } / 2.; let n = h.hypot(demi); let (a, b) = (h / n, demi / n); let l: [[f64; 3]; 4] = if axe { [[a, b, 0.], [-a, b, 0.], [0., 0., 1.], [0., 0., -1.]] } else { [[0., b, a], [0., b, -a], [1., 0., 0.], [-1., 0., 0.]] }; let mut pl: Vec<[f64; 4]> = l.iter().enumerate().map(|(i, v)| { let q = if i < 2 { [x, y + h, z] } else if axe { [x, y, z + v[2] * d / 2.] } else { [x + v[0] * w / 2., y, z] }; [v[0], v[1], v[2], v[0] * q[0] + v[1] * q[1] + v[2] * q[2]] }).collect(); pl.push([0., -1., 0., -y]); self.corps.push(Corps { f: Forme::Plans(pl), a: [x - w / 2., y, z - d / 2., x + w / 2., y + h, z + d / 2.] }); }
+    #[allow(clippy::too_many_arguments)] pub fn prisme(&mut self, x: f64, y: f64, z: f64, w: f64, h: f64, d: f64, axe: bool) { let demi = if axe { w } else { d } / 2.; let n = h.hypot(demi); let (a, b) = (h / n, demi / n); let l: [[f64; 3]; 4] = if axe { [[a, b, 0.], [-a, b, 0.], [0., 0., 1.], [0., 0., -1.]] } else { [[0., b, a], [0., b, -a], [1., 0., 0.], [-1., 0., 0.]] }; let mut pl: Vec<[f64; 4]> = l.iter().enumerate().map(|(i, v)| { let q = if i < 2 { [x, y + h, z] } else if axe { [x, y, z + v[2] * d / 2.] } else { [x + v[0] * w / 2., y, z] }; [v[0], v[1], v[2], v[0] * q[0] + v[1] * q[1] + v[2] * q[2]] }).collect(); pl.push([0., -1., 0., -y]); self.corps.push(Corps { f: Volume::Plans(pl), a: [x - w / 2., y, z - d / 2., x + w / 2., y + h, z + d / 2.] }); }
     pub fn souffle(&mut self, x: f64, y: f64, z: f64, r: f64, h: f64, (dx, dz): (f64, f64), genre: Souffle) { self.courants.push(Courant { p: V(x, y, z), r, h, dx, dz, genre }); }
     /// une route : (x, y, z, un anneau ici)
     pub fn route(&mut self, l: &[(f64, f64, f64, bool)]) { self.routes.push(l.iter().map(|p| (V(p.0, p.1, p.2), p.3)).collect()); }
     pub fn lampe(&mut self, x: f64, y: f64, z: f64, force: f64, c: &str) { let c = hexa(c); self.lampes.push(Lampe { p: V(x, y, z), c, force, r: 0.6 }); }
-    pub fn plan(&self) -> Plan { Plan { nom: self.nom.clone(), l: self.l, corps: self.corps.clone(), courants: self.courants.clone(), routes: self.routes.clone(), iles: self.iles.clone(), sol: self.sol } }
+    pub fn plan(&self) -> Plan { Plan { nom: self.nom.clone(), l: self.l, corps: self.corps.clone(), courants: self.courants.clone(), routes: self.routes.clone(), iles: self.iles.clone(), sol: self.sol, nuages: self.nuages.clone() } }
 
     /* ── Ce qui pousse. `cas` : 0 feuilles, 1 fleurs, 3 aiguilles ── */
     /// des boules de feuillage : (x, y, z, rayon, aplatissement)

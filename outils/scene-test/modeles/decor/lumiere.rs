@@ -18,12 +18,20 @@ impl Monde {
         Monde { coul: t.iter().map(|t| t.1).collect(), tri: t.into_iter().map(|t| t.0).collect(), noeuds, touffes, cases, cote, case, haut }
     }
     /// ce qu'un rayon rencontre : distance et couleur
-    pub fn tirer(&self, o: V, d: V, loin: f64) -> Option<(f64, C3)> {
-        if self.noeuds.is_empty() { return None; } let i = V(1. / d.0, 1. / d.1, 1. / d.2); let mut pile = [0u32; 64]; let mut k = 1; let mut pres = loin; let mut vu = None;
-        while k > 0 { k -= 1; let q = &self.noeuds[pile[k] as usize]; let (a, b) = ((q.min - o).fois(i), (q.max - o).fois(i)); let t0 = a.0.min(b.0).max(a.1.min(b.1)).max(a.2.min(b.2)).max(0.); let t1 = a.0.max(b.0).min(a.1.max(b.1)).min(a.2.max(b.2)); if t0 > t1 || t0 > pres { continue; }
-            if q.n == 0 { pile[k] = q.a; pile[k + 1] = q.a + 1; k += 2; continue; }
-            for j in q.a..q.a + q.n { let [a, b, c] = self.tri[j as usize]; let (e, f) = (b - a, c - a); let h = d.croix(f); let g = e.dot(h); if g.abs() < 1e-12 { continue; } let s = o - a; let u = s.dot(h) / g; if !(0. ..=1.).contains(&u) { continue; } let q = s.croix(e); let v = d.dot(q) / g; if v < 0. || u + v > 1. { continue; } let t = f.dot(q) / g; if t > 1e-4 && t < pres { pres = t; vu = Some(j); } }
-        } vu.map(|j| (pres, self.coul[j as usize]))
+    pub fn tirer(&self, o: V, d: V, loin: f64) -> Option<(f64, C3)> { self.rang(o, d, loin).map(|(t, j)| (t, self.coul[j as usize])) }
+    /// distance, couleur, et la face touchée, tournée vers celui qui regarde : de quoi faire rebondir la lumière
+    pub fn frapper(&self, o: V, d: V, loin: f64) -> Option<(f64, C3, V)> { self.rang(o, d, loin).map(|(t, j)| { let [a, b, c] = self.tri[j as usize]; let n = (b - a).croix(c - a).unit(); (t, self.coul[j as usize], if n.dot(d) > 0. { -n } else { n }) }) }
+    fn rang(&self, o: V, d: V, loin: f64) -> Option<(f64, u32)> { self.suivre(o, d, loin, false) }
+    /// y a-t-il quelque chose sur ce chemin ? Plus rapide que `tirer` : le premier obstacle suffit
+    pub fn masque(&self, o: V, d: V, loin: f64) -> bool { self.suivre(o, d, loin, true).is_some() }
+    fn suivre(&self, o: V, d: V, loin: f64, premier: bool) -> Option<(f64, u32)> {
+        if self.noeuds.is_empty() { return None; } let i = V(1. / d.0, 1. / d.1, 1. / d.2); let mut pile = [(0u32, 0f64); 96]; let mut k = 1; let mut pres = loin; let mut vu = None;
+        let boite = |q: &Noeud| { let (a, b) = ((q.min - o).fois(i), (q.max - o).fois(i)); let t0 = a.0.min(b.0).max(a.1.min(b.1)).max(a.2.min(b.2)).max(0.); let t1 = a.0.max(b.0).min(a.1.max(b.1)).min(a.2.max(b.2)); if t0 > t1 { f64::MAX } else { t0 } };
+        // les deux enfants d'un nœud se suivent ; le plus proche passe d'abord, l'autre n'est ouvert que s'il peut faire mieux
+        while k > 0 { k -= 1; let (n, t0) = pile[k]; if t0 > pres { continue; } let q = &self.noeuds[n as usize];
+            if q.n == 0 { let (a, b) = (boite(&self.noeuds[q.a as usize]), boite(&self.noeuds[q.a as usize + 1])); let (l, m) = if a < b { ((q.a + 1, b), (q.a, a)) } else { ((q.a, a), (q.a + 1, b)) }; for x in [l, m] { if x.1 <= pres { pile[k] = x; k += 1; } } continue; }
+            for j in q.a..q.a + q.n { let [a, b, c] = self.tri[j as usize]; let (e, f) = (b - a, c - a); let h = d.croix(f); let g = e.dot(h); if g.abs() < 1e-12 { continue; } let s = o - a; let u = s.dot(h) / g; if !(0. ..=1.).contains(&u) { continue; } let q = s.croix(e); let v = d.dot(q) / g; if v < 0. || u + v > 1. { continue; } let t = f.dot(q) / g; if t > 1e-4 && t < pres { pres = t; vu = Some(j); if premier { return Some((t, j)); } } }
+        } vu.map(|j| (pres, j))
     }
     /// ce qui reste du jour après avoir traversé le feuillage
     pub fn travers(&self, o: V, d: V, loin: f64) -> f64 {
@@ -35,19 +43,22 @@ impl Monde {
     /// part du soleil qui arrive
     pub fn soleil(&self, p: V, n: V) -> f64 { self.vers(p, n, VERS, 60.) }
     /// ce qui arrive en `p` depuis la direction `d`, sur `loin` mètres
-    pub fn vers(&self, p: V, n: V, d: V, loin: f64) -> f64 { let o = p + n * 0.012 + d * 0.004; if self.tirer(o, d, loin).is_some() { return 0.; } self.travers(o, d, loin) }
+    pub fn vers(&self, p: V, n: V, d: V, loin: f64) -> f64 { let o = p + n * 0.012 + d * 0.004; if self.masque(o, d, loin) { return 0.; } self.travers(o, d, loin) }
     /// part du ciel visible depuis une face tournée vers `n`
-    pub fn ouvert(&self, p: V, n: V, rayons: usize, graine: u64) -> f64 { let r = Rot::selon(n, V(0.3, 0.1, 1.)); let tourne = (graine.wrapping_mul(2654435761) % 6283) as f64 / 1000.; let o = p + n * 0.012; (0..rayons).map(|i| { let u = (i as f64 + 0.5) / rayons as f64; let a = i as f64 * 2.399963 + tourne; let s = u.sqrt(); let d = r * V(s * a.cos(), (1. - u).sqrt(), s * a.sin()); if self.tirer(o, d, 12.).is_some() { 0. } else { self.travers(o, d, 30.) } }).sum::<f64>() / rayons as f64 }
+    pub fn ouvert(&self, p: V, n: V, rayons: usize, graine: u64) -> f64 { let r = Rot::selon(n, V(0.3, 0.1, 1.)); let tourne = (graine.wrapping_mul(2654435761) % 6283) as f64 / 1000.; let o = p + n * 0.012; (0..rayons).map(|i| { let u = (i as f64 + 0.5) / rayons as f64; let a = i as f64 * 2.399963 + tourne; let s = u.sqrt(); let d = r * V(s * a.cos(), (1. - u).sqrt(), s * a.sin()); if self.masque(o, d, 12.) { 0. } else { self.travers(o, d, 30.) } }).sum::<f64>() / rayons as f64 }
     /// lumière du ciel et des rebonds sur une surface tournée vers `n`
     pub fn ambiance(&self, p: V, n: V, rayons: usize, graine: u64) -> C3 {
         let r = Rot::selon(n, V(0.3, 0.1, 1.)); let mut c = [0.; 3]; let tourne = (graine.wrapping_mul(2654435761) % 6283) as f64 / 1000.; for i in 0..rayons { let u = (i as f64 + 0.5) / rayons as f64; let a = i as f64 * 2.399963 + tourne; let s = u.sqrt(); let d = r * V(s * a.cos(), (1. - u).sqrt(), s * a.sin()); let o = p + n * 0.012;
             let l = match self.tirer(o, d, 14.) { Some((t, k)) => { let f = self.travers(o, d, t); let q = o + d * t; let e = if q.1 < 0.6 { [0.62, 0.42, 0.42] } else { [0.44, 0.34, 0.42] }; [k[0] * e[0] * f, k[1] * e[1] * f, k[2] * e[2] * f] } None => { let f = self.travers(o, d, 40.); let s = if d.1 > -0.02 { ciel(d) } else { [0.26, 0.24, 0.32] }; let v = [0.20, 0.12, 0.13]; [s[0] * f + v[0] * (1. - f), s[1] * f + v[1] * (1. - f), s[2] * f + v[2] * (1. - f)] } }; for k in 0..3 { c[k] += l[k] / rayons as f64; } } c
     }
 }
+/// range les triangles en boîtes : à chaque fois, la coupe qui laisse le moins de surface à traverser (seize essais par axe)
 fn diviser(t: &mut [([V; 3], C3)], debut: usize, n: usize, noeuds: &mut Vec<Noeud>) {
+    let ax = |v: V, k: usize| [v.0, v.1, v.2][k]; let vide = (V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)); let plus = |b: &mut (V, V), p: V| { b.0 = V(b.0.0.min(p.0), b.0.1.min(p.1), b.0.2.min(p.2)); b.1 = V(b.1.0.max(p.0), b.1.1.max(p.1), b.1.2.max(p.2)); }; let aire = |b: &(V, V)| { let d = b.1 - b.0; if d.0 < 0. { 0. } else { d.0 * d.1 + d.1 * d.2 + d.2 * d.0 } }; let milieu = |q: &[V; 3], k: usize| ax(q[0] + q[1] + q[2], k) / 3.;
     // en largeur : les deux enfants d'un nœud se suivent
-    noeuds.push(Noeud { min: NUL, max: NUL, a: 0, n: 0 }); let mut file = vec![(0usize, debut, n)]; while let Some((i, a, n)) = file.pop() { let l = &mut t[a..a + n]; let (mut lo, mut hi) = (V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)); for (q, _) in l.iter() { for p in q { lo = V(lo.0.min(p.0), lo.1.min(p.1), lo.2.min(p.2)); hi = V(hi.0.max(p.0), hi.1.max(p.1), hi.2.max(p.2)); } } noeuds[i].min = lo - V(1e-5, 1e-5, 1e-5); noeuds[i].max = hi + V(1e-5, 1e-5, 1e-5);
-        if n <= 4 { noeuds[i].a = a as u32; noeuds[i].n = n as u32; continue; } let d = hi - lo; let axe = if d.0 > d.1 && d.0 > d.2 { 0 } else if d.1 > d.2 { 1 } else { 2 }; let m = |q: &([V; 3], C3)| { let s = q.0[0] + q.0[1] + q.0[2]; [s.0, s.1, s.2][axe] }; l.select_nth_unstable_by(n / 2, |a, b| m(a).total_cmp(&m(b))); let k = noeuds.len(); noeuds[i].a = k as u32; for _ in 0..2 { noeuds.push(Noeud { min: NUL, max: NUL, a: 0, n: 0 }); } file.push((k, a, n / 2)); file.push((k + 1, a + n / 2, n - n / 2)); }
+    noeuds.push(Noeud { min: NUL, max: NUL, a: 0, n: 0 }); let mut file = vec![(0usize, debut, n)]; while let Some((i, a, n)) = file.pop() { let l = &mut t[a..a + n]; let (mut b, mut c) = (vide, vide); for (q, _) in l.iter() { for p in q { plus(&mut b, *p); } plus(&mut c, (q[0] + q[1] + q[2]) * (1. / 3.)); } noeuds[i].min = b.0 - V(1e-5, 1e-5, 1e-5); noeuds[i].max = b.1 + V(1e-5, 1e-5, 1e-5); if n <= 4 { noeuds[i].a = a as u32; noeuds[i].n = n as u32; continue; }
+        const M: usize = 16; let mut mieux = (f64::MAX, 0, 0.); for k in 0..3 { let (x0, x1) = (ax(c.0, k), ax(c.1, k)); if x1 - x0 < 1e-9 { continue; } let mut g = [(vide, 0usize); M]; for (q, _) in l.iter() { let j = (((milieu(q, k) - x0) / (x1 - x0) * M as f64) as usize).min(M - 1); g[j].1 += 1; for p in q { plus(&mut g[j].0, *p); } } let mut droite = [0.; M]; let (mut d, mut nd) = (vide, 0); for j in (1..M).rev() { plus(&mut d, g[j].0.0); plus(&mut d, g[j].0.1); nd += g[j].1; droite[j] = if nd > 0 { aire(&d) * nd as f64 } else { 0. }; } let (mut e, mut ne) = (vide, 0); for j in 0..M - 1 { plus(&mut e, g[j].0.0); plus(&mut e, g[j].0.1); ne += g[j].1; if ne == 0 || ne == n { continue; } let v = aire(&e) * ne as f64 + droite[j + 1]; if v < mieux.0 { mieux = (v, k, x0 + (x1 - x0) * (j + 1) as f64 / M as f64); } } }
+        let m = if mieux.0 < f64::MAX { let (mut x, mut y) = (0, n); while x < y { if milieu(&l[x].0, mieux.1) < mieux.2 { x += 1; } else { y -= 1; l.swap(x, y); } } x } else { 0 }; let m = if m == 0 || m == n { n / 2 } else { m }; let k = noeuds.len(); noeuds[i].a = k as u32; for _ in 0..2 { noeuds.push(Noeud { min: NUL, max: NUL, a: 0, n: 0 }); } file.push((k, a, m)); file.push((k + 1, a + m, n - m)); }
 }
 /// un travail partagé entre tous les cœurs, sauf un
 pub fn partager<T: Sync, R: Send>(l: &[T], f: impl Fn(usize, &T) -> R + Sync) -> Vec<R> { let k = thread::available_parallelism().map_or(4, |n| n.get()).saturating_sub(1).max(1); let m = l.len().div_ceil(k).max(1); thread::scope(|s| { let t: Vec<_> = l.chunks(m).enumerate().map(|(i, b)| { let f = &f; s.spawn(move || b.iter().enumerate().map(|(j, x)| f(i * m + j, x)).collect::<Vec<_>>()) }).collect(); t.into_iter().flat_map(|t| t.join().unwrap()).collect() }) }

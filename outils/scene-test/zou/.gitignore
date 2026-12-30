@@ -2,3 +2,4 @@ target
 photos
 web/moteur*
 web/*.bin
+web/cuit
