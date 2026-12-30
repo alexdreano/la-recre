@@ -6,9 +6,12 @@
 import * as THREE from 'three';
 import { peintre } from './branche.js';
 const CALME = [0, 0, 0];
+// les humeurs des jeux, dites dans celles du moteur
+export const HUMEURS = { content: 'joie', fache: 'effort', presse: 'effort', surpris: 'peur', beurk: 'triste' };
 export function teteSculptee(tete, espece, { garde = [], taille = 1, place = CALME, leger = false } = {}) {
   const p = peintre.rust, nom = 'tete-' + espece; if (!p?.octets?.has(nom)) return null;
   const vieux = new THREE.Group(), neuve = new THREE.Group(), b = new p.Bete(nom, null, leger); for (const e of [...tete.children]) if (!garde.includes(e)) vieux.add(e); vieux.visible = false; tete.add(vieux, neuve); neuve.scale.setScalar(taille); neuve.position.set(...place);
   const o = b.o; o.userData.bete.tete = true; neuve.add(o); const d = { calme: true, tete: CALME };
+  neuve.geometry = { dispose() { b.libere(); } }; // un jeu qui jette son animal parcourt ses formes et les libère : la tête rend sa place avec elles
   return { b, neuve, vieux, finesse(k) { b.finesse(k); }, montrer(oui) { neuve.visible = oui; vieux.visible = !oui; }, anime(dt, { humeur, joues = 0, saut = 0, vz = 0 } = {}) { d.humeur = humeur; d.joues = joues; d.saut = saut; d.vz = vz; b.anime(dt, d); }, libere() { b.libere(); neuve.removeFromParent(); } };
 }

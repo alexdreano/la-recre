@@ -2,7 +2,7 @@ import { lancer } from './cadre.js';
 import { choisirMoteur } from '../../commun/rendu/version.js';
 
 // Dessiné par le moteur Rust ; ?moteur=js, ou le choix fait dans la liste des jeux, garde Three.js. Sans WebGPU, ou à la moindre erreur, Three.js prend le relais
-await choisirMoteur({ jeu: 'oups' });
+await choisirMoteur({ jeu: 'oups', tetes: ['pingouin', 'raton', 'renard', 'minou', 'panda', 'koala'] });
 const { start } = await import('./jeu.js');
 
 // Le pouce dose la marche : un petit geste, un petit pas. Le bouton lève le plateau tant qu'on le tient.

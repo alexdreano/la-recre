@@ -1,4 +1,5 @@
 // « Cling » : le petit gourmand de billes, tiré au hasard. Il attend derrière la tasse, suit la bille des yeux, saute de joie ou se cache.
+import { teteSculptee } from '../../commun/rendu/tetes.js';
 import { THREE, PI, C, V, peint, pose, fusion, boule, tour, fil, maille, borne, doux, mou, PELAGE, TISSU, fourrure } from './formes.js';
 import { garder } from '../../commun/rendu/couches.js';
 
@@ -24,6 +25,7 @@ export function creerBete(nom, leger) {
   const yeux = [-1, 1].map(s => { const o = new THREE.Group(); o.position.set(s * .25, .05, .49); o.rotation.y = s * .32; const n = new THREE.Mesh(boule(.135, 24), noir), a = new THREE.Mesh(boule(.045, 12), blanc), b = new THREE.Mesh(boule(.022, 10), blanc), r = new THREE.Group(); n.scale.set(.92, 1.08, .6); a.position.set(.035, .055, .075); b.position.set(-.045, -.045, .078); r.add(a, b); o.add(n, r); const pa = new THREE.Mesh(new THREE.SphereGeometry(.15, 20, 12, 0, 2 * PI, 0, PI / 2), new THREE.MeshStandardMaterial({ color: C(e.c).multiplyScalar(.9), roughness: .9 })); const ga = new THREE.Group(); ga.scale.set(.98, 1.12, .74); ga.add(pa); o.add(ga); tete.add(o); return { o, n, r, pa }; });
   const mo = maille(fusion([-1, 1].flatMap(s => [-.05, .03, .1].map(k => peint(fil([[s * .16, -.14 + k * .3, .64], [s * .4, -.12 + k, .62], [s * .62, -.16 + k * 1.7, .5]], .006, 8, 4), '#fff6ea')))), TISSU, false, false); tete.add(mo);
   const oreilles = [-1, 1].map(s => { const o = new THREE.Group(); const G = { ronde: [.44, .4, [.2, .2, .09]], grande: [.5, .4, [.32, .33, .08]], longue: [.22, .46, [.14, .5, .08]], pinceau: [.34, .42, [.13, .26, .09]] }[e.o]; o.position.set(s * G[0], G[1], -.05); const geo = boule(1, 22).scale(...G[2]).translate(0, G[2][1] * .75, 0); o.add(poil(peint(geo, e.c, (q, x, y, z) => { if (z > .02) q.lerp(C(e.oi), doux(1, .55, Math.hypot(x / G[2][0], (y - G[2][1] * .75) / G[2][1]) * 1.15)); }), { long: .05, dens: 40, peigne: [0, .3, 0] })); o.rotation.z = -s * (e.o === 'longue' ? .16 : .4); tete.add(o); return { o, s, z: o.rotation.z }; });
+  const sculptee = teteSculptee(tete, nom === 'hamster' ? 'tamia' : nom, { taille: .63, leger }); // avec le moteur Rust, la tête de Paf
   corps.add(maille(fusion([peint(pose(new THREE.TorusGeometry(.57, .1, 12, 34).rotateX(PI / 2), 0, .6, .0, 0, [1.05, 1.1, .9]), e.echarpe), peint(pose(boule(1, 14), .2, .36, .6, 0, [.1, .22, .06], .2, .2), e.echarpe), peint(pose(boule(.12, 14), .17, .58, .57), e.echarpe)]), TISSU));
   const bras = [-1, 1].map(s => { const b = new THREE.Group(); b.position.set(s * .5, .62, .16); const m = poil(peint(pose(new THREE.CapsuleGeometry(.11, .44, 6, 16), 0, -.28, 0), e.c, (q, x, y) => q.lerp(C(e.b), doux(-.34, -.46, y))), { long: .05, dens: 40 }); b.add(m); corps.add(b); return { b, s }; });
   corps.add(poil(peint(fusion([-1, 1].map(s => pose(boule(1, 16), s * .27, .06, .36, s * .2, [.15, .1, .22]))), e.b), { long: .04, dens: 40 }));
@@ -39,6 +41,6 @@ export function creerBete(nom, leger) {
       const bo = joie ? .11 : peur ? .06 : h === 'suit' ? .035 : .018; E.bo += (bo - E.bo) * k; bouche.scale.set(triste ? .05 : .09, E.bo, .06); bouche.position.y = triste ? -.27 : -.25;
       if (joie) { E.vy -= 17 * dt; E.y += E.vy * dt; if (E.y < 0) { E.y = 0; E.vy = E.t < 3.2 ? 3.4 : 0; } } else { E.y = Math.max(0, E.y - dt * 4); } corps.position.y = E.y; const res = 1 + Math.sin(t * 2.4) * .014 - (E.y > 0 ? 0 : joie ? .06 : 0); corps.scale.set(1 / Math.sqrt(res), res, 1 / Math.sqrt(res));
       const br = joie ? 2.05 + Math.sin(E.t * 16) * .25 : triste ? .15 : h === 'suit' ? .9 : .35; E.br += (br - E.br) * k; for (const b of bras) b.b.rotation.set(-.35 - (h === 'suit' ? .4 : 0), 0, b.s * E.br); for (const o of oreilles) o.o.rotation.z = o.z - o.s * (triste ? .55 : 0) + o.s * Math.sin(t * 2 + o.s) * .03 + (joie ? Math.sin(E.t * 18) * .08 : 0); if (queue) queue.rotation.z = Math.sin(t * 1.6) * .06;
-      corps.rotation.z = joie ? Math.sin(E.t * 9) * .08 : 0; },
+      corps.rotation.z = joie ? Math.sin(E.t * 9) * .08 : 0; sculptee?.anime(dt, { humeur: joie || triste || peur ? h : '', saut: E.y }); },
   };
 }
