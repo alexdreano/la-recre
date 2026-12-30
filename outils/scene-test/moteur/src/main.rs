@@ -11,6 +11,7 @@
 //!   scene-paf poser <espèce,espèce…|tous> <dossier> [court]     photographie des animaux au repos, de tous les côtés (VUES=face,visage : ces vues seulement)
 //!   scene-paf bouger <espèce> <dossier> <geste…>   une planche par geste (droit, revers, volee, lob, smash, course, joie0…)
 //!   scene-paf noir <dossier> [secondes]           joue et dessine des matchs entiers : aucune image ne doit noircir
+//!   scene-paf tremblement [espèce…]               un animal calme : raquette, mains et coudes bougent sans à-coup
 //!   scene-paf allure                              vitesse et élan des animaux tels qu'on les voit : aucun départ en flèche
 //!   scene-paf vignette <espèce> <geste> <image.png>      la carte du jeu (INSTANT, VUE, BALLE : voir plateau.rs)
 //!   scene-paf cartes                               cartes graphiques trouvées
@@ -40,6 +41,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ["noir", d, ref n @ ..] => if !scene_paf::plateau::Plateau::ouvrir()?.noir(Path::new(d), n.first().map_or(Ok(45.), |n| n.parse())?)? { std::process::exit(1); },
         ["couts", ref n @ ..] => { let mut p = scene_paf::plateau::Plateau::ouvrir()?; for n in n { p.couts(n)?; } }
         ["mesurer", ref noms @ ..] => { let mut s = scene_paf::paf::paquet::ouvrir(&fs::read("../../../games/paf/rust/paf.bin")?)?; let mut l = vec![]; for m in scene_paf::paf::bete::deballer(&fs::read("jeu/betes.bin")?)? { if noms.is_empty() || noms.iter().any(|n| *n == m.nom) { l.push(scene_paf::paf::bete::ranger(&mut s, &m)); } } let suivant = std::sync::atomic::AtomicUsize::new(0); std::thread::scope(|t| for _ in 0..5 { t.spawn(|| while let Some(b) = l.get(suivant.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) { scene_paf::essai_geste::mesurer(b); }); }); }
+        ["tremblement", ref noms @ ..] => if !scene_paf::controle::tremblement(&noms.iter().map(|n| n.to_string()).collect::<Vec<_>>()) { std::process::exit(1); },
         ["allure"] => if !scene_paf::controle::allure(8) { std::process::exit(1); },
         ["robots", ref n @ ..] => if !scene_paf::controle::robots(n.first().map_or(Ok(100), |n| n.parse())?) { std::process::exit(1); },
         ["gestes", d] => { let j: serde_json::Value = serde_json::from_str(&fs::read_to_string(Path::new(d).join("gestes.json"))?)?; let mut bon = true; for a in j.as_array().unwrap() { match gestes(a) { Ok(t) => println!("✓ {t}"), Err(e) => { bon = false; println!("✗ {} : {e}", a["espece"]); } } } if !bon { std::process::exit(1); } }

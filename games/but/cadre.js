@@ -1,12 +1,14 @@
 // Cadre commun : lance le jeu en plein écran, garde le record, branche le son et le tactile.
 import { audio, lire, ecrire } from './son.js';
 import { envoyer, suivre } from './mesure.js';
+import { tactile, auPremierDoigt } from '../../commun/rendu/doigt.js';
+import { brancher } from '../../commun/rendu/manette.js';
+export { tactile };
 
 // « La Récré » ramène d'où l'on vient : le site, la table de cubes ou l'application
 const PORTAIL = (() => { try { const u = new URL(JSON.parse(sessionStorage.getItem('recre:retour')).url, location.href); if (u.origin === location.origin) return u.href; } catch { /* arrivée directe */ } return 'natif' in document.documentElement.dataset ? '../../app/index.html' : matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '../../app/' : '../../'; })(), CLES = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
 export const E = (c, h = '', t = 'div') => { const e = document.createElement(t); e.className = c; e.innerHTML = h; return e; };
 export const touche = (code, type = 'keydown') => dispatchEvent(new KeyboardEvent(type, { code, key: '', cancelable: true }));
-export const tactile = matchMedia('(hover: none) and (pointer: coarse)').matches || new URLSearchParams(location.search).has('tactile');
 // bouton d'une fiche : b('Space', 'Jouer', 'Espace')
 export const bouton = (code, texte, nom, principal) => `<button type="button" data-touche="${code}"${principal ? ' class="main"' : ''}>${texte}${tactile ? '' : ` <kbd>${nom}</kbd>`}</button>`;
 
@@ -29,7 +31,8 @@ export async function lancer(start, id, commandes) {
   // l'état du jeu décide des boutons visibles ; quitter passe par le jeu, qui garde le record
   const ui = scene.querySelector('.jeu'), refleter = () => { document.body.dataset.st = ui.dataset.st || 'load'; }; new MutationObserver(refleter).observe(ui, { attributes: true, attributeFilter: ['data-st'] }); refleter(); suivre(ui, () => ui.dataset.st, () => jeu.bilan?.());
   maison.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey || !['intro', 'choix', 'pause', 'end'].includes(ui.dataset.st)) return; e.preventDefault(); touche('Escape'); touche('Escape', 'keyup'); };
-  pose?.(jeu, commandes); if (new URLSearchParams(location.search).has('test')) window.jeu = jeu;
+  if (pose) pose(jeu, commandes); else auPremierDoigt(async () => (await import('./tactile.js')).preparer(scene)(jeu, commandes)); // un doigt sur un écran qui se disait sans tactile
+  brancher(id, jeu); if (new URLSearchParams(location.search).has('test')) window.jeu = jeu;
   // on quitte l'onglet ou la fenêtre : pause ; on revient : petit décompte, puis la partie reprend toute seule
   let seul = false, minut = 0; const chiffre = E('retour'); document.body.append(chiffre);
   const stop = () => { clearInterval(minut); minut = 0; chiffre.textContent = ''; }, ici = () => !document.hidden && document.hasFocus();

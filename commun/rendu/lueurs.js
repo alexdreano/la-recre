@@ -7,6 +7,7 @@ import { UnrealBloomPass } from '../three-0.170.0/jsm/postprocessing/UnrealBloom
 /* force, rayon, seuil : ceux d'UnrealBloomPass   part : les lueurs sont calculées sur une image `part` fois plus petite
    ombres : une GTAOPass déjà réglée, facultative   teinter : étalonnage de `c`, la couleur affichée, à la position `u` */
 export function creerLueurs(R, S, cam, { force, rayon, seuil, part = 1, ombres = null, teinter = '' }) {
+  if (R.rust) { const c = R.rust.chaine(R); return { lueurs: {}, ombres, avec: { lueurs: true, ombres: !!ombres }, taille: c.taille, destroy: c.destroy, rendre() { R.setRenderTarget(c.A); R.render(S, cam); c.finir(cam, [1e4, 2e4, 3e4], { flou: 0, eclat: Math.min(1, .35 + force * .5) }); } }; }
   const cible = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o });
   const A = cible({ depthBuffer: true, samples: 4, resolveDepthBuffer: false }), B = ombres && cible(), ecran = new FullScreenQuad(null), lueurs = new UnrealBloomPass(new THREE.Vector2(4, 4), force, rayon, seuil);
   { const { fsQuad } = lueurs, dessine = fsQuad.render.bind(fsQuad); fsQuad.render = r => { if (fsQuad.material !== lueurs.blendMaterial) dessine(r); }; } // la dernière passe les ajoute elle-même

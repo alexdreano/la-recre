@@ -1,5 +1,6 @@
 // Les animaux de « Bim » : fourrure en couches, corps souple qu'on place comme une marionnette, écharpe et chapeau de fête à la couleur du joueur.
 // Repère : l'animal regarde vers +z ; sa main droite (0) est du côté -x, la gauche (1) du côté +x. Il mesure environ 1,2 m.
+import { teteSculptee } from '../../commun/rendu/tetes.js';
 import { THREE, PI, C, V, borne, mel, doux, rnd, tire, peint, pose, fusion, boule, tour, tuyau, tige, nappe, matiere, toile, Tube, fourrure, semer, pli } from './formes.js';
 import { garder } from '../../commun/rendu/couches.js';
 export const CAMPS = ['#ff5a4a', '#16b3c6']; // joueur 0 : corail ; joueur 1 : lagon
@@ -70,6 +71,7 @@ export class Bete {
     this.moue = new THREE.Mesh(tuyau([[-.14, -.05, -.03], [-.07, .01, .01], [0, .03, .02], [.07, .01, .01], [.14, -.05, -.03]], .022, 14, 7), noir); this.moue.position.set(0, by - .02, .97); tete.add(this.moue);
     // joues qu'il gonfle pour souffler
     this.joues = [-1, 1].map(s => { const q = mesh0(peint(boule(.3, 20), e.v === '#4a1f22' ? '#fff0df' : e.v), mat, tete); q.position.set(s * .42, -.26, .72); q.visible = false; q.userData.s = s; return q; });
+    this.sculptee = teteSculptee(tete, { chat: 'minou' }[espece] || espece, { leger }); // avec le moteur Rust, la tête de Paf, sous le même chapeau
     // chapeau de fête : cône rayé, haut-de-forme ou gros nœud
     { const pale = C(accent).lerp(blanc, .72), lg = e.o === 'longue', genre = this.chapeau = lg ? 'noeud' : tire(['cone', 'cone', 'haut', 'noeud']), L = [], h = new THREE.Group(); h.position.set(lg ? .02 : .2, .84, .12); h.rotation.set(-.06, 0, lg ? 0 : -.24); tete.add(h);
       if (genre === 'cone') { L.push(F(new THREE.ConeGeometry(.33, .8, 40, 16, true), accent, [0, .36, 0], { fn: (q, x, y, z) => { if (Math.sin(Math.atan2(x, z) + y * 13) > .1) q.copy(pale); } }), F(new THREE.TorusGeometry(.33, .05, 10, 36), '#ffd45a', [0, -.03, 0], { r: [PI / 2, 0, 0] })); for (let i = 0; i < 26; i++) { const a = i * 2.4, y = 1 - i / 13, k = Math.sqrt(Math.max(0, 1 - y * y)); L.push(F(boule(.055, 8), i % 3 ? '#fff6dc' : '#ffd45a', [Math.cos(a) * k * .1, .8 + y * .1, Math.sin(a) * k * .1])); } }
@@ -117,6 +119,7 @@ export class Bete {
     const jo = va('jo', d.joues || 0, 9); for (const q of this.joues) { q.visible = jo > .03; q.scale.setScalar(jo * (1 + .05 * Math.sin(T * 30) * jo) + .001); }
     va('bo', joie ? 1 : jo > .1 ? .3 : peur ? .85 : effort ? .35 : sonne ? .5 : .3 + .05 * Math.sin(T * 2), 16); this.bouche.scale.set(jo > .1 ? .35 : peur ? .7 : 1, p.bo, 1); this.bouche.visible = !triste; this.moue.visible = triste;
     this.oreilles.forEach((o, i) => { const s = o.userData.s, lg = this.e.o === 'longue', tic = Math.sin(T * 1.3 + i * 2.1) > .985 ? .22 : 0, b = -borne(vz * .05, -.1, .4) - air * .3 + (triste ? (lg ? .2 : -.35) : 0) + (peur ? -.3 : 0) + (lg ? Math.sin(p.f * 2) * .14 * borne(amp * 5) : 0); this.or[i] += (b - this.or[i]) * k(9); o.rotation.set(this.or[i], 0, -s * ((lg ? .16 : this.e.o === 'pointe' ? .22 : .1) + tic + (triste ? (lg ? 1.1 : .55) : 0) + p.lx * s * .8)); });
+    this.sculptee?.anime(dt, { humeur: hu, joues: d.joues, saut: d.saut, vz });
     if (joie && !d.calme) p.tour = Math.min(1, p.tour + dt * 1.6); else p.tour = 0; this.corps.position.y = saut; this.corps.rotation.y = doux(0, 1, p.tour) * 2 * PI;
   }
   // remet la pose de repos sans transition, au début d'un duel

@@ -1,10 +1,12 @@
 // La Grotte aux Cristaux : une galerie immense, des cristaux qui s'allument, des champignons de lumière, un lac noir, des rails et la salle du trône.
+import { enRust } from '../../commun/rendu/peintre.js';
 import { THREE, PI, C, V, U, borne, mel, doux, rnd, tire, peint, pose, fusion, boule, tour, tige, tuyau, nappe, pave, chapeau, matChapeau, greffe } from './formes.js';
 import { TONS, lanterne, guirlande } from './flore.js';
 import { Atelier, DALLES, chemin, flotte, pierre, planche as pl } from './terrain.js';
 const planche = (w, h, d, c, r) => pl(w, h, d, c, r, pave), LAC = 40; // le lac immobile
 const eauLac = (x, z) => doux(1, .55, Math.hypot((x - LAC) / 13, (z + 10) / 5.4));
 export const sol = (x, z) => { const d = Math.abs(z - chemin(x)); return doux(3.6, 9, d) * (.35 * Math.sin(x * .5 + z * .3) + .3 * Math.sin(x * .23) + .25) + doux(9, 22, -z) * 3.2 * (1 - doux(1.35, .8, Math.hypot((x - LAC) / 13, (z + 10) / 5.4))) - eauLac(x, z) * 1.4 + doux(9, 26, z) * -1.2; }, hauteur = sol;
+export const PAYS = 'grotte'; // son ciel dans le moteur Rust (monde.js)
 export const TEMPS = { brume: ['#232a5e', '#3f4a94'], haut: ['#5a6ad0', '#8fb8ff'], bas: ['#4a4a9a', '#ff9fd0'], terre: ['#3a3a78', '#7a5ab0'], sol: ['#8fa4ff', '#ffd6a4'], contre: ['#5fc8ff', '#5fe8e0'], face: ['#a4a8f0', '#ffe0ea'], ombre: ['#0c0e3a', '#2a1252'] };
 export const FORCE = { sol: [.95, 2.5], ciel: [1.15, 1.35], contre: [1.9, 2.4], face: [.6, .75], env: [.5, .8], eclat: [.95, 1.0], sat: [1.05, 1.2], expo: [1.05, 1.12], pres: [16, 24], loin: [70, 110] }, ASTRE = [.35, .62, -1], REFLET = '#4a4a8a';
 export const CIEL = `float az0=atan(v.x,-v.z); float ro=bf(vec2(az0*5.,v.y*7.)); vec3 c=mix(vec3(.07,.08,.24),vec3(.20,.18,.46),ro*smoothstep(-.1,.5,y+.2*ro)); c=mix(c,mix(vec3(.12,.16,.42),vec3(.26,.30,.66),uGai),smoothstep(.30,.0,y)*.8);
@@ -16,7 +18,7 @@ const TEINTES = [['#1f6fd8', '#8ff4ff'], ['#7a2fd0', '#ffa8f4'], ['#128f9a', '#a
 const cristal = (h, r, [c, c2]) => peint(new THREE.CylinderGeometry(r * .12, r, h, 6, 5).toNonIndexed().translate(0, h / 2, 0), c, (q, x, y, z) => { q.lerp(C(c2), doux(.1, 1, y / h)); q.multiplyScalar(.75 + .35 * Math.abs(Math.sin(Math.atan2(x, z) * 3 + 1))); });
 
 export function monter(o) {
-  const A = new Atelier(o), { g, mk, eau, leger } = o, { L, D, H, J, CH } = A, X = []; A.sol(sol, '#4f5aa0', ROCHE + DALLES({ terre: ['#4a4280', '#6e5ea0'], dalle: ['#8f86c4', '#c8b4dc'], large: 2.3, vides: .22 }), { rough: .8, z0: -44 });
+  const A = new Atelier(o), { g, mk, eau, leger } = o, { L, D, H, J, CH } = A, X = []; A.sol(sol, '#4f5aa0', ROCHE + DALLES({ terre: ['#4a4280', '#6e5ea0'], dalle: ['#8f86c4', '#c8b4dc'], large: 2.3, vides: .22 }), { rough: .8, z0: -44, motif: 13 });
   const grappe = (x, z, s, t, n = 6) => { const y = sol(x, z) - .15; for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + rnd(-.4, .4), k = i ? rnd(.45, .8) : 1; X.push(pose(cristal(2 * k * s, .3 * k * s, TEINTES[t]), x + (i ? Math.cos(a) * .4 * s : 0), y, z + (i ? Math.sin(a) * .4 * s : 0), rnd(0, 6), 1, i ? Math.sin(a) * .5 : 0, i ? -Math.cos(a) * .5 : rnd(-.1, .1))); } H.push(V(x, y + 1.1 * s, z)); };
   eau(new THREE.PlaneGeometry(30, 16).rotateX(-PI / 2).translate(LAC, 0, -10), -.5, '#0a1c5a', '#2f9fd0', { f: .5, calme: 1.6, ecume: .05 });
   /* cristaux du premier plan au fond */
@@ -36,7 +38,7 @@ export function monter(o) {
   { const x = 114.8, z = -4.4, P = []; for (let i = 0; i < 5; i++) P.push(pose(planche(4.6 - i * .7, .28, 3 - i * .45, i % 2 ? '#a89ad4' : '#8f82c0', .1), 0, i * .26, 0)); L.push(pose(fusion(P), x, -.1, z)); for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 2.4, h = 3.6 - Math.abs(i - 4) * .42; X.push(pose(cristal(h, .34, TEINTES[i % 2 ? 1 : 0]), x + Math.sin(a) * 1.7, 1, z - .6 - Math.cos(a) * .5, 0, 1, -.12, -a * .35)); } H.push(V(x, 3, z), V(x - 1, 2.4, z), V(x + 1, 2.4, z)); }
   for (const x of [-4, 6, 22, 30, 54, 66, 78, 90, 102]) { const z = chemin(x) - 3.3, y = sol(x, z); L.push(pose(peint(tour([[0, 0], [.2, 0], [.18, .1], [.075, .2], [.06, 1.35], [.17, 1.42], [.17, 1.48], [0, 1.5]], 18), '#6a4a70'), x, y, z)); const [m, l] = lanterne(x, y + 1.48, z, .62, '#3a2a50', '#ffcf80'); L.push(m); D.push(l); H.push(V(x, y + 1.68, z)); } guirlande(L, D, H, [68, 3.6, -4.8], [76, 3.4, -4.8], .6, 14, ['#ffd48a', '#a9e8ff', '#ffb0e8']);
   // les cristaux : lisses, éclairés de l'intérieur
-  const mx = greffe(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .12, clearcoat: 1, envMapIntensity: 1.5, flatShading: true }), { uni: { uGai: U.uGai }, entete: 'uniform float uGai;', sortie: 'float fx=1.-max(dot(normalize(cameraPosition-vM),normal),0.); outgoingLight+=diffuseColor.rgb*(.22+.55*uGai+.12*sin(uT*1.3+vM.x*.7))*(.6+.8*fx);' }); A.par(X, q => { q.computeVertexNormals(); mk(q, mx); });
+  const mx = enRust(greffe(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .12, clearcoat: 1, envMapIntensity: 1.5, flatShading: true }), { uni: { uGai: U.uGai }, entete: 'uniform float uGai;', sortie: 'float fx=1.-max(dot(normalize(cameraPosition-vM),normal),0.); outgoingLight+=diffuseColor.rgb*(.22+.55*uGai+.12*sin(uT*1.3+vM.x*.7))*(.6+.8*fx);' }), 'ordinaire', { motif: 6, r1: [.22, .55, .12] }); A.par(X, q => { q.computeVertexNormals(); mk(q, mx); });
   A.finir({ chapeau: matChapeau, halo: '#9fd8ff', th: 2 }); const poudre = flotte(leger, 150, ['#8ff4ff', '#ffb0f0', '#fff0c0'], { taille: .07, v: [.08, .12, .05], ond: .8, lueur: .9, alpha: .95 }, .35), gouttes = flotte(leger, 40, ['#bfe4ff'], { taille: .05, v: [0, -2.4, 0], ond: .05, lueur: .4, alpha: .8 }, 1, .3); g.add(poudre, gouttes);
   return { fumees: [], anime(T, x, gai) { poudre.suivre(x, gai); gouttes.suivre(x, gai); A.eclairer(gai); } };
 }

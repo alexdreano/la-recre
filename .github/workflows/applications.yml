@@ -2,6 +2,8 @@
 # Voir « Publier » dans natif/LISEZMOI.md. Rien ne part tant que la variable de dépôt APPLICATIONS ne vaut pas « oui » ;
 # depuis main, il faut en plus APPLICATIONS_EN_LIGNE à « oui », sauf pour un essai sans envoi.
 # APPLICATIONS_IOS ou APPLICATIONS_ANDROID à « non » coupe un seul des deux.
+# TESTFLIGHT à « apple » : les push sur dev passent par Xcode Cloud, et non plus par ici.
+# RECRE_MAC : le Mac des push sur dev, « xcode-27 » (GitHub) d'habitude, ou l'étiquette d'un Mac à soi, « mac-… ».
 # Jamais sur une pull request : elle ne doit pas pouvoir lire les clés.
 name: Publier les applications
 on:
@@ -9,6 +11,11 @@ on:
   workflow_dispatch:
     inputs:
       sec: { description: "Tout contrôler sans rien envoyer", type: boolean, default: true }
+      mac:
+        description: "Depuis dev : le Mac qui construit l'application iOS (un Mac à soi doit être à l'écoute)"
+        type: choice
+        options: [xcode-27, mac-vincentdreano, mac-alexdreano]
+        default: xcode-27
       remplace: { description: "Sur main : retirer d'abord de la revue Apple la version qui y attend", type: boolean, default: false }
 permissions: { contents: read }
 # Une publication à la fois, toutes branches confondues ; les suivantes attendent leur tour, aucune n'est annulée.
@@ -20,17 +27,36 @@ env:
 defaults:
   run: { working-directory: natif, shell: bash }
 jobs:
-  ios:
-    if: vars.APPLICATIONS == 'oui' && vars.APPLICATIONS_IOS != 'non' && (github.ref == 'refs/heads/dev' || (github.ref == 'refs/heads/main' && (vars.APPLICATIONS_EN_LIGNE == 'oui' || inputs.sec)))
-    runs-on: xcode-27
-    environment: applications
-    timeout-minutes: 90
+  # Une erreur du site se voit ici en une minute, avant d'attendre un Mac.
+  controle:
+    if: vars.APPLICATIONS == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
+      - run: node scripts/version.mjs --verifier && node scripts/textes.mjs && node ../outils/verifier.mjs && node ../outils/embarquer.mjs
+
+  # dev construit l'application, sur un Mac ; main promeut un build déjà chez Apple : une machine Linux suffit.
+  ios:
+    needs: controle
+    if: vars.APPLICATIONS == 'oui' && vars.APPLICATIONS_IOS != 'non' && ((github.ref == 'refs/heads/dev' && (vars.TESTFLIGHT != 'apple' || github.event_name == 'workflow_dispatch')) || (github.ref == 'refs/heads/main' && (vars.APPLICATIONS_EN_LIGNE == 'oui' || inputs.sec)))
+    runs-on: ${{ github.ref == 'refs/heads/main' && 'ubuntu-latest' || inputs.mac || vars.RECRE_MAC || 'xcode-27' }}
+    environment: applications
+    timeout-minutes: 90
+    env:
+      # Un Mac à soi garde ses propres outils : rien n'y est installé.
+      MAC_A_SOI: ${{ github.ref != 'refs/heads/main' && startsWith(inputs.mac || vars.RECRE_MAC || '', 'mac-') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.MAC_A_SOI != 'true'
+        with: { node-version: 24 }
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        if: env.MAC_A_SOI != 'true'
         with: { ruby-version: "3.4", bundler-cache: true, working-directory: natif }
       - run: npm ci --ignore-scripts
       - name: Écrire la clé
@@ -52,6 +78,7 @@ jobs:
         run: rm -rf "$RUNNER_TEMP/recre"
 
   android:
+    needs: controle
     if: vars.APPLICATIONS == 'oui' && vars.APPLICATIONS_ANDROID != 'non' && (github.ref == 'refs/heads/dev' || (github.ref == 'refs/heads/main' && (vars.APPLICATIONS_EN_LIGNE == 'oui' || inputs.sec)))
     runs-on: ubuntu-latest
     environment: applications

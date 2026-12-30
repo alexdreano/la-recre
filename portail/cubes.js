@@ -2,7 +2,7 @@
 // Chaque page du site a sa façon de garnir la table (cubes-pages.js) ; on passe de l'une à l'autre sans rien recharger.
 import { chercher } from './recherche.js';
 import { idDe, trouver, garderMode, favoris } from './carnet.js';
-import { trier, filtrer, nombre, TRIS, FILTRES, chiffres as demander } from './tris.js';
+import { trier, filtrer, nombre, TRIS, FILTRES, MOTEURS, moteur, choisirMoteur, chiffres as demander } from './tris.js';
 import { tirer } from './tirage.js';
 import { sombre, nomTheme } from './theme.js';
 import { creerPages, NOMS } from './cubes-pages.js';
@@ -18,7 +18,7 @@ const ICO = {
 const svg = d => `<svg viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
 boite.id = 'cubes'; boite.dataset.st = 'load';
 boite.innerHTML = `<canvas id="table" aria-hidden="true"></canvas><h1 class="titre"></h1>
-<form class="barre" role="search"><input type="search" placeholder="Chercher un jeu…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><select class="tri" aria-label="Trier">${Object.entries(TRIS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><select class="voir" aria-label="Montrer">${Object.entries(FILTRES).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></form>
+<form class="barre" role="search"><input type="search" placeholder="Chercher un jeu…" aria-label="Chercher un jeu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><select class="tri" aria-label="Trier">${Object.entries(TRIS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><select class="voir" aria-label="Montrer">${Object.entries(FILTRES).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><select class="moteur" aria-label="Moteur">${Object.entries(MOTEURS).map(([k, t]) => `<option value="${k}">${k ? t : 'Moteur'}</option>`).join('')}</select></form>
 <nav class="onglets" aria-label="Menu">${Object.entries(NOMS).map(([k, t]) => `<a data-page="${k}">${svg(ICO[k])}<span>${t}</span></a>`).join('')}</nav>
 <div class="bulle" aria-hidden="true"><b></b><span></span><small></small></div>
 <div class="outils">
@@ -398,7 +398,7 @@ async function demarrer({ page: chargee, racine, P: projets, fiche, chiffres }) 
   const plier = () => { if (NOMS[pageDe()]) papier.close(); else if (history.state?.cubes) history.back(); else { history.replaceState({ cubes: page }, '', adresse(page)); papier.close(); } }; $('.fermer-p').onclick = plier; papier.addEventListener('cancel', e => { e.preventDefault(); plier(); }); papier.addEventListener('click', e => { if (e.target === papier) plier(); });
   // La recherche et les tris déplacent vraiment les cubes
   const barre = $('.barre'), cQ = $('.barre input'); let tQ = 0; const relancer = (ms = 0) => { clearTimeout(tQ); tQ = setTimeout(() => { garnir(true); const n = actifs.length; if (!n) { dire('', et.q ? `Rien pour « ${et.q} ». Essaie « balle » ou « chat » !` : et.f === 'favoris' ? 'Aucun favori : touche le cœur d\'un jeu, dans sa fiche.' : et.f === 'pas' ? 'Tu as tout exploré !' : 'Rien d\'exploré pour l\'instant.'); bT = setTimeout(() => dire(), 5000); } }, ms); };
-  cQ.oninput = () => { et.q = cQ.value.trim(); if (/^escargots?$/i.test(et.q)) { snail.course = 4; sons.pouet(); trouver('escargot'); } relancer(240); }; barre.onsubmit = e => { e.preventDefault(); cQ.blur(); if (actifs.length === 1) attendre(() => ouvrir(actifs[0])); }; $('.tri').onchange = e => { et.tri = e.target.value; e.target.blur(); pages.neuf = true; relancer(); }; $('.voir').onchange = e => { et.f = e.target.value; e.target.blur(); relancer(); };
+  cQ.oninput = () => { et.q = cQ.value.trim(); if (/^escargots?$/i.test(et.q)) { snail.course = 4; sons.pouet(); trouver('escargot'); } relancer(240); }; barre.onsubmit = e => { e.preventDefault(); cQ.blur(); if (actifs.length === 1) attendre(() => ouvrir(actifs[0])); }; $('.tri').onchange = e => { et.tri = e.target.value; e.target.blur(); pages.neuf = true; relancer(); }; $('.voir').onchange = e => { et.f = e.target.value; e.target.blur(); relancer(); }; $('.moteur').value = moteur(); $('.moteur').onchange = e => { choisirMoteur(e.target.value); e.target.blur(); relancer(); };
   // Revenir au site simple, à la même page
   function versSimple(retenir = true) { if (retenir) garderMode('simple'); lacher(); sons.taire?.(); const p = pageDe(), u = new URL(location.href); u.searchParams.delete('mode'); if (p === chargee) { history.replaceState(history.state, '', u); H.dataset.mode = 'simple'; } else location.href = u; }
   $('.o-simple').onclick = () => versSimple();

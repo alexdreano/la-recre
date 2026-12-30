@@ -13,6 +13,7 @@ export const LOIN_ET_PRES = 'float loin(vec2 u){ float d=dist(u); return max(.4*
    lisse  : échantillons par point pour les bords                  part  : les lointains sont calculés sur une image `part` fois plus petite
    uni    : réglages en plus pour la dernière passe                 filer : couleurs avant les lointains   teinter : après les lueurs   cadrer : le bord assombri */
 export function creerChaine(R, leger, { loin: eloigne = LOIN, flou: enPlus = () => ({}), lisse = 4, part = 2, uni = {}, filer = '', teinter = '', cadrer = '' } = {}) {
+  if (R.rust) return R.rust.chaine(R);
   const cible = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o }), pres = eloigne === LOIN_ET_PRES;
   const A = cible({ depthBuffer: true, samples: lisse }), loin = cible(), flou = cible(), q1 = cible(), q2 = cible(), h1 = cible(), h2 = cible(); A.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));

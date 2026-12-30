@@ -1,0 +1,7 @@
+/* Le rond qui se ferme sur la scène puis se rouvre sur la suivante. Le jeu pose les classes : iris, puis « iris ferme », puis « iris ouvre » ; il règle --iris (couleur), --ferme et --ouvre (durées).
+   Deux animations de noms différents : la même, jouée à l'envers, ne repart pas de zéro ; la scène apparaissait d'un coup, puis disparaissait un instant. */
+.iris{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;translate:-50% -50%;pointer-events:none;visibility:hidden;box-shadow:0 0 0 200vmax var(--iris,#1a0d30)}
+.iris.ferme{visibility:visible;animation:iris-ferme var(--ferme,.45s) ease-in}
+.iris.ouvre{animation:iris-ouvre var(--ouvre,.6s) ease-in}
+@keyframes iris-ferme{from{width:230vmax;height:230vmax}to{width:0;height:0}}
+@keyframes iris-ouvre{from{width:0;height:0;visibility:visible}to{width:230vmax;height:230vmax;visibility:visible}}

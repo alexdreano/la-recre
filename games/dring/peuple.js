@@ -1,5 +1,6 @@
 // L'épicier, ses aides et ses clients : des dizaines d'animaux dessinés d'un coup, un seul objet par espèce.
 // Chaque sommet sait à quel membre il appartient (tête, patte, œil…) ; les gestes, calculés ici, sont appliqués par la carte graphique.
+import { fouleSculptee } from '../../commun/rendu/tetes.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { THREE, PI, C, F, unir, boule, tour, tube, rouleau, tore, nappe, borne, rnd, mergeGeometries } from './formes.js';
 import { ESPECES, CLIENTS, POIL, IRIS, joufflue } from './betes.js';
@@ -68,11 +69,11 @@ function espece(nom, NC, q) {
 const ANIME = `attribute vec4 aP,iT,iG,iV,iO; attribute vec3 iC; uniform float uL,uLoin;
   mat3 rX(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);} mat3 rY(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);} mat3 rZ(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}
   void gestes(inout vec3 p, inout vec3 n){ int o=int(aP.x+.5); float q=aP.y; bool vu=q==0.||(q>0.&&q<10.&&abs(q-iO.x)<.5)||(q>10.&&abs(q-10.-iO.z)<.5)||(q<0.&&abs(-q-iO.y)<.5);
-    if(!vu){ p=vec3(0.,-.5,0.); return; }
+    if(!vu||(iT.w>.5&&(o>5||(o==1&&q==0.)))){ p=vec3(0.,-.5,0.); return; } // iT.w : sa tête sculptée est posée à part (fouleSculptee)
     if(o==6){ p*=vec3(1.,max(.1,iV.x),1.); p+=vec3(0.,-.42,.92); }
     if(o==7){ p.y=.06+(p.y-.06)*(iV.z>.5?0.:iV.y); if(iV.z>.5) p.z-=.3; }
     if(o==8&&iV.z<.5) p.z-=.4;
-    if(o==1||(o>5)){ mat3 m=rY(iT.y)*rX(iT.x)*rZ(iT.z); p=m*p; n=m*n; p+=vec3(0.,1.32+iT.w,.04); }
+    if(o==1||(o>5)){ mat3 m=rY(iT.y)*rX(iT.x)*rZ(iT.z); p=m*p; n=m*n; p+=vec3(0.,1.32,.04); }
     else if(o==2||o==3){ float s=o==2?-1.:1.; vec2 a=o==2?iG.xy:iG.zw; mat3 m=rY(s*a.y)*rX(a.x); p=m*p; n=m*n; p+=vec3(s*.74,.2,.1); }
     else if(o==4||o==5){ float s=o==4?0.:3.1416; p.y+=max(0.,sin(iV.w+s))*.5*iO.w; p.z+=cos(iV.w+s)*.5*iO.w; if(iO.w<0.) { p.y+=.35; p.z+=.55; } }
     if(o!=4&&o!=5&&iO.w>0.){ float b=sin(iV.w)*.09*iO.w; mat3 m=rZ(b); p=m*p; n=m*n; p.y+=abs(sin(iV.w))*.12*iO.w; } }
@@ -101,6 +102,7 @@ export function creerPeuple(S, leger, lieu = 0) {
   }
   const v = (a, b, k) => a + (b - a) * k;
   // g : { x, z, cap (vers où il regarde), va (vitesse), t (taille), geste, tient (0 rien, 1 panier, 2 sac), vise [x, z] }
+  const foule = fouleSculptee(S, { especes: { chat: 'minou' }, max: leger ? 6 : 18, leger: true }); // les plus proches ont la tête de Paf, avec le moteur Rust
   function pose(g, d, dt, T) { // ce que fait chacun ; tout glisse d'une pose à l'autre
     const t = T + d.ph, k = 1 - Math.exp(-dt * 10), k2 = 1 - Math.exp(-dt * 17), a = d.a, marche = g.va > .25, G = g.geste;
     let rx = Math.sin(t * .9) * .05, ry = Math.sin(t * .47) * .22, rz = Math.sin(t * 1.3) * .04, lx = 1.1, lz = .2, dx = 1.1, dz = .2, bo = .28, joie = 0, oeil = 1, saut = 0, main = g.tient || 0, tour = 0;
@@ -130,8 +132,8 @@ export function creerPeuple(S, leger, lieu = 0) {
   return { monter, n: CLIENTS.length, naitre,
     vivre(L, dt, T, cam) { const N = E.map(() => [0, 0]);
       for (const g of L) { const D = Math.hypot(cam.position.x - g.x, cam.position.z - g.z, cam.position.y); const d = pose(g, g.d ||= naitre(g), dt, T), l = D > pres ? 1 : 0, e = rang[g.espece], m = E[e]?.[l]; if (!m) continue; const i = N[e][l]; if (i >= MAX) continue; N[e][l]++; const s = TAILLE * g.t * (g.e ?? 1), q = m.geometry.attributes, a = d.a, w = i * 4;
-        O.position.set(g.x, .655 * g.t * (g.e ?? 1) + a[3] * s + (g.y || 0), g.z); O.rotation.set(0, d.cap + d.tour, 0); O.scale.setScalar(s); O.updateMatrix(); m.setMatrixAt(i, O.matrix); q.iT.array.set([a[0], a[1], a[2], 0], w); q.iG.array.set([a[4], a[5], a[6], a[7]], w); q.iV.array.set([a[8], a[9], a[10], d.pas], w); q.iO.array.set([d.ch, d.main, d.te, d.am], w); d.c.toArray(q.iC.array, i * 3); }
-      E.forEach((p, e) => p.forEach((m, l) => { m.count = N[e][l]; m.visible = m.count > 0; if (m.ombre) { m.ombre.count = m.count; m.ombre.visible = m.visible; } if (!m.count) return; m.instanceMatrix.needsUpdate = true; for (const k of [...I, 'iC']) m.geometry.attributes[k].needsUpdate = true; }));
+        O.position.set(g.x, .655 * g.t * (g.e ?? 1) + a[3] * s + (g.y || 0), g.z); O.rotation.set(0, d.cap + d.tour, 0); O.scale.setScalar(s); O.updateMatrix(); m.setMatrixAt(i, O.matrix); { const sc = !l && foule?.poser(g, g.espece, O.matrix, { rx: a[0], ry: a[1], rz: a[2], haut: d.am > 0 ? Math.abs(Math.sin(d.pas)) * .12 * d.am : 0, balance: d.am > 0 ? Math.sin(d.pas) * .09 * d.am : 0, humeur: a[9] > 1.1 ? 'peur' : a[10] > .5 ? 'joie' : a[9] < .7 && a[9] > .3 ? 'triste' : '' }, dt); q.iT.array.set([a[0], a[1], a[2], sc ? 1 : 0], w); } q.iG.array.set([a[4], a[5], a[6], a[7]], w); q.iV.array.set([a[8], a[9], a[10], d.pas], w); q.iO.array.set([d.ch, d.main, d.te, d.am], w); d.c.toArray(q.iC.array, i * 3); }
+      foule?.finir(); E.forEach((p, e) => p.forEach((m, l) => { m.count = N[e][l]; m.visible = m.count > 0; if (m.ombre) { m.ombre.count = m.count; m.ombre.visible = m.visible; } if (!m.count) return; m.instanceMatrix.needsUpdate = true; for (const k of [...I, 'iC']) m.geometry.attributes[k].needsUpdate = true; }));
     },
-    jeter() { for (const p of E) for (const m of p || []) { m.removeFromParent(); if (m.ombre) { m.ombre.removeFromParent(); m.ombre.geometry.dispose(); m.ombre.dispose(); } m.geometry.dispose(); m.dispose(); } } };
+    jeter() { foule?.jeter(); for (const p of E) for (const m of p || []) { m.removeFromParent(); if (m.ombre) { m.ombre.removeFromParent(); m.ombre.geometry.dispose(); m.ombre.dispose(); } m.geometry.dispose(); m.dispose(); } } };
 }

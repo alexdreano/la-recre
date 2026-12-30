@@ -2,8 +2,8 @@
 //! Le jeu s'en sert pour corriger chaque pose, `controle.rs` pour vérifier le résultat : mêmes volumes, calcul séparé.
 use crate::geo::*;
 
-/// une capsule dans le monde ; ses deux bouts peuvent avoir des grosseurs différentes
-#[derive(Clone, Copy, Debug)] pub struct Capsule { pub a: V, pub b: V, pub r: f64, pub r2: f64 }
+pub use crate::betes::choc::{Adouci, Capsule, entre, plus_pres};
+use crate::betes::choc::sur;
 /// la raquette : `p` au creux de la main, `y` vers la tête, `n` face au jeu
 #[derive(Clone, Copy, Debug)] pub struct Raquette { pub p: V, pub y: V, pub n: V }
 /// du creux de la main au centre du tamis, rayon du tamis, demi-épaisseur
@@ -17,16 +17,6 @@ impl Raquette {
     /// le poing fermé sur le manche
     pub fn poing(&self) -> Capsule { let h = self.y * 0.768 + self.n.croix(self.y) * 0.64; Capsule { a: self.p - self.n * 0.043 - h * 0.055, b: self.p - self.n * 0.036 + h * 0.012, r: 0.047, r2: 0.045 } }
     pub fn rep(&self) -> Rep { Rep { r: Rot(self.n, self.y, self.n.croix(self.y)), p: self.p - self.y * PRISE } }
-}
-fn sur(a: V, b: V, p: V) -> f64 { let d = b - a; b01((p - a).dot(d) / d.dot(d).max(1e-12)) }
-/// points les plus proches de deux segments : où sur le premier, où sur le second
-fn proches(a: V, b: V, c: V, d: V) -> (f64, f64) {
-    let (u, v, w) = (b - a, d - c, a - c); let (uu, uv, vv, uw, vw) = (u.dot(u).max(1e-12), u.dot(v), v.dot(v).max(1e-12), u.dot(w), v.dot(w)); let q = uu * vv - uv * uv;
-    let mut s = if q > 1e-12 { b01((uv * vw - vv * uw) / q) } else { 0.5 }; let mut t = b01((uv * s + vw) / vv); s = b01((uv * t - uw) / uu); t = b01((uv * s + vw) / vv); (s, t)
-}
-/// distance entre surfaces (négative : elles se traversent) et direction où pousser la première
-pub fn entre(p: &Capsule, q: &Capsule) -> (f64, V) {
-    let (s, t) = proches(p.a, p.b, q.a, q.b); let d = p.a.vers(p.b, s) - q.a.vers(q.b, t); let l = d.long(); let n = if l > 1e-9 { d * (1. / l) } else { (p.b - p.a).croix(q.b - q.a).unit() }; (l - mel(p.r, p.r2, s) - mel(q.r, q.r2, t), n)
 }
 /// le tamis contre une capsule : projections de l'un sur l'autre jusqu'au plus court
 pub fn tamis(r: &Raquette, q: &Capsule) -> (f64, V) {

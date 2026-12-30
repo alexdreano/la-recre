@@ -1,4 +1,5 @@
 // « Hop » : la gerboise et ses drôles d'adversaires.
+import { teteSculptee } from '../../commun/rendu/tetes.js';
 import { THREE, PI, C, V, matiere, maille, halo, fusion, peint, pose, boule, borne } from './formes.js';
 import { posBete } from './physique.js';
 const POIL = '#f58a4a', CREME = '#fff0dc', ROSE = '#ff8fa0', NUIT = '#3a2a6b';
@@ -16,6 +17,7 @@ export function creerGerboise() {
   const rire = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.TorusGeometry(.062, .019, 8, 16, PI), new THREE.MeshBasicMaterial({ color: '#1c1230' })); m.position.set(s * .15, .145, .315); m.rotation.y = s * .42; m.visible = false; tete.add(m); return m; });
   const bouche = new THREE.Mesh(boule(1, 14, 10), new THREE.MeshBasicMaterial({ color: '#8f2f4f' })); bouche.position.set(0, -.01, .345); bouche.scale.set(.04, .012, .03); tete.add(bouche);
   const oreilles = [-1, 1].map(s => { const p = new THREE.Group(), q = new THREE.Group(); p.position.set(s * .16, .33, -.03); const l = .56; const ext = pose(boule(1, 20, 16), 0, l * .48, 0, 0, [.15, l * .54, .045]), p2 = ext.attributes.position; for (let i = 0; i < p2.count; i++) { const y = p2.getY(i), x = p2.getX(i); p2.setZ(i, p2.getZ(i) - .9 * x * x - .04 * (y / l) ** 2); p2.setX(i, x * (.72 + .5 * borne(y / l))); } ext.computeVertexNormals(); const int = pose(boule(1, 18, 14), 0, l * .48, .032, 0, [.1, l * .43, .025]), p3 = int.attributes.position; for (let i = 0; i < p3.count; i++) { const y = p3.getY(i), x = p3.getX(i); p3.setZ(i, p3.getZ(i) - .9 * x * x - .04 * (y / l) ** 2); p3.setX(i, x * (.72 + .5 * borne(y / l))); } q.add(maille(peint(ext, POIL, (c, x, y) => c.lerp(C(NUIT), borne((y - l * .86) * 9) * .9)), poil), maille(peint(int, ROSE), poil, false)); p.add(q); tete.add(p); return { p, q, s, a: 0, v: 0 }; });
+  const sculptee = teteSculptee(tete, 'gerboise', { taille: .3, place: [0, .12, .02] }); // avec le moteur Rust, une tête sculptée comme à Paf
   const bras = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .2, .5, .14); p.add(maille(peint(pose(boule(1, 12, 10), 0, -.08, .05, 0, [.055, .115, .06], -.5), POIL, (c, x, y) => c.lerp(C(CREME), borne((-.1 - y) * 14))), poil)); corps.add(p); return p; });
   const pattes = [-1, 1].map(s => { const p = new THREE.Group(), b = new THREE.Group(); p.position.set(s * .2, .32, -.04); p.add(maille(peint(pose(boule(1, 16, 12), s * .02, -.04, .02, 0, [.115, .17, .17], -.3), POIL), poil)); b.position.set(s * .03, -.16, -.04); b.add(maille(fusion([peint(pose(new THREE.CapsuleGeometry(.042, .12, 4, 8), 0, -.05, 0, 0, 1, .3), POIL), peint(pose(boule(1, 14, 10), 0, -.115, .13, 0, [.085, .05, .2]), CREME)]), poil)); p.add(b); g.p ||= []; corps.add(p); return { p, b }; });
   // la queue : une petite chaîne qui suit le mouvement
@@ -35,6 +37,7 @@ export function creerGerboise() {
     for (const o of oreilles) { const but = borne(-vit * .085 * (s.sol ? 1 : .6) - s.vy * .035 * -1 * -1, -1.25, .9) + (s.porte ? .5 : 0); o.v += ((but - o.a) * 190 - o.v * 13) * dt; o.a += o.v * dt; o.p.rotation.x = borne(o.a, -1.5, 1.1); o.p.rotation.z = -o.s * (.34 + borne(-s.vy * .03, -.12, .55) + Math.sin(t * 1.7 + o.s) * .03); o.p.rotation.y = o.s * .25; }
     // visage
     E.clin -= dt; if (E.clin < -.12) E.clin = 1.6 + Math.random() * 3; E.joie = Math.max(0, E.joie - dt); const j = s.fete || E.joie > 0, aie = s.inv > 1.1; yeux.forEach(o => { o.visible = !j; o.scale.y = E.clin < 0 ? .1 : aie ? 1.25 : 1; }); rire.forEach(o => { o.visible = j; }); const bo = j ? .045 : aie ? .04 : air && s.vy < -6 ? .032 : .01; bouche.scale.y += (bo - bouche.scale.y) * k(18);
+    sculptee?.anime(dt, { humeur: j ? 'joie' : aie ? 'peur' : air ? 'effort' : '', vz: vit * .5, saut: air ? .5 : 0 });
     // queue
     g.updateMatrixWorld(true); base.set(0, .3, -.27); corps.localToWorld(base); if (!init || base.distanceTo(P[0]) > 3) { P.forEach((p, i) => p.set(base.x - s.dir * i * seg, base.y + i * .04, base.z)); init = true; }
     P[0].copy(base); A.set(0, 0, -1).transformDirection(g.matrixWorld); for (let i = 1; i < NQ; i++) { const u = i / (NQ - 1); B.copy(P[i - 1]).addScaledVector(A, seg * (1 - u * .55)); B.y += seg * (-.35 + u * 2.1) + Math.sin(t * 3 - i * .55) * .02; B.x += (s.vent || 0) * .012 * i; P[i].lerp(B, k(26 - i * 1.5)); N.subVectors(P[i], P[i - 1]).setLength(seg); P[i].copy(P[i - 1]).add(N); }

@@ -30,7 +30,7 @@ const PIEGE: f64 = 1.; const FRELON: f64 = 2.; const DERIVE: f64 = 3.; const BRO
 #[derive(Clone, Copy, Debug)] struct Sauve { x1: f64, rang: i64, dy: f64, dp: f64 }
 pub struct Jeu { pub t: f64, /// dernier rang touché (un nombre à virgule après une chute), part du bond faite, rangs qu'il franchit, sa durée et sa hauteur
     pub n: f64, pub u: f64, pub span: f64, pub duree: f64, pub h: f64, pub x: f64, pub v: f64, pub y: f64, pub z: f64, /// où le doigt demande d'aller
-    pub cible: Option<f64>, pub score: f64, pub vie: i32, pub fleurs: u32, pub couronnes: u32, pub serie: u32, pub sauts: u32, pub lucioles: u32, ha: f64, hb: f64, pub rangs: Vec<Rang>, pub betes: Vec<Volant>, pub langue: Option<Langue>, /// secondes de vol ; secondes depuis la chute
+    pub cible: Option<f64>, pub score: f64, pub vie: i32, pub fleurs: u32, pub couronnes: u32, pub serie: u32, pub sauts: u32, pub lucioles: u32, /** hauteurs de l’appui quitté et de celui qui vient */ pub ha: f64, pub hb: f64, pub rangs: Vec<Rang>, pub betes: Vec<Volant>, pub langue: Option<Langue>, /// secondes de vol ; secondes depuis la chute
     pub vol: Option<(f64, u32)>, pub plouf: Option<f64>, py: f64, pub croquee: bool, sauve: Option<Sauve>, abri: f64, pub fini: bool, /// changements d'heure depuis le départ
     pub heure: u32, rh: f64, route: f64, semis: usize, prochaine: i64, vide: i64, lib: i64, champi: bool, motif: Option<(Motif, i64, f64, f64)>, vus: [bool; 3], suivant: u32, de: De, tirer: bool, pub faits: Vec<Fait> }
 fn signe(v: f64) -> f64 { if v < 0. { -1. } else { 1. } }

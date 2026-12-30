@@ -1,6 +1,8 @@
 // Commandes tactiles. Chargé seulement sur téléphone ou tablette : envoie les touches que le jeu écoute déjà.
 import { audio } from './son.js';
 import { E, touche } from './cadre.js';
+import { tesla } from '../../commun/rendu/doigt.js';
+import { sticks } from '../../commun/rendu/manette.js';
 const racine = document.documentElement, down = c => touche(c), up = c => touche(c, 'keyup');
 
 // suit un doigt, même s'il sort du bouton
@@ -21,7 +23,7 @@ export function stick(pad) {
   const place = () => { const r = z.getBoundingClientRect(); base.style.left = ox - r.left + 'px'; base.style.top = oy - r.top + 'px'; };
   const set = (x, y) => { const l = Math.hypot(x, y), k = l > R ? R / l : 1; if (l > R * 1.5) { ox += x * (1 - R * 1.5 / l); oy += y * (1 - R * 1.5 / l); place(); } s.x = x * k / R; s.y = y * k / R; nub.style.transform = `translate(${x * k}px,${y * k}px)`; };
   press(z, e => { if (id !== null) return; id = e.pointerId; s.on = true; ox = e.clientX; oy = e.clientY; base.style.bottom = 'auto'; place(); set(0, 0); }, e => { if (e.pointerId !== id) return; id = null; s.on = false; s.x = s.y = 0; nub.style.transform = ''; base.removeAttribute('style'); }, e => e.pointerId === id && set(e.clientX - ox, e.clientY - oy));
-  pad.append(z); return s;
+  pad.append(z); sticks.push(s); return s;
 }
 export function dirs(s, dead = .32) { const l = Math.hypot(s.x, s.y); if (l < dead) return ''; const c = s.x / l, d = s.y / l; return (c < -.383 ? 'L' : c > .383 ? 'R' : '') + (d < -.383 ? 'U' : d > .383 ? 'D' : ''); }
 const FL = { L: 'ArrowLeft', R: 'ArrowRight', U: 'ArrowUp', D: 'ArrowDown' };
@@ -36,8 +38,8 @@ export function preparer(scene) {
   // un téléphone n'envoie pas de « click » pour un deuxième doigt : sans ceci, la pause ne répond pas quand le pouce est sur le joystick
   addEventListener('touchend', e => { for (const t of e.changedTouches) { const b = t.target.closest?.('button, a'); if (!b) continue; e.preventDefault(); // pas de second « click »
     const r = b.getBoundingClientRect(), m = 16; if (t.clientX > r.left - m && t.clientX < r.right + m && t.clientY > r.top - m && t.clientY < r.bottom + m) b.click(); } }, { passive: false });
-  // Android : plein écran au premier appui (l'iPhone ne le permet pas aux sites ; l'application des magasins l'est déjà)
-  if (!('natif' in racine.dataset)) scene.addEventListener('click', () => { if (!document.fullscreenElement && racine.requestFullscreen) racine.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); });
+  // Android : plein écran au premier appui (l'iPhone ne le permet pas aux sites ; l'application des magasins l'est déjà ; dans une Tesla, rien ne permettrait d'en sortir)
+  if (!('natif' in racine.dataset) && !tesla) scene.addEventListener('click', () => { if (!document.fullscreenElement && racine.requestFullscreen) racine.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); });
   const pad = E('t-pad off'); pad.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   document.body.append(pad);
 

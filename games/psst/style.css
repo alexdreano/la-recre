@@ -24,9 +24,7 @@
 @media (orientation:portrait){.p-mot{bottom:calc(var(--b) + 92px);max-width:calc(100vw - 32px);width:max-content}}
 .penche-la .p-mot{bottom:calc(var(--b) + 92px)}
 .p-main{position:absolute;left:0;top:0;width:76px;pointer-events:none;opacity:0;transition:opacity .25s;filter:drop-shadow(0 5px 6px #1a0c3088);margin:-8px 0 0 -26px}.p-main.vu{opacity:1}.p-main svg{display:block;width:100%;transition:transform .15s;transform-origin:30% 0}.p-main.bas svg{transform:scale(.86)}
-.p-iris{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;translate:-50% -50%;pointer-events:none;visibility:hidden;box-shadow:0 0 0 200vmax #1a0d30}
-.p-iris.ferme{visibility:visible;animation:p-iris .45s ease-in}.p-iris.ouvre{animation:p-iris .6s ease-out reverse,p-vu .6s}
-@keyframes p-iris{from{width:230vmax;height:230vmax}to{width:0;height:0}}@keyframes p-vu{from,to{visibility:visible}}
+.p-iris{--iris:#1a0d30}
 .psst:not([data-st=play]) :is(.p-tab,.p-surp,.p-outils,.p-mot,.p-titre,.p-main,.p-tourne,.p-psst){display:none!important}
 .interlude :is(.p-outils,.p-mot,.p-tourne){opacity:0;pointer-events:none!important}.interlude .p-outils *{pointer-events:none}.p-outils{transition:opacity .3s}
 .p-serie{display:flex;gap:6px;margin:14px 0 0}.p-serie i{width:30px;color:#ffffff30}.p-serie .on{color:var(--c)}.p-serie svg,.p-et svg,.p-surp svg{display:block;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linejoin:round}

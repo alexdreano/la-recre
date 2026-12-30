@@ -13,6 +13,7 @@ import { creerObjets } from './objets.js';
 import { creerEffets } from './effets.js';
 import { elan, etatTireur } from './tireurs.js';
 import { creerMusique } from './musique.js';
+import { volte } from '../../commun/rendu/camera.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
 import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
@@ -41,7 +42,7 @@ export function start(scene, { best, garder, tactile: leger, done }) {
     if (garde) { const x = gants.x * .1; return deb ? [[x * 1.4, 2.3, -13], [x * .5, .55, 4], Math.max(38, deg(.232 / a))] : [[x * 1.5, 1.95 + gants.y * .05, -11.5], [x * .6, 1.2, 3], Math.max(19, deg(.268 / a))]; }
     const vol = ph === 'vol' || ph === 'bilan', p = b.p, u = vol && p[2] < 9.8 ? borne(1 - Math.max(0, p[2]) / 10) : 0; return [[mel(0, p[0] * .12, u), mel(2.05, 1.8, u), mel(18.2, 15.4, u * .8)], [p[0] * .16 * u, mel(deb ? .9 : .8, 1.08, u), 0], deb ? Math.max(32, deg(.168 / a)) : 25.5];
   }
-  let saut = false; function filme(dt) { const [p, l, f] = place(), k = coupeCam ? 1 : 1 - Math.exp(-dt * kv); cp.lerp(V(...p), k); cl.lerp(V(...l), k); cf += (f - cf) * k; saut = coupeCam; coupeCam = false; arc *= Math.exp(-dt * 3.2); secoue *= Math.exp(-dt * 7); cam.position.copy(cp); cam.position.y += Math.max(0, arc) * 2.4 + Math.sin(T * 71) * secoue * .05; cam.position.x += Math.sin(T * 83) * secoue * .05; cam.lookAt(cl); if (Math.abs(cam.fov - cf) > .001) { cam.fov = cf; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); }
+  let saut = false; function filme(dt) { const [p, l, f] = place(); if (volte(cp, cl, p, l)) coupeCam = true; const k = coupeCam ? 1 : 1 - Math.exp(-dt * kv); cp.lerp(V(...p), k); cl.lerp(V(...l), k); cf += (f - cf) * k; saut = coupeCam; coupeCam = false; arc *= Math.exp(-dt * 3.2); secoue *= Math.exp(-dt * 7); cam.position.copy(cp); cam.position.y += Math.max(0, arc) * 2.4 + Math.sin(T * 71) * secoue * .05; cam.position.x += Math.sin(T * 83) * secoue * .05; cam.lookAt(cl); if (Math.abs(cam.fov - cf) > .001) { cam.fov = cf; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); }
 
   /* ── Tableau de bord ── */
   const pts = (l, n, suite) => { const m = Math.max(n, l.length + (suite ? 1 : 0)), a = Math.max(0, m - n); return Array.from({ length: n }, (_, i) => { const v = l[i + a]; return `<i class="${v === undefined ? (i + a === l.length && suite ? 'ici' : '') : v ? 'oui' : 'non'}"></i>`; }).join(''); };
@@ -197,7 +198,7 @@ export function start(scene, { best, garder, tactile: leger, done }) {
 
   /* ── Boucle ── */
   const finesse = creerFinesse(k => sc.affiner(k)); let der = 0, req = 0; function dessine(dt) { filme(dt); sc.anime(T + tour, dt, ph === 'trophee' ? 3.6 : garde ? cp.z * -1 + 13 : ph === 'ralenti' ? 9 : cp.distanceTo(V(0, 1, 0)) + 1.5, saut); sc.rendre(); }
-  function boucle(t) { req = requestAnimationFrame(boucle); const brut = (t - der) / 1000 || .016, dt = Math.min(.05, brut); der = t; if (vis.libre) return; if (st === 'pause') { tour += dt * .4; dessine(dt * .2); return; } if (!vis.fige) avance(dt); dessine(dt); finesse.image(t, !vis.fige && st !== 'load'); }
+  function boucle(t) { req = requestAnimationFrame(boucle); const brut = Math.max(0, (t - der) / 1000) || .016, dt = Math.min(.05, brut); der = t; if (vis.libre) return; if (st === 'pause') { tour += dt * .4; dessine(dt * .2); return; } if (!vis.fige) avance(dt); dessine(dt); finesse.image(t, !vis.fige && st !== 'load'); }
   const lieu0 = LIEUX.includes(Q.get('lieu')) ? Q.get('lieu') : tire(LIEUX), bete0 = NOMS.includes(Q.get('gardien')) ? Q.get('gardien') : tire(NOMS);
   const pret = (async () => { await sc.lieu(lieu0); cage.style(lieu0); ba.couleur(sc.D.acc); obj.lieu(lieu0); gardien(bete0, 1); mus.air(lieu0); poser(); setPh('vise'); avance(.016); sc.size(); dessine(0); preparerMatieres(sc.R, sc.S, sc.cam); ui.querySelector('.charge').remove(); accueil(); der = performance.now(); req = requestAnimationFrame(boucle); })().catch(e => { console.error(e); ui.querySelector('.charge').textContent = 'Le jeu n’a pas pu se lancer'; done.erreur; });
 

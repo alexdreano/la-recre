@@ -12,6 +12,7 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 - Patatras en Rust sur un vrai téléphone et un vrai ordinateur : démarrage, images par seconde, dix minutes de jeu, roulement et bruitages à l'oreille.
 - Plouf en Rust sur un vrai téléphone et un vrai ordinateur : démarrage, images par seconde, dix minutes de jeu, et l'accord entre bond et note à l'oreille.
 - Fluidité des jeux Rust (30 décembre) : ouvrir Patatras, Plouf et Zou, jouer une minute, regarder si ça saccade ; dans la console, `localStorage['patatras:finesse']` (ou `plouf:`, `zou:`) donne le cran gardé : rien (`undefined`), c'est l'image la plus fine ; sinon, plus le premier nombre est grand, plus l'appareil a peiné.
+- Les vingt-sept jeux dessinés par le théâtre, sur un vrai téléphone et dans Safari : démarrage, images par seconde, dix minutes de jeu, chaleur. Les vignettes et les scènes de la liste sont encore celles du JavaScript.
 - Zou en Rust sur un vrai téléphone et un vrai ordinateur : démarrage, images par seconde, dix minutes de vol, mémoire, et si les anneaux tout proches gênent la vue.
 
 **Paf en Rust**
@@ -20,6 +21,9 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 - Les trois autres lieux : serre, aurore, océan.
 - La visière des animaux.
 - Le moteur natif dans l'application Android.
+
+**Les jeux dessinés par le théâtre**
+- Animaux sculptés comme à Paf dans les autres jeux : seuls Clac et Ouste ! les ont, chaque jeu a ses propres animaux et gestes.
 
 **En fond, dans le cloud**
 - Le moteur Rust pour Chut, Scritch, Badaboum et Boing, et le fonds commun de décors et d'animaux : `node outils/fond/file.mjs` dit où ça en est.

@@ -1,4 +1,5 @@
 // « Fonce » : le rendu. Le coureur reste au centre du monde ; c'est le chemin qui se courbe et qui défile sous lui.
+import { volte } from '../../commun/rendu/camera.js';
 import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, U, NC, PI, C, V, borne, mou, doux, DECOR, FEUILLE } from './formes.js';
 import { PASN } from './parcours.js';
@@ -36,7 +37,7 @@ export async function creerScene(root, leger, avance) {
       const deb = cam.aspect < 1, m = u => neuf ? 1 : mou(dt, u); const vol = J.vol > 0, mel = J.melon > 0; let fov, d, h, x, ys = J.y; zoom += (0 - zoom) * mou(dt, 3);
       if (plan.mode === 'course') { const toit = J.sous && J.sol ? J.y : 0; d = deb ? 7.4 : 5.9; h = deb ? 4.5 : 3.45; if (vol) { d += 1.4; h += .6; } if (mel) { d += 2.2; h += 1.6; } fov = (deb ? 66 : 56) + Math.min(15, (vit - 11.5) * .75) + zoom * 9; x = J.x * (deb ? .84 : .7); ys = Math.max(J.y * .62, toit * .92); monde(J.S - d, x, h + ys, v); monde(J.S + 9, x * .82, (deb ? .9 : 1.0) + ys * .86, c1); }
       else { const a = plan.a, r = plan.r; d = r; fov = plan.fov || 38; v.set(J.x + Math.sin(a) * r, J.y + plan.h, Math.cos(a) * r + (plan.z || 0)); c1.set(J.x + (plan.dx || 0) * Math.cos(a), J.y + plan.y, -(plan.dx || 0) * Math.sin(a) + (plan.z || 0)); }
-      const w = plan.w || 3.2; posc.lerp(v, m(w)); vise.lerp(c1, m(w * 1.1)); if (cam.fov !== fov) { cam.fov += (fov - cam.fov) * m(4); cam.updateProjectionMatrix(); }
+      if (volte(posc, vise, v, c1)) neuf = true; const w = plan.w || 3.2; posc.lerp(v, m(w)); vise.lerp(c1, m(w * 1.1)); if (cam.fov !== fov) { cam.fov += (fov - cam.fov) * m(4); cam.updateProjectionMatrix(); }
       secousse = Math.max(0, secousse - dt * 1.6); const se = secousse * secousse; cam.position.set(posc.x + Math.sin(t * 71) * se * .22, posc.y + Math.sin(t * 83) * se * .22, posc.z); P.point(J.S + 10, B); roul += ((plan.mode === 'course' ? borne(B[3] - A[3], -.6, .6) * -.16 : 0) - roul) * m(4); cam.up.set(Math.sin(-roul), Math.cos(roul), 0); cam.lookAt(vise); neuf = false;
       ciel.position.copy(cam.position); ciel.rotation.y = A[3]; U.uAstre.value.copy(U.uAstre0.value).applyAxisAngle(v.set(0, 1, 0), A[3]);
       monde(J.S + 11, 0, 0, c1); sol.target.position.copy(c1); sol.position.copy(c1).addScaledVector(L.dir.normalize(), 42); contre.target.position.set(0, 0, 0); contre.position.copy(U.uAstre.value).multiplyScalar(30).setY(9); lampe.position.set(J.x, J.y + 3, 1.6); lampe.intensity = U.uNuit.value * 13;

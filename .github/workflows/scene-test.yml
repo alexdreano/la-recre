@@ -4,7 +4,7 @@ name: Essai du moteur Rust
 on:
   push:
     branches: [claude/scene-test-wgpu]
-    paths: ["outils/scene-test/moteur/**", "outils/scene-test/natif/**", "games/paf/rust/**", "games/paf-unity/**", ".github/workflows/scene-test.yml"]
+    paths: ["outils/scene-test/moteur/**", "outils/scene-test/natif/**", "games/paf/rust/**", ".github/workflows/scene-test.yml"]
 permissions: { contents: read }
 jobs:
   # un nouvel envoi ne remplace pas un Mac déjà obtenu : l'attente peut être longue

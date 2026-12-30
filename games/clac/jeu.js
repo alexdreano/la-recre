@@ -182,7 +182,7 @@ export function start(root, { best, garder, tactile, done }) {
   }
   function dessiner(dt) { const d = M.cadrer(cadrage(), M.neuf ? 9 : dt); M.neuf = false; M.centrer(0, HAUT, -.4, 6.4); M.rendre(t, dt >= 9 ? 0 : dt, d + 5); vies(); }
   const finesse = creerFinesse(k => { M.affiner(k); T.finesse(k); }, { aBout() { T.alleger(); } });
-  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = x - last, dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); finesse.image(x, t > 3 && !vis.off && !document.hidden && st !== 'pause'); }
+  function boucle(x) { if (mort) return; id = requestAnimationFrame(boucle); const brut = Math.max(0, x - last), dt = Math.min(.05, brut / 1000 || 0); last = x; pas(dt); dessiner(st === 'pause' ? 0 : dt); finesse.image(x, t > 3 && !vis.off && !document.hidden && st !== 'pause'); }
   const go = () => { cancelAnimationFrame(id); last = performance.now(); id = requestAnimationFrame(boucle); };
 
   const dbg = { vis, pret: false, T, M, son, S, carte, get J() { return J; }, get C() { return C; }, get ph() { return ph; }, accueil, album, photographier,

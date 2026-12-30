@@ -47,9 +47,7 @@
 .d-tache.part{transition:scale .28s,opacity .28s;scale:1.4 .5;opacity:0}
 @keyframes d-splat{from{transform:scale(.1);opacity:0}}@keyframes d-coule{60%{opacity:1}to{transform:translateY(60px) scaleY(1.2);opacity:0}}
 
-.d-iris{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;translate:-50% -50%;visibility:hidden;box-shadow:0 0 0 200vmax #14103a}
-.d-iris.ferme{visibility:visible;animation:d-iris .45s ease-in}.d-iris.ouvre{animation:d-iris .6s ease-out reverse,d-vu .6s}
-@keyframes d-iris{from{width:230vmax;height:230vmax}to{width:0;height:0}}@keyframes d-vu{from,to{visibility:visible}}
+.d-iris{--iris:#14103a}
 
 /* la fin et l'album */
 .d-photos{display:flex;gap:10px;margin:18px 0 6px}.d-photos figure{background:#fffaf0;color:#3a2a5a;padding:9px 9px 5px;border-radius:8px;rotate:var(--r);box-shadow:0 8px 22px #0c0a2a77;animation:d-photo .6s calc(.3s + var(--d)) cubic-bezier(.2,1.4,.4,1) backwards;width:min(230px,28vw);font-weight:800;text-align:center;font-size:19px}.d-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;display:block;margin-bottom:6px}

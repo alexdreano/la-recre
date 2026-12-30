@@ -7,7 +7,8 @@ import { creerMonde } from './monde.js';
 import { creerEffets } from './effets.js';
 import { creerAccessoires } from './accessoires.js';
 import { creerMusique } from './musique.js';
-import { Bete } from './betes.js';
+import { Bete as Pantin, coiffer } from './betes.js';
+import { peintre } from '../../commun/rendu/peintre.js';
 import { Ronchon } from './ronchons.js';
 import { PAS, chemin } from './terrain.js';
 import { HEROIQUES, RONCHONNEURS, MANIES } from './gestes.js';
@@ -18,6 +19,7 @@ import * as X from './ecrans.js';
 import { I, signe, iconeGeste, famille } from './icones.js';
 import { preparerMatieres } from '../../commun/rendu/preparer.js';
 
+const Bete = peintre.rust ? class extends peintre.rust.Bete { constructor(espece, accent, leger) { super(espece, accent, leger); coiffer(this, this.tete, espece, accent); } } : Pantin; // sculpté dans le moteur Rust, pantin de Three.js sinon
 const { CHAPITRES, N, etape } = A, tete = X.tete;
 const PAYS = { val: () => import('./lieu-val.js'), plage: () => import('./lieu-plage.js'), grotte: () => import('./lieu-grotte.js'), cimes: () => import('./lieu-cimes.js'), nuages: () => import('./lieu-nuages.js') };
 const MENACE = { foncer: 'fonce sur', souffler: 'souffle sur', sauter: 'saute sur' }, SORT = { deux: 'deux fois', chipe: 'et veut des étoiles', endort: 'pour l’endormir', mouille: 'pour le tremper', gele: 'pour le geler' };
@@ -310,7 +312,7 @@ export function start(root, { best, garder, tactile, done }) {
     soleil += borne(soleilBut - soleil, -dt * .4, dt * .32); nuit += borne(nuitBut - nuit, -dt * 1.6, dt * 1.6); M.meteo(soleil); M.nocturne(nuit); if (G.length) px = G.reduce((s, h) => s + h.x, 0) / G.length + 2; M.centrer(px); fx.anime(d, M.cam); if (st() !== 'pause') camera(dt); tickMots(d); if (combat) placer();
     if (M.lieu.fumees.length && Math.random() < d * 2.4) { const f = M.lieu.fumees[Math.random() * M.lieu.fumees.length | 0]; if (Math.abs(f.x - px) < 18) fx.jette(1, f.x, f.y, f.z, { c: ['#d9d2ea', '#c9c4de'], t: .34, v: .1, h: .9, g: -.25, vie: 2.4, gro: 1.2, dx: .3, fr: .3, sol: -9 }); }
   }
-  const finesse = creerFinesse(k => M.affiner(k)); function boucle(t) { if (fini) return; raf = requestAnimationFrame(boucle); if (vis.fige) return; const dt = Math.min(.05, (t - dernier) / 1000 || .016); finesse.image(t, st() === 'play' && !vis.off); dernier = t; tick(dt); M.rendre(T, dt, px); }
+  const finesse = creerFinesse(k => M.affiner(k)); function boucle(t) { if (fini) return; raf = requestAnimationFrame(boucle); if (vis.fige) return; const dt = Math.min(.05, Math.max(0, (t - dernier) / 1000) || .016); finesse.image(t, st() === 'play' && !vis.off); dernier = t; tick(dt); M.rendre(T, dt, px); }
 
   /* ── Fiches ── */
   const fiche = h => { $('.panneau').innerHTML = `<div class="carte">${h}</div>`; };

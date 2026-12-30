@@ -141,7 +141,7 @@ export class Stage {
     const lampe = (px, k, n, f, c) => { const l = new THREE.DirectionalLight(), s = l.shadow; l.castShadow = true; s.mapSize.setScalar(px); s.camera.left = -k; s.camera.right = k; s.camera.top = k; s.camera.bottom = -k; s.camera.near = n; s.camera.far = f; s.camera.layers.set(c); return l; };
     this.key = lampe(LOW ? 1024 : 2048, 1.35, .5, 9, 1); this.key.shadow.camera.top = 1.6; this.key.shadow.bias = -.0006; this.key.shadow.normalBias = .012; this.key.shadow.radius = 4; this.key.target.position.set(0, .8, 0);
     this.fixe = lampe(LOW ? 1024 : 2048, 9.5, 1, 60, 2); this.rim = lampe(LOW ? 1024 : 2048, 10.5, 1, 60, 2); for (const l of [this.fixe, this.rim]) { l.shadow.autoUpdate = false; l.shadow.bias = -.0008; l.shadow.normalBias = .035; l.shadow.radius = 3; l.target.position.set(0, 0, -4); }
-    this.fixe.intensity = 1e-4; this.hemi = new THREE.HemisphereLight(); this.scene.add(this.key, this.key.target, this.fixe, this.fixe.target, this.rim, this.rim.target, this.hemi); this.group = null;
+    this.fixe.intensity = 1e-4; this.fixe.userData.avec = this.key; this.hemi = new THREE.HemisphereLight(); this.scene.add(this.key, this.key.target, this.fixe, this.fixe.target, this.rim, this.rim.target, this.hemi); this.group = null;
   }
   load(id) {
     if (this.id === id) return; this.id = id; if (this.group) { this.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { for (const k of ['map']) if (o.material[k] && o.material[k] !== glowT) o.material[k].dispose(); if (o.material.uniforms?.map && o.material.uniforms.map.value !== glowT) o.material.uniforms.map.value.dispose(); o.material.dispose(); } }); }

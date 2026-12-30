@@ -1,12 +1,13 @@
 // Les corps des Ronchons de la plage, de la grotte, des cimes et des nuages. Même repère que ronchons.js : ils regardent vers +z, posés sur y = 0.
 // Chacun rend { haut, vis: [y, z, taille], cil, fl: [couleur de la fleur, x, retrait, taille], bras: [couleur, x, y, rayon], mou (ce qui ballotte), vit (T, humeur), fume, r, chef }
+import { enRust } from '../../commun/rendu/peintre.js';
 import { THREE, PI, C, U, borne, doux, peint, pose, fusion, boule, tour, tuyau, tige, nappe, pave, matiere, fourrure, semer, greffe } from './formes.js';
 const F = (g, c, p = [0, 0, 0], { r = [0, 0, 0], s = 1, fn } = {}) => pose(peint(g, c, fn), p[0], p[1], p[2], r[1], s, r[0], r[2]);
 const maille = (geo, m, par) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; par.add(o); return o; };
 const cire = (o = {}) => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .34, clearcoat: .55, clearcoatRoughness: .25, envMapIntensity: .8, ...o }), mat = () => matiere({ roughness: .82, envMapIntensity: .6 });
-const gelee = (op = .82, force = .3) => greffe(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .12, clearcoat: 1, transparent: op < 1, opacity: op, envMapIntensity: 1.1, side: THREE.DoubleSide }), { sortie: `float fz=1.-max(dot(normalize(cameraPosition-vM),inverseTransformDirection(normal,viewMatrix)),0.); outgoingLight+=diffuseColor.rgb*(${force.toFixed(2)}+.7*fz*fz);` });
+const gelee = (op = .82, force = .3) => enRust(greffe(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .12, clearcoat: 1, transparent: op < 1, opacity: op, envMapIntensity: 1.1, side: THREE.DoubleSide }), { sortie: `float fz=1.-max(dot(normalize(cameraPosition-vM),inverseTransformDirection(normal,viewMatrix)),0.); outgoingLight+=diffuseColor.rgb*(${force.toFixed(2)}+.7*fz*fz);` }), 'ordinaire', { motif: 7, r1: [force] });
 const taille = (h, r, c, c2, n = 6) => { const g = new THREE.CylinderGeometry(r * .1, r, h, n, 5).toNonIndexed().translate(0, h / 2, 0); g.computeVertexNormals(); return peint(g, c, (q, x, y, z) => { q.lerp(C(c2), doux(.1, 1, y / h)); q.multiplyScalar(.78 + .3 * Math.abs(Math.sin(Math.atan2(x, z) * 3 + 1))); }); };
-const brut = () => greffe(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .14, clearcoat: 1, envMapIntensity: 1.3, flatShading: true }), { sortie: 'outgoingLight+=diffuseColor.rgb*(.22+.10*sin(uT*2.+vM.y*3.));' });
+const brut = () => enRust(greffe(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .14, clearcoat: 1, envMapIntensity: 1.3, flatShading: true }), { sortie: 'outgoingLight+=diffuseColor.rgb*(.22+.10*sin(uT*2.+vM.y*3.));' }), 'ordinaire', { motif: 6, r1: [.22, 0, .1] });
 const patte = (x, z, c, s = 1) => F(boule(.13, 16), c, [x, .05, z], { s: [s, .55 * s, 1.35 * s] });
 // une boule de neige ou de nuage : plusieurs bosses
 const bosses = (B, c, b, bas) => fusion(B.map(([x, y, z, r]) => F(boule(r, 28), c, [x, y, z]))).applyMatrix4(new THREE.Matrix4()) && fusion(B.map(([x, y, z, r]) => F(boule(r, 28), c, [x, y, z], { fn: (q, X, Y) => q.lerp(C(b), doux(bas, -.1, y + Y) * .75) })));

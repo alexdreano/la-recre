@@ -1,9 +1,10 @@
 import { lancer } from './cadre.js';
 import { lire, ecrire } from './son.js';
 import { avecSecours } from '../../commun/rendu/moteur.js';
+import { voulu } from '../../commun/rendu/choix.js';
 
-// Le jeu tourne dans le moteur Rust (rust/jeu.js) ; sans WebGPU, ou à la moindre erreur, le jeu en JavaScript prend le relais. ?moteur=js le demande
-const js = () => import('./jeu.js'), { start } = /[?&]moteur=js/.test(location.search) ? await js() : await avecSecours(() => import('./rust/jeu.js'), js);
+// Le jeu tourne dans le moteur Rust (rust/jeu.js) ; sans WebGPU, ou à la moindre erreur, le jeu en JavaScript prend le relais. ?moteur=js, ou le choix fait dans la liste des jeux, le demande
+const js = () => import('./jeu.js'), { start } = voulu('rust') === 'js' ? await js() : await avecSecours(() => import('./rust/jeu.js'), js);
 
 // Commande tactile : la grenouille suit le doigt, où qu'il soit posé.
 // le record d'avant le changement de nom est conservé

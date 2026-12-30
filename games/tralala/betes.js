@@ -1,4 +1,5 @@
 // Les musiciens de « Tralala » : six animaux en fourrure derrière le marimba. Leurs maillets connaissent les notes à venir et tombent pile dessus.
+import { teteSculptee } from '../../commun/rendu/tetes.js'; import { contourner } from '../../commun/rendu/ecart.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { THREE, PI, V, C, F, unir, boule, tour, tube, rouleau, cone, rnd, vers, borne, doux, halo, laque, mat } from './formes.js';
 
@@ -53,6 +54,7 @@ export function creerBete(nom, leger) {
     const c = new THREE.Mesh(new THREE.CapsuleGeometry(.03, .18, 4, 8), new THREE.MeshStandardMaterial({ color: '#4a2a30', roughness: .8 })); c.position.set(s * X, Y + .33, Z + .03); c.rotation.z = PI / 2; c.userData.s = s; sour.add(c);
   }
   const bouche = new THREE.Group(); bouche.position.set(0, -.42, .9); { const bo = new THREE.Mesh(boule(.2, 22), new THREE.MeshStandardMaterial({ color: '#7a1a30', roughness: .5 })); bo.scale.set(1.15, 1, .42); const la = new THREE.Mesh(boule(.12, 16), new THREE.MeshStandardMaterial({ color: '#ff7a90', roughness: .35 })); la.position.set(0, -.09, .045); la.scale.set(1.1, .7, .4); bouche.add(bo, la); } bouche.rotation.x = .28; tete.add(bouche);
+  const sculptee = teteSculptee(tete, { chat: 'minou', ours: 'polaire' }[nom] || nom, { leger }); // avec le moteur Rust, la tête de Paf ; chapeaux et lunettes viennent après, donc restent
   /* ── Corps, queue ── */
   touffu(unir([F(tour([[.0, -1.75], [1.0, -1.7], [1.08, -1.1], [.98, -.5], [.82, .0], [.6, .34], [0, .5]], 40), e.corps || e.c, [0, 0, 0], { s: [1, 1, .84] }), F(boule(.74, 30), e.ventre || e.m, [0, -.72, .32], { s: [.95, 1.2, .74] })]), corps, ras);
   let queue = null; if (e.q) { queue = new THREE.Group(); queue.position.set(.55, -1.2, -.6); const P = nom === 'lapin' ? null : [[0, 0, 0], [.75, -.05, -.15], [1.35, .35, -.2], [1.5, 1.05, -.15], [1.28, 1.6, -.05]]; if (P) { const cr = new THREE.CatmullRomCurve3(P.map(p => V(...p))), tg = new THREE.TubeGeometry(cr, 40, .3, 16), a = tg.attributes.position; for (let i = 0; i <= 40; i++) { const u = i / 40, c = cr.getPointAt(u), k = (nom === 'roux' ? .75 + .55 * Math.sin(u * PI * .85) : 1 - .55 * u) * (nom === 'chat' ? .72 : 1); for (let j = 0; j <= 16; j++) { const o = i * 17 + j; a.setXYZ(o, c.x + (a.getX(o) - c.x) * k, c.y + (a.getY(o) - c.y) * k, c.z + (a.getZ(o) - c.z) * k); } } tg.computeVertexNormals(); const bout = cr.getPointAt(1), rb = .3 * (nom === 'roux' ? 1.02 : .45) * (nom === 'chat' ? .72 : 1); touffu(unir([F(tg, e.q[0], [0, 0, 0], { fn: (q, x, y) => { if (nom !== 'loutre' && bande(x * 1.2 + y * 2, 4.2)) q.set(e.q[1]); } }), F(boule(rb * 1.02, 16), e.q[1], [bout.x, bout.y, bout.z])]), queue, ras); } else touffu(unir([F(boule(.34, 20), '#fff', [.5, -.1, -.2])]), queue, ras); corps.add(queue); }
@@ -84,11 +86,12 @@ export function creerBete(nom, leger) {
     E.clin -= dt; if (E.clin < -.12) E.clin = rnd(1.6, 4.2); const ou = E.oups > .25, ri = !ou && (E.rire > 0); yeux.visible = !ri && !ou; joie.visible = ri; aie.visible = ou; for (const o of yeux.children) o.scale.y = vers(o.scale.y, E.clin < 0 ? .1 : 1 + en * .06, 30, dt); sour.position.y = vers(sour.position.y, ou ? .02 : en * .06 + E.chant * .05, 12, dt); for (const c of sour.children) c.rotation.z = vers(c.rotation.z, PI / 2 + c.userData.s * (ou ? -.42 : -.05), 14, dt);
     const bo = ou ? .34 : ri ? .95 : .22 + en * .28 + E.chant * .5; bouche.scale.set(ou ? 1.35 : 1 - E.chant * .12, bouche.scale.y + (bo - bouche.scale.y) * k(20), 1); bouche.children[1].visible = !ou;
     for (const o of oreilles) { const u = o.userData, but = (ou ? -.55 : 0) + Math.sin(bt * PI + u.s) * .05 * (.4 + en) + E.sq * .8; u.v += ((but - u.a) * 160 - u.v * 11) * dt; u.a += u.v * dt; o.rotation.z = -u.s * (-u.a * (e.o === 'longue' ? 1.4 : .7)); o.rotation.x = e.o === 'longue' ? -.12 - u.a * .5 : 0; }
+    sculptee?.anime(dt, { humeur: ou ? 'triste' : ri || E.chant > .3 ? 'joie' : '' });
     if (queue) { queue.rotation.z = Math.sin(bt * PI) * .1 * (.4 + en); queue.rotation.y = Math.sin(bt * PI / 2) * .2 * (.4 + en); }
     // bras : le bout du maillet est exactement où la note le demande, la main et le bras suivent
     mains.forEach((m, i) => {
       const c = cible[i]; m.tip.set(c.x, c.y + c.h, c.z); m.ep.set(m.s * .74, -.06, .28); corps.updateMatrix(); m.ep.applyMatrix4(corps.matrix);
-      A.copy(m.ep); A.y += .15 + c.h * .55; A.x += m.s * .25; A.sub(m.tip).setLength(1.5); m.h.copy(m.tip).add(A); m.main.position.copy(m.h); O.position.copy(m.h); O.lookAt(m.tip); m.main.quaternion.copy(O.quaternion);
+      A.copy(m.ep); A.y += .08 + c.h * .35; A.x += m.s * .55; A.z += .3; A.sub(m.tip).setLength(1.5); m.h.copy(m.tip).add(A); if (sculptee) contourner(m.h, m.tip, tete, { marge: .24 }); /* le manche garde sa longueur */ A.subVectors(m.h, m.tip).setLength(1.5); m.h.copy(m.tip).add(A); m.main.position.copy(m.h); O.position.copy(m.h); O.lookAt(m.tip); m.main.quaternion.copy(O.quaternion);
       B.subVectors(m.h, m.ep); const l = Math.max(.35, B.length()); m.bras.position.copy(m.ep); O.position.copy(m.ep); O.lookAt(m.h); m.bras.quaternion.copy(O.quaternion); m.bras.scale.set(1, 1, l);
     });
   }

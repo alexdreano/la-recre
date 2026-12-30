@@ -1,5 +1,6 @@
 // Les karts de « Vroum » et leurs pilotes : huit animaux, une même belle carrosserie, huit jeux de couleurs.
 // Avant : +z. Gauche : +x. Le sol est à y = 0.
+import { teteSculptee } from '../../commun/rendu/tetes.js';
 import { THREE, mergeGeometries, PI, C, V, borne, peint, pose, pave, toile, mat, maille } from './formes.js';
 import * as F from './formes.js';
 // finesse des formes : 1 pour le joueur, moins pour les autres karts
@@ -86,7 +87,9 @@ function tete(p) {
   else if (p.museau === 'bec') T.push(pose(peint(boule(.12, 20, 12), '#ff9a1f'), 0, -.085, .46, 0, [1.1, .5, 1.15]), pose(peint(boule(.1, 20, 12), '#f07a12'), 0, -.13, .44, 0, [.95, .4, 1.05]));
   else { O.push(peint(tube([[-.21, -.05, .43], [-.11, -.125, .455], [0, -.145, .46], [.11, -.125, .455], [.21, -.05, .43]], .012, 20, 6), '#2f5a2a')); for (const s of [-1, 1]) O.push(pose(peint(boule(.012, 6, 5), '#2f5a2a'), s * .04, .06, .462)); }
   // lunettes de course relevées sur le front
+  const nT = T.length, nO = O.length;
   const g = .27, B = p.trait === '#ffffff' ? p.kart : p.trait; if (n !== 'grenouille') T.push(peint(nappe((u, v) => { const a = u * 2 * PI, y = g + (v - .5) * .1 + Math.cos(a) * .06, r = Math.sqrt(Math.max(.01, 1 - (y / R / .96) ** 2)) * R * 1.02 + .008; return [-Math.sin(a) * r * 1.08, y, Math.cos(a) * r]; }, 48, 3), '#3b3a55')); if (n !== 'grenouille') for (const s of [-1, 1]) { T.push(pose(peint(new THREE.TorusGeometry(.105, .03, 10, 26), B), s * .13, .355, .335, s * .28, 1, -.72)); O.push(pose(peint(boule(.1, 20, 12), '#8fe0ff'), s * .13, .352, .33, s * .28, [1, 1, .32], -.72)); }
+  const L1 = [T.splice(nT), O.splice(nO)];
   // oreilles
   const mob = []; const oreille = (s, L, x, y, z, rz) => { const o = fondre(L, m.poil); o.position.set(s * x, y, z); o.rotation.z = -s * rz; o.r0 = -s * rz; o.s = s; G.add(o); mob.push(o); };
   for (const s of [-1, 1]) {
@@ -96,7 +99,8 @@ function tete(p) {
     if (p.oreilles === 'plume') { const L = [pose(peint(boule(.2, 24, 18), p.poil), 0, 0, 0, 0, [1, 1, .55]), pose(peint(boule(.13, 18, 12), '#ffd3df'), -s * .01, -.01, .07, 0, [1, 1, .5])]; for (let i = 0; i < 8; i++) { const a = -.6 + i * .42; L.push(pose(peint(boule(.075, 12, 8), i % 2 ? p.clair : p.poil), s * Math.cos(a) * .16, Math.sin(a) * .16, .01)); } oreille(s, L, .47, .2, -.02, .15); }
   }
   if (n === 'manchot') T.push(...[-1, 0, 1].map(k => pose(peint(boule(.05, 10, 8), p.poil), k * .035, .49 - Math.abs(k) * .015, -.02, 0, [.55, 1.7, .55], -.3, -k * .4)));
-  G.add(fondre(T, m.poil), fondre(O, m.oeil)); return { G, mob };
+  G.add(fondre(T, m.poil), fondre(O, m.oeil)); const lunettes = L1.map((l, i) => l.length ? fondre(l, i ? m.oeil : m.poil) : null).filter(Boolean); if (lunettes.length) G.add(...lunettes);
+  const sculptee = teteSculptee(G, n === 'manchot' ? 'pingouin' : n, { garde: lunettes, taille: .475, leger: true, poils: 4 }); /* la tête sculptée est plus ronde derrière : la sangle, première forme des lunettes, en fait le tour au lieu d'y disparaître */ if (sculptee && lunettes[0] && !['grenouille', 'chat'].includes(n)) { const q = lunettes[0].geometry.attributes.position; for (let i = 0; i < 49 * 4; i++) { const k = borne(.15 - q.getZ(i) * 2.4, 0, 1); q.setX(i, q.getX(i) * (1 + .08 * k)); q.setZ(i, q.getZ(i) * (1 + .27 * k)); } q.needsUpdate = true; } return { G, mob, sculptee }; // avec le moteur Rust, la tête de Paf, sous les mêmes lunettes
 }
 
 export function creerKart(p, finesse = 1) {
@@ -111,7 +115,7 @@ export function creerKart(p, finesse = 1) {
   // roues : [x, rayon, largeur, z]
   for (const [x, r, l, z] of [[.79, .34, .3, .86], [-.79, .34, .3, .86], [.84, .42, .4, -.82], [-.84, .42, .4, -.82]]) { const pivot = new THREE.Group(), axe = roue(r, l, C(p.trait === '#ffffff' ? '#ffc53d' : p.trait), C(p.kart)), tourne = new THREE.Group(); if (x < 0) axe.rotation.y = PI; tourne.add(axe); pivot.add(tourne); pivot.position.set(x, r, z); g.add(pivot); roues.push({ pivot, tourne, r, x, z, avant: z > 0, y0: r }); }
   const gf = lathe([[.1, 0], [.13, .2], [.09, .6], [.001, 1.1]], 14).rotateX(-PI / 2), mf = m.flamme.clone(), flammes = [-1, 1].map(s => { const o = new THREE.Mesh(gf, mf); o.position.set(s * .34, .7, -1.6); o.rotation.x = .2; o.scale.setScalar(.001); o.visible = false; corps.add(o); return o; });
-  return { g, corps, pil, tete: te.G, oreilles: te.mob, bras, volant: ca.vi, feux: ca.feux, roues, flammes, mf, pans, p,
+  return { g, corps, pil, tete: te.G, sculptee: te.sculptee, oreilles: te.mob, bras, volant: ca.vi, feux: ca.feux, roues, flammes, mf, pans, p,
     // vent : 0 à 1 ; t : temps ; dev : courbe latérale
     ecoule(t, vent, dev) { for (const o of pans) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const u = -(-.0 + Math.floor(i / 2) / 10), l = -u * .62, k = Math.min(1, .12 + vent), w = Math.sin(t * 13 - l * 11 + o.s) * .09 * l * (.4 + vent * 1.6); a.setXYZ(i, (i % 2 ? .07 : -.07) + w * .9 - dev * l * .5 + o.s * l * .25, -l * (1 - k * .86) + w, -l * k); } a.needsUpdate = true; o.geometry.computeVertexNormals(); } } };
 }

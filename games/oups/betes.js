@@ -1,6 +1,7 @@
 // Les espèces, et le serveur : debout, nœud papillon et tablier. Les convives sont dessinés par peuple.js, d'après les mêmes espèces.
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { THREE, PI, P3 as V, C, F, unir, boule, tour, tube, pave, rnd, vers, nappe, borne } from './formes.js';
+import { teteSculptee, HUMEURS } from '../../commun/rendu/tetes.js';
 
 const bande = (v, f) => Math.sin(v * f) > .35;
 // c : pelage, m : museau, o : oreilles, n : truffe, fn : dessin du pelage sur la tête
@@ -67,6 +68,7 @@ export function creerBete(nom, leger) {
     const c = new THREE.Mesh(new THREE.CapsuleGeometry(.032, .2, 4, 8), sombre ? blanc : new THREE.MeshStandardMaterial({ color: '#3a1f28' })); c.position.set(s * X, Y + .31, Z + .05); c.userData.s = s; sour.add(c);
   }
   const bouche = new THREE.Group(); bouche.position.set(0, e.n === 'groin' ? -.5 : e.n === 'bec' ? -.36 : -.42, e.n === 'groin' ? .9 : .9); const bo = new THREE.Mesh(boule(.2, 22), new THREE.MeshStandardMaterial({ color: '#6e1526', roughness: .5 })); bo.scale.set(1.15, 1, .42); const la = new THREE.Mesh(boule(.12, 16), new THREE.MeshStandardMaterial({ color: '#ff6f86', roughness: .35 })); la.position.set(0, -.09, .045); la.scale.set(1.1, .7, .4); bouche.add(bo, la); bouche.rotation.x = .28; tete.add(bouche);
+  const sculptee = teteSculptee(tete, nom === 'chat' ? 'minou' : nom, { leger }); // avec le moteur Rust, la tête de Paf ; le reste ne change pas
   // corps
   const buste = touffu(unir([F(tour([[0, -1.78], [.55, -1.74], [.9, -1.42], [1, -.85], [.88, -.1], [.62, .3], [0, .5]], 40), corps, [0, 0, 0], { s: [1, 1, .82] }), F(boule(.72, 30), nom === 'panda' || nom === 'pingouin' ? '#ffffff' : e.m, [0, -.72, .34], { s: [.95, 1.15, .72] })]), g); buste.position.y = .2; buste.parent.children.at(-1).position.y = .2;
   // la tenue du serveur : on le voit surtout de dos, le nœud du tablier et la queue comptent autant que la figure
@@ -92,9 +94,9 @@ export function creerBete(nom, leger) {
       b.clin -= dt; if (b.clin < -.13) b.clin = rnd(1.6, 4.5); yeux.visible = !con; joie.visible = con; const fe = b.hum === 'beurk' ? .22 : b.clin < 0 ? .12 : b.hum === 'surpris' ? 1.25 : 1; yeux.children.forEach(o => { o.scale.y = vers(o.scale.y, fe, 26, dt); });
       sour.visible = fa || b.hum === 'surpris' || b.hum === 'beurk'; sour.children.forEach(c => { c.rotation.z = PI / 2 + c.userData.s * (fa ? .45 : -.3); c.position.y = Y + (b.hum === 'surpris' ? .4 : .29); });
       const rx = borne((1.9 - b.regard.y) * .22, -.45, .42), ry = borne(b.regard.x * .16, -.5, .5); tete.rotation.x = vers(tete.rotation.x, rx + (b.mach > 0 ? m * .1 : 0) + (b.hum === 'beurk' ? -.15 : 0), 7, dt); tete.rotation.y = vers(tete.rotation.y, b.hum === 'beurk' ? .4 * Math.sin(b.t * 9) : ry, 9, dt); tete.rotation.z = Math.sin(b.t * 1.7) * .05 + (b.hum === 'content' ? Math.sin(b.t * 9) * .1 : 0);
-      tete.position.y = 1.32 + Math.sin(b.t * 2.2) * .02;
+      tete.position.y = 1.32 + Math.sin(b.t * 2.2) * .02; sculptee?.anime(dt, { humeur: con ? 'joie' : HUMEURS[b.hum], saut: b.saut > 0 ? .4 : 0 });
     } };
-  b.jeter = () => { g.removeFromParent(); g.traverse(o => { o.geometry?.dispose(); }); };
+  b.jeter = () => { sculptee?.libere(); g.removeFromParent(); g.traverse(o => { o.geometry?.dispose(); }); };
   return b;
 }
 export const IRIS = { chat: '#58a83a', lapin: '#c0506a', renard: '#d07a1e', raton: '#5a86d8', koala: '#8a5a3a', lion: '#c07a1a', pingouin: '#4a7ad0' };

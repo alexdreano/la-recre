@@ -2,7 +2,7 @@
 // Elle a sa propre adresse (?jeu=hop) : le bouton retour du navigateur la referme.
 import { idDe, record, joues, vu } from './carnet.js';
 import { $, $$, E, mini, fine, calme, coeur, natif, page } from './liste.js';
-import { nombre } from './tris.js';
+import { nombre, moteurDe } from './tris.js';
 const DE = '<svg class="de" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="7" fill="currentColor"/><g fill="#fff"><circle cx="11" cy="11" r="2.600"/><circle cx="21" cy="11" r="2.600"/><circle cx="16" cy="16" r="2.600"/><circle cx="11" cy="21" r="2.600"/><circle cx="21" cy="21" r="2.600"/></g></svg>', CROIX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', FLECHE = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const temps = t => t >= 90 ? `${Math.round(t / 60)} min` : t >= 50 ? '1 min' : `${Math.max(10, Math.round(t / 10) * 10)} s`;
 let UNITES = {}; import('../chiffres/noms.js').then(m => { UNITES = m.JEUX; }).catch(() => { });
@@ -17,7 +17,7 @@ export function creerFiche({ P, racine, chiffres = () => null }) {
   const jeuDe = id => P.find(x => idDe(x) === id), adresse = id => { const u = new URL(location.href); id ? u.searchParams.set('jeu', id) : u.searchParams.delete('jeu'); return u.pathname + u.search + u.hash; };
   function remplir() {
     const id = idDe(p), C = chiffres(), g = C?.jeux?.[id], r = record(id); d.style.setProperty('--c', p.couleur); $('h2', d).textContent = p.titre; $('.f-texte', d).textContent = fine(p.detail || p.texte);
-    $('.f-tags', d).replaceChildren(...(p.tags || []).map(t => E('li', '', t)));
+    $('.f-tags', d).replaceChildren(...[...(p.tags || []), moteurDe(p) === 'rust' && 'Moteur Rust'].filter(Boolean).map(t => E('li', '', t)));
     $('.f-infos', d).replaceChildren(...[r && ['Ton record', direScore(id, r)], g?.duree && g.parties >= 10 && ['Une partie', 'environ ' + temps(g.duree / g.parties)], nombre(C, p) && ['Déjà', nombre(C, p)], !r && !joues().has(id) && ['Pour toi', 'à découvrir']].filter(Boolean).slice(0, 3).map(([a, b]) => E('li', '', E('span', '', a), E('b', '', b))));
     const V = [racine + p.image, ...(p.scenes || []).map((_, i) => `${racine}portail/img/scenes/${id}-${i + 1}.webp`)];
     bande.replaceChildren(...V.map((u, i) => { const im = E('img'); im.alt = i ? p.scenes[i - 1] : `${p.titre}, l'image du jeu`; im.width = 1100; im.height = 688; im.decoding = 'async'; if (i) im.loading = 'lazy'; im.src = u; if (!i) im.style.backgroundImage = `url("${mini(p, racine)}")`; let essais = 0; im.onerror = () => { if (navigator.onLine && essais < 3) setTimeout(() => { im.src = u; }, 600 * ++essais); else { im.remove(); compter(); } }; return im; })); bande.scrollLeft = 0; compter();
