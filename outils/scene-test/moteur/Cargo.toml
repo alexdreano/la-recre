@@ -7,6 +7,16 @@ publish = false
 [lib]
 crate-type = ["rlib", "cdylib", "staticlib"]
 
+[features]
+default = ["paf"]
+# Paf lui-même : règles, écrans, contrôles. Les autres jeux s'en passent
+paf = []
+
+[[bin]]
+name = "scene-paf"
+path = "src/main.rs"
+required-features = ["paf"]
+
 [dependencies]
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 bytemuck = { version = "1", features = ["derive", "extern_crate_alloc"] }

@@ -1,7 +1,7 @@
 //! Le bord de mer de Paf : une terrasse fleurie au-dessus d'une baie, quand le soleil descend. Bâti, planté et éclairé ici ; le jeu ne lit que le résultat.
 //!   dans moteur/ : cargo run --release -- batir      écrit moteur/jeu/decor.bin
 pub mod baie; pub mod feuille; pub mod forme; pub mod lumiere; pub mod terrasse;
-use crate::{geo::*, paf::decor::*}; use feuille::*; use forme::*; use lumiere::*;
+use crate::{geo::*, decor::*}; use feuille::*; use forme::*; use lumiere::*;
 pub const EAU: f64 = -2.4;
 /// coin et taille de l'image de lumière du sol, en mètres
 pub const ZONE: [f64; 4] = [-9.8, -14.2, 19.6, 28.4];

@@ -59,7 +59,7 @@ pub struct Description {
 }
 
 /// Ce que `rendu.rs` assemble avec `commun/` pour dessiner une matière. Un jeu en fournit le texte (WGSL) ; ce dont il ne se sert pas reste vide
-#[derive(Clone, Copy, Default)] pub struct Programmes { /// matières « decor » : un en-tête, puis une partie par matière, chacune annoncée par « //=== nom »
+#[derive(Clone, Copy, Default)] pub struct Programmes { /// matières « decor » : un en-tête, puis une partie par matière, chacune annoncée par « //=== nom ». L'en-tête donne `const VERS` (d'où vient le soleil) et `fn air(v)` (le ciel dans une direction), dont `commun/decor.wgsl` se sert
     pub decor: &'static str, /// matières « propre », points et images : une paire vs_nom, fs_nom par effet
     pub effets: &'static str, /// motifs des matières ordinaires : une fonction peindre_nom par matière de `connues`
     pub recettes: &'static str, pub connues: &'static [&'static str] }

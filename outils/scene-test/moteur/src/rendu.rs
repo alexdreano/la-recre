@@ -34,7 +34,7 @@ const BETE: &str = include_str!("betes/bete.wgsl");
 const PELAGE: &str = include_str!("commun/pelage.wgsl");
 const PLEIN: &str = include_str!("commun/plein.wgsl");
 /// le décor bâti : l'éclairage commun, l'en-tête du jeu, puis la partie de `nom`
-fn partie_decor(decor: &str, nom: &str) -> String { let mut l = decor.split("//=== "); let tete = l.next().unwrap(); let p = l.find(|p| p.lines().next() == Some(nom)).unwrap_or_else(|| panic!("décor : matière {nom} inconnue")); format!("const RECOIT = true; const OMBRE_CUITE = false; const VERNIS = false; const VELOURS = false;\n{LUMIERE}{tete}//{p}") }
+fn partie_decor(decor: &str, nom: &str) -> String { let mut l = decor.split("//=== "); let tete = l.next().unwrap(); let p = l.find(|p| p.lines().next() == Some(nom)).unwrap_or_else(|| panic!("décor : matière {nom} inconnue")); format!("const RECOIT = true; const OMBRE_CUITE = false; const VERNIS = false; const VELOURS = false;\nfn lumiere(l: vec4f) -> vec3f {{ return l.rgb * l.rgb * (l.a * l.a * 4.); }}\n{LUMIERE}{tete}//{p}") }
 
 /// EXPLIQUE=1 : dit où un programme de la carte graphique est mal écrit
 #[cfg(not(target_arch = "wasm32"))]

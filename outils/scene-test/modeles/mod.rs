@@ -6,7 +6,7 @@ pub mod corps;
 pub mod decor;
 pub mod renard;
 pub mod especes;
-use crate::{geo::*, paf::{bete::*, squelette::*}};
+use crate::{geo::*, betes::{bete::*, squelette::*}};
 use champ::*; use maillage::*;
 
 /// ce qu'est la peau en un point
