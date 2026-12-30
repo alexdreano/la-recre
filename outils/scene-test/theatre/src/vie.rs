@@ -2,6 +2,8 @@
 //! Les demandes sont dans les mesures du pantin (1,47 m) ; `K` les ramène à celles des sculptures.
 use scene_paf::{betes::{bete::*, squelette::*}, geo::*, horloge::De}; use std::f64::consts::PI;
 pub const K: f64 = 1.24;
+/// dans un jeu, la tête d'un pantin est une boule de rayon 1 dans un groupe réduit d'autant (`tete.scale` de theatre.js)
+pub const GROUPE: f64 = 0.3;
 #[derive(Clone, Copy, PartialEq, Default, Debug)] pub enum Humeur { #[default] Calme, Joie, Triste, Effort, Peur, Sonne }
 #[derive(Clone, Default)] pub struct Demande { pub vx: f64, pub vz: f64, pub saut: f64, pub assis: Option<f64>, pub plie: f64, pub penche: [f64; 2], pub tw: f64, pub mains: [Option<V>; 2], pub vite: f64, pub regard: Option<V>, pub tete: Option<V>, pub humeur: Humeur, pub joues: f64, pub h: Option<f64>, pub sq: Option<f64>, pub calme: bool }
 pub struct Bete { pub nom: String, pub gabarit: Gabarit, defaire: Vec<Rep>, repos: Vec<Rep>, pub reglages: Vec<f32>, p: P, mains: [V; 2], pub tenues: [V; 2], t: f64, clin: f64, de: De, or: [f64; 2], visage: Visage, sourcils: [f64; 2], ferme: f64, queue: Vec<V>, pan: Vec<V>, neuf: bool, os: Vec<Rep>, pub couches: u32 }
@@ -56,6 +58,11 @@ impl Bete {
     /// les os dans le monde, `m` étant la place donnée par la page (sa taille comprise)
     pub fn matrices(&self, m: &[f32; 16], o: &mut [f32]) {
         use scene_paf::maths::mul; let e = (m[0] * m[0] + m[1] * m[1] + m[2] * m[2]).sqrt() * K as f32; let mut w = *m; for v in &mut w[..12] { *v *= K as f32; } let l = self.bete().matrices(&self.os, &self.visage, V(libm::sin(self.t * 1.3) * 0.1, 0., 0.04), self.couches); o[..1024].copy_from_slice(&l[..1024]); for i in 0..self.os.len() { let q: [f32; 16] = l[i * 16..i * 16 + 16].try_into().unwrap(); o[i * 16..i * 16 + 16].copy_from_slice(&mul(&w, &q)); } o[VISAGE * 16 + 15] = e;
+    }
+    /// la tête seule, posée dans un groupe du jeu où elle est une boule de rayon 1 : visage, oreilles et poils vivent, le reste du corps se replie dans le cou
+    pub fn matrices_tete(&self, m: &[f32; 16], o: &mut [f32]) {
+        use scene_paf::maths::mul; let (t, r) = self.tete(); let i = r.inv(); let c = i * (t * -1.); let e = 1. / GROUPE; let l = [i * V(1., 0., 0.), i * V(0., 1., 0.), i * V(0., 0., 1.), c].map(|v| v * e); let w: [f32; 16] = std::array::from_fn(|k| match k % 4 { 0 => l[k / 4].0 as f32, 1 => l[k / 4].1 as f32, 2 => l[k / 4].2 as f32, _ => (k == 15) as u8 as f32 }); let m = mul(m, &w); self.matrices(&m, o);
+        let cou = (self.os[COU].p * K).vers(t, 0.35); let ou: [f32; 3] = std::array::from_fn(|k| m[k] * cou.0 as f32 + m[4 + k] * cou.1 as f32 + m[8 + k] * cou.2 as f32 + m[12 + k]); for i in 0..self.os.len() { if i == TETE || i == MACHOIRE || (OREILLES[0]..SOURCILS[1] + 1).contains(&i) { continue; } let q = &mut o[i * 16..i * 16 + 16]; q.fill(0.); q[12..15].copy_from_slice(&ou); q[15] = 1.; }
     }
     fn bete(&self) -> scene_paf::betes::bete::Bete { scene_paf::betes::bete::Bete { nom: String::new(), peau: 0, poils: 0, squelette: 0, gabarit: self.gabarit.clone(), volumes: vec![], defaire: self.defaire.clone(), repos: vec![] } }
     /// où est la tête, dans le repère du pantin

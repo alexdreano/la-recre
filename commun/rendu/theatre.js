@@ -13,7 +13,7 @@ export async function brancher(racine, { betes = {}, attente, tactile = false, j
   const toile = document.createElement('canvas'); toile.width = Math.max(4, racine.clientWidth || innerWidth); toile.height = Math.max(4, racine.clientHeight || innerHeight); let tic;
   try {
     const ecran = new Ecran(toile); if (attente) tic = setInterval(() => { const { faits, tous } = avance(); attente(faits, tous); }, 400); const noms = [...new Set(Object.values(betes))], perte = new Promise((_, non) => guetter(non)); perte.catch(() => { });
-    const [M, ...L] = await Promise.race([Promise.all([charger(toile, { moteur: async () => { const [M, l] = await Promise.all([import('./theatre/moteur.js'), Object.keys(betes).length ? fetch(ICI(`programmes-${jeu}.txt`)).then(r => r.ok ? r.text() : '').catch(() => '') : '']); return { Jeu: M.Jeu, async default() { await M.default(); M.prevoir(l); } }; }, fichier: ICI('feuilles.bin') }), ...noms.map(n => fetch(ICI(n + '.bin')).then(r => { if (!r.ok) throw new Error(`${n} : ${r.status}`); return r.arrayBuffer(); }))]), perte]);
+    const [M, ...L] = await Promise.race([Promise.all([charger(toile, { moteur: async () => { const [M, l] = await Promise.all([import('./theatre/moteur.js'), Object.keys(betes).some(b => !b.startsWith('tete-')) ? fetch(ICI(`programmes-${jeu}.txt`)).then(r => r.ok ? r.text() : '').catch(() => '') : '']); return { Jeu: M.Jeu, async default() { await M.default(); M.prevoir(l); } }; }, fichier: ICI('feuilles.bin') }), ...noms.map(n => fetch(ICI(n + '.bin')).then(r => { if (!r.ok) throw new Error(`${n} : ${r.status}`); return r.arrayBuffer(); }))]), perte]);
     peintre.rust = new Pont(M, toile, betes, new Map(noms.map((n, i) => [n, new Uint8Array(L[i])])), tactile, ecran); return peintre.rust;
   } catch (e) { peintre.rust = null; throw new Error(`${e?.message || e} ${journal()}`, { cause: e }); } finally { clearInterval(tic); guetter(null); }
 }
@@ -164,7 +164,7 @@ class Pont {
     let a = G ? G.start : 0, c = G ? G.count : 0; if (!serie.grains && dd.count !== Infinity) { a = Math.max(a, dd.start); c = c ? Math.min(c, dd.count) : dd.count; if (!c) return; } let os = -1; if (peau) { const k = o.skeleton; os = this.pal.get(k); if (os === undefined) { k.update(); const A = this.A ||= new Float32Array(1024), n = Math.min(64, k.bones.length); if (A.length < 1024) this.A = new Float32Array(1024); this.A.set(k.boneMatrices.subarray(0, n * 16)); os = this.M.squelette(this.A); this.pal.set(k, os); } } const i = this.ligne(f.id, q.id, dr + (q.p.serie ? 4 : 0), os, o.renderOrder, a, c, Math.min(n, 65535)); this.O[i + 15] = 0; if (o.morphTargetInfluences) this.O[i + 12] = o.morphTargetInfluences[0] || 0;
     this.O.set(peau ? UN.elements : o.matrixWorld.elements, i + 16);
   }
-  animal(o, b) { const os = this.M.poser(b.i, o.matrixWorld.elements); for (let k = 0; k < 2; k++) { const q = this.matiere(b.mats[k], o), i = this.ligne(BETES + b.i * 2 + k, q.id, k ? 2 : 3, os, k * .5, 0, 0, k ? b.couches : 1); this.O.set(o.matrixWorld.elements, i + 16); } }
+  animal(o, b) { const os = this.M[b.tete ? 'poser_tete' : 'poser'](b.i, o.matrixWorld.elements); for (let k = 0; k < 2; k++) { const q = this.matiere(b.mats[k], o), i = this.ligne(BETES + b.i * 2 + k, q.id, k ? 2 : 3, os, k * .5, 0, 0, k ? b.couches : 1); this.O.set(o.matrixWorld.elements, i + 16); } }
   parcourir(o) { if (!o.visible) return; if (!this.cam.layers || o.layers.test(this.cam.layers)) this.objet(o); const c = o.children; for (let i = 0; i < c.length; i++) this.parcourir(c[i]); }
 
   /* ── Une image ── */

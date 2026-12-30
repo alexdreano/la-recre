@@ -52,6 +52,8 @@ impl Jeu {
     /// un squelette donné par la page (figurines) ; rend sa place
     pub fn squelette(&mut self, m: &[f32]) -> usize { let k = self.place(); self.os[k * 1024..k * 1024 + m.len().min(1024)].copy_from_slice(&m[..m.len().min(1024)]); k }
     /// le squelette d'un animal, à la place `m` ; rend sa place
+    /// sa tête seule, dans le groupe `m` du jeu
+    pub fn poser_tete(&mut self, i: usize, m: &[f32]) -> usize { let k = self.place(); let m: [f32; 16] = m.try_into().unwrap(); self.betes[i].matrices_tete(&m, &mut self.os[k * 1024..k * 1024 + 1024]); k }
     pub fn poser(&mut self, i: usize, m: &[f32]) -> usize { let k = self.place(); let m: [f32; 16] = m.try_into().unwrap(); self.betes[i].matrices(&m, &mut self.os[k * 1024..k * 1024 + 1024]); k }
     /// `c` : vue, projection, vue et projection de l'ombre (64 nombres), puis finale (net, vite, fond, flou, éclat, saturation, ombre × 3), exposition, creux (force, rayon), ombres à refaire, découpe. `lumiere` : suite de `Vue` (base.wgsl) à partir de l'œil. `plus` : réglages des jeux
     pub fn dessiner(&mut self, c: &[f32], lumiere: &[f32], plus: &[f32], objets: &[f32]) -> bool {
