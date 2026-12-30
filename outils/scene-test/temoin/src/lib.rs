@@ -1,5 +1,5 @@
 //! Le jeu témoin : une bille roule dans une cuvette d'herbe, un arbre, un renard qui la suit des yeux. Il ne va pas sur le site : il prouve qu'un jeu s'écrit sans toucher à Paf, et montre comment. À recopier pour commencer un jeu.
-use scene_paf::{betes::{bete::*, squelette::*}, chantier, decor::{self, Decor}, geo::*, heures::{self, Moment}, horloge::{De, Horloge}, physique::*, scene::*, table::Regles};
+use scene_paf::{betes::{bete::*, squelette::*}, chantier, decor::{self, Decor}, geo::*, heures::{self, Moment}, lointains, horloge::{De, Horloge}, physique::*, scene::*, table::Regles};
 #[cfg(target_arch = "wasm32")] pub mod web;
 
 /* ── Le lieu : ce que la physique touche, et que le dessin suit (`main.rs` le bâtit) ── */
@@ -22,7 +22,7 @@ pub struct Jeu { etat: Etat, horloge: Horloge, pub bille: Bille, avant: Bille, v
 
 /// temoin.bin : le décor bâti, puis le renard. Rend la scène et le jeu
 pub fn ouvrir(fichier: &[u8], graine: u64) -> Result<(Scene, Jeu), String> {
-    let (d, n): (Decor, usize) = Decor::lire(fichier)?.ok_or("décor absent")?; let mut s = chantier::lieu(PROGRAMMES, &d, &heures::parc()); chantier::ciel(&mut s, "ciel"); let premier = s.d.objets.len(); decor::planter(&mut s, &d);
+    let (d, n): (Decor, usize) = Decor::lire(fichier)?.ok_or("décor absent")?; let mut s = chantier::lieu(PROGRAMMES, &d, &heures::parc()); chantier::ciel(&mut s, "ciel"); let premier = s.d.objets.len(); decor::planter(&mut s, &d); lointains::anneaux(&mut s, "collines", &[(420., 120., -8.), (330., 78., -8.)], -8.); lointains::nuages(&mut s, 5, 34, 1.);
     // le premier morceau est le sol : même matière que la pierre, plus l'ombre de ce qui bouge
     let m = s.d.objets[premier].parts[0].matiere; s.d.matieres[m].nom = "terre".into(); let reglages = s.d.matieres[m].reglages[8..].to_vec();
     let (p, t) = chantier::boule(48, |q| { let raie = (q.1.abs() < 0.22) as u8 as f32; let m = |a: f32, b: f32| a + (b - a) * raie; [m(0.62, 0.72), m(0.07, 0.6), m(0.06, 0.46)] }); let objet = chantier::forme(&mut s, "bille", &p, &t, [vec![0.; 8], reglages].concat(), true);

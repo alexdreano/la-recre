@@ -2,6 +2,23 @@
 
 Étude du 30 décembre 2026 sur Patatras, Plouf, Zou, Chut, Scritch, Badaboum, Boing et Paf : code lu, jeux photographiés en pleine partie, ordinateur et téléphone debout. Planches dans [`etude/`](etude/), une par jeu, plus `familles.webp`, qui met côte à côte le même élément vu par chaque jeu. Les autres jeux du site n'ont pas été étudiés. Dans la planche de Badaboum, les étoiles sont le décor seul, sans la tour ; dans celle de Scritch, seuls le papier et la toile montrent une vraie démo. La marche à suivre pour passer un jeu : [`MIGRER.md`](MIGRER.md).
 
+## Où en est le fonds, 30 décembre 2026
+
+Les éléments 1 à 9 de la liste existent, sans toucher à l'image de Paf (identique à l'octet). Planche : [`etude/fonds.webp`](etude/fonds.webp), refaite par `fonds/` (mode d'emploi en tête de `fonds/src/main.rs`).
+
+| Élément | Où | Comment s'en servir |
+|---|---|---|
+| Lumière à plusieurs heures | `moteur/src/heures.rs`, `commun/{air,heures,lieu}.wgsl`, `modeles/decor/jour.rs` | une liste de `Moment` (trois au plus) ; `Lieu` prépare le décor ; `Etat.jour = heures::jour(…, heure, …)` à chaque image. `heures::parc()` : matin, couchant, soir |
+| Lampes et leur clarté | `jour.rs` (`Lampe`, `carte`), `lampes.rs` | tout ce qui est près d'une lampe prend sa couleur, animaux compris |
+| Ciel, lune, étoiles, cumulus, ville, collines | `commun/ciel.wgsl`, `moteur/src/lointains.rs` | `chantier::ciel`, `lointains::nuages`, `lointains::anneaux("ville" ou "collines", …)` |
+| Arbres et semis | `modeles/decor/arbres.rs` | `rond`, `pleureur`, `pin`, `sapin` (neige), `cypres`, `palmier`, `semis` ; `fin` règle la finesse |
+| Bois, mosaïque, métal | `commun/matieres.wgsl`, `forme.rs` (`pave_bois`, `.matiere(…)`) | une seule matière pour tout le bâti : un seul dessin |
+| Terrazzo, pochoir | `commun/images.wgsl` (`calculee`), `matieres.wgsl` (`pochoir`) | calculé par la carte graphique au chargement : rien à télécharger |
+| Ours, tenues | `especes.rs`, `modeles/tenues.rs` | `sculpter_en("ours", &Tenue::nue().avec(Habit::Sac, …))` ; l'écharpe a quatre os à mener (`TRAINE`) |
+| Zones cachées hors de la vue | `decor::{zones, cacher}`, `Lieu::feuillages` | indispensable dans un grand lieu |
+
+**À savoir** : au loin, un arbre en fleurs se fait avec `rond(…, FLEURS, 0.2)` ; `arbre` s'y troue, et le changer changerait la baie de Paf. Les volumes de choc d'un décor restent au jeu, avec les mêmes mesures que le dessin. Restent les éléments 10 à 15.
+
 ## Ce que l'étude change aux travaux suivants
 
 **020, le moteur pour tous**

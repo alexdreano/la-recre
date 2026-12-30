@@ -28,12 +28,12 @@ Le modèle est [`temoin/`](temoin/) : une bille, un arbre, un renard, sans une l
 | Fichier du témoin | Rôle |
 |---|---|
 | `src/lib.rs` | le lieu que la physique touche, la lumière, et `Regles` : `avancer(dt, touches, aspect)`, `etat()`, `faits()`, `tableau()` |
-| `src/decor.wgsl`, `src/effets.wgsl` | les matières et les effets propres au jeu ; pierre et feuille viennent de `moteur/src/commun/decor.wgsl` |
+| `src/decor.wgsl` | les matières propres au jeu ; bâti et feuillage viennent de `moteur/src/commun/lieu.wgsl`, le ciel de `ciel.wgsl` |
 | `src/web.rs` | la classe `Jeu` offerte à la page, dix fonctions |
 | `src/main.rs` | bâtit le fichier du jeu (`batir`), le photographie (`photo`), cherche les images noires (`noir`) |
 | `web/index.html` | la page la plus courte possible |
 
-Ce que le moteur donne à tous, dans `moteur/src/` : `chantier.rs` (une scène bâtie par le code, ciel, caméra), `decor.rs` (décor préparé), `betes/` (animaux sculptés), `physique.rs` (relief, volumes, bille, points reliés), `horloge.rs` (pas fixe, hasard rejouable), `table.rs` (l'interface), `ecran.rs`, `chambre.rs` (contrôles), `telephone.rs` (application). Paf est derrière l'option `paf` : un autre jeu prend le moteur avec `default-features = false`.
+Ce que le moteur donne à tous, dans `moteur/src/` : `chantier.rs` (une scène bâtie par le code, ciel, caméra), `decor.rs` (décor préparé), `betes/` (animaux sculptés), `physique.rs` (relief, volumes, bille, points reliés), `horloge.rs` (pas fixe, hasard rejouable), `heures.rs` (la lumière du moment), `lointains.rs` (nuages, ville, collines), `table.rs` (l'interface), `ecran.rs`, `chambre.rs` (contrôles), `telephone.rs` (application). Paf est derrière l'option `paf` : un autre jeu prend le moteur avec `default-features = false`.
 
 ```bash
 cd outils/scene-test/temoin
@@ -48,7 +48,8 @@ PW=dossier CHROME=/opt/pw-browsers/chromium xvfb-run -a node web/essayer.mjs out
 - **Un module par jeu.** Mesuré le 30 décembre 2026 : le témoin pèse 0,57 Mo (0,24 compressé), Paf 1,13 (0,45), et chacun se compile en 45 secondes environ dans le cloud. Un seul module pour tous ferait télécharger les règles de sept jeux pour en ouvrir un, et chaque retouche d'un jeu changerait le fichier de tous les autres. Prix à payer : le moteur, environ 0,2 Mo compressé, est téléchargé une fois par jeu.
 - **La page** passe par `commun/rendu/moteur.js` : `charger` (programmes demandés ensemble, journal de démarrage, pannes entendues) et `avecSecours` (JavaScript si Rust ne démarre pas). `games/paf/rust/charger.js` en est l'original, gardé tant que la panne du MacBook Pro M2 s'y cherche : **une correction se recopie dans les deux**.
 - Les attributs d'une forme sont dans l'ordre que donne `rendu.rs` ; une matière du jeu les lit par leur nom (`e.position`, `e.normale`, `e.couleur`, ou `e.place`, `e.lumiere` pour un décor préparé). Une matière qui fait de l'ombre a aussi une entrée `vsOmbre`. `EXPLIQUE=1` dit où un programme est mal écrit.
-- La lumière préparée ne connaît encore qu'une heure (`CATALOGUE.md`, élément 1), et une ombre préparée au sommet se voit en escalier sur un grand sol : il faudra une image de lumière, comme sous le court de Paf.
+- La lumière a jusqu'à trois heures par lieu (`heures.rs`) ; le témoin en change toutes les 20 secondes. L'ombre d'un sol se lit dans une image vue de dessus, relief compris (`Lieu::sol`, `auSol` dans un programme) : préparée aux sommets, elle se verrait en escalier.
+- Ce qui existe déjà dans le fonds commun : tableau en tête de `CATALOGUE.md`. Le regarder avant de dessiner quoi que ce soit.
 
 ## Tenir la vitesse
 
