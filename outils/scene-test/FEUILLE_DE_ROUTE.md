@@ -40,7 +40,7 @@ Comment c'est rangé :
 
 - `moteur/src/scene.rs` : la scène, et `Etat`, tout ce qui change d'une image à l'autre ; `rendu.rs` dessine un `Etat`, sans savoir d'où il vient. `paquet.rs` ouvre `paf.bin`. Rien là-dedans ne connaît Paf.
 - `moteur/src/paf/partie.rs` : règles, animaux, balle, caméra, effets et décor vivant tiennent un `Etat` à jour. `web.rs` : la classe `Jeu` offerte à la page.
-- `moteur/src/jeu.rs` : ce que navigateur et téléphones partagent. `web.rs` et `natif.rs` (fonctions C) ne sont que des passages.
+- `moteur/src/ecran.rs`, `table.rs`, `telephone.rs` : ce que tous les jeux partagent (voir « Écrire un jeu dans le moteur » dans `MIGRER.md`). `jeu.rs` : ce que navigateur et téléphones partagent pour Paf. `web.rs` et `natif.rs` (fonctions C) ne sont que des passages.
 - `natif/ios/PafMoteur.swift` et `natif/android/PafMoteur.java` : la couche Metal ou Vulkan sous la page, rendue transparente ; se branchent sur n'importe quelle page web d'application, celle de Capacitor comprise. `games/paf/rust/natif.js` parle avec elles et imite la classe `Jeu`.
 - `agrandir.rs` : image calculée plus petite puis agrandie (`?reduire=67` dans l'application), par MetalFX sur un vrai appareil Apple, sinon par un lissage.
 - `app/animaux/` : la galerie 3D des animaux, dans l'application ; `galerie/` : son serveur de comparaison et ses contrôles.
@@ -185,7 +185,7 @@ En Rust, `index.html` précharge encore Three.js (691 ko, 0,17 comprimé) pour r
 - À porter en WGSL : l'éclairage standard de Three.js r170 (GGX, diffus / π, multi-diffusion), sa lecture d'environnement `textureCubeUV`, le liseré `LISERE`, le bruit `bn` et `bf` répété tous les 289 carreaux, la courbe de couleurs « Neutral ».
 - `node exporter.mjs debout 120 150` (30 s) écrit `moteur/scene/`, puis dans `moteur/` : `cargo run --release -- compter scene` et `-- photo scene 60 dossier opaque|scene|finale` (images de référence : la première, celle du milieu, la dernière).
 - Sous Linux : `apt-get install mesa-vulkan-drivers libvulkan1` donne une carte graphique logicielle à wgpu. `rustup target add wasm32-unknown-unknown` pour vérifier le web.
-- `rendu.rs` écrit un programme par matière en assemblant `commun/` (éclairage, décor cuit, image finale) et `paf/` (dessins propres au jeu). Une matière nouvelle s'ajoute dans `RECETTES` (`exporter.mjs`) et dans `paf/`. Changer un calcul de `games/paf` oblige à changer sa traduction.
+- `rendu.rs` écrit un programme par matière en assemblant `commun/` (éclairage, décor cuit, image finale) et ce que donne le jeu (`Programmes`, dans `scene.rs` ; pour Paf, `paf/programmes.rs`). Une matière nouvelle s'ajoute dans `RECETTES` (`exporter.mjs`) et dans `paf/`. Changer un calcul de `games/paf` oblige à changer sa traduction.
 - Three.js r170 ignore `envMapIntensity` quand le ciel vient de la scène : seule compte `environmentIntensity`.
 - Équité à revoir avant B8 : wgpu exige une couche alpha pour les poils (`alpha_to_coverage`), donc 64 bits par pixel au lieu de 32 ; et la profondeur en quatre points est gardée pour l'image finale. Une piste : écrire l'éloignement dans l'alpha.
 - wgpu 31 : `buffers`, `targets` et `bind_group_layouts` prennent des `Option` ; `TRANSIENT_ATTACHMENT` évite d'écrire la profondeur en mémoire ; `as_hal`, `as_hal_mut` et `raw_command_buffer` donnent accès à Metal pour MetalFX (`objc2-metal-fx`). Le crate `bevy_metalfx` est un exemple à lire.

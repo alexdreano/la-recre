@@ -21,6 +21,35 @@ Une étape = un essai qui passe, un commit, une note dans la file.
 6. **L'habiller.** Écran d'accueil du jeu, vignette (`portail/img/`, 1100 × 688), trois scènes, image de cube, miniatures, toutes prises dans le nouveau moteur et jugées en petit au milieu des autres.
 7. **Livrer.** `CLAUDE.md` (tableau, « Tester un changement »), `A_FAIRE.md`, puis `dev`.
 
+## Écrire un jeu dans le moteur
+
+Le modèle est [`temoin/`](temoin/) : une bille, un arbre, un renard, sans une ligne de Paf. Le recopier, changer le nom dans `Cargo.toml`, puis remplacer pièce par pièce.
+
+| Fichier du témoin | Rôle |
+|---|---|
+| `src/lib.rs` | le lieu que la physique touche, la lumière, et `Regles` : `avancer(dt, touches, aspect)`, `etat()`, `faits()`, `tableau()` |
+| `src/decor.wgsl`, `src/effets.wgsl` | les matières et les effets propres au jeu ; pierre et feuille viennent de `moteur/src/commun/decor.wgsl` |
+| `src/web.rs` | la classe `Jeu` offerte à la page, dix fonctions |
+| `src/main.rs` | bâtit le fichier du jeu (`batir`), le photographie (`photo`), cherche les images noires (`noir`) |
+| `web/index.html` | la page la plus courte possible |
+
+Ce que le moteur donne à tous, dans `moteur/src/` : `chantier.rs` (une scène bâtie par le code, ciel, caméra), `decor.rs` (décor préparé), `betes/` (animaux sculptés), `physique.rs` (relief, volumes, bille, points reliés), `horloge.rs` (pas fixe, hasard rejouable), `table.rs` (l'interface), `ecran.rs`, `chambre.rs` (contrôles), `telephone.rs` (application). Paf est derrière l'option `paf` : un autre jeu prend le moteur avec `default-features = false`.
+
+```bash
+cd outils/scene-test/temoin
+cargo test --profile rapide                                  # la bille ne traverse rien
+cargo run --profile rapide -- batir                          # web/temoin.bin, deux secondes
+cargo run --profile rapide -- photo dossier 2.4              # les trois formats
+cargo run --profile rapide -- film 150 800 450 | ffmpeg -f rawvideo -pix_fmt rgb24 -s 800x450 -r 30 -i - film.mp4
+cd .. ; PW=dossier node web/module.mjs temoin temoin/web     # le module du navigateur (npm i binaryen@124 dans PW)
+PW=dossier CHROME=/opt/pw-browsers/chromium xvfb-run -a node web/essayer.mjs outils/scene-test/temoin/web/index.html dossier pc
+```
+
+- **Un module par jeu.** Mesuré le 30 décembre 2026 : le témoin pèse 0,57 Mo (0,24 compressé), Paf 1,13 (0,45), et chacun se compile en 45 secondes environ dans le cloud. Un seul module pour tous ferait télécharger les règles de sept jeux pour en ouvrir un, et chaque retouche d'un jeu changerait le fichier de tous les autres. Prix à payer : le moteur, environ 0,2 Mo compressé, est téléchargé une fois par jeu.
+- **La page** passe par `commun/rendu/moteur.js` : `charger` (programmes demandés ensemble, journal de démarrage, pannes entendues) et `avecSecours` (JavaScript si Rust ne démarre pas). `games/paf/rust/charger.js` en est l'original, gardé tant que la panne du MacBook Pro M2 s'y cherche : **une correction se recopie dans les deux**.
+- Les attributs d'une forme sont dans l'ordre que donne `rendu.rs` ; une matière du jeu les lit par leur nom (`e.position`, `e.normale`, `e.couleur`, ou `e.place`, `e.lumiere` pour un décor préparé). Une matière qui fait de l'ombre a aussi une entrée `vsOmbre`. `EXPLIQUE=1` dit où un programme est mal écrit.
+- La lumière préparée ne connaît encore qu'une heure (`CATALOGUE.md`, élément 1), et une ombre préparée au sommet se voit en escalier sur un grand sol : il faudra une image de lumière, comme sous le court de Paf.
+
 ## Tenir la vitesse
 
 Repères à noter avant et après, sans carte graphique : appels par image (Paf : environ 265 debout), dessins, triangles, octets envoyés, programmes à traduire au premier démarrage, poids. Plafonds : **350 appels par image, 6 Mo par jeu hors musique** ; le premier démarrage ne doit pas demander plus de programmes que Paf (45), et moins si possible, car c'est ce qui fait attendre. Rien ne s'alloue pendant une image. Au repos (pause, onglet caché), rien ne se calcule. Un dépassement se paie ailleurs ou se réserve à l'ordinateur.

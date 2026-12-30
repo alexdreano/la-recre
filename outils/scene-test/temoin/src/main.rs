@@ -1,6 +1,7 @@
 //! Fabrique et contrôle le témoin, sans fenêtre. Dans temoin/ :
 //!   cargo run --profile rapide -- batir                  écrit web/temoin.bin (sol, arbre, renard)
 //!   cargo run --profile rapide -- photo dossier [s…]     le photographie aux trois formats, après s secondes de jeu
+//!   cargo run --profile rapide -- film 150 800 450      150 images sur la sortie, pour ffmpeg (voir chambre.rs)
 //!   cargo run --profile rapide -- noir 200               joue et dessine 200 images : aucune ne doit noircir
 #[cfg(target_arch = "wasm32")] fn main() {}
 #[cfg(not(target_arch = "wasm32"))] type Rien = Result<(), Box<dyn std::error::Error>>;
@@ -12,8 +13,9 @@ fn main() -> Rien {
     match a.iter().map(|s| s.as_str()).collect::<Vec<_>>()[..] {
         ["batir"] => batir()?,
         ["photo", d, ref n @ ..] => { fs::create_dir_all(d)?; for (nom, t) in FORMATS { for s in if n.is_empty() { &["0.8", "4"][..] } else { n } { let (scene, mut j) = lire()?; let mut c = Chambre::ouvrir(&scene)?; for k in 0..(s.parse::<f64>()? * 60.) as usize { j.avancer(1. / 60., robot(k), t.0 as f64 / t.1 as f64); } c.photo(&scene, j.etat(), t, &Path::new(d).join(format!("{nom}-{s}.png")))?; println!("{nom} {s} s : {} programmes, bille {:.2?}", c.moteur.tuyaux(), j.tableau()); } } }
+        ["film", n, l, h] => { let (scene, mut j) = lire()?; Chambre::ouvrir(&scene)?.film(&scene, &mut j, (l.parse()?, h.parse()?), n.parse()?, &mut std::io::stdout().lock(), |_, k| robot(k))?; }
         ["noir", n] => { let (scene, mut j) = lire()?; if !Chambre::ouvrir(&scene)?.noir(&scene, &mut j, n.parse()?, |_, k| robot(k))? { std::process::exit(1); } }
-        _ => { eprintln!("temoin batir|photo|noir : voir l'en-tête de src/main.rs"); std::process::exit(2) }
+        _ => { eprintln!("temoin batir|photo|film|noir : voir l'en-tête de src/main.rs"); std::process::exit(2) }
     } Ok(())
 }
 #[cfg(not(target_arch = "wasm32"))]

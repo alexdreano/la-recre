@@ -13,6 +13,8 @@ impl Chambre {
     /// rouge, vert, bleu
     pub fn tirer(&mut self, s: &Scene, e: &Etat, t: (u32, u32)) -> Result<Vec<u8>, Box<dyn std::error::Error>> { self.moteur.dessiner(&self.app, &self.file, s, e, t, Etape::Finale, None); let v = pollster::block_on(self.moteur.relire(&self.app, &self.file, Etape::Finale)?)?; Ok(v.chunks(4).flat_map(|c| [c[0], c[1], c[2]]).collect()) }
     pub fn photo(&mut self, s: &Scene, e: &Etat, t: (u32, u32), vers: &Path) -> Rien { let v = self.tirer(s, e, t)?; ecrire_png(vers, &v, t.0, t.1) }
+    /// `n` images, trente par seconde, en rouge-vert-bleu à la suite : `… | ffmpeg -f rawvideo -pix_fmt rgb24 -s 800x450 -r 30 -i - film.mp4`
+    pub fn film<R: Regles>(&mut self, s: &Scene, r: &mut R, t: (u32, u32), n: usize, vers: &mut impl std::io::Write, mut robot: impl FnMut(&R, usize) -> u32) -> Rien { for k in 0..n * 2 { let q = robot(r, k); r.avancer(1. / 60., q, t.0 as f64 / t.1 as f64); if k % 2 == 1 { vers.write_all(&self.tirer(s, r.etat(), t)?)?; } } Ok(()) }
     /// `n` images d'affilée d'une partie menée par `robot` : points incalculables, et images bien plus sombres que la précédente
     pub fn noir<R: Regles>(&mut self, s: &Scene, r: &mut R, n: usize, mut robot: impl FnMut(&R, usize) -> u32) -> Result<bool, Box<dyn std::error::Error>> {
         let t = (422, 195); let (mut faux, mut sombres, mut avant) = (0, 0, 0f64);
