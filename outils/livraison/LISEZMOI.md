@@ -21,5 +21,6 @@
 | Sujet | Où |
 |---|---|
 | Site, adresses et réglages Cloudflare | [outils/cloudflare/LISEZMOI.md](../cloudflare/LISEZMOI.md) |
+| Mac d'Apple, de GitHub ou à soi, et runners | [natif/MACS.md](../../natif/MACS.md) |
 | Applications, versions et clés | [natif/LISEZMOI.md](../../natif/LISEZMOI.md) |
 | Suppression des branches fusionnées | [menage.yml](../../.github/workflows/menage.yml) |

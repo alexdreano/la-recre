@@ -14,3 +14,6 @@ App/App/config.xml
 
 # Raccourci vers node_modules, refait par « cap sync » : cassé dans une copie neuve, il empêche GitHub Pages de publier
 App/CapApp-SPM/symlinks
+
+# Écrit par ci_scripts/ci_post_clone.sh, sur les Mac d'Apple
+App/TestFlight

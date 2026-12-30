@@ -8,7 +8,8 @@ LC_ALL=$LANG
 export LANG LC_ALL FASTLANE_SKIP_UPDATE_CHECK=1 FASTLANE_HIDE_CHANGELOG=1 FASTLANE_OPT_OUT_USAGE=1 FASTLANE_SKIP_DOCS=1
 
 # Le Ruby de macOS est trop ancien : prendre celui de Homebrew s'il est là. Pareil pour Java 21 et le SDK Android.
-if [ -z "${CI:-}" ]; then
+# MAC_A_SOI : un Mac à soi, qui travaille pour GitHub Actions.
+if [ -z "${CI:-}" ] || [ "${MAC_A_SOI:-}" = true ]; then
   for d in /opt/homebrew/opt/ruby/bin /usr/local/opt/ruby/bin; do
     if [ -x "$d/bundle" ]; then PATH="$d:$PATH"; break; fi
   done
