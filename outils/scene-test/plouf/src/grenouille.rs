@@ -21,7 +21,8 @@ pub const VISAGE: usize = 30;
         for c in 0..2 { for (k, (r0, r1, gras, teinte, l)) in [(0, (0.155, 0.095, 0.035, 0.06, 0.4)), (1, (0.095, 0.054, 0.02, 0.18, 0.4)), (3, (0.092, 0.068, 0.006, 0.06, 0.25)), (4, (0.068, 0.047, 0.006, 0.18, 0.25))] { let p = tour(&chair(r0, r1, gras, l), 20, [1.; 3]); let b = os(c, k) as f32; met(&p, &|_| [b, b, 0., 0.], &|_| [teinte as f32, l as f32, (r0 + gras) as f32, 1.]); } for (k, p) in [(2, palme(0.31, 0.185, 0.056)), (5, palme(0.14, 0.11, 0.04))] { let b = os(c, k) as f32; met(&p, &|_| [b, b, 0., 0.], &|q| [q.c[0] as f32, q.c[1] as f32, q.c[2] as f32, 2.]); } } let _ = TAU; o
     }
 }
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Mine { Bien, Joie, Oups, Clin }
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Mine { Bien, /// yeux fermés de joie ; `Ravi` : bouche grande ouverte, yeux ouverts
+    Joie, Oups, Ravi }
 /// comment elle se tient : `e` de 0, assise, à 1, détendue ; `m` bras en avant pour amortir ; `n` bras levés ; `bat` : les jambes battent (en vol)
 #[derive(Clone, Copy, Default, Debug)] pub struct Tenue { pub e: f64, pub m: f64, pub n: f64, pub bat: f64 }
 /// une matrice qui étire
@@ -39,4 +40,4 @@ pub fn poser(corps: Rep, tete: Rot, t: Tenue) -> [Rep; OS] {
 /// place de la i-ème fleur de la couronne, sur la tête
 pub fn couronne(i: usize) -> Rep { let t = (i as f64 - 2.) * 0.5; Rep { r: Rot::z(-t * 0.75) * Rot::x(-0.35) * Rot::y(i as f64), p: V(libm::sin(t) * 0.36, 0.87 + libm::cos(t) * 0.22, -0.03 - t.abs() * 0.02) } }
 /// ce que lit la carte graphique : les os, puis le visage (humeur ; paupières ; regard)
-pub fn matrices(l: &[Rep; OS], mine: Mine, regard: (f64, f64), clin: f64) -> Vec<f32> { let mut o = vec![0f32; 1024]; for (i, r) in l.iter().enumerate() { o[i * 16..i * 16 + 16].copy_from_slice(&r.m4()); } let v = VISAGE * 16; o[v] = match mine { Mine::Joie => 1., Mine::Oups => 2., _ => 0. }; o[v + 1] = clin as f32; o[v + 2] = regard.0 as f32; o[v + 3] = regard.1 as f32; o }
+pub fn matrices(l: &[Rep; OS], mine: Mine, regard: (f64, f64), clin: f64) -> Vec<f32> { let mut o = vec![0f32; 1024]; for (i, r) in l.iter().enumerate() { o[i * 16..i * 16 + 16].copy_from_slice(&r.m4()); } let v = VISAGE * 16; o[v] = match mine { Mine::Joie => 1., Mine::Oups => 2., Mine::Ravi => 3., _ => 0. }; o[v + 1] = clin as f32; o[v + 2] = regard.0 as f32; o[v + 3] = regard.1 as f32; o }
