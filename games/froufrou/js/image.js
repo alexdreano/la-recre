@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.min.js';
 import { LOW } from './sdf.js';
 
 export function creerImage(R) {
+  if (R.rust) { const I = R.rust.chaine(R); return { taille: I.taille, rendre(Sc, c, d, o = {}) { R.setRenderTarget(I.A); R.render(Sc, c); I.finir(c, o.net || [d + 1.6, d + 9, d + 46], { flou: o.flou ?? 4.6, eclat: o.eclat ?? .8, sat: o.sat ?? 1.1, ombre: o.ombre || '#3a1a5c', expo: o.expo ?? 1 }); } }; }
   const cible = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o });
   const A = cible({ depthBuffer: true, samples: devicePixelRatio > 1.4 ? 2 : 4 }), loin = cible(), flou = cible(), q1 = cible(), q2 = cible(), h1 = cible(), h2 = cible(), o1 = cible({ type: undefined }), o2 = cible({ type: undefined }); A.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
