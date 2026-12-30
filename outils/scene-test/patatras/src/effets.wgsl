@@ -2,7 +2,8 @@
 fn vs_eclats(e: E, i: u32) -> S {
   let q = COINS[i]; var p = e.position; var t = e.uv.x; var a = e.uv.y; var al = e.a; let T = V.oeil.w;
   if (e.s > 9.) { let d = vec3f(26., 7., 26.); let o = vec3f(V.oeil.x, 0., V.oeil.z) - d * vec3f(.5, 0., .5); let g = e.uv.y; var w = e.position * d + vec3f(.55, -.34, .3) * T * (.6 + g * .8) - o; p = o + w - d * floor(w / d); p.x += sin(T * (.7 + g) + g * 40.) * .35; p.z += cos(T * (.5 + g * .7) + g * 70.) * .35; a = T * (1. + g * 2.) + g * 50.; let z = -(V.vue * vec4f(p, 1.)).z; al = e.a * lisse(.9, 2.4, z) * lisse(7., 6.2, p.y) * lisse(0., .25, p.y); }
-  let c = V.vue * vec4f(p, 1.); let m = V.proj * vec4f(c.xy + q * t * .5, c.zw); let z = m.w * .5 + m.z * .5; return S(vec4f(m.xy, z, m.w), vec3f(p.y, 0., 0.), q * .5, vec4f(e.couleur, al), vec4f(select(e.s, 2., e.s > 9.), a, 0., 0.));
+  let c = V.vue * vec4f(p, 1.); if (e.s < .5) { al *= lisse(1.1, 2.3, -c.z); } // une bouffée tout contre la caméra ferait une tache
+  let m = V.proj * vec4f(c.xy + q * t * .5, c.zw); let z = m.w * .5 + m.z * .5; return S(vec4f(m.xy, z, m.w), vec3f(p.y, 0., 0.), q * .5, vec4f(e.couleur, al), vec4f(select(e.s, 2., e.s > 9.), a, 0., 0.));
 }
 fn fs_eclats(s: S) -> vec4f {
   let f = s.x.x; let a = s.x.y; let ca = cos(a); let sa = sin(a); var q = vec2f(ca * s.uv.x + sa * s.uv.y, -sa * s.uv.x + ca * s.uv.y); let jour = airDe(vec3f(0., 1., 0.), 1.) * V.bas3.w + V.soleils[0].couleur.rgb * .22 + V.rebond.rgb * V.milieu3.w * .6; var k = 0.; var c = s.c.rgb;
