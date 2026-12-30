@@ -5,7 +5,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export { THREE, mergeGeometries };
 export const PI = Math.PI, borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), doux = (a, b, v) => { v = borne((v - a) / (b - a)); return v * v * (3 - 2 * v); }, mou = (dt, k) => 1 - Math.exp(-dt * k), C = c => new THREE.Color(c), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 let graine = 7; export const semer = n => { graine = n; }; export const alea = () => (graine = graine * 16807 % 2147483647) / 2147483647, rnd = (a, b) => a + alea() * (b - a), tire = l => l[Math.floor(alea() * l.length)];
-export const leger = matchMedia('(hover: none) and (pointer: coarse)').matches || new URLSearchParams(location.search).has('tactile');
+import { tactile } from '../../commun/rendu/doigt.js';
+export { tactile as leger };
+const leger = tactile;
 
 /* ── Lumière du moment et forme du chemin, lues par toutes les matières ── */
 export const NC = 54; // nœuds du chemin envoyés à la carte graphique, un tous les 4 m

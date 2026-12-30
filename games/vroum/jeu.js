@@ -90,7 +90,7 @@ export function start(root, { tactile, done }) {
   /* ── Une fraction de seconde de course ── */
   const cmd = { gaz: 0, frein: 0, dir: 0, saut: false };
   function commandes() {
-    const g = (held.has('R') ? 1 : 0) - (held.has('L') ? 1 : 0); cmd.dir = g || (Math.abs(tact.x) < .1 ? 0 : Math.sign(tact.x) * Math.min(1, (Math.abs(tact.x) - .1) * 1.35)); cmd.frein = held.has('D') || tact.frein ? 1 : 0; cmd.gaz = tactile && !cmd.frein || held.has('U') ? 1 : 0; cmd.saut = held.has('S');
+    const g = (held.has('R') ? 1 : 0) - (held.has('L') ? 1 : 0); cmd.dir = g || (Math.abs(tact.x) < .1 ? 0 : Math.sign(tact.x) * Math.min(1, (Math.abs(tact.x) - .1) * 1.35)); cmd.frein = held.has('D') || tact.frein ? 1 : 0; cmd.gaz = (tactile || document.documentElement.classList.contains('touch')) && !cmd.frein || held.has('U') ? 1 : 0; cmd.saut = held.has('S');
     if (NIVEAUX[niv].aide && moi.v > 6 && !moi.derive) { const W = P.lire(P.LARG, moi.i), q = P.place(moi.i + P.en(6 + moi.v * .5), borne(moi.d, -W * .4, W * .4)), e = -angle(Math.atan2(q.x - moi.x, q.z - moi.z) - moi.cap); cmd.dir = borne(cmd.dir + borne(e * 1.6, -.75, .75) * (cmd.dir ? .35 : .8), -1, 1); } return cmd; // niveau doux : la route guide un peu le volant
   }
   function update(dt) {
