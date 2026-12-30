@@ -13,3 +13,14 @@
 **Note du 2026-12-30T04:14Z.** Étape 2 (règles) faite : `outils/scene-test/patatras/` (`plan.rs`, `chute.rs`, `regles.rs`, `robot.rs`). `patatras robots 120` : 0 faute (rien ne se traverse, rien ne se coince) ; `patatras-js.mjs` rejoue les mêmes touches dans le vrai jeu : 23 suites sur 24 identiques jusqu'à la première chute, chutes 98 contre 95. La 24e : le JavaScript accepte ou non un saut lâché 0,05 s trop tôt selon un arrondi ; en Rust le délai est de 4 pas (0,0375 s). Corrigé en passant : un bras ou un pied restait coincé dans un mur pendant la chute. `Jeu.pose` attend du dessin les 13 articulations au moment de tomber.
 Étape 1 (photos) : celles de `etude/patatras.webp` suffisent pour commencer ; refaire les mêmes angles pour comparer à la fin.
 Suite : étape 3, le parc (`patatras/src/lieu.rs`) avec le fonds commun, puis l'animal sur la planche.
+
+**Note du 2026-12-30T04:23Z.** Étape 3 commencée : le parc entier est bâti (`patatras/src/lieu.rs`, `peinture.rs`, `matieres.wgsl`) et photographié aux trois heures, sans animal. Dans `patatras/` : `cargo run --profile rapide -- lieu photos 0 1 2` (une minute ; `GARDE=1` pour ne pas rebâtir, `VUE=place`). Compté : décor 4,8 Mo comprimé, 104 000 images de feuilles, 245 zones dont 30 à 125 à l'écran, 37 à 133 dessins, 9 programmes ; la peinture (3072 × 2048) n'est pas encore dans un fichier.
+
+Prochaine étape précise :
+1. `patatras/src/pose.rs` : l'animal sur la planche, d'après `animate()` et `Animal.pose` (`games/patatras/jeu.js`, `perso.js`). Pieds imposés sur la planche, genoux et coudes par deux os, flips (`Figure::geste`), prises, glisses ; donner `Jeu.pose` (13 points, ordre dans `chute.rs`) et, pendant la chute, l'inverse : des 13 points vers les os. Les cinq animaux et leurs tenues existent (`sculpter_en`, exemple dans `fonds/src/main.rs`). L'écharpe : quatre os à partir de `TRAINE`, à mener par `physique::Fil`.
+2. `planche.rs` : planche d'après `planche.js` (trois décors), roues qui tournent.
+3. La caméra de `camera()` ; sur téléphone, voir l'animal de trois quarts et non de dos.
+4. Effets : poussière, étoiles, étincelles, pétales, jets du bassin.
+5. `web.rs` et la page `games/patatras/rust/`, sur le modèle du témoin.
+
+À surveiller : fichier sous 6 Mo hors musique et 350 appels (133 dessins vus de haut, chacun avec sa liaison : regrouper si besoin) ; ombre du mur sur la fresque absente ; murets de l'escalier à regarder de près ; peinture du sol à comprimer (aplats).
