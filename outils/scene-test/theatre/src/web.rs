@@ -28,6 +28,7 @@ impl Jeu {
     #[allow(clippy::too_many_arguments)] pub fn programme(&mut self, nom: &str, vs: &str, fs: &str, trous: &str, attributs: &[u8], images: u32, exemplaires: bool) { self.p.programmer(&self.app, nom, vs, fs, trous, attributs, images, exemplaires); }
     #[allow(clippy::too_many_arguments)] pub fn matiere_libre(&mut self, id: u32, programme: &str, faces: u8, fondu: u32, ecrit: bool, teste: bool, decale: i32, reglages: &[f32], images: &[u32]) -> Result<(), JsError> { self.p.matiere_libre(&self.app, &self.file, id, Matiere { programme: programme.into(), faces, fondu, ecrit, teste, decale, v: [0.; 48], image: 0, cible: 0, tourne: false, net: false }, reglages, images).map_err(non) }
     #[allow(clippy::too_many_arguments)] pub fn forme_libre(&mut self, id: u32, pas: u16, grains: bool, sommets: &[u8], indices: &[u32], exemplaires: &[f32], x: f32, y: f32, z: f32, rayon: f32) { self.p.former_libre(&self.app, id, pas, grains, sommets, indices, exemplaires, [x, y, z], rayon); }
+    pub fn exemplaires(&mut self, id: u32, l: &[f32]) { self.p.exemplaires(&self.app, id, l); }
     pub fn base() -> String { crate::peintre::base() }
     pub fn oublier(&mut self, id: u32) { self.p.oublier(id); }
     pub fn image(&mut self, id: usize, l: u32, h: u32, octets: &[u8], srgb: bool, repete: bool) -> usize { self.p.illustrer(&self.app, &self.file, id, (l, h), octets, srgb, repete) }
