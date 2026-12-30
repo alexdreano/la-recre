@@ -101,6 +101,34 @@ export class Jeu {
         }
     }
     /**
+     * @param {number} id
+     * @param {number} l
+     * @param {number} h
+     * @param {HTMLImageElement} s
+     * @param {boolean} retourner
+     * @param {boolean} srgb
+     * @param {number} repete
+     * @returns {number}
+     */
+    coller_image(id, l, h, s, retourner, srgb, repete) {
+        const ret = wasm.jeu_coller_image(this.__wbg_ptr, id, l, h, s, retourner, srgb, repete);
+        return ret >>> 0;
+    }
+    /**
+     * @param {number} id
+     * @param {number} l
+     * @param {number} h
+     * @param {HTMLCanvasElement} s
+     * @param {boolean} retourner
+     * @param {boolean} srgb
+     * @param {number} repete
+     * @returns {number}
+     */
+    coller_toile(id, l, h, s, retourner, srgb, repete) {
+        const ret = wasm.jeu_coller_toile(this.__wbg_ptr, id, l, h, s, retourner, srgb, repete);
+        return ret >>> 0;
+    }
+    /**
      * dessins, triangles, programmes de la dernière image
      * @returns {Uint32Array}
      */
@@ -621,6 +649,9 @@ function __wbg_get_imports() {
             const ret = arg0.constructor;
             return ret;
         },
+        __wbg_copyExternalImageToTexture_31b893b81cb7b8c1: function() { return handleError(function (arg0, arg1, arg2, arg3) {
+            arg0.copyExternalImageToTexture(arg1, arg2, arg3);
+        }, arguments); },
         __wbg_createBindGroupLayout_db62c0c8d59c1362: function() { return handleError(function (arg0, arg1) {
             const ret = arg0.createBindGroupLayout(arg1);
             return ret;
@@ -1105,6 +1136,9 @@ function __wbg_get_imports() {
         __wbg_set_aspect_537204792f1b8363: function(arg0, arg1) {
             arg0.aspect = __wbindgen_enum_GpuTextureAspect[arg1];
         },
+        __wbg_set_aspect_a0d2ec02ac36ad91: function(arg0, arg1) {
+            arg0.aspect = __wbindgen_enum_GpuTextureAspect[arg1];
+        },
         __wbg_set_aspect_cc2c0aaff9e71e54: function(arg0, arg1) {
             arg0.aspect = __wbindgen_enum_GpuTextureAspect[arg1];
         },
@@ -1249,6 +1283,9 @@ function __wbg_get_imports() {
         __wbg_set_fail_op_6c342d0f685f7b1e: function(arg0, arg1) {
             arg0.failOp = __wbindgen_enum_GpuStencilOperation[arg1];
         },
+        __wbg_set_flip_y_8b65d9376250483a: function(arg0, arg1) {
+            arg0.flipY = arg1 !== 0;
+        },
         __wbg_set_format_0e9595f136034b67: function(arg0, arg1) {
             arg0.format = __wbindgen_enum_GpuTextureFormat[arg1];
         },
@@ -1378,6 +1415,9 @@ function __wbg_get_imports() {
         __wbg_set_mip_level_db088ef5b22ed2c3: function(arg0, arg1) {
             arg0.mipLevel = arg1 >>> 0;
         },
+        __wbg_set_mip_level_f81a7b607dfbcabd: function(arg0, arg1) {
+            arg0.mipLevel = arg1 >>> 0;
+        },
         __wbg_set_mipmap_filter_f96145b9e64d5e29: function(arg0, arg1) {
             arg0.mipmapFilter = __wbindgen_enum_GpuMipmapFilterMode[arg1];
         },
@@ -1408,7 +1448,13 @@ function __wbg_get_imports() {
         __wbg_set_operation_db4a536bc52f6dae: function(arg0, arg1) {
             arg0.operation = __wbindgen_enum_GpuBlendOperation[arg1];
         },
+        __wbg_set_origin_gpu_origin_2d_dict_63f7f56381c4b561: function(arg0, arg1) {
+            arg0.origin = arg1;
+        },
         __wbg_set_origin_gpu_origin_3d_dict_097019584e936064: function(arg0, arg1) {
+            arg0.origin = arg1;
+        },
+        __wbg_set_origin_gpu_origin_3d_dict_414e7c070890d61b: function(arg0, arg1) {
             arg0.origin = arg1;
         },
         __wbg_set_pass_op_b17feb07de60d284: function(arg0, arg1) {
@@ -1416,6 +1462,9 @@ function __wbg_get_imports() {
         },
         __wbg_set_power_preference_5c924792c0b7d1a5: function(arg0, arg1) {
             arg0.powerPreference = __wbindgen_enum_GpuPowerPreference[arg1];
+        },
+        __wbg_set_premultiplied_alpha_1ec726434ebf6618: function(arg0, arg1) {
+            arg0.premultipliedAlpha = arg1 !== 0;
         },
         __wbg_set_primitive_a63d47cd359ade98: function(arg0, arg1) {
             arg0.primitive = arg1;
@@ -1471,6 +1520,27 @@ function __wbg_get_imports() {
         __wbg_set_size_gpu_extent_3d_dict_d5012481f53e341b: function(arg0, arg1) {
             arg0.size = arg1;
         },
+        __wbg_set_source_e5fc3a33e6f48818: function(arg0, arg1) {
+            arg0.source = arg1;
+        },
+        __wbg_set_source_html_canvas_element_30c90114fae14792: function(arg0, arg1) {
+            arg0.source = arg1;
+        },
+        __wbg_set_source_html_image_element_8762638848209955: function(arg0, arg1) {
+            arg0.source = arg1;
+        },
+        __wbg_set_source_html_video_element_02538162de62bc38: function(arg0, arg1) {
+            arg0.source = arg1;
+        },
+        __wbg_set_source_image_data_21d1342473aaf35c: function(arg0, arg1) {
+            arg0.source = arg1;
+        },
+        __wbg_set_source_offscreen_canvas_decda434111d4f94: function(arg0, arg1) {
+            arg0.source = arg1;
+        },
+        __wbg_set_source_video_frame_60b38a4956b9024e: function(arg0, arg1) {
+            arg0.source = arg1;
+        },
         __wbg_set_src_factor_8d9aaf6b8f9272ee: function(arg0, arg1) {
             arg0.srcFactor = __wbindgen_enum_GpuBlendFactor[arg1];
         },
@@ -1520,6 +1590,9 @@ function __wbg_get_imports() {
             arg0.texture = arg1;
         },
         __wbg_set_texture_cb63e74fbc1881b2: function(arg0, arg1) {
+            arg0.texture = arg1;
+        },
+        __wbg_set_texture_d0d27a9dd77cabee: function(arg0, arg1) {
             arg0.texture = arg1;
         },
         __wbg_set_timestamp_writes_8e405402c9aa6a30: function(arg0, arg1) {
@@ -1588,8 +1661,14 @@ function __wbg_get_imports() {
         __wbg_set_write_mask_9b151e942e8fef96: function(arg0, arg1) {
             arg0.writeMask = arg1 >>> 0;
         },
+        __wbg_set_x_7ffbd55d1211f918: function(arg0, arg1) {
+            arg0.x = arg1 >>> 0;
+        },
         __wbg_set_x_e1dd17c522389a59: function(arg0, arg1) {
             arg0.x = arg1 >>> 0;
+        },
+        __wbg_set_y_1fff04704ad9d0cc: function(arg0, arg1) {
+            arg0.y = arg1 >>> 0;
         },
         __wbg_set_y_3d6c599a88a9d48b: function(arg0, arg1) {
             arg0.y = arg1 >>> 0;
@@ -1673,12 +1752,12 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000004: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("any")], shim_idx: 448, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__36);
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__38);
             return ret;
         },
         __wbindgen_generic_0000000000000005: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("undefined")], shim_idx: 448, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__37);
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__39);
             return ret;
         },
         __wbindgen_generic_0000000000000006: function(arg0) {
@@ -1734,15 +1813,15 @@ function wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bin
     }
 }
 
-function wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__36(arg0, arg1, arg2) {
-    const ret = wasm.wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__36(arg0, arg1, arg2);
+function wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__38(arg0, arg1, arg2) {
+    const ret = wasm.wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__38(arg0, arg1, arg2);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
 }
 
-function wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__37(arg0, arg1, arg2) {
-    const ret = wasm.wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__37(arg0, arg1, arg2);
+function wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__39(arg0, arg1, arg2) {
+    const ret = wasm.wasm_bindgen_2f4b693a9211a874___convert__closures_____invoke___wasm_bindgen_2f4b693a9211a874___sys__JsNullable_wgpu_d65ed4e5cf864c2a___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_608f92abc48d28da___result__Result_____wasm_bindgen_2f4b693a9211a874___JsError___true__39(arg0, arg1, arg2);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }

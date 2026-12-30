@@ -60,6 +60,8 @@ impl Jeu {
     pub fn toile(&mut self, id: usize, l: u32, h: u32, mips: bool, repete: usize) -> usize { self.p.toile(&self.app, id, l, h, mips, repete) }
     /// une image de nombres à virgule (demis : deux octets chacun)
     pub fn nombres(&mut self, id: usize, l: u32, h: u32, demis: &[u8], repete: usize) -> usize { self.p.nombres(&self.app, &self.file, id, (l, h), demis, repete) }
+    #[allow(clippy::too_many_arguments)] pub fn coller_toile(&mut self, id: usize, l: u32, h: u32, s: web_sys::HtmlCanvasElement, retourner: bool, srgb: bool, repete: usize) -> usize { self.p.coller(&self.app, &self.file, id, (l, h), wgpu::ExternalImageSource::HTMLCanvasElement(s), retourner, srgb, repete) }
+    #[allow(clippy::too_many_arguments)] pub fn coller_image(&mut self, id: usize, l: u32, h: u32, s: web_sys::HtmlImageElement, retourner: bool, srgb: bool, repete: usize) -> usize { self.p.coller(&self.app, &self.file, id, (l, h), wgpu::ExternalImageSource::HTMLImageElement(s), retourner, srgb, repete) }
     pub fn border(&mut self, id: usize, repete: usize) { self.p.border(id, repete); }
     /// montre une image sur la toile, telle quelle : la page la lit ensuite. quoi : voir `copier`
     pub fn montrer(&mut self, id: usize, quoi: usize) { use wgpu::CurrentSurfaceTexture as T; let t = match self.surface.get_current_texture() { T::Success(t) | T::Suboptimal(t) => t, _ => return }; self.p.montrer(&self.app, &self.file, id, quoi, &t.texture.create_view(&Default::default()), self.reglage.format); self.file.present(t); }

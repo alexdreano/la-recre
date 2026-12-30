@@ -6,3 +6,5 @@ struct S { @builtin(position) p: vec4f, @location(0) v: vec2f }
 @fragment fn copier(e: S) -> @location(0) vec4f { return textureSampleLevel(t, s, e.v, 0.); }
 @fragment fn opacite(e: S) -> @location(0) vec4f { return vec4f(vec3f(textureSampleLevel(t, s, e.v, 0.).a), 1.); }
 @fragment fn ecran(e: S) -> @location(0) vec4f { let c = max(textureSampleLevel(t, s, e.v, 0.).rgb, vec3f(0.)); return vec4f(select(1.055 * pow(c, vec3f(1. / 2.4)) - .055, c * 12.92, c <= vec3f(.0031308)), 1.); }
+// chaque point pesé par ce qu'il couvre : sans cela, un bord découpé noircit au loin
+@fragment fn reduire(e: S) -> @location(0) vec4f { let d = .5 / vec2f(textureDimensions(t)); var c = vec4f(0.); for (var i = 0; i < 4; i++) { let q = textureSampleLevel(t, s, e.v + d * vec2f(f32(i % 2) * 2. - 1., f32(i / 2) * 2. - 1.), 0.); c += vec4f(q.rgb * (q.a + .004), q.a); } return vec4f(c.rgb / (c.a + .016), c.a * .25); }
