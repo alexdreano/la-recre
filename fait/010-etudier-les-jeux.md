@@ -13,3 +13,13 @@
 **Fini quand** `CATALOGUE.md` suffit à une session qui repart de zéro pour construire le premier élément, et que son début dit ce que l'étude change aux travaux 020, 030 et 040.
 
 **Note du 2026-12-30T01:47Z.** Passage 1 : code des huit jeux et du moteur lu, photos prises. Trouvé : la lumière cuite du moteur mélange couleur et heure (SOLEIL, VERS et couchant fixes dans modeles/decor/lumiere.rs et paf/decor.wgsl), donc un seul moment possible ; le maillot est soudé au corps ; quatre des cinq animaux de Patatras existent déjà (renard, roux, lapin, raton ; manque l'ours). Suite : regarder les photos restantes, compter les appels, écrire CATALOGUE.md et les planches dans etude/.
+
+## Bilan, 2026-12-30T02:03Z
+
+**Fait** : les huit jeux lus et photographiés (tous les lieux et moments, ordinateur ; un choix debout). `CATALOGUE.md` réécrit : ce que l'étude change à 020, 030 et 040, quinze éléments communs dans l'ordre, format de lumière à construire en premier, familles, physique, charte, comptages. Neuf planches dans `etude/` (1,6 Mo). `MIGRER.md` y renvoie. Aucun jeu ne change.
+
+**Vérifié** : photos regardées ; `verifier.mjs` et `essai-jeux.mjs` passent ; `hors-ligne.json` inchangé.
+
+**Limites** : les étoiles de Badaboum sont le décor seul ; pour Scritch, quatre supports sur six sont pris depuis l'accueil et un seul debout ; les appels par image ne sont comptés que debout, sur un ou deux moments par jeu. Aucune vitesse mesurée.
+
+**Choix pris** : deux façons de tenir l'ombre (préparée pour un lieu fixe, vivante pour ce qui défile) ; Badaboum garde sa physique, Scritch reste sur Rapier.
