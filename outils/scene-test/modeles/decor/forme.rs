@@ -3,7 +3,10 @@ use crate::geo::*;
 pub type C3 = [f64; 3];
 /// matières d'un point, lues par `commun/lieu.wgsl` dans un lieu à plusieurs heures
 pub const UNI: u8 = 0; pub const PLANCHES: u8 = 1; pub const PIECE: u8 = 2; pub const MOSAIQUE: u8 = 3; pub const METAL: u8 = 4; /// herbe rase et terre
-pub const TERRE: u8 = 5;
+pub const TERRE: u8 = 5; /// toits de tuiles, damier, papier peint, faïence, crépi, tissu, pavés de rue
+pub const TUILE: u8 = 6; pub const DAMIER: u8 = 7; pub const PAPIER: u8 = 8; pub const FAIENCE: u8 = 9; pub const CREPI: u8 = 10; pub const TISSU: u8 = 11; pub const PAVES: u8 = 12; /// roche en strates, tissu rayé, tissu à étoiles, vitre allumée la nuit, dos de livre (uv : son numéro, sa hauteur de 0 à 1), papier peint uni
+pub const ROCHE: u8 = 13; pub const RAYURE: u8 = 14; pub const ETOILES: u8 = 15; pub const VITRE: u8 = 16; pub const LIVRE: u8 = 17; pub const VOLET: u8 = 18; /// métal doré d'intérieur, qui brille même loin des fenêtres
+pub const DORE: u8 = 19;
 /// un point : place, normale, couleur propre, brillance (0 mat, 1 poli), lueur propre
 #[derive(Clone, Copy)] pub struct Pt { pub p: V, pub n: V, pub c: C3, pub poli: f64, pub lueur: f64, /// place dans la matière, en mètres (planches, mosaïque), et laquelle : `UNI`, `PLANCHES`…
     pub uv: [f64; 2], pub genre: u8 }
