@@ -22,6 +22,7 @@ pub const JAMBES: [usize; 2] = [34, 38];
 pub const QUEUE: usize = 42;
 pub const N_QUEUE: usize = 6;
 pub const N_OS: usize = QUEUE + N_QUEUE;
+pub const TRAINE: usize = N_OS;
 /// les deux dernières places du squelette portent l'expression et le vent dans les poils
 pub const VISAGE: usize = 62;
 
@@ -34,7 +35,8 @@ pub struct Gabarit {
     pub paume: f64, pub doigt: f64,
     pub oreille: [f64; 3], pub milieu_oreille: [f64; 3], pub bout_oreille: [f64; 3],
     pub queue: Vec<[f64; 3]>, /// 0 : la queue se tient toute seule, 1 : elle pend et suit
-    pub molle: f64,
+    pub molle: f64, /// ce qui traîne derrière, une écharpe par exemple : cinq points, quatre os à partir de `TRAINE`. Vide : rien
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub traine: Vec<[f64; 3]>,
 }
 /// où pointent les bras au repos
 pub const REPOS_BRAS: V = V(0.76, -0.65, 0.);
@@ -61,7 +63,7 @@ impl Gabarit {
             o[j + 2] = Rep { r: DROIT, p: w(self.cheville) }; o[j + 3] = Rep { r: DROIT, p: w(self.orteils) };
         }
         for i in 0..N_QUEUE { let (a, b) = (v(self.queue[i]), v(self.queue[i + 1])); o[QUEUE + i] = Rep { r: Rot::selon(b - a, V(1., 0., 0.)), p: a }; }
-        o
+        o.extend(self.traine.windows(2).map(|w| Rep { r: Rot::selon(v(w[1]) - v(w[0]), V(1., 0., 0.)), p: v(w[0]) })); o
     }
     /// un doigt dans le repère de la main (y vers les doigts, x vers le pouce, à multiplier par −1 pour la droite, −z vers la paume) : racine, pli, bout. 0 : le pouce
     pub fn doigt_au_repos(&self, f: usize) -> (V, V, V) {

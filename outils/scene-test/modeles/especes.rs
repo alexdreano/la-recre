@@ -29,7 +29,7 @@ fn tache(p: V, f: f64) -> f64 { let q = p * f; let a = (q.0 + 1.3 * (q.1 * 0.7 +
 fn vague(p: V) -> f64 { (p.0 * 85.).sin() * (p.1 * 70. + p.2 * 50.).cos() }
 
 fn gabarit(epaule: f64, hanche: f64, oreille: [[f64; 3]; 3], queue: Vec<[f64; 3]>, molle: f64) -> Gabarit {
-    let h = hanche; Gabarit { hanche: [h, 0.35, 0.], genou: [h + 0.016, 0.208, 0.024], cheville: [h + 0.022, 0.08, -0.014], orteils: [h + 0.034, 0.03, 0.066], bout_pied: [h + 0.04, 0.03, 0.13], bassin: 0.37, ventre: 0.475, poitrine: 0.595, cou: 0.755, tete: [0., 0.815, 0.015], epaule: [epaule, 0.695, -0.004], bras: 0.17, avant: 0.16, paume: 0.064, doigt: 0.07, oreille: oreille[0], milieu_oreille: oreille[1], bout_oreille: oreille[2], queue, molle }
+    let h = hanche; Gabarit { hanche: [h, 0.35, 0.], genou: [h + 0.016, 0.208, 0.024], cheville: [h + 0.022, 0.08, -0.014], orteils: [h + 0.034, 0.03, 0.066], bout_pied: [h + 0.04, 0.03, 0.13], bassin: 0.37, ventre: 0.475, poitrine: 0.595, cou: 0.755, tete: [0., 0.815, 0.015], epaule: [epaule, 0.695, -0.004], bras: 0.17, avant: 0.16, paume: 0.064, doigt: 0.07, oreille: oreille[0], milieu_oreille: oreille[1], bout_oreille: oreille[2], queue, molle, traine: vec![] }
 }
 /// une rondeur générale : `k` élargit le ventre, `m` les membres
 fn rondeurs(k: f64, m: f64) -> Rondeurs { Rondeurs { bassin: V(0.172 * k, 0.13, 0.156 * k), ventre: V(0.182 * k, 0.15, 0.172 * k), poitrine: V(0.15 * (0.4 + 0.6 * k), 0.135, 0.134 * (0.4 + 0.6 * k)), cou: 0.092, cuisse: 0.092 * m.min(1.02), genou: 0.066 * m.min(1.02), cheville: 0.053 * m.min(1.04), pied: 0.064 * m.min(1.05), epaule: 0.056 * m, coude: 0.046 * m, poignet: 0.04 * m.min(1.05), main: 0.041, doigt: 0.0195, ourlet: 0.41, col: 0.775 } }
@@ -109,13 +109,21 @@ fn patron(nom: &str) -> Option<Patron> {
                 corps: Box::new(move |p| { let v = doux(0.02, -0.03, V(p.0, (p.1 - 0.5) * 0.55, 0.).long() - 0.11) * doux(0.02, 0.08, p.2) * doux(0.4, 0.44, p.1); (melc(rose, clair, v), 0.009) }), bras: Box::new(move |u| (melc(rose, vif, 0.8 * doux(0.62, 0.8, u)), 0.008)), jambe: Box::new(move |u| (melc(rose, vif, 0.8 * doux(0.55, 0.75, u)), 0.008)), mains: vif,
                 tete: Box::new(move |q| { let a = q.0.abs(); let joue = doux(1.3, 0.4, V((a - 0.165) / 0.06, (q.1 - 0.085) / 0.05, 0.).long()) * doux(0., 0.05, q.2); let groin = doux(0.225, 0.238, q.2); (melc(melc(rose, clair, 0.5 * doux(0.09, 0.05, q.1)), vif, (0.45 * joue).max(groin)), 0.009 * (1. - groin)) }),
                 queue: Box::new(move |u, _| (melc(rose, vif, 0.6 * u), 0.004)), gros: [0.026, 0.021, 0.019, 0.018, 0.017, 0.016, 0.012], pompon: None } }
+        "ours" => { let (brun, clair, fonce, miel) = (h("#b8743f"), h("#ffe0b6"), h("#6b3d2a"), h("#f0bf84"));
+            Patron { nom: "ours", g: gabarit(0.154, 0.098, [[0.138, 1.12, -0.026], [0.172, 1.19, -0.03], [0.208, 1.26, -0.032]], courte(), 0.9), r: rondeurs(1.09, 1.14), taille: T,
+                crane: { let mut l = tete(V(0.228, 0.192, 0.196), (V(0.134, 0.078, 0.048), V(0.124, 0.102, 0.112)), (V(0.034, 0.082, 0.204), V(0.052, 0.042, 0.05)), (V(0., 0.038, 0.182), 0.032)); l.push((0.05, cone(TETE, V(0., 0.098, 0.13), V(0., 0.1, 0.218), 0.086, 0.056))); l },
+                oreilles: Oreilles { forme: Forme::Ronde, large: 0.08, epais: 0.042, creux: 0.026, devant: V(0.32, 0., 1.), dos: Box::new(move |u| (melc(brun, fonce, 0.35 * doux(0.6, 1., u)), 0.022)), dedans: Box::new(move |_| (melc(miel, clair, 0.4), 0.014)) },
+                oeil: (0.097, 0.158), ry: V(0.046, 0.059, 0.034), nez: Nez::Truffe(V(0., 0.127, 0.268), V(0.038, 0.027, 0.023), "#3a2322"), dents: false, bouche: [0.074, 0.056, 0.13, 0.024], peau_oeil: "#a86838", iris: "#6a3a1c", sourcil: "#6b3d2a",
+                corps: Box::new(move |p| { let v = doux(0.02, -0.02, V(p.0, (p.1 - 0.5) * 0.55, 0.).long() - 0.115) * doux(0.02, 0.08, p.2) * doux(0.4, 0.44, p.1); (melc(melc(brun, fonce, 0.3 * doux(0., -0.12, p.2)), miel, v), mel(0.03, 0.048, doux(0.72, 0.8, p.1))) }), bras: Box::new(move |u| (melc(brun, fonce, 0.45 * doux(0.62, 0.9, u)), 0.023)), jambe: Box::new(move |u| (melc(brun, fonce, 0.4 * doux(0.55, 0.85, u)), 0.025)), mains: melc(brun, fonce, 0.4),
+                tete: Box::new(move |q| { let a = q.0.abs(); let museau = doux(1.12, 0.86, V(q.0 / 0.098, (q.1 - 0.082) / 0.074, 0.).long() + 0.03 * vague(q)) * doux(0.1, 0.15, q.2); let sourcils = doux(0.03, 0.015, V((a - 0.085) * 0.7, q.1 - 0.268, 0.).long()) * doux(0., 0.05, q.2) * 0.5; (melc(melc(brun, fonce, 0.2 * doux(0.25, 0.33, q.1)), clair, museau.max(sourcils)), mel(mel(0.019, 0.038, doux(0.12, 0.22, a) * doux(0.24, 0.08, q.1)), 0.009, museau)) }),
+                queue: Box::new(move |_, _| (brun, 0.036)), gros: [0.026; 7], pompon: Some((V(0., 0.42, -0.2), 0.056)) } }
         _ => return None,
     })
 }
 
-pub fn modele(nom: &str) -> Option<Modele> {
+pub fn modele(nom: &str, tenue: &Tenue) -> Option<Modele> {
     let Patron { nom, g, r, taille, crane, oreilles, oeil, ry, nez, dents, bouche, peau_oeil, iris, sourcil, corps: robe, bras, jambe, mains, tete: robe_tete, queue: robe_queue, gros, pompon } = patron(nom)?;
-    let c = corps(g.clone(), r.clone()); let mut m = Modele::nouveau(nom, g.clone()); let f3 = |c: C3| c.map(|v| v as f32); let (p, o) = (f3(hexa(peau_oeil)), f3(hexa(iris)));
+    let c = corps(g.clone(), r.clone(), tenue.maillot()); let mut m = Modele::nouveau(nom, g.clone()); let f3 = |c: C3| c.map(|v| v as f32); let (p, o) = (f3(hexa(peau_oeil)), f3(hexa(iris)));
     m.bouche = [bouche[0] as f32, bouche[1] as f32, bouche[2] as f32, bouche[3] as f32, p[0], p[1], p[2], 0.]; m.yeux = [o[0], o[1], o[2], 0.];
     /* corps */
     let (e, d) = (V::from(g.epaule), REPOS_BRAS.unit()); let l_bras = g.bras + g.avant;
@@ -123,7 +131,7 @@ pub fn modele(nom: &str) -> Option<Modele> {
         let a = V(p.0.abs(), p.1, p.2); let u = (a - e).dot(d) / l_bras; let flou = 0.02 * (p.2 * 90.).sin();
         let ((couleur, poil), peigne) = if u > 0.12 && (a - e).le_long(d).long() < 0.085 { (bras(u + flou), V(d.0 * p.0.signum(), d.1, d.2)) } else if p.1 < 0.32 { let (c, l) = jambe((0.32 - p.1) / 0.3 + flou); ((c, l * doux(0., 0.035, p.1)), V(0., -1., 0.15)) } else { (robe(p), V(0., -1., 0.1)) };
         Peau { couleur, poil, peigne, genre: Genre::Poil, bord: -0.05 } };
-    poser_corps(&c, &peau, &mut m); poser_mains(&g, &r, &move |_, _| Peau { couleur: mains, poil: 0.007, peigne: V(0., -1., 0.), genre: Genre::Poil, bord: -0.05 }, &mut m);
+    poser_corps(&c, &peau, &mut m); poser_mains(&g, &r, &move |_, _| Peau { couleur: mains, poil: 0.007, peigne: V(0., -1., 0.), genre: Genre::Poil, bord: -0.05 }, tenue.a(Habit::Eponges), &mut m);
     /* tête */
     let t = V::from(g.tete); let vrai = move |v: V| t + v * taille; let mut l: Vec<(f64, Bout)> = crane.into_iter().map(|(k, b)| { let d = b.d; (k * taille, Bout { os: b.os, d: Box::new(move |p: V| d((p - t) * (1. / taille)) * taille) }) }).collect(); l.push((0.04, cone(COU, V(0., g.cou - 0.03, 0.), t + V(0., 0.03, 0.), r.cou * 0.9, r.cou * 0.95)));
     let Oreilles { forme, large, epais, creux, devant, dos, dedans } = oreilles;
@@ -155,7 +163,8 @@ pub fn modele(nom: &str) -> Option<Modele> {
         habiller(Morceau { filet: mailler(&b.d, c - V(0.05, 0.05, 0.05), c + V(0.05, 0.05, 0.05), 0.0055, 3), bouts: vec![&b], creux: None, souplesse: 0.01, peindre: Box::new(move |_, _| Peau { couleur: teinte, poil: 0.007, peigne: V(s, 0.3, 0.), genre: Genre::Poil, bord: -0.05 }) }, &mut m); }
     /* bandeau */
     let c3 = crane.clone(); let bandeau = move |p: V| { let q = p - t; let h = q.1 - 0.315 - 0.14 * q.2 + 0.09 * doux(0.05, -0.14, q.2); (((c3(p) - 0.004).abs() - 0.008).max(0.).hypot((h.abs() - 0.015).max(0.)) - 0.007).max(-0.02) };
-    habiller(Morceau { filet: mailler(&bandeau, V(-0.32, t.1 + 0.1, -0.28), V(0.32, t.1 + 0.42, 0.32), 0.0085, 3), bouts: vec![&os], creux: None, souplesse: 0.01, peindre: Box::new(|_, _| Peau { couleur: [1.; 3], poil: 0., peigne: NUL, genre: Genre::Eponge, bord: 0.05 }) }, &mut m);
+    if tenue.a(Habit::Eponges) { habiller(Morceau { filet: mailler(&bandeau, V(-0.32, t.1 + 0.1, -0.28), V(0.32, t.1 + 0.42, 0.32), 0.0085, 3), bouts: vec![&os], creux: None, souplesse: 0.01, peindre: Box::new(|_, _| Peau { couleur: [1.; 3], poil: 0., peigne: NUL, genre: Genre::Eponge, bord: 0.05 }) }, &mut m); }
+    tenue.poser(&*crane, t, taille, oeil, &c, &mut m);
     /* queue */
     let q: Vec<V> = g.queue.iter().map(|p| V::from(*p)).collect();
     if let Some((ou, rayon)) = pompon { let b = boule(QUEUE + 3, ou, V(rayon, rayon * 0.96, rayon * 0.9)); habiller(Morceau { filet: mailler(&b.d, ou - V(0.1, 0.1, 0.1), ou + V(0.1, 0.1, 0.1), 0.0105, 3), bouts: vec![&b], creux: None, souplesse: 0.02, peindre: Box::new(move |p, _| { let (couleur, poil) = robe_queue(0.5, p); Peau { couleur, poil, peigne: V(0., -0.3, -0.4), genre: Genre::Poil, bord: -0.05 } }) }, &mut m); }

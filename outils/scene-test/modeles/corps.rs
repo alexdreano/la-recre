@@ -25,7 +25,9 @@ fn jambe(g: &Gabarit, r: &Rondeurs, k: usize) -> Vec<(f64, Bout)> {
 /// plat dessous : le pied repose sur le sol
 fn poser(d: f64, p: V) -> f64 { tailler(d, 0.004 - p.1, 0.02) }
 
-pub fn corps(g: Gabarit, r: Rondeurs) -> Corps {
+/// `maillot` : le haut sans manches, soudé au corps ; sinon le corps est nu
+pub fn corps(g: Gabarit, r: Rondeurs, maillot: bool) -> Corps { let c = corps_(g, r); if maillot { return c; } Corps { coupe: Arc::new(|_| 1.), maillot: Arc::new(|_| 9.), tout: c.nu.clone(), ..c } }
+fn corps_(g: Gabarit, r: Rondeurs) -> Corps {
     let f = |l: Vec<(f64, Bout)>| Arc::new(l); let (t, b, j) = (f(tronc(&g, &r)), [0, 1].map(|k| f(bras(&g, &r, k))), [0, 1].map(|k| f(jambe(&g, &r, k))));
     let nu: F = { let (t, b, j) = (t.clone(), b.clone(), j.clone()); Arc::new(move |p| { let d = argile(&t, p); let k = (p.0 > 0.) as usize; let a = fondre(d, argile(&b[k], p), 0.035); let q = fondre(d, poser(argile(&j[k], p), p), 0.05); a.min(q).min(poser(argile(&j[1 - k], p), p)) }) };
     // ce que le tissu laisse à nu : emmanchures, encolure plus basse devant, dessous de l'ourlet. Négatif sous le tissu
@@ -44,7 +46,7 @@ pub fn poser_corps<'a>(c: &'a Corps, peindre: &'a (dyn Fn(V, V) -> Peau + Sync),
     habiller(Morceau { filet, bouts, creux: Some(&creux), souplesse: 0.022, peindre: Box::new(move |p, n| { let bord = (-coupe(p)).clamp(-0.05, 0.05); let mut q = peindre(p, n); q.bord = bord; if bord > 0.012 { q.genre = Genre::Tissu; q.poil = 0.; } else { q.poil *= doux(0.004, 0.012, -bord).max(0.3); } q }) }, vers);
 }
 /// une main gantée de poils courts : paume, pouce et trois doigts
-pub fn poser_mains(g: &Gabarit, r: &Rondeurs, peindre: &(dyn Fn(V, V) -> Peau + Sync), vers: &mut Modele) {
+pub fn poser_mains(g: &Gabarit, r: &Rondeurs, peindre: &(dyn Fn(V, V) -> Peau + Sync), eponge: bool, vers: &mut Modele) {
     let repos = g.repos();
     for k in 0..2 {
         let s = [-1., 1.][k]; let m = BRAS[k]; let h = repos[m + MAIN]; let au = |v: V| h * V(v.0 * s, v.1, v.2); let q = r.main;
@@ -56,7 +58,7 @@ pub fn poser_mains(g: &Gabarit, r: &Rondeurs, peindre: &(dyn Fn(V, V) -> Peau + 
         let filet = mailler(&sep, c - V(e, e, e), c + V(e, e, e), 0.0066, 4);
         habiller(Morceau { filet, bouts: l.iter().map(|b| &b.1).collect(), creux: Some(&sep), souplesse: 0.006, peindre: Box::new(peindre) }, vers);
         // le bracelet d'éponge, à la couleur du camp, couvre la jointure
-        let d = h.r.1; let (a, b) = (h.p - d * 0.048, h.p + d * 0.004); let anneau = move |p: V| { let u = (p - a).dot(d) / (b - a).long(); let w = (p - a).le_long(d).long(); let l = (b - a).long(); tailler(((w - (r.poignet + 0.004)).abs() - 0.009).max(0.).hypot(((u - 0.5).abs() * l - l * 0.5 + 0.009).max(0.)) - 0.009, -1., 0.001) };
+        if !eponge { continue; } let d = h.r.1; let (a, b) = (h.p - d * 0.048, h.p + d * 0.004); let anneau = move |p: V| { let u = (p - a).dot(d) / (b - a).long(); let w = (p - a).le_long(d).long(); let l = (b - a).long(); tailler(((w - (r.poignet + 0.004)).abs() - 0.009).max(0.).hypot(((u - 0.5).abs() * l - l * 0.5 + 0.009).max(0.)) - 0.009, -1., 0.001) };
         let filet = mailler(&anneau, h.p - V(0.1, 0.1, 0.1), h.p + V(0.1, 0.1, 0.1), 0.006, 3); let os = libre(m + AVANT, |_| 0.);
         habiller(Morceau { filet, bouts: vec![&os], creux: None, souplesse: 0.01, peindre: Box::new(|_, _| Peau { couleur: [1.; 3], poil: 0., peigne: NUL, genre: Genre::Eponge, bord: 0.05 }) }, vers);
     }

@@ -6,8 +6,9 @@ pub mod corps;
 pub mod decor;
 pub mod renard;
 pub mod especes;
+pub mod tenues;
 use crate::{geo::*, betes::{bete::*, squelette::*}};
-use champ::*; use maillage::*;
+use champ::*; use maillage::*; pub use tenues::*;
 
 /// ce qu'est la peau en un point
 #[derive(Clone, Copy)]
@@ -15,7 +16,8 @@ pub struct Peau { pub couleur: [f64; 3], /// longueur du poil, en mètres
     pub poil: f64, /// vers où il est couché, au repos
     pub peigne: V, pub genre: Genre, /// distance au bord du tissu : positive sur le tissu
     pub bord: f64 }
-#[derive(Clone, Copy, PartialEq, Debug)] #[repr(u8)] pub enum Genre { Poil = 0, Tissu = 1, Truffe = 2, Oreille = 3, Eponge = 4, Oeil = 5, Bouche = 6 }
+#[derive(Clone, Copy, PartialEq, Debug)] #[repr(u8)] pub enum Genre { Poil = 0, Tissu = 1, Truffe = 2, Oreille = 3, Eponge = 4, Oeil = 5, Bouche = 6, /// tissu à sa propre couleur : écharpe, sac, chaussures
+    Etoffe = 7 }
 
 /// une couleur « #rrggbb » dans le calcul de la lumière
 pub fn hexa(h: &str) -> [f64; 3] { [1, 3, 5].map(|i| { let v = u8::from_str_radix(&h[i..i + 2], 16).unwrap() as f64 / 255.; if v < 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) } }) }
@@ -48,5 +50,6 @@ pub fn habiller(m: Morceau, vers: &mut Modele) {
 }
 
 /// sculpte une espèce
-pub fn sculpter(nom: &str) -> Option<Modele> { match nom { "renard" => Some(renard::modele()), _ => especes::modele(nom) } }
+pub fn sculpter(nom: &str) -> Option<Modele> { sculpter_en(nom, &Tenue::sport()) }
+pub fn sculpter_en(nom: &str, tenue: &Tenue) -> Option<Modele> { match nom { "renard" => Some(renard::modele(tenue)), _ => especes::modele(nom, tenue) } }
 pub const SCULPTEES: [&str; 9] = ["renard", "lapin", "tamia", "panda", "raton", "neige", "koala", "roux", "cochon"];

@@ -6,7 +6,7 @@ pub fn gabarit() -> Gabarit {
         hanche: [0.092, 0.35, 0.], genou: [0.108, 0.208, 0.024], cheville: [0.114, 0.08, -0.014], orteils: [0.126, 0.03, 0.066], bout_pied: [0.132, 0.03, 0.13],
         bassin: 0.37, ventre: 0.475, poitrine: 0.595, cou: 0.755, tete: [0., 0.815, 0.015], epaule: [0.146, 0.695, -0.004], bras: 0.17, avant: 0.16, paume: 0.064, doigt: 0.07,
         oreille: [0.15, 1.15, -0.012], milieu_oreille: [0.2, 1.272, -0.026], bout_oreille: [0.252, 1.42, -0.038],
-        queue: vec![[0., 0.4, -0.13], [0., 0.385, -0.255], [0., 0.42, -0.38], [0., 0.505, -0.48], [0., 0.62, -0.545], [0., 0.745, -0.565], [0., 0.865, -0.54]], molle: 0.6,
+        queue: vec![[0., 0.4, -0.13], [0., 0.385, -0.255], [0., 0.42, -0.38], [0., 0.505, -0.48], [0., 0.62, -0.545], [0., 0.745, -0.565], [0., 0.865, -0.54]], molle: 0.6, traine: vec![]
     }
 }
 fn rondeurs() -> Rondeurs {
@@ -14,8 +14,8 @@ fn rondeurs() -> Rondeurs {
 }
 const ROUX: &str = "#e2834a"; const FONCE: &str = "#b9622c"; const CREME: &str = "#fff1de"; const BRUN: &str = "#4a2a24"; const ROSE: &str = "#f0a08e";
 
-pub fn modele() -> Modele {
-    let g = gabarit(); let r = rondeurs(); let c = corps(g.clone(), r.clone()); let mut m = Modele::nouveau("renard", g.clone());
+pub fn modele(tenue: &Tenue) -> Modele {
+    let g = gabarit(); let r = rondeurs(); let c = corps(g.clone(), r.clone(), tenue.maillot()); let mut m = Modele::nouveau("renard", g.clone());
     let (roux, fonce, creme, brun, rose) = (hexa(ROUX), hexa(FONCE), hexa(CREME), hexa(BRUN), hexa(ROSE));
     let c3 = |c: [f64; 3]| c.map(|v| v as f32); let (p, o) = (c3(hexa("#d9692a")), c3(hexa("#c8792c"))); m.bouche = [0.066, 0.062, 0.12, 0.024, p[0], p[1], p[2], 0.]; m.yeux = [o[0], o[1], o[2], 0.];
     /* corps */
@@ -29,7 +29,7 @@ pub fn modele() -> Modele {
     };
     poser_corps(&c, &peau, &mut m);
     /* mains */
-    let paume = hexa("#7a4a40"); poser_mains(&g, &r, &move |_, _| Peau { couleur: melc(brun, paume, 0.12), poil: 0.007, peigne: V(0., -1., 0.), genre: Genre::Poil, bord: -0.05 }, &mut m);
+    let paume = hexa("#7a4a40"); poser_mains(&g, &r, &move |_, _| Peau { couleur: melc(brun, paume, 0.12), poil: 0.007, peigne: V(0., -1., 0.), genre: Genre::Poil, bord: -0.05 }, tenue.a(Habit::Eponges), &mut m);
     /* tête */
     const T: f64 = 1.16; let t = V::from(g.tete); let au = move |x: f64, y: f64, z: f64| t + V(x, y, z) * T; let au1 = au; let au = move |x: f64, y: f64, z: f64| t + V(x, y, z); let mut l: Vec<(f64, Bout)> = vec![
         (0., boule(TETE, au(0., 0.158, -0.018), V(0.22, 0.186, 0.192))), (0.07, boule(TETE, au(0., 0.225, 0.045), V(0.165, 0.115, 0.135)))];
@@ -70,7 +70,8 @@ pub fn modele() -> Modele {
         let filet = mailler(&b.d, c - V(0.05, 0.05, 0.05), c + V(0.05, 0.05, 0.05), 0.0055, 3); habiller(Morceau { filet, bouts: vec![&b], creux: None, souplesse: 0.01, peindre: Box::new(move |_, _| Peau { couleur: melc(brun, fonce, 0.25), poil: 0.007, peigne: V(s, 0.3, 0.), genre: Genre::Poil, bord: -0.05 }) }, &mut m); }
     /* bandeau : posé sur le crâne, sous les oreilles derrière, sur le front devant */
     let c2 = crane.clone(); let bandeau = move |p: V| { let q = p - t; let h = q.1 - 0.315 - 0.14 * q.2 + 0.09 * doux(0.05, -0.14, q.2); let d = c2(p); (((d - 0.004).abs() - 0.008).max(0.).hypot((h.abs() - 0.015).max(0.)) - 0.007).max(-0.02) };
-    let os = libre(TETE, |_| 0.); habiller(Morceau { filet: mailler(&bandeau, V(-0.3, t.1 + 0.1, -0.28), V(0.3, t.1 + 0.42, 0.3), 0.0085, 3), bouts: vec![&os], creux: None, souplesse: 0.01, peindre: Box::new(|_, _| Peau { couleur: [1.; 3], poil: 0., peigne: NUL, genre: Genre::Eponge, bord: 0.05 }) }, &mut m);
+    let os = libre(TETE, |_| 0.); if tenue.a(Habit::Eponges) { habiller(Morceau { filet: mailler(&bandeau, V(-0.3, t.1 + 0.1, -0.28), V(0.3, t.1 + 0.42, 0.3), 0.0085, 3), bouts: vec![&os], creux: None, souplesse: 0.01, peindre: Box::new(|_, _| Peau { couleur: [1.; 3], poil: 0., peigne: NUL, genre: Genre::Eponge, bord: 0.05 }) }, &mut m); }
+    tenue.poser(&crane2b, t, T, oeil, &c, &mut m);
     /* queue : mince à la base, ventrue, pointe blanche */
     let q: Vec<V> = g.queue.iter().map(|p| V::from(*p)).collect(); let gros = [0.04, 0.06, 0.092, 0.112, 0.108, 0.076, 0.022]; let queue: Vec<(f64, Bout)> = (0..N_QUEUE).map(|i| (0.05, cone(QUEUE + i, q[i], q[i + 1], gros[i], gros[i + 1]))).collect(); let queue = std::sync::Arc::new(queue); let f = { let l = queue.clone(); move |p: V| argile(&l, p) };
     let filet = mailler(&f, V(-0.2, 0.24, -0.74), V(0.2, 0.95, -0.05), 0.016, 5); let q2 = q.clone();

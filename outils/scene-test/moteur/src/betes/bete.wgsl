@@ -57,9 +57,11 @@ fn peint(s: S) -> vec4f {
   } else if (g == 5u) { large = max(max(fu.x, fu.y), 1e-5); c = oeil(s, n, v); }
   else if (g <= 1u && s.d.y > 0.) {
     // maillot en maille : couleur du camp, liserés clairs, bande sur les côtés, empreinte dans le dos
-    let camp = s.camp; base = mix(camp, camp * .72, lisse(.62, .44, s.b.y)); base = mix(base, vec3f(.97, .95, .9), net(abs(abs(s.b.z - .004) - .03) - .009) * step(.08, abs(s.b.x)) * step(s.b.y, .68)); if (s.b.z < 0.) { base = mix(base, vec3f(.98, .96, .92), net(empreinte(vec2f(s.b.x, s.b.y - .578) / 1.25))); } base = mix(base, vec3f(.98, .96, .92), net(s.d.y - .0088));
+    let camp = s.camp; let raies = M.reglages[3].w; let seconde = unpack4x8unorm(bitcast<u32>(M.reglages[2].w)).rgb; if (raies > 0.) { base = mix(camp, seconde * seconde, net((abs(fract(s.b.y * raies) - .5) - .25) / raies)); } else {
+    base = mix(camp, camp * .72, lisse(.62, .44, s.b.y)); base = mix(base, vec3f(.97, .95, .9), net(abs(abs(s.b.z - .004) - .03) - .009) * step(.08, abs(s.b.x)) * step(s.b.y, .68)); if (s.b.z < 0.) { base = mix(base, vec3f(.98, .96, .92), net(empreinte(vec2f(s.b.x, s.b.y - .578) / 1.25))); } base = mix(base, vec3f(.98, .96, .92), net(s.d.y - .0088)); }
     let tr = s.b.xy * vec2f(230., 170.); let fin = lisse(.9, .3, large * 230.); let maille = sin(tr.x * 3.1416 + 1.57 * floor(tr.y)) * sin(tr.y * 6.2832); n = normalize(n + s.t * 0. + vec3f(maille * .06, 0., maille * .05) * fin); base *= 1. + .07 * maille * fin; c = lumiereDouce(base, n, s.t, v, s.m, creux, .12, 0.);
   } else if (g == 4u) { let camp = s.camp; let k = h3(floor(s.b * 420.)); let pres = lisse(.8, .2, large * 420.); n = normalize(n + (k - .5) * .9 * pres); base = mix(camp, vec3f(1.), .06) * (1. - .22 * pres * k.x); c = lumiereDouce(base, n, s.t, v, s.m, creux, .3, 0.); }
+  else if (g == 7u) { let q = s.b * 210.; let fin = lisse(.9, .3, large * 210.); let maille = sin(q.x + 1.57 * floor(q.y * .5)) * sin(q.y * 2.) + .6 * sin(q.z * 1.3) * sin(q.y * 2.); n = normalize(n + vec3f(maille * .05, 0., maille * .05) * fin); c = lumiereDouce(base * (1. + .05 * maille * fin), n, s.t, v, s.m, creux, .12, 0.); }
   else if (g == 2u) { let k = h3(floor(s.b * 700.)); n = normalize(n + (k - .5) * .12); c = eclairer(Surface(base, n, v, .3, 0., .02), s.m, n) + base * .1; }
   else { base *= .72 + .2 * step(s.d.z, .02); if (g == 6u) { let q = bouche(s.b, os[62]); base = mix(base, q.rgb, q.a); } c = lumiereDouce(base, n, s.t, v, s.m, creux, 0., 0.); }
   if (BRUME) { c = embrumer(c, s.m); } return vec4f(c, select(recul(s.ecran), alpha, PELAGE));
