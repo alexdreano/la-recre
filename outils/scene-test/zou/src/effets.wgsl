@@ -2,6 +2,12 @@
 fn vs_voute(i: u32) -> S { return vs_ciel(i); }
 // le ciel commun, sous un voile de hauts nuages
 fn fs_voute(s: S) -> vec4f { var c = fs_ciel(s); let v = normalize(s.d); let nu = V.haut3.w; let so = V.soleils[0].couleur.rgb; let s1 = so / max(max(so.r, so.g), max(so.b, .01)); if (v.y > .04) { let p = v.xz / (v.y + .2) * vec2f(.8, 1.5) + V.oeil.w * .004; let f = bf(p + bf(p * .8 + 50.) * .7 + 60.); let m = max(dot(v, V.astre.xyz), 0.); c = vec4f(mix(c.rgb, mix(V.milieu3.rgb, mix(s1, vec3f(1.), .6), .7 + .3 * pow(m, 4.)), lisse(.5, .84, f) * lisse(.04, .25, v.y) * mix(.5, .18, nu)), c.a); } return c; }
+fn vs_cotes(e: E) -> S { return vs_loin(e); }
+// La côte au loin : des collines derrière la maison et le village, des îles éparses au large. reglages[0] : (hauteur, large)
+fn fs_cotes(s: S) -> vec4f {
+  let k = s.x.y; let a = s.c.x; let r = M.reglages[0]; let p = vec2f(cos(a), sin(a)) * (3.4 + k * 1.7) + 40. + k * 17.; let e = .012; let t = vec2f(-sin(a), cos(a)) * e; let q0 = bf(p); let ile = mix(1., lisse(.46, .62, q0), r.y); let h = (.16 + (.72 * q0 + .06 * bn(p * 14.) + .02 * bn(p * 60.)) * ile) * r.x - .17 * r.y; let pente = (bf(p + t) - bf(p - t)) / e; let y = s.uv.y; let g = h - y; let al = clamp(g / max(fwidth(g), .0005) + .5, 0., 1.);
+  let q = vec2f(a * (24. + 6. * k), y * 11.) + 90.; let bosse = bn(q) * .6 + bn(q * 2.3 + 5.) * .4; let n = normalize(-s.d * .8 + vec3f(-sin(a), 0., cos(a)) * (-pente * .16 + (bosse - .5) * .7) + vec3f(0., .75, 0.)); let c = mix(vec3f(.12, .30, .16), vec3f(.40, .50, .22), lisse(.3, .75, bosse + g * .5)); return vec4f(auLoin(c, n, clamp(.42 + .14 * k + .4 * lisse(.35, 0., y), 0., .95)), al);
+}
 // Les bancs de nuages de chaque côté : des nappes tournées vers l'œil, éclairées comme des volumes. couleur : (dessin, sens, hasard) ; s : largeur
 fn vs_nuee(e: E) -> S {
   let c = e.position; let o = V.oeil.xyz; let f = normalize(vec3f(o.x - c.x, 0., o.z - c.z) + vec3f(.0001, 0., 0.)); let d = vec3f(f.z, 0., -f.x); let ha = e.s * .5; let p = c + d * e.uv.x * e.s * .5 + vec3f(0., (e.uv.y - .32) * ha + sin(V.oeil.w * .25 + e.couleur.z * 20.) * .4, 0.); let D = length(p - o); let k = e.couleur.x;
@@ -47,7 +53,7 @@ fn vs_eclats(e: E, i: u32) -> S {
   let c = V.vue * vec4f(p, 1.); let m = V.proj * vec4f(c.xy + q * g * .5, c.zw); return S(vec4f(m.xy, m.w * .5 + m.z * .5, m.w), vec3f(0.), q, vec4f(e.couleur, al * lisse(1., 2.4, -c.z)), vec4f(e.s, h, 0., 0.));
 }
 fn fs_eclats(s: S) -> vec4f {
-  let f = s.x.x; let jour = airDe(vec3f(0., 1., 0.), 1.) * V.bas3.w + V.soleils[0].couleur.rgb * .24 + V.rebond.rgb * .6; var k = 0.; var c = s.c.rgb;
+  let f = s.x.x; let jour = min(airDe(vec3f(0., 1., 0.), 1.) * V.bas3.w + V.soleils[0].couleur.rgb * .2 + V.rebond.rgb * .6, vec3f(1.05)); var k = 0.; var c = s.c.rgb;
   if (f < .5) { let a = s.x.y; let ca = cos(a); let sa = sin(a); var q = vec2f(ca * s.uv.x + sa * s.uv.y, -sa * s.uv.x + ca * s.uv.y); let p = abs(cos(a * 1.7)); q.y /= .25 + .75 * p; let d = max(-q.y - .42, max(dot(q, vec2f(.88, .47)), dot(q, vec2f(-.88, .47))) - .42); k = lisse(.04, -.04, d); c *= jour * (.75 + .5 * p); }
   else if (f < 1.5) { let r = length(s.uv); k = lisse(1., .8, r) * .85; c = c * (jour * .6 + .35) + V.soleils[0].couleur.rgb * .5 * lisse(.35, .1, length(s.uv * .5 - vec2f(-.12, .18))); }
   else if (f < 2.5) { k = lisse(1., 0., length(s.uv)); c *= 1.3; } else { k = (1. - s.uv.x * s.uv.x) * (1. - s.uv.y * s.uv.y); }

@@ -27,6 +27,8 @@ Une étape = un essai qui passe, un commit, une note dans la file.
 
 **Deuxième jeu passé : Plouf** (`plouf/`), à lire pour un lieu qui défile. `rives.rs` prépare quatre tronçons éclairés avec les bords de leurs voisins, `vallee.rs` les pose à la suite en changeant seulement leur origine ; `heures::passage` donne autant de moments qu'on veut, leurs soleils venant de trois côtés ; `formes.rs` dessine beaucoup d'exemplaires d'une forme en un seul appel (matrice et teinte par exemplaire) ; la matière nommée « mer » reçoit l'image reflétée, `os[…]` lui donne ses réglages. Chrome refuse `fwidth` dans un `switch` et `&&` mêlé à `||` sans parenthèses, que wgpu laisse passer : essayer la page tôt.
 
+**Troisième jeu passé : Zou** (`zou/`), à lire pour de grands espaces et des pièces fermées. `atelier.rs` pose décor et solides d'un même geste, avec le hasard du JavaScript tiré dans le même ordre : `pareil` compare les solides un à un, donc le jeu est le même par construction. `cuisson.rs` coupe les triangles là où l'ombre commence (taches de soleil nettes sans image du sol), fait rebondir la lumière dans les pièces, et range les petites pièces à la fin pour ne pas les dessiner au loin (`Etat::retraits`). `pays.rs` pose les tronçons, retournés ou non (pas négatif en x, faces « derriere »). Nouveau dans le fonds : matières de maison et de village (`TUILE` à `DORE`), souplesse au vent (lueur négative), `semis.rs` (beaucoup d'exemplaires en un dessin), `Monde::masque` et `frapper`.
+
 Le modèle est [`temoin/`](temoin/) : une bille, un arbre, un renard, sans une ligne de Paf. Le recopier, changer le nom dans `Cargo.toml`, puis remplacer pièce par pièce.
 
 | Fichier du témoin | Rôle |

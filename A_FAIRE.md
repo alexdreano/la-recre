@@ -11,6 +11,7 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 - Paf en Rust : dire si les écrans noirs au smash ont disparu, et quelle caméra garder sur téléphone (la troisième, derrière l'épaule, est un essai).
 - Patatras en Rust sur un vrai téléphone et un vrai ordinateur : démarrage, images par seconde, dix minutes de jeu, roulement et bruitages à l'oreille.
 - Plouf en Rust sur un vrai téléphone et un vrai ordinateur : démarrage, images par seconde, dix minutes de jeu, et l'accord entre bond et note à l'oreille.
+- Zou en Rust sur un vrai téléphone et un vrai ordinateur : démarrage, images par seconde, dix minutes de vol, mémoire, et si les anneaux tout proches gênent la vue.
 
 **Paf en Rust**
 - Ombre sous les pieds, grillage qui vibre, sons selon la force du coup.
@@ -20,4 +21,4 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 - Le moteur natif dans l'application Android.
 
 **En fond, dans le cloud**
-- Le moteur Rust pour Plouf, Zou, Chut, Scritch, Badaboum et Boing, et le fonds commun de décors et d'animaux : `node outils/fond/file.mjs` dit où ça en est.
+- Le moteur Rust pour Chut, Scritch, Badaboum et Boing, et le fonds commun de décors et d'animaux : `node outils/fond/file.mjs` dit où ça en est.
