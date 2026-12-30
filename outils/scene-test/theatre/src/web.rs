@@ -21,6 +21,12 @@ impl Jeu {
     pub fn tailler(&mut self, l: u32, h: u32) { let t = (l.max(1), h.max(1)); if (self.reglage.width, self.reglage.height) != t { (self.reglage.width, self.reglage.height) = t; self.surface.configure(&self.app, &self.reglage); } }
     /// `genre` : 0 sommets pleins, 1 feuilles, 2 points
     #[allow(clippy::too_many_arguments)] pub fn forme(&mut self, id: u32, genre: u8, sommets: &[u8], indices: &[u32], x: f32, y: f32, z: f32, rayon: f32) { self.p.former(&self.app, &self.file, id, [Genre::Plein, Genre::Carte, Genre::Point][genre as usize], sommets, indices, [x, y, z], rayon); }
+    /* ── les programmes de Three.js, traduits (commun/rendu/glsl.js) ── */
+    pub fn traduire(&self, texte: &str, sommets: bool) -> Result<String, JsError> { crate::traduction::traduire(texte, sommets).map_err(non) }
+    #[allow(clippy::too_many_arguments)] pub fn programme(&mut self, nom: &str, vs: &str, fs: &str, trous: &str, attributs: &[u8], images: u32, exemplaires: bool) { self.p.programmer(&self.app, nom, vs, fs, trous, attributs, images, exemplaires); }
+    #[allow(clippy::too_many_arguments)] pub fn matiere_libre(&mut self, id: u32, programme: &str, faces: u8, fondu: u8, ecrit: bool, teste: bool, decale: i32, reglages: &[f32], images: &[u32]) -> Result<(), JsError> { self.p.matiere_libre(&self.app, &self.file, id, Matiere { programme: programme.into(), faces, fondu, ecrit, teste, decale, v: [0.; 48], image: 0 }, reglages, images).map_err(non) }
+    #[allow(clippy::too_many_arguments)] pub fn forme_libre(&mut self, id: u32, pas: u16, grains: bool, sommets: &[u8], indices: &[u32], exemplaires: &[f32], x: f32, y: f32, z: f32, rayon: f32) { self.p.former_libre(&self.app, id, pas, grains, sommets, indices, exemplaires, [x, y, z], rayon); }
+    pub fn base() -> String { crate::peintre::base() }
     pub fn oublier(&mut self, id: u32) { self.p.oublier(id); }
     pub fn image(&mut self, id: usize, l: u32, h: u32, octets: &[u8], srgb: bool, repete: bool) -> usize { self.p.illustrer(&self.app, &self.file, id, (l, h), octets, srgb, repete) }
     pub fn effacer(&mut self, id: usize) { self.p.effacer(id); }
@@ -46,9 +52,12 @@ impl Jeu {
     pub fn poser(&mut self, i: usize, m: &[f32]) -> usize { let k = self.place(); let m: [f32; 16] = m.try_into().unwrap(); self.betes[i].matrices(&m, &mut self.os[k * 1024..k * 1024 + 1024]); k }
     /// `c` : vue, projection, vue et projection de l'ombre (64 nombres), puis finale (net, vite, fond, flou, éclat, saturation, ombre × 3), exposition, creux (force, rayon), ombres à refaire, découpe. `lumiere` : suite de `Vue` (base.wgsl) à partir de l'œil. `plus` : réglages des jeux
     pub fn dessiner(&mut self, c: &[f32], lumiere: &[f32], plus: &[f32], objets: &[f32]) -> bool {
-        use wgpu::CurrentSurfaceTexture as T; let t = match self.surface.get_current_texture() { T::Success(t) | T::Suboptimal(t) => t, _ => return false }; let m = |k: usize| -> [f32; 16] { c[k..k + 16].try_into().unwrap() }; let f = &c[64..]; let v = Vue { vue: m(0), projection: m(16), oeil: [lumiere[0], lumiere[1], lumiere[2]], ombre: (m(32), m(48)), lumiere: lumiere.to_vec(), finale: Finale { net: f[0], vite: f[1], fond: f[2], flou: f[3], eclat: f[4], sat: f[5], ombre: [f[6], f[7], f[8]] }, expo: f[9], creux: (f[10], f[11]), ombres: f[12] > 0.5, decoupe: f[13] > 0.5 };
+        use wgpu::CurrentSurfaceTexture as T; let t = match self.surface.get_current_texture() { T::Success(t) | T::Suboptimal(t) => t, _ => return false }; let m = |k: usize| -> [f32; 16] { c[k..k + 16].try_into().unwrap() }; let f = &c[64..]; let v = Vue { vue: m(0), projection: m(16), oeil: [lumiere[0], lumiere[1], lumiere[2]], ombre: (m(32), m(48)), lumiere: lumiere.to_vec(), finale: Finale { net: f[0], vite: f[1], fond: f[2], flou: f[3], eclat: f[4], sat: f[5], ombre: [f[6], f[7], f[8]] }, expo: f[9], creux: (f[10], f[11]), ombres: f[12] > 0.5, decoupe: f[13] > 0.5, vers: None };
         let e = t.texture.create_view(&Default::default()); self.p.peindre(&self.app, &self.file, (self.reglage.width, self.reglage.height), &v, objets, &self.os[..self.pris * 1024], plus, Some(&e)); self.file.present(t); true
     }
+    pub fn toile(&mut self, id: usize, l: u32, h: u32) -> usize { self.p.toile(&self.app, id, l, h) }
+    /// comme `dessiner`, dans l'image `id` de cette taille, `fond` : sa couleur de départ
+    #[allow(clippy::too_many_arguments)] pub fn dessiner_vers(&mut self, id: usize, l: u32, h: u32, c: &[f32], lumiere: &[f32], plus: &[f32], objets: &[f32]) { let m = |k: usize| -> [f32; 16] { c[k..k + 16].try_into().unwrap() }; let v = Vue { vue: m(0), projection: m(16), oeil: [lumiere[0], lumiere[1], lumiere[2]], ombre: (m(32), m(48)), lumiere: lumiere.to_vec(), finale: Finale { net: 1e4, vite: 1., fond: 1., flou: 0., eclat: 0., sat: 1., ombre: [0.; 3] }, expo: 1., creux: (0., 0.), ombres: c[76] > 0.5, decoupe: false, vers: Some(id) }; self.p.peindre(&self.app, &self.file, (l, h), &v, objets, &self.os[..self.pris * 1024], plus, None); }
     pub fn cles(&self) -> String { self.p.cles().join("\n") }
     /// dessins, triangles, programmes de la dernière image
     pub fn compte(&self) -> Vec<u32> { self.p.compte.to_vec() }
