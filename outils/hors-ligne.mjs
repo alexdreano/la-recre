@@ -22,7 +22,7 @@ function suivre(f, S) {
 function externes(L) {
   const t = src(L), S = new Set(); if (/(from|import)\s*\(?\s*['"]three['"]/.test(t)) suivre(THREE + 'build/three.module.min.js', S); for (const [, a] of t.matchAll(/['"]three\/addons\/([^'"]+\.js)['"]/g)) suivre(THREE + 'jsm/' + a, S);
   for (const [, a] of t.matchAll(/['"](?:\.\.\/)+(commun\/rendu\/[^'"]+\.js)['"]/g)) suivre(a, S);
-  if (/(from|import)\s*\(?\s*['"]rapier['"]/.test(t)) suivre(RAPIER, S); for (const [, a] of t.matchAll(/href="(?:\.\.\/)*(commun\/polices\/[^"]+\.css)"/g)) suivre(a, S); return [...S].map(marque);
+  if (/(from|import)\s*\(?\s*['"]rapier['"]/.test(t)) suivre(RAPIER, S); for (const [, a] of t.matchAll(/href="(?:\.\.\/)*(commun\/[^"]+\.css)"/g)) suivre(a, S); return [...S].map(marque);
 }
 
 const jeux = {}, vus = new Map(); for (const p of P) { const d = p.lien.replace(/\/$/, ''), T0 = lister(d), S0 = src(T0.filter(f => !NON.test(f))), L = T0.filter(f => !NON.test(f) || S0.includes(`'./${f.split('/').pop()}'`)), id = d.replace(/^games\//, ''); jeux[id] = [...L.map(marque), ...(p.scenes || []).map((_, i) => `portail/img/scenes/${id}-${i + 1}.webp`).filter(existsSync).map(marque), marque(p.image), ...externes(L)]; for (const [f] of jeux[id]) vus.set(f, (vus.get(f) || 0) + 1); }
