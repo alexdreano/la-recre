@@ -1,5 +1,7 @@
 // Outils de dessin de « Pfiou » : la nuit et ses feux, une seule matière pour tout le décor, volumes regroupés, feuillages.
 import { BN_289 } from '../../commun/rendu/bruit.js';
+import { peintre, enRust } from '../../commun/rendu/peintre.js';
+import { cartesDe, noter } from '../../commun/rendu/feuilles.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 export { THREE };
@@ -49,7 +51,7 @@ diffuseColor.rgb=cb;`,
   relief: 'if(haut0!=0.){ float am=.030/(1.+length(fwidth(vM))*22.); vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition); float hx=dFdx(haut0)*am,hy=dFdy(haut0)*am; vec3 r1=cross(py,normal),r2=cross(normal,px); float de=dot(px,r1); normal=normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2)); }',
   sortie: FINIR + 'float idS=floor(vT.z+.5); if(idS==6.) outgoingLight=mix(outgoingLight,diffuseColor.rgb*(1.05+.75*fz*0.+.85*(1.-fz)),uAllume); else if(idS==7.) outgoingLight=mix(outgoingLight*.8,diffuseColor.rgb*1.7,max(uAllume,.0)); else if(idS==8.) outgoingLight+=diffuseColor.rgb*(.22+.5*fz*fz+.18*sin(uT*1.3+vT.w*4.))*(.35+.65*eV);' };
 // « allume » : { value } de 0 à 1, l'éclat des lueurs et du papier de lampion
-export const matiere = (allume = { value: 1 }, o = {}) => greffe(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: 2, ...o }), { ...MATIERE, uni: { uAllume: allume } });
+export const matiere = (allume = { value: 1 }, o = {}) => enRust(greffe(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: 2, ...o }), { ...MATIERE, uni: { uAllume: allume } }), 'nuit', { x: 'mt', objet: (O, i) => { O[i + 12] = allume.value; } });
 
 /* ── Regrouper : beaucoup de petits volumes, un seul objet à dessiner ── */
 const gardees = new Map(), garde = (k, f) => { let g = gardees.get(k); if (!g) { g = f(); if (!g.index) { g = g.clone(); g.setIndex([...Array(g.attributes.position.count).keys()]); } gardees.set(k, g); } return g; };
@@ -72,7 +74,7 @@ export class Tas {
   get vide() { return !this.ix.length; }
 }
 // un maillage tout fait à partir d'un tas de volumes ou de feuillages
-export function seul(tas, mat, ombre = true) { const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); f('position', tas.p, 3); f('normal', tas.n, 3); f('color', tas.c, 3); if (tas.s) { f('uv', tas.u, 2); f('souple', tas.s, 1); } else f('mt', tas.t, 4); g.setIndex(tas.ix); const m = new THREE.Mesh(g, mat); m.castShadow = ombre; m.receiveShadow = true; return m; }
+export function seul(tas, mat, ombre = true) { if (tas.cartes) { const m = cartesDe(tas, [1, .6, 0, 0]); if (tas.ix.length) { const F = tas.cartes; tas.cartes = null; m.add(seul(tas, enRust(new THREE.MeshStandardMaterial({ vertexColors: true, side: 2 }), 'ordinaire', { souple: .02 }), ombre)); tas.cartes = F; } return m; } const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); f('position', tas.p, 3); f('normal', tas.n, 3); f('color', tas.c, 3); if (tas.s) { f('uv', tas.u, 2); f('souple', tas.s, 1); } else f('mt', tas.t, 4); g.setIndex(tas.ix); const m = new THREE.Mesh(g, mat); m.castShadow = ombre; m.receiveShadow = true; return m; }
 
 /* ── Feuillages, herbes et fleurs : petites cartes découpées, éclairées comme des volumes ── */
 export const toile = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -93,12 +95,12 @@ const dessinPlanche = g => {
 export const CAS = { feuille: 0, fleur: 1, palme: 2, aiguille: 3, plein: 4, marguerite: 5, herbe: 6, erable: 7 };
 export class Feuilles {
   p = []; n = []; c = []; u = []; s = []; ix = []; O = new THREE.Object3D();
-  carte(d, col, cas, l, h, souple, pli = 0) { const { O } = this, q = this.p.length / 3; O.updateMatrix(); for (const [a, b] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { _v.set(a * l, b * h, pli * (b > 0 ? 1 : 0)).applyMatrix4(O.matrix); this.p.push(_v.x, _v.y, _v.z); this.n.push(d.x, d.y, d.z); this.u.push((cas + .02 + (a + .5) * .96) / 8, .01 + (b + .5) * .98); this.c.push(col.r, col.g, col.b); this.s.push(typeof souple === 'number' ? souple : souple[b > 0 ? 1 : 0]); } this.ix.push(q, q + 1, q + 2, q, q + 2, q + 3); }
+  carte(d, col, cas, l, h, souple, pli = 0, sorte = 0) { if (peintre.rust) return noter(this, this.O, d, col, [1, 0, 7, 6, 13, 4, 8, 1][cas], Math.max(l, h) * .54, souple, sorte); const { O } = this, q = this.p.length / 3; O.updateMatrix(); for (const [a, b] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { _v.set(a * l, b * h, pli * (b > 0 ? 1 : 0)).applyMatrix4(O.matrix); this.p.push(_v.x, _v.y, _v.z); this.n.push(d.x, d.y, d.z); this.u.push((cas + .02 + (a + .5) * .96) / 8, .01 + (b + .5) * .98); this.c.push(col.r, col.g, col.b); this.s.push(typeof souple === 'number' ? souple : souple[b > 0 ? 1 : 0]); } this.ix.push(q, q + 1, q + 2, q, q + 2, q + 3); }
   // masses de feuillage : boules [x, y, z, rayon], n cartes en tout, du foncé en bas au clair en haut
   boules(L, n, taille, [bas, haut], cas = 0, souple = .05) { const a = C(bas), b = C(haut), c = C(0), tot = L.reduce((s, q) => s + q[3] ** 2, 0), d = V(), { O } = this; for (const [x, y, z, r] of L) for (let i = 0, k0 = Math.max(3, Math.round(n * r * r / tot)); i < k0; i++) { const h = rnd(-.85, 1), t = rnd(0, 2 * PI), l = Math.sqrt(1 - h * h), k = r * rnd(.72, 1.05); d.set(Math.cos(t) * l, h, Math.sin(t) * l); O.position.set(x + d.x * k, y + d.y * k * .88, z + d.z * k); O.lookAt(O.position.x + d.x + rnd(-.8, .8), O.position.y + d.y + rnd(-.8, .8), O.position.z + d.z + rnd(-.8, .8)); O.rotateZ(rnd(0, 6)); c.copy(a).lerp(b, borne(.44 + d.y * .44 + rnd(-.24, .24))); const e = taille * rnd(.75, 1.25); d.y = d.y * .8 + .3; d.normalize(); this.carte(d, c, cas, e, e, souple); } }
   // un brin planté au sol, tourné au hasard
-  brin(x, y, z, col, cas, l, h, souple = .1, inc = 0) { const { O } = this, r = rnd(0, 6.3); O.position.set(x, y + h * .5 * Math.cos(inc) - .01, z); O.rotation.set(-inc, r, 0, 'YXZ'); this.carte(_n.set(0, 1, 0), col, cas, l, h, [0, souple]); O.rotation.set(0, 0, 0); }
-  plat(x, y, z, col, cas, l, souple = .1, inc = .35) { const { O } = this; O.position.set(x, y, z); O.rotation.set(-PI / 2 + rnd(-inc, inc), 0, rnd(0, 6), 'YXZ'); this.carte(_n.set(0, 1, 0), col, cas, l, l, souple); O.rotation.set(0, 0, 0); }
+  brin(x, y, z, col, cas, l, h, souple = .1, inc = 0) { const { O } = this, r = rnd(0, 6.3); O.position.set(x, y + h * .5 * Math.cos(inc) - .01, z); O.rotation.set(-inc, r, 0, 'YXZ'); this.carte(_n.set(0, 1, 0), col, cas, l, h, [0, souple], 0, 1); O.rotation.set(0, 0, 0); }
+  plat(x, y, z, col, cas, l, souple = .1, inc = .35) { const { O } = this; O.position.set(x, y, z); O.rotation.set(-PI / 2 + rnd(-inc, inc), 0, rnd(0, 6), 'YXZ'); this.carte(_n.set(0, 1, 0), col, cas, l, l, souple, 0, 2); O.rotation.set(0, 0, 0); }
   // un volume quelconque ajouté au feuillage (tiges, fruits) : il bougera avec le vent
   met(g, col, x, y, z, { s = 1, rx = 0, ry = 0, rz = 0, souple = .05, fn } = {}) { _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), typeof s === 'number' ? _s.set(s, s, s) : _s.set(...s)); _nm.getNormalMatrix(_m); const P = g.attributes.position, Q = g.attributes.normal, o = this.p.length / 3; _b.set(col); for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i); _c.copy(_b); fn?.(_c, _v.x, _v.y, _v.z); _v.applyMatrix4(_m); _n.fromBufferAttribute(Q, i).applyMatrix3(_nm).normalize(); this.p.push(_v.x, _v.y, _v.z); this.n.push(_n.x, _n.y, _n.z); this.c.push(_c.r, _c.g, _c.b); this.u.push(4.5 / 8, .5); this.s.push(souple); } const I = g.index; if (I) for (let i = 0; i < I.count; i++) this.ix.push(I.getX(i) + o); else for (let i = 0; i < P.count; i++) this.ix.push(o + i); }
 }

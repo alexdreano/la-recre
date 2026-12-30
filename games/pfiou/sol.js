@@ -1,4 +1,5 @@
 // « Pfiou » : le sol de la clairière et la brume. Les dalles, l'eau, la glace et les flaques sont peintes d'après une petite carte ; la brume de coton s'envole quand la lanterne approche.
+import { enRust } from '../../commun/rendu/peintre.js';
 import { THREE, PI, C, V, U, BRUIT, COTE, greffe, FINIR, borne, mou, semer, rnd } from './formes.js';
 import { LARG } from './regles.js';
 const { max, floor, abs, hypot } = Math, MARGE = 3, FIN = 8, uCoin = { value: new THREE.Vector2() };
@@ -26,11 +27,11 @@ diffuseColor.rgb=c;`,
 export const lieu = (i, H) => [(i % LARG - (LARG - 1) / 2) * COTE, (floor(i / LARG) - (H - 1) / 2) * COTE];
 
 export function creerSol(S, leger) {
-  const g = new THREE.PlaneGeometry(64, 64, 120, 120).rotateX(-PI / 2), sol = new THREE.Mesh(g, mSol()); sol.receiveShadow = true; S.add(sol);
+  const g = new THREE.PlaneGeometry(64, 64, 120, 120).rotateX(-PI / 2), sol = new THREE.Mesh(g, enRust(mSol(), 'sol-nuit')); sol.receiveShadow = true; S.add(sol);
   const boule = new THREE.IcosahedronGeometry(1, leger ? 2 : 3), mB = greffe(new THREE.MeshStandardMaterial({ roughness: 1 }), {
     sommet: '{ vec4 ce=instanceMatrix*vec4(0.,0.,0.,1.); float w=sin(uT*.9+ce.x*1.7+ce.z*2.3)*.045; transformed*=1.+w; vec3 q=(instanceMatrix*vec4(transformed,1.)).xyz; transformed+=normal*(sin(q.x*5.1+q.z*2.3+uT*.3)*sin(q.y*6.3+q.x*1.7)*sin(q.z*5.7+1.3)*.16+sin(q.x*11.+q.y*9.)*sin(q.z*12.+q.y*4.)*.05); }', entete: 'uniform vec3 uBr1,uBr2;',
     couleur: 'float t2=bf(vM.xz*4.6+vM.y*3.7); { vec3 n0=normalize(vNormal),v0=normalize(vViewPosition); if(dot(n0,v0)<.10+.42*t2*t2+.12*b1(floor(gl_FragCoord.xy))) discard; } float t=bf(vM.xz*1.3+vM.y*1.1+uT*.04); diffuseColor.rgb=mix(uBr2,uBr1,smoothstep(.12,1.02,vM.y*.75+.62*t+.22*(t2-.5)));',
-    relief: 'normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,.52)+(viewMatrix*vec4(t2-.5,0.,.5-t,0.)).xyz*.5);', sortie: 'vec3 nM=inverseTransformDirection(normal,viewMatrix); float fz=1.-max(dot(normalize(cameraPosition-vM),nM),0.); outgoingLight+=uBr1*fz*fz*.30+diffuseColor.rgb*.16; outgoingLight+=diffuseColor.rgb*feux(vM,nM)*.55;', uni: { uBr1: { value: C('#fff') }, uBr2: { value: C('#fff') } } }), uB = {}; const compile = mB.onBeforeCompile; mB.onBeforeCompile = s => { compile(s); uB.u1 = s.uniforms.uBr1; uB.u2 = s.uniforms.uBr2; }; const c1 = C('#fff'), c2 = C('#fff');
+    relief: 'normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,.52)+(viewMatrix*vec4(t2-.5,0.,.5-t,0.)).xyz*.5);', sortie: 'vec3 nM=inverseTransformDirection(normal,viewMatrix); float fz=1.-max(dot(normalize(cameraPosition-vM),nM),0.); outgoingLight+=uBr1*fz*fz*.30+diffuseColor.rgb*.16; outgoingLight+=diffuseColor.rgb*feux(vM,nM)*.55;', uni: { uBr1: { value: C('#fff') }, uBr2: { value: C('#fff') } } }), uB = {}; enRust(mB, 'brume', { fondu: 3 }); const compile = mB.onBeforeCompile; mB.onBeforeCompile = s => { compile(s); uB.u1 = s.uniforms.uBr1; uB.u2 = s.uniforms.uBr2; }; const c1 = C('#fff'), c2 = C('#fff');
   let brume = null, P = [], val = null, but = null, H = 9, tv = null, dv = null, W = 1, h = 1; const O = new THREE.Object3D();
   function charger(c, A) {
     H = c.H; W = LARG + 2 * MARGE; h = H + 2 * MARGE; const x0 = -(LARG / 2 + MARGE) * COTE, z0 = -(H / 2 + MARGE) * COTE; U.uCadre.value.set(x0, z0, 1 / (W * COTE), 1 / (h * COTE)); uCoin.value.set(x0, z0);
@@ -44,7 +45,7 @@ export function creerSol(S, leger) {
   }
   function placer(p, k) { const e = max(0, p.v); O.position.set(p.x, p.y + (1 - e) * .7, p.z); O.rotation.set(0, p.r, 0); O.scale.set(p.s * e, p.s * .82 * e, p.s * e); O.updateMatrix(); brume.setMatrixAt(k, O.matrix); }
   return {
-    charger, get H() { return H; },
+    charger, get H() { return H; }, brumes: [c1, c2], coin: uCoin.value,
     // éclaire des cases ; d'un coup au chargement
     eclairer(L, i0, vite) { for (const i of L) { const d = i0 == null ? 0 : hypot(i % LARG - i0 % LARG, floor(i / LARG) - floor(i0 / LARG)); P.forEach((p, q) => { if (p.i !== i || !p.b) return; p.b = 0; p.a += d * .09; if (vite) { p.v = 0; placer(p, q); } }); but[(floor(i / LARG) + MARGE) * W + i % LARG + MARGE] = 1; } for (let z = 0; z < h; z++) for (let x = 0; x < W; x++) { const i = x >= MARGE && z >= MARGE && x < W - MARGE && z < h - MARGE; if (i) continue; let m = 0; for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) { const X = x + a, Z = z + b; if (X >= MARGE && Z >= MARGE && X < W - MARGE && Z < h - MARGE && but[Z * W + X] === 1) m = max(m, 1.12 - hypot(a, b) * .36); } but[z * W + x] = borne(m, 0, .8); } if (vite) { for (let q = 0; q < val.length; q++) dv[q * 4] = (val[q] = but[q]) * 255; tv.needsUpdate = brume.instanceMatrix.needsUpdate = true; } },
     tick(dt) { if (!brume) return; if (uB.u1) { uB.u1.value.copy(c1); uB.u2.value.copy(c2); } const k = mou(dt, 5); let bouge = false; for (let q = 0; q < val.length; q++) if (abs(but[q] - val[q]) > .003) { val[q] += (but[q] - val[q]) * k; dv[q * 4] = val[q] * 255; bouge = true; } if (bouge) tv.needsUpdate = true; let m = false; P.forEach((p, q) => { if (p.v === p.b) return; if (p.a > 0) { p.a -= dt; return; } p.v = max(p.b, p.v - dt * 2.8); placer(p, q); m = true; }); if (m) brume.instanceMatrix.needsUpdate = true; },

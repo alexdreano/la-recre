@@ -5,7 +5,7 @@ fn couleurS(c: vec3f) -> vec3f { return c * c * 2.; } // rangée par sa racine, 
 fn b2(p: vec2f) -> vec2f { return vec2f(b1(p), b1(p + 37.3)); }
 fn lisere_(c: vec3f, n: vec3f, v: vec3f, k: f32) -> vec3f { let f = 1. - max(dot(v, n), 0.); return mix(V.sol.rgb, V.haut.rgb, .35) * (.35 + .65 * max(n.y, 0.)) * f * f * f * k * (c * .7 + .3); }
 fn feux(p: vec3f, n: vec3f) -> vec3f { var s = vec3f(0.); for (var i = 0; i < 9; i++) { let f = P.x[2 + i]; if (f.w < .01) { continue; } let d = f.xyz - p; let l = length(d); s += P.x[11 + i].rgb * (f.w / (1. + l * l * .5) * lisse(7., 1., l) * (.34 + .66 * max(dot(n, d / max(l, .001)), 0.))); } return s; }
-fn vuA(p: vec3f) -> f32 { let g = P.x[21]; let u = (p.xz - P.x[20].xy) * P.x[20].zw; return max(textureSampleLevel(vuT, filtre, u, 0.).r, g.z * lisse(4.2, 2., distance(p.xz, g.xy))); }
+fn vuA(p: vec3f) -> f32 { let g = P.x[21]; let u = (p.xz - P.x[20].xy) * P.x[20].zw; return max(max(textureSampleLevel(vuT, filtre, u, 0.).r, P.x[0].z), g.z * lisse(4.2, 2., distance(p.xz, g.xy))); }
 // Pfiou : liseré, flammes voisines, puis la nuit bleue sur ce que la lanterne n'a pas encore éclairé
 fn finirNuit(o0: vec3f, c: vec3f, n: vec3f, m: vec3f) -> vec3f { let v = normalize(V.oeil.xyz - m); var o = o0 + lisere_(c, n, v, .45); let e = vuA(m); let f = feux(m, n); o += c * f; let g = dot(o, vec3f(.3, .55, .15)); let nu = P.x[22].rgb; return mix(mix(vec3f(g), o, .35) * nu * 1.15 + nu * .035, o, clamp(e + dot(f, vec3f(.33)), 0., 1.)); }
 struct E { @builtin(instance_index) exemplaire: u32, @location(0) position: vec3f, @location(1) normale: vec4f, @location(2) couleur: vec4f, @location(3) x: vec4f }
