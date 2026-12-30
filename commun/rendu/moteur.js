@@ -1,6 +1,6 @@
 // Ouvre un jeu du moteur Rust sur une toile, dans un navigateur. Commun à tous les jeux ; tiré de games/paf/rust/charger.js, que Paf et la galerie gardent encore : une correction se recopie dans les deux.
-//   const jeu = await charger(toile, { moteur: () => import('./moteur.js'), fichier: new URL('jeu.bin', import.meta.url) });
-//   const { start, rust } = await avecSecours(() => import('./rust/jeu.js'), () => import('./jeu.js'));      le JavaScript prend le relais si Rust ne démarre pas
+//   charger(toile, { moteur, fichier }) : `moteur` importe le moteur.js du jeu, `fichier` est l'adresse de ses données. Exemple : outils/scene-test/temoin/web/index.html
+//   avecSecours(rust, js) : `rust` importe la version Rust du jeu, `js` son jeu.js ; le JavaScript prend le relais si Rust ne démarre pas
 // wgpu réclame à l'appareil la liste complète des limites, noms récents compris ; un navigateur qui n'en connaît pas un, ou offre 15 au lieu de 16, refuse tout. les jeux tiennent dans les limites d'origine : ne rien réclamer
 // Où en est le démarrage : de quoi savoir, sur un appareil qu'on n'a pas, à quelle étape il s'arrête
 let debut = 0, etapes = [], programmes = [], alerte = null, guet = null; export const guetter = f => { guet = f; }, jalon = n => etapes.push(`${n} ${((performance.now() - debut) / 1000).toFixed(1)}`);
