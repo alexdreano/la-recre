@@ -78,12 +78,13 @@ function partie(P, neufs, t) {
 
 /* ── Hors de la partie : de bouton en bouton ── */
 const CLIC = 'button, a[href], select, input:not([type=hidden]), summary, [role=button], [role=radio], [data-touche], [data-j]'; let ici = null, place = null, stAvant = null, moment = 0;
-const centre = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r]; }, defile = e => { for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (/auto|scroll/.test(o.overflowY + o.overflowX) && (p.scrollHeight > p.clientHeight + 2 || p.scrollWidth > p.clientWidth + 2)) return true; } const d = document.scrollingElement; return !nom && d.scrollHeight > d.clientHeight + 2; };
+const boite = e => !nom && e.closest('.carte') || e, centre = e => { const r = boite(e).getBoundingClientRect(); // dans la liste des jeux, c'est toute la carte qu'on choisit
+  return [r.left + r.width / 2, r.top + r.height / 2, r]; }, defile = e => { for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (/auto|scroll/.test(o.overflowY + o.overflowX) && (p.scrollHeight > p.clientHeight + 2 || p.scrollWidth > p.clientWidth + 2)) return true; } const d = document.scrollingElement; return !nom && d.scrollHeight > d.clientHeight + 2; };
 function boutons() {
-  const D = [...document.querySelectorAll('dialog[open]')].pop() || document; return [...D.querySelectorAll(CLIC)].filter(e => { if (e.disabled || e.closest('[hidden],[inert],.t-pad') || e.matches('.pause,.version') || e.parentElement.closest('button, a[href]')) return false; const [x, y, r] = centre(e); if (r.width < 6 || r.height < 6 || getComputedStyle(e).visibility === 'hidden') return false; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return defile(e); const q = document.elementFromPoint(x, y); return !!q && (e.contains(q) || q.contains(e) && q !== document.body && q !== document.documentElement) || defile(e) && !document.querySelector('dialog[open]'); });
+  const D = [...document.querySelectorAll('dialog[open]')].pop() || document; return [...D.querySelectorAll(CLIC)].filter(e => { if (e.disabled || e.closest('[hidden],[inert],.t-pad') || e.matches('.pause,.version,.coeur') || e.parentElement.closest('button, a[href]')) return false; const [x, y, r] = centre(e); if (r.width < 6 || r.height < 6 || getComputedStyle(e).visibility === 'hidden') return false; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return defile(e); const q = document.elementFromPoint(x, y); return !!q && (boite(e).contains(q) || q.contains(e) && q !== document.body && q !== document.documentElement) || defile(e) && !document.querySelector('dialog[open]'); });
 }
-function marquer(e, voir) { if (ici !== e) ici?.classList.remove('m-ici'); ici = e; if (!e) return; e.classList.add('m-ici'); if (voir) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); place = centre(e); }
-function depart() { const L = boutons(); if (!L.length) return marquer(null); const proche = place && stAvant === etat() && L.map(e => { const [x, y] = centre(e); return [Math.hypot(x - place[0], y - place[1]), e]; }).sort((a, b) => a[0] - b[0])[0]; marquer(proche?.[0] < 60 ? proche[1] : L.find(e => e.matches('.main, .big')) || L.find(e => e.closest('.panneau, .ecran, dialog, main')) || L[0]); }
+function marquer(e, voir) { if (ici !== e && ici) boite(ici).classList.remove('m-ici'); ici = e; if (!e) return; boite(e).classList.add('m-ici'); if (voir) boite(e).scrollIntoView({ block: 'nearest', inline: 'nearest' }); place = centre(e); }
+function depart() { const L = boutons(); if (!L.length) return marquer(null); const proche = place && stAvant === etat() && L.map(e => { const [x, y] = centre(e); return [Math.hypot(x - place[0], y - place[1]), e]; }).sort((a, b) => a[0] - b[0])[0]; marquer(proche?.[0] < 60 ? proche[1] : L.find(e => e.matches('.main, .big')) || !nom && L.find(e => e.closest('.carte')) || L.find(e => e.closest('.panneau, .ecran, dialog, main')) || L[0]); }
 function aller(k) {
   if (!ici?.isConnected) return depart(); const [X, Y] = centre(ici), h = /Left|Right/.test(k), s = /Right|Down/.test(k) ? 1 : -1; let m = 1e9, v = null;
   for (const e of boutons()) { if (e === ici) continue; const [x, y] = centre(e), d = (h ? x - X : y - Y) * s, t = Math.abs(h ? y - Y : x - X); if (d < 6 || t > d * 4) continue; const n = d + t * 2.2; if (n < m) { m = n; v = e; } }
@@ -122,16 +123,18 @@ function installer() {
 }
 
 /* ── La boucle : elle ne tourne que si une manette est là ── */
-let va = false, avant = new Map(), der = 0, active = false;
+let va = false, menuAvant = false, avant = new Map(); const retenus = new Set(); let der = 0, active = false;
 function tour(t) {
   const G = manettes(); if (!G.length) { va = false; if (active) { active = false; lacher(); marquer(null); fleche.la = false; dessin.style.display = 'none'; aide.hidden = true; document.documentElement.classList.remove('t-manette'); if (etat() === 'play') jeu.pause(); } avant.clear(); return; }
   requestAnimationFrame(tour); const dt = Math.min(.05, (t - der) / 1000 || 0); der = t; if (document.hidden || !document.hasFocus()) return lacher();
   // celle qui sert passe devant ; dans un duel, chacun garde la sienne
   let P = G.map(g => ({ i: g.index, ...lire(g) })); const bouge = q => q.b.size || q.x || q.y || q.rx || q.ry, duel = J[nom]?.duel && P.length > 1; if (!duel) P.sort((a, b) => +!!bouge(b) - +!!bouge(a) || a.i - b.i);
-  const neufs = new Set(); for (const q of P) { const h = avant.get(q.i); if (h) for (const n of q.b) if (!h.has(n)) neufs.add(n); avant.set(q.i, q.b); } // un bouton déjà tenu à l'arrivée ne compte pas
+  const neufs = new Set(); for (const q of P) { const h = avant.get(q.i); if (h) for (const n of q.b) if (!h.has(n)) neufs.add(n); avant.set(q.i, new Set(q.b)); } // un bouton déjà tenu à l'arrivée ne compte pas
   if (P.some(bouge)) { if (!active) { active = true; if (!dessin) installer(); } document.documentElement.classList.add('t-manette'); if (P[0].f !== fam) { fam = P[0].f; montrerAide(); } } if (!active) return;
   const s = etat(), menu = !nom || MENU.includes(s); aide.hidden = !nom || !menu || !document.documentElement.classList.contains('t-manette'); viser(P[0], neufs, t, dt);
-  if (menu) { if (pousse) lacher(); if (document.documentElement.classList.contains('t-manette')) menus(P, neufs, t); return; } marquer(null); stAvant = s; moment = t; if (s === 'load') return lacher();
+  if (menu) { menuAvant = true; if (pousse) lacher(); if (document.documentElement.classList.contains('t-manette')) menus(P, neufs, t); return; } marquer(null); stAvant = s; moment = t; if (s === 'load') { menuAvant = true; return lacher(); }
+  // le bouton qui a lancé ou repris la partie ne compte dans le jeu qu'une fois relâché
+  if (menuAvant) { menuAvant = false; for (const q of P) for (const n of q.b) retenus.add(q.i + n); } for (const c of [...retenus]) if (!P.some(q => [...q.b].some(n => q.i + n === c))) retenus.delete(c); for (const q of P) for (const n of [...q.b]) if (retenus.has(q.i + n)) q.b.delete(n);
   if (neufs.has('start')) { lacher(); return jeu.pause(); } partie(P, neufs, t);
 }
 const voir = () => { if (!va && manettes().length) { va = true; der = performance.now(); requestAnimationFrame(tour); } };

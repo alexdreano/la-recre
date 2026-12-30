@@ -3,6 +3,7 @@ import { audio, lire, ecrire } from '../son.js';
 import { creerMusique } from '../musique.js';
 import { E, bouton, tactile as doigt } from '../cadre.js';
 import { creerInclinaison } from '../inclinaison.js';
+import { tesla } from '../../../commun/rendu/doigt.js';
 import { creerFinesse } from '../../../commun/rendu/finesse.js';
 import { charger, avance, journal, jalon, guetter } from '../../../commun/rendu/moteur.js';
 export const PLATEAUX = [['clairiere', 'Clairière'], ['plage', 'Plage'], ['potager', 'Potager'], ['neige', 'Neige'], ['lanternes', 'Lanternes', 'plage'], ['desert', 'Désert'], ['automne', 'Automne', 'clairiere'], ['etoiles', 'Étoiles']].map(([id, nom, air = id]) => ({ id, nom, air })), DERNIER = PLATEAUX.length - 1, TOUTES = PLATEAUX.length * 3; const COEURS = 3, GRELOTS = 5;
@@ -37,7 +38,7 @@ function start(root, { garder, tactile, done }, moteur, toile) {
     perdu() { musique.perdu(); }, repart() { musique.repart(); }, gagne() { musique.gagne(); pop('Bravo !', 'gros'); }, fin,
   };
   // au doigt, ou en penchant l'appareil : le joueur choisit, on retient. Le doigt et les touches gardent toujours la main
-  const incline = creerInclinaison(); let penche = tactile && incline.possible && lire('houla:commande') !== 'doigt';
+  const incline = creerInclinaison(); if (tesla) incline.possible = false; /* on ne penche pas une voiture */ let penche = tactile && incline.possible && lire('houla:commande') !== 'doigt';
   const COMMANDES = [[true, "Pencher l'appareil", '<path d="M8.500 4.500h7a1.500 1.500 0 0 1 1.500 1.500v12a1.500 1.500 0 0 1-1.500 1.500h-7A1.500 1.500 0 0 1 7 18V6a1.500 1.500 0 0 1 1.500-1.500z" transform="rotate(18 12 12)"/><path d="M3 9.500c-1 2-1 4 0 6M21 8.500c1 2 1 4 0 6"/>'], [false, 'Glisser le doigt', '<path d="M9 12V5.500a1.700 1.700 0 0 1 3.400 0V11l4.700 1a2 2 0 0 1 1.600 2.300l-.7 3.700a3 3 0 0 1-3 2.500h-2.600a4 4 0 0 1-3.200-1.600L5.500 14.500c-.9-1.400.8-2.800 2-1.700L9 14.200"/>']];
   const choixCommande = () => tactile && incline.possible ? `<div class="ho-cmd" role="group" aria-label="Commandes">${COMMANDES.map(([v, nom, d]) => `<button type="button" data-cmd="${+v}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${nom}</button>`).join('')}</div>` : '';
   const montrer = () => { ui.classList.toggle('penche', penche); document.body.classList.toggle('ho-penche', penche); for (const b of panel.querySelectorAll('[data-cmd]')) { const on = !!+b.dataset.cmd === penche; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
