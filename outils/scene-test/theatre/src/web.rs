@@ -24,7 +24,7 @@ impl Jeu {
     /* ── les programmes de Three.js, traduits (commun/rendu/glsl.js) ── */
     pub fn traduire(&self, texte: &str, sommets: bool) -> Result<String, JsError> { crate::traduction::traduire(texte, sommets).map_err(non) }
     #[allow(clippy::too_many_arguments)] pub fn programme(&mut self, nom: &str, vs: &str, fs: &str, trous: &str, attributs: &[u8], images: u32, exemplaires: bool) { self.p.programmer(&self.app, nom, vs, fs, trous, attributs, images, exemplaires); }
-    #[allow(clippy::too_many_arguments)] pub fn matiere_libre(&mut self, id: u32, programme: &str, faces: u8, fondu: u8, ecrit: bool, teste: bool, decale: i32, reglages: &[f32], images: &[u32]) -> Result<(), JsError> { self.p.matiere_libre(&self.app, &self.file, id, Matiere { programme: programme.into(), faces, fondu, ecrit, teste, decale, v: [0.; 48], image: 0, cible: 0 }, reglages, images).map_err(non) }
+    #[allow(clippy::too_many_arguments)] pub fn matiere_libre(&mut self, id: u32, programme: &str, faces: u8, fondu: u32, ecrit: bool, teste: bool, decale: i32, reglages: &[f32], images: &[u32]) -> Result<(), JsError> { self.p.matiere_libre(&self.app, &self.file, id, Matiere { programme: programme.into(), faces, fondu, ecrit, teste, decale, v: [0.; 48], image: 0, cible: 0, tourne: false, net: false }, reglages, images).map_err(non) }
     #[allow(clippy::too_many_arguments)] pub fn forme_libre(&mut self, id: u32, pas: u16, grains: bool, sommets: &[u8], indices: &[u32], exemplaires: &[f32], x: f32, y: f32, z: f32, rayon: f32) { self.p.former_libre(&self.app, id, pas, grains, sommets, indices, exemplaires, [x, y, z], rayon); }
     pub fn base() -> String { crate::peintre::base() }
     pub fn oublier(&mut self, id: u32) { self.p.oublier(id); }
@@ -32,7 +32,7 @@ impl Jeu {
     pub fn effacer(&mut self, id: usize) { self.p.effacer(id); }
     /// ce que la lanterne éclaire et le plan du sol, lus par tous les programmes de Pfiou
     pub fn partager(&mut self, vu: usize, plan: usize) { self.p.partager(&self.app, 1, vu, plan); }
-    #[allow(clippy::too_many_arguments)] pub fn matiere(&mut self, id: u32, programme: &str, faces: u8, fondu: u8, ecrit: bool, teste: bool, decale: i32, image: usize, v: &[f32]) -> Result<(), JsError> { let mut n = [0f32; 48]; n[..v.len().min(48)].copy_from_slice(&v[..v.len().min(48)]); self.p.matiere(&self.app, &self.file, id, Matiere { programme: programme.into(), faces, fondu, ecrit, teste, decale, v: n, image, cible: 0 }).map_err(non) }
+    #[allow(clippy::too_many_arguments)] pub fn matiere(&mut self, id: u32, programme: &str, faces: u8, fondu: u32, ecrit: bool, teste: bool, decale: i32, image: usize, v: &[f32]) -> Result<(), JsError> { let mut n = [0f32; 48]; n[..v.len().min(48)].copy_from_slice(&v[..v.len().min(48)]); self.p.matiere(&self.app, &self.file, id, Matiere { programme: programme.into(), faces, fondu, ecrit, teste, decale, v: n, image, cible: 0, tourne: false, net: false }).map_err(non) }
     pub fn jeter(&mut self, id: u32) { self.p.jeter(id); }
     /* ── les animaux sculptés ── */
     /// lit un animal ; rend son rang. Ses formes : 2^20 + 2 × rang (peau), puis + 1 (pelage)
