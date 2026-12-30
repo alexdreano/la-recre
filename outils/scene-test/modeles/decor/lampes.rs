@@ -16,7 +16,7 @@ pub fn lampion(forme: u8, r: f64, c: C3, fin: f64) -> (Pile, V) { let q = |n: us
 }
 /// une guirlande de `n` lampions entre deux points : le fil, puis chacun à son tour
 #[allow(clippy::too_many_arguments)] pub fn guirlande(d: &mut De, a: V, b: V, creux: f64, n: usize, r: f64, couleurs: &[&str], fin: f64, o: &mut Pile, lampes: &mut Vec<Lampe>) {
-    o.ajouter(cable(a, b, creux, 0.011, hexa("#3b2a3e"))); let debut = d.un() * 9.; for i in 0..n { let t = (i as f64 + 0.5) / n as f64; let c = hexa(couleurs[(i + debut as usize) % couleurs.len()]); let r = r * d.entre(0.86, 1.14); let (l, centre) = lampion((d.un() * 3.) as u8, r, c, fin); let p = pendu(a, b, creux, t); let tourne = Rep { r: Rot::y(d.entre(0., TAU)) * Rot::z(d.entre(-0.07, 0.07)), p }; o.ajouter(l.poser(tourne)); lampes.push(Lampe { p: tourne * centre, c: chaude(c), force: 1.5 * r / 0.2, r: r * 1.35 }); }
+    o.ajouter(cable(a, b, creux, if fin < 0.5 { 0.02 } else { 0.011 }, hexa("#3b2a3e"))); let debut = d.un() * 9.; for i in 0..n { let t = (i as f64 + 0.5) / n as f64; let c = hexa(couleurs[(i + debut as usize) % couleurs.len()]); let r = r * d.entre(0.86, 1.14); let (l, centre) = lampion((d.un() * 3.) as u8, r, c, fin); let p = pendu(a, b, creux, t); let tourne = Rep { r: Rot::y(d.entre(0., TAU)) * Rot::z(d.entre(-0.07, 0.07)), p }; o.ajouter(l.poser(tourne)); lampes.push(Lampe { p: tourne * centre, c: chaude(c), force: 1.5 * r / 0.2, r: r * 1.35 }); }
 }
 /// la lumière d'une flamme à travers un papier de cette couleur
 pub fn chaude(c: C3) -> C3 { [0.55 + 0.45 * c[0], 0.25 + 0.5 * c[1], 0.08 + 0.5 * c[2]] }

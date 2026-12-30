@@ -7,7 +7,7 @@ pub struct Lieu<'a> { pub monde: &'a Monde, /// trois directions au plus, dans l
     pub vers: &'a [V], pub lampes: &'a [Lampe] }
 fn sur8(v: f64) -> u8 { (b01(v) * 255.).round() as u8 }
 /// ce qu'une lampe donne à cette distance : jamais infini de près, éteint au loin
-fn portee(l: &Lampe, d: f64) -> f64 { l.force / (0.25 + d * d) * doux(9., 5., d) }
+fn portee(l: &Lampe, d: f64) -> f64 { l.force / (0.25 + d * d) * doux(12., 6., d) }
 impl Lieu<'_> {
     fn soleils(&self, p: V, n: V) -> [f64; 3] { std::array::from_fn(|i| self.vers.get(i).map_or(0., |v| { let v = v.unit(); if n.dot(v) < -0.02 { 0. } else { self.monde.vers(p, n, v, 80.) } })) }
     fn lampes(&self, p: V, n: V, face: impl Fn(f64) -> f64) -> f64 { self.lampes.iter().map(|l| { let q = l.p - p; let d = q.long(); let k = portee(l, d) * face(n.dot(q * (1. / d.max(1e-6)))); if k < 0.002 { return 0.; } if d < l.r * 1.6 { return k; } k * self.monde.vers(p, n, q * (1. / d), d - l.r * 1.3) }).sum() }

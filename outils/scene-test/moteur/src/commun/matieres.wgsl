@@ -10,7 +10,7 @@ fn bois(c: vec3f, uv: vec2f, w: vec2f, large: f32, us: f32) -> vec4f {
   var o = c * (.84 + .30 * h); o *= mix(vec3f(1.08, 1.03, .98), vec3f(.80, .58, .42), ve); o *= 1. + (fil - .5) * .20 - pore * .20; o = mix(o, c * vec3f(.42, .24, .15), nf * lisse(1.5, .2, rn) * .85);
   let bord = min(fy, l - fy); let bout = min(fx, L - fx); let joint = max(lisse(.0065 + w.y, .0025, bord), lisse(.005 + w.x, .002, bout)) * step(.001, large); let doux = lisse(.03, .0, min(bord, bout)) * step(.001, large); let loin = lisse(.12, .02, w.y / max(l, .05) * .25);
   let vis = lisse(.0085 + w.x, .006, length(vec2f(bout - .06, abs(fy - l * .5) - l * .28))) * step(.001, large) * loin;
-  let rape = us * lisse(.45, .75, bn(q * vec2f(1.6, 5.)) * .6 + bn(q * vec2f(6., 40.)) * .4); o = mix(o, vec3f(dot(o, vec3f(.4, .5, .1))) * 1.15 + .04, rape * .6); o *= (1. - .72 * joint * loin) * (1. - .16 * doux * loin); o = mix(o, vec3f(.50, .42, .36), vis * .75);
+  let rape = us * lisse(.45, .75, bn(q * vec2f(1.6, 5.)) * .6 + bn(q * vec2f(6., 40.)) * .4); o = mix(o, vec3f(dot(o, vec3f(.4, .5, .1))) * 1.15 + .04, rape * .6); o *= (1. - .72 * joint * loin * lisse(.02, .004, w.y)) * (1. - .16 * doux * loin); o = mix(o, vec3f(.50, .42, .36), vis * .75);
   return vec4f(o, clamp(-.7 * joint - .35 * rape - .18 * ve + .06 * fil, -1., 1.) * mix(1., .3, lisse(.02, .1, grand)));
 }
 // Mosaïque émaillée : carreaux de `t` mètres, chacun son ton, quelques-uns clairs. La couleur donnée doit déjà suivre la grille (`carreau`)
