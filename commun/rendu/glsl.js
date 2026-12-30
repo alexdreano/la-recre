@@ -82,7 +82,7 @@ function source(m) {
 const val = (m, k) => { const v = m[k]; return v?.isTexture ? v.image ? v : null : v; };
 function reglage(m, s, n) { // la valeur d'un réglage : celui du programme, sinon celui de la matière
   const u = s.U[n]; if (u && 'value' in u) return u.value; if (n === 'diffuse') return m.color; if (n === 'zMapUv') { const t = m.map || m.normalMap || m.roughnessMap || m.emissiveMap || m.bumpMap || m.alphaMap; if (!t) return IDENTITE; if (t.matrixAutoUpdate) t.updateMatrix(); return t.matrix; }
-  if (n === 'emissive') return m.emissive && _c.copy(m.emissive).multiplyScalar(m.emissiveIntensity ?? 1); if (n === 'zVernis') return _v2.set(m.clearcoat || 0, m.clearcoatRoughness || .06); if (n === 'zLisere') return m.userData.lisere ?? .3; if (n === 'envMapIntensity') return m.envMapIntensity ?? 1; if (n === 'size') return m.size; if (n === 'scale') return (document.querySelector('#scene canvas')?.height || innerHeight) / 2; return val(m, n);
+  if (n === 'emissive') return m.emissive && _c.copy(m.emissive).multiplyScalar(m.emissiveIntensity ?? 1); if (n === 'zVernis') return _v2.set(m.clearcoat || 0, m.clearcoatRoughness || .06); if (n === 'zLisere') return m.userData.lisere ?? .3; if (n === 'envMapIntensity') return m.transparent ? Math.min(1, m.envMapIntensity ?? 1) : Math.min(2, m.envMapIntensity ?? 1); /* le ciel du moteur est lisse : poussé comme un studio plein de lampes, il blanchirait un verre */ if (n === 'size') return m.size; if (n === 'scale') return (document.querySelector('#scene canvas')?.height || innerHeight) / 2; return val(m, n);
 }
 const IDENTITE = new THREE.Matrix3(), _c = new THREE.Color(), _v2 = new THREE.Vector2();
 
