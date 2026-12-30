@@ -97,7 +97,8 @@ fn trace(c: vec3f, p: vec2f, a: vec3f, b: vec3f, l: f32) -> vec3f { let bd = abs
   let v = normalize(V.oeil.xyz - s.m); var n = normalize(s.n); let ob = objets[s.i]; let u0 = M.suite[0]; let r1 = M.suite[1]; let r2 = M.suite[2]; let p = s.m.xz; let T = V.oeil.w; let plate = normalize(cross(dpdy(s.m), dpdx(s.m))) * -1.; let vf = select(-plate, plate, dot(plate, v) > 0.); let grain = fwidth(s.m.x) + fwidth(s.m.y) + fwidth(s.m.z);
   if (M.suite[3].z > .5) { n = vf; } else if (dot(n, vf) < 0.) { n = -n; }
   let im = textureSample(carteT, carteS, s.x.xy); var c = M.couleur.rgb * mix(vec3f(1.), s.c, u0.z) * ob.divers.rgb; var al = M.couleur.a * ob.divers.a; if (u0.w > .5) { c *= im.rgb; al *= im.a; } var ru = M.surface.x; var creux = 0.; var plus = M.lueur.rgb; let mo = i32(u0.x); let wm = max(fwidth(p.x), fwidth(p.y));
-  let he = herbe(c, p); let q0 = bf(p * M.suite[1].w + 69.);
+  // l'herbe (cinq bruits par point) seulement là où il y en a : tout ce qui est modelé passe par ici
+  var he = vec4f(0.); var q0 = 0.; if (mo == 1 || mo == 11) { he = herbe(c, p); } if (mo == 1) { q0 = bf(p * M.suite[1].w + 69.); }
   switch (mo) {
     case 1: { c = he.rgb * (1. + .07 * sin(p.x * 1.5 + p.y * 2.2)); creux = he.a; c = mix(c, r1.rgb, lisse(r2.x, r2.y, q0) * r2.z); }
     case 2: { let q = bf(p * .5 + 60.); let q2 = bn(p * 7. + 60.); c *= mix(vec3f(.8, .85, 1.), vec3f(1.04, 1.02, 1.), lisse(.3, .7, q + .18 * (q2 - .5))); let g = b1(floor(p * 42.)); c += vec3f(1., .95, .9) * step(.992, g) * (.3 + .7 * abs(sin(T * 1.4 + g * 700.))) * lisse(26., 6., length(s.m - V.oeil.xyz)) * .9; creux = (q2 * .03 + bn(p * 23. + 60.) * .008) * lisse(.1, .02, wm); if (r2.x > .5) { c *= mix(1., .94 + .06 * sin(p.y * 9. + 3. * bn(p * 3. + 60.)), lisse(2.3, 1.9, abs(p.x)) * step(-7., p.y)); } }

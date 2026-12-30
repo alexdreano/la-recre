@@ -24,11 +24,11 @@ fn velours(l: vec3f, v: vec3f, n: vec3f, inv: f32) -> f32 { let nl = clamp(dot(n
 
 fn eclairer(s: Surface, m: vec3f, nOmbre: vec3f) -> vec3f {
   let r = min(max(s.rugosite, .0525) + s.grain, 1.); let f0 = mix(vec3f(.04), s.base, s.metal); let diffus = s.base * (1. - s.metal); let nv = clamp(dot(s.n, s.v), 0., 1.); var direct = vec3f(0.); var brillant = vec3f(0.); var vernis = vec3f(0.); var vel = vec3f(0.); let rv = min(max(M.vernis.y, .0525) + s.grain, 1.);
-  for (var i = 0; i < 3; i++) { let l = V.soleils[i].vers.xyz; var c = V.soleils[i].couleur.rgb; if (i == 0) { if (RECOIT) { c *= ombre(m, nOmbre); } if (OMBRE_CUITE) { c *= ombreCuite(m); } } let e = c * clamp(dot(s.n, l), 0., 1.); direct += e * diffus * IPI; brillant += e * ggx(l, s.v, s.n, f0, r); if (VERNIS) { vernis += e * ggx(l, s.v, s.n, vec3f(.04), rv); } if (VELOURS) { vel += c * velours(l, s.v, s.n, M.reglages[2].z); } }
+  for (var i = 0; i < 3; i++) { let l = V.soleils[i].vers.xyz; var c = V.soleils[i].couleur.rgb; if (max(c.r, max(c.g, c.b)) <= 0. || (!VELOURS && dot(s.n, l) <= 0.)) { continue; } if (i == 0) { if (RECOIT) { c *= ombre(m, nOmbre); } if (OMBRE_CUITE) { c *= ombreCuite(m); } } let e = c * clamp(dot(s.n, l), 0., 1.); direct += e * diffus * IPI; if (r < .94 || s.metal > 0.) { brillant += e * ggx(l, s.v, s.n, f0, r); } if (VERNIS && M.vernis.x > 0.) { vernis += e * ggx(l, s.v, s.n, vec3f(.04), rv); } if (VELOURS) { vel += c * velours(l, s.v, s.n, M.reglages[2].z); } }
   let hemi = mix(V.hemiTerre.rgb, V.hemiCiel.rgb, .5 * s.n.y + .5); let doux = ciel(s.n, 1.) * M.surface.z; let miroir = reflect(-s.v, s.n); let reflet = ciel(normalize(mix(miroir, s.n, r * r)), r) * M.surface.z;
   let ab = dfg(nv, r); let un = f0 * ab.x + ab.y; let reste = 1. - ab.x - ab.y; let moyen = f0 + (1. - f0) * .047619; let deux = un * moyen / (1. - reste * moyen) * reste; let tout = un + deux;
   var c = direct + brillant + hemi * diffus * IPI + reflet * un + deux * doux + diffus * (1. - max(max(tout.r, tout.g), tout.b)) * doux + M.lueur.rgb;
   if (VELOURS) { vel += doux * PI * clamp((exp(M.reglages[0].w * nv + M.reglages[1].x) + M.reglages[1].y) * .3183, 0., 1.); c = c * M.reglages[1].z + vel * vec3f(M.reglages[1].w, M.reglages[2].xy); }
-  if (VERNIS) { let q = dfg(nv, rv); let k = M.vernis.x; vernis += ciel(normalize(mix(miroir, s.n, rv * rv)), rv) * M.surface.z * (.04 * q.x + q.y); c = c * (1. - k * schlick(vec3f(.04), nv)) + vernis * k; }
+  if (VERNIS && M.vernis.x > 0.) { let q = dfg(nv, rv); let k = M.vernis.x; vernis += ciel(normalize(mix(miroir, s.n, rv * rv)), rv) * M.surface.z * (.04 * q.x + q.y); c = c * (1. - k * schlick(vec3f(.04), nv)) + vernis * k; }
   return c;
 }
