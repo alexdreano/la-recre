@@ -11,3 +11,5 @@
 **Permis** : `outils/scene-test/CATALOGUE.md` (à réécrire), `outils/scene-test/etude/` (planches en WebP, moins de 3 Mo en tout), `outils/scene-test/MIGRER.md`. **Aucun jeu ne change.**
 
 **Fini quand** `CATALOGUE.md` suffit à une session qui repart de zéro pour construire le premier élément, et que son début dit ce que l'étude change aux travaux 020, 030 et 040.
+
+**Note du 2026-12-30T01:47Z.** Passage 1 : code des huit jeux et du moteur lu, photos prises. Trouvé : la lumière cuite du moteur mélange couleur et heure (SOLEIL, VERS et couchant fixes dans modeles/decor/lumiere.rs et paf/decor.wgsl), donc un seul moment possible ; le maillot est soudé au corps ; quatre des cinq animaux de Patatras existent déjà (renard, roux, lapin, raton ; manque l'ours). Suite : regarder les photos restantes, compter les appels, écrire CATALOGUE.md et les planches dans etude/.
