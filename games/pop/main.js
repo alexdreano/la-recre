@@ -1,5 +1,9 @@
 import { lancer } from './cadre.js';
-import { start } from './jeu.js';
+import { choisirMoteur } from '../../commun/rendu/version.js';
+
+// Dessiné par le moteur Rust ; ?moteur=js, ou le choix fait dans la liste des jeux, garde Three.js. Sans WebGPU, ou à la moindre erreur, Three.js prend le relais
+await choisirMoteur({ jeu: 'pop' });
+const { start } = await import('./jeu.js');
 
 // Commande tactile : on glisse le doigt n'importe où pour viser, on lâche pour lancer.
 lancer(start, 'pop', ({ pad, jeu, press, button }) => {

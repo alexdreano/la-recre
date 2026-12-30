@@ -59,15 +59,16 @@ PW=dossier CHROME=/opt/pw-browsers/chromium xvfb-run -a node web/essayer.mjs out
 
 ## Le théâtre : un jeu Three.js dessiné par le moteur
 
-Clac, Pfiou et Ouste suivent un autre chemin : les règles et la mise en scène restent en JavaScript, le moteur dessine tout ce que montre la scène Three.js. Utile pour un jeu fait de fiches et de tours, où les règles ne coûtent rien ; pour un jeu d'adresse, préférer la méthode ci-dessus.
+Vingt-sept jeux suivent un autre chemin : règles, mise en scène et matières restent en JavaScript, le moteur dessine tout ce que montre la scène Three.js. Rien à réécrire, et les deux versions restent pareilles. Pour un jeu où les calculs eux-mêmes coûtent cher, préférer la méthode ci-dessus.
 
-- **La page** : `choisirMoteur` (`commun/rendu/version.js`) branche `commun/rendu/theatre.js`, qui remplace le `WebGLRenderer`, traduit formes, matières et lumières, puis envoie une liste d'objets par image. Sans WebGPU, le jeu continue avec Three.js.
-- **Une matière à elle** : `enRust(matiere, programme, reglages)` (`commun/rendu/peintre.js`) la relie à un programme de `theatre/src/programmes.wgsl`. Une matière Three.js ordinaire passe sans rien écrire.
-- **Un animal sculpté** : une ligne dans `theatre/src/troupe.rs`, puis `cargo run --profile rapide -- batir nom` dans `theatre/` ; il obéit aux mêmes demandes que l'ancien pantin (`BeteRust`).
+- **Brancher un jeu** : dans `index.html`, « three » mène à `commun/rendu/three.js` ; dans `main.js`, `await choisirMoteur({ jeu })` puis `await import('./jeu.js')` ; dans `projets.json`, `"moteurs": ["rust", "js"]`. Sans WebGPU, ou à la moindre erreur, le jeu continue avec Three.js.
+- **Le pont** : `commun/rendu/theatre.js` remplace le `WebGLRenderer` et envoie une liste d'objets par image. L'éclairage, les ombres (un soleil, et quatre lampes ou autres soleils), les creux et l'image finale sont ceux du moteur ; les réglages de `commun/rendu/image.js` et `lueurs.js` sont repris.
+- **Les matières** : `commun/rendu/glsl.js` prépare le GLSL d'une matière, retouches `onBeforeCompile` comprises, et `theatre/src/traduction.rs` le traduit en WGSL (naga). Un morceau de Three.js que le traducteur ne connaît pas se rajoute dans `SOMMETS` ou `POINTS`. Une matière refusée est annoncée dans la console (« théâtre : … ») et n'est pas dessinée.
+- **À savoir** : `R.rust` dit au jeu qu'il est dessiné par le moteur. Une photo faite dans un coin de l'écran (`setViewport`) passe par `R.rust.photo(R, scène, caméra, points)`, qui la rend détourée. Une texture de profondeur ne se lit pas : l'écrire dans une image ordinaire (voir `games/splatch/peinture.js`). Pas de `CubeTexture`.
+- **Clac, Pfiou et Ouste** ont en plus des matières écrites pour le moteur : `enRust(matiere, programme, reglages)` (`commun/rendu/peintre.js`) relie une matière à un programme de `theatre/src/programmes.wgsl`, et des animaux sculptés (`theatre/src/troupe.rs`, `cargo run --profile rapide -- batir nom`) remplacent les pantins. `commun/rendu/theatre/programmes-<jeu>.txt` liste leurs programmes, traduits dès le chargement ; à refaire avec `(jeu.dbg.M || jeu.dbg.sc).R.rust.M.cles()` après une partie en `?test`.
 - **Refaire le module** : `PW=dossier node web/module.mjs theatre ../../commun/rendu/theatre`. Contrôler les programmes d'abord : `EXPLIQUE=1 cargo run --profile rapide -- programmes`.
-- `commun/rendu/theatre/programmes-<jeu>.txt` : les programmes traduits dès le chargement, sinon chacun arrête l'image à sa première apparition. À refaire quand une matière change : jouer une partie avec `?test`, puis recopier `(jeu.dbg.M || jeu.dbg.sc).R.rust.M.cles()`.
 
-Mesuré le 30 décembre 2026 sur un MacBook Pro M1 Pro, finesse entière : 8,8 ms de carte graphique par image pour Clac, 11 pour Pfiou, 12,5 pour Ouste. Les creux (`creux.wgsl`) en prennent environ 2 ; le téléphone s'en passe.
+Mesuré le 30 décembre 2026 sur un MacBook Pro M1 Pro, fenêtre de 1440 × 810 points à double densité, finesse entière, écran à 120 images par seconde : de 77 à 120 images par seconde selon le jeu, contre 85 à 120 en JavaScript (But : 79 contre 47). Une seule mesure par jeu. Le démarrage est souvent plus court. Jamais mesuré sur un vrai téléphone ni dans Safari.
 
 ## Tenir la vitesse
 

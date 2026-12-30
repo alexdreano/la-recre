@@ -18,7 +18,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff4f93'/%3E%3Cpath d='M13 5v5l1.500 5L8 27h16l-6.500-12L19 10V5' fill='none' stroke='white' stroke-width='2.600' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../commun/polices/jeux.css">
-<link rel="modulepreload" href="vendor/three.min.js">
+<script>(() => { // la version JavaScript garde sa bibliothèque réduite ; le moteur Rust passe par la bibliothèque commune (choix : commun/rendu/choix.js)
+  let g; try { g = localStorage.getItem('recre:moteur'); } catch { /* stockage indisponible */ } const js = (/[?&]moteur=(js|rust)\b/.exec(location.search)?.[1] || g) === 'js' || !navigator.gpu, r = '../../commun/', L = { three: r + 'rendu/three.js', 'three/addons/': r + 'three-0.170.0/jsm/' }; if (!js) L['./vendor/three.min.js'] = r + 'rendu/three.js';
+  const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports: L }); document.currentScript.after(s); })();</script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-screen="load">
@@ -82,7 +84,7 @@
 <dialog id="photo"><img alt=""><div class="row"><button id="pdel" class="soft"></button><a id="psave" class="soft" download></a><button class="soft close2">Fermer</button></div></dialog>
 <div id="toast" role="status"></div>
 <noscript>Ce jeu a besoin de JavaScript.</noscript>
-<script type="module" src="js/game.js"></script>
+<script type="module" src="js/demarrer.js"></script>
 <!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->
 <script type="module">
 let moi; try { moi = localStorage.getItem('recre:moi'); } catch { /* stockage indisponible */ }
