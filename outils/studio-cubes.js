@@ -132,11 +132,7 @@ const POSES = {
     const { Joueur } = await import('../games/paf/perso.js'), j = new Joueur({ espece: 'panda', accent: '#ff9f1c', tenue: 'bandeau' }), b = (await import('./vignettes.js')).balle(); cale(dt => j.anime(dt, { vx: 0, vz: 0, arme: 0, coup: 0, joie: 0, pose: 1, regard: [0, 1.15, 3] }), 70); j.cl = 2; j.bouche.scale.set(1.1, 1, 1); j.tete.scale.multiplyScalar(1.15);
     b.scale.setScalar(.2); b.position.set(.68, 1.35, .15); return { o: groupe(T, j.g, b), az: -4, el: 3, coupe: .72, fond: '#465ed6', rond: '#dbe2ff', haut: .9 };
   },
-  async patatras(T) {
-    const { Animal } = await import('../games/patatras/perso.js'), { creerPlanche } = await import('../games/patatras/planche.js'), g = new T.Group(), a = new Animal('raton', g), b = creerPlanche(), V = (x, y, z) => new T.Vector3(x, y, z); g.add(a.g, b.g);
-    b.g.rotation.x = -.18; a.tete.scale.setScalar(1.5); b.g.scale.setScalar(1.45); const feet = { F: V(0, .15 + .05, .27), B: V(0, .15 - .05, -.31), px: -.18, rF: 0, rB: 0 }; cale(dt => { a.pose(dt, { hip: .25, twist: 0, pen: 0, aF: V(-.02, .02, .3), aB: V(-.02, .14, -.3), look: -1.2, nod: .02, humeur: 'surpris' }, feet, 14); a.suivre(dt); }, 60); a.traine.rotation.x = -1; a.traine.position.set(0, .4 - .4 * Math.cos(1), .4 * Math.sin(1)); // la queue passe sur le côté
-    return { o: g, az: -66, el: 6, fond: '#de6420', rond: '#ffe2c2', haut: .93, larg: .9, ombre: .7 };
-  },
+  // patatras : son image vient du moteur Rust, « patatras habiller » dans outils/scene-test/patatras
   async tralala(T) {
     const { creerBete } = await import('../games/tralala/betes.js'), { creerMarimba } = await import('../games/tralala/marimba.js'), b = creerBete('roux', false), m = creerMarimba(7.7); m.tick(.016, 0, 0); b.g.scale.setScalar(2.5); b.g.position.set(0, 3.7, -2.2); b.rire(99);
     cale(dt => b.anime(dt, .5, .4, [{ x: -.95, y: -.1, z: 1.25, h: .75 }, { x: .95, y: -.1, z: 1.25, h: .35 }], false), 40);

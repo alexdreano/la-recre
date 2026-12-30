@@ -43,6 +43,7 @@ impl Partie {
     pub fn revenir(&mut self) { self.jeu.revenir(); self.depart(); }
     fn depart(&mut self) { self.avant = Instant { p: self.jeu.p, corps: None, planche: None }; self.corps.neuf(); self.cam.lacet = PI / 2.; }
     pub fn pause(&mut self, oui: bool) { self.ecran = if oui { Ecran::Pause } else { Ecran::Jeu }; }
+    pub fn objet_planche(&self) -> usize { self.planche.0 }
     /// compte l'enchaînement en cours : avant de quitter
     pub fn encaisser(&mut self) { self.jeu.encaisser(); }
     fn instant(&self) -> Instant { Instant { p: self.jeu.p, corps: self.jeu.corps.as_ref().map(|c| c.p), planche: self.jeu.planche.map(|b| b.p) } }

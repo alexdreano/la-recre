@@ -2,11 +2,12 @@
 //! Repère de la planche : +z vers l'avant, y vers le haut, l'animal de profil, ventre vers −x. `F` : le côté gauche, vers l'avant ; `B` : le droit. En reculant (`sw`), l'animal fait demi-tour, pas la planche.
 use crate::{chute::*, plan::{haut, normale}, regles::{touches as t_, *}}; use scene_paf::{betes::{bete::*, squelette::*}, geo::*, horloge::De}; use std::f64::consts::PI;
 /// dessus de la planche ; hauteur de l'axe autour duquel elle tourne ; place d'une cheville au-dessus de la semelle
-pub const DESSUS: f64 = 0.106; const PIVOT: f64 = 0.075; const CHEVILLE: f64 = 0.08; pub const ESSIEU: f64 = 0.215; pub const ROUE: f64 = 0.034; /// centre de la tête, depuis sa base
+pub const DESSUS: f64 = 0.106; const PIVOT: f64 = 0.075; const CHEVILLE: f64 = 0.09; pub const ESSIEU: f64 = 0.215; pub const ROUE: f64 = 0.034; /// centre de la tête, depuis sa base
 const TETE_C: V = V(0., 0.155, 0.);
 /// le bois remonte aux deux bouts
 pub fn cambre(z: f64) -> f64 { let k = (z.abs() - 0.27).max(0.); k * k * 3.6 }
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Humeur { Calme, Effort, Joie, Surpris, Etourdi }
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Humeur { Calme, Effort, Joie, /// joyeux, les yeux grands ouverts
+    Ravi, Surpris, Etourdi }
 /// un pied : où se pose la semelle, pointe levée ; `colle` : il suit la planche
 #[derive(Clone, Copy)] struct Pied { p: V, r: f64, colle: bool }
 /// ce que le corps veut faire. `mains` : du milieu des épaules ; `prises` : un point de la planche
@@ -28,9 +29,10 @@ impl Chaine {
 pub struct Corps { pub b: Bete, /// chaque os, dans le monde ; ses treize articulations ; le dessus de la planche
     pub os: Vec<Rep>, pub points: Points, pub planche: Rep, pub roues: f64, /// orientation de la planche seule, sans figure
     q: Rot, penche: V, doux_: [f64; 5], mains: [V; 2], regard: f64, nod: f64, roul: f64, t: f64, clin: f64, pub visage: Visage, sourcils: [f64; 2], ferme: f64, oreilles: [f64; 4], tete_avant: V, vitesse: V, queue: Chaine, pan: Chaine, de: De, leve: Option<(Points, Rep)>, chute: Option<Rot>, /// secondes de joie restantes, après un bel enchaînement
-    pub joie: f64, pub humeur: Humeur }
+    pub joie: f64, pub humeur: Humeur, /// pour les photos : une humeur imposée, et où regarder
+    pub mine: Option<Humeur>, pub vers: Option<f64> }
 impl Corps {
-    pub fn nouveau(b: Bete, graine: u64) -> Corps { let g = &b.gabarit; let (queue, pan) = (Chaine::nouvelle(&g.queue), Chaine::nouvelle(&g.traine)); let os = b.repos.clone(); Corps { os, points: [NUL; N], planche: ICI, roues: 0., q: Rot::y(PI / 2.), penche: HAUT, doux_: [0.42, 0., 0., 0., 0.], mains: [V(-0.1, -0.19, -0.2), V(-0.1, -0.19, 0.2)], regard: 0., nod: 0., roul: 0., t: 0., clin: 2., visage: Visage::default(), sourcils: [0.; 2], ferme: 0., oreilles: [0.; 4], tete_avant: NUL, vitesse: NUL, queue, pan, de: De::nouveau(graine), leve: None, chute: None, joie: 0., humeur: Humeur::Calme, b } }
+    pub fn nouveau(b: Bete, graine: u64) -> Corps { let g = &b.gabarit; let (queue, pan) = (Chaine::nouvelle(&g.queue), Chaine::nouvelle(&g.traine)); let os = b.repos.clone(); Corps { os, points: [NUL; N], planche: ICI, roues: 0., q: Rot::y(PI / 2.), penche: HAUT, doux_: [0.42, 0., 0., 0., 0.], mains: [V(-0.1, -0.19, -0.2), V(-0.1, -0.19, 0.2)], regard: 0., nod: 0., roul: 0., t: 0., clin: 2., visage: Visage::default(), sourcils: [0.; 2], ferme: 0., oreilles: [0.; 4], tete_avant: NUL, vitesse: NUL, queue, pan, de: De::nouveau(graine), leve: None, chute: None, joie: 0., humeur: Humeur::Calme, mine: None, vers: None, b } }
     /// tout de suite en place : au départ, ou après un retour
     pub fn neuf(&mut self) { self.queue.neuf = true; self.pan.neuf = true; self.leve = None; self.chute = None; self.joie = 0.; self.tete_avant = V(1e6, 0., 0.); }
     pub fn tete(&self) -> V { self.os[TETE] * TETE_C }
@@ -68,6 +70,7 @@ impl Corps {
             let o = libm::sin(t * 8.5); tangue = match g.genre { Glisse::Talon => -0.3, Glisse::Nez => 0.3, _ => 0. }; monte = -0.05; q.hanche = 0.33 + libm::sin(t * 9.) * 0.008; q.lean = borne(tangue * -1.1 * sg, -0.4, 0.4); q.pen = o * 0.05; q.roul = o * 0.07; q.mains = [V(0., 0.1 - o * 0.07, -0.3), V(-0.04, 0.1 + o * 0.07, 0.3)]; q.nod = 0.16; q.humeur = if g.l > 4. { Humeur::Joie } else { Humeur::Effort };
             if g.genre == Glisse::Travers { q.regard = -PI / 2.; q.hanche = 0.29; q.mains = [V(-0.07, 0.12 - o * 0.06, -0.29), V(-0.07, 0.12 + o * 0.06, 0.29)]; } else if tangue != 0. { q.hanche = 0.28; } }
         if accueil { let c = t % 7.; q.regard = -PI / 2. + 0.12 * libm::sin(t * 0.9); q.nod = 0.; q.roul = libm::sin(t * 1.1) * 0.07; q.twist = libm::sin(t * 1.1) * 0.08; q.mains = [V(-0.08, -0.2, -0.17), V(-0.1, -0.2, 0.17)]; if c > 0.8 && c < 3.2 { q.mains[G] = V(-0.12, 0.24 + 0.02 * libm::sin(t * 5.), 0.16 + libm::sin(t * 11.) * 0.07); q.humeur = Humeur::Joie; } }
+        if let Some(r) = self.vers { q.regard = r; q.nod = 0.02; } if let Some(h) = self.mine { q.humeur = h; }
         /* la planche, puis le corps dessus */
         let dessous = Rep { r: DROIT, p: V(0., -PIVOT, 0.) }; let tilt = if j.m == Mode::Sol { -0.12 * j.vire } else { 0. }; let py = V(0., PIVOT + monte, 0.); let porte = kk * Rep { r: Rot::x(tangue) * Rot::z(tilt + if j.flip.is_none() { roulis } else { 0. }), p: py } * dessous; self.planche = kk * Rep { r: Rot::y(lacet) * Rot::x(tangue) * Rot::z(roulis + tilt), p: py } * dessous;
         let demi = if j.sw { Rot::y(PI) } else { DROIT }; kk.r = kk.r * demi; let vers = kk.inv() * porte * Rep { r: demi, p: NUL }; self.placer(dt, &q, kk, vers, if j.m == Mode::Air { 17. } else { 13. });
@@ -123,7 +126,7 @@ impl Corps {
         // le visage passe d'une humeur à l'autre
         self.clin -= dt; if self.clin < -0.15 { self.clin = self.de.entre(1.4, 4.4); } let ferme = if self.clin < 0. { libm::sin(-self.clin / 0.15 * PI) } else { 0. };
         // paupières, penche, plisse, pupille, bouche, sourire, largeur, rire ; sourcils levés, froncés
-        let c: [f64; 10] = match h { Humeur::Calme => [0.02, -0.05, 0.1, 1., 0.12, 0.85, 1., 0., 0.15, 0.], Humeur::Effort => [0.12, 0.5, 0.35, 0.92, 0.18, 0.2, 0.8, 0., -0.2, 0.5], Humeur::Joie => [1., -0.1, 0.8, 1., 0.85, 1.05, 1.1, 1., 0.8, 0.], Humeur::Surpris => [0., -0.25, 0., 0.68, 0.9, -0.1, 0.62, 0., 1.1, -0.2], Humeur::Etourdi => [0.42, -0.7, 0.1, 0.75, 0.3, -0.35, 0.8, 0., 0.5, -0.4] }; let k = amorti(dt, 16.); let f = &mut self.visage; let va = |x: &mut f64, i: usize| *x += (c[i] - *x) * k; let mut p = f.pupille; for (x, i) in [(&mut f.penche, 1), (&mut f.plisse, 2), (&mut p, 3), (&mut f.bouche, 4), (&mut f.sourire, 5), (&mut f.large, 6), (&mut f.rire, 7)] { va(x, i); } f.pupille = p; let [mut s0, mut s1] = self.sourcils; va(&mut s0, 8); va(&mut s1, 9); self.sourcils = [s0, s1]; let mut pa = self.ferme; va(&mut pa, 0); self.ferme = pa; let f = &mut self.visage; f.paupieres = [b01(pa.max(ferme)); 2]; f.rire = b01(f.rire); let but = if h == Humeur::Etourdi { [libm::cos(t * 9.) * 0.8, libm::sin(t * 9.) * 0.7] } else { [libm::sin(t * 0.8) * 0.25, 0.05] }; for (r, b) in f.regard.iter_mut().zip(but) { *r += (b - *r) * amorti(dt, 20.); }
+        let c: [f64; 10] = match h { Humeur::Calme => [0.02, -0.05, 0.1, 1., 0.12, 0.85, 1., 0., 0.15, 0.], Humeur::Effort => [0.12, 0.5, 0.35, 0.92, 0.18, 0.2, 0.8, 0., -0.2, 0.5], Humeur::Joie => [1., -0.1, 0.8, 1., 0.85, 1.05, 1.1, 1., 0.8, 0.], Humeur::Ravi => [0., -0.15, 0.25, 1.05, 0.75, 1.1, 1.08, 0., 0.7, 0.], Humeur::Surpris => [0., -0.25, 0., 0.68, 0.9, -0.1, 0.62, 0., 1.1, -0.2], Humeur::Etourdi => [0.42, -0.7, 0.1, 0.75, 0.3, -0.35, 0.8, 0., 0.5, -0.4] }; let k = amorti(dt, 16.); let f = &mut self.visage; let va = |x: &mut f64, i: usize| *x += (c[i] - *x) * k; let mut p = f.pupille; for (x, i) in [(&mut f.penche, 1), (&mut f.plisse, 2), (&mut p, 3), (&mut f.bouche, 4), (&mut f.sourire, 5), (&mut f.large, 6), (&mut f.rire, 7)] { va(x, i); } f.pupille = p; let [mut s0, mut s1] = self.sourcils; va(&mut s0, 8); va(&mut s1, 9); self.sourcils = [s0, s1]; let mut pa = self.ferme; va(&mut pa, 0); self.ferme = pa; let f = &mut self.visage; f.paupieres = [b01(pa.max(ferme)); 2]; f.rire = b01(f.rire); let but = if h == Humeur::Etourdi { [libm::cos(t * 9.) * 0.8, libm::sin(t * 9.) * 0.7] } else { [libm::sin(t * 0.8) * 0.25, 0.05] }; for (r, b) in f.regard.iter_mut().zip(but) { *r += (b - *r) * amorti(dt, 20.); }
         o[MACHOIRE] = o[TETE] * Rep { r: Rot::x(0.32 * f.bouche), p: V(0., -0.05, 0.08) }; for i in 0..2 { let s = [-1., 1.][i]; let c = V(0.1 * s, 0.29, 0.); o[SOURCILS[i]] = o[TETE] * Rep { r: DROIT, p: c + V(0., 0.02 * s0 - 0.013 * s1.max(0.), 0.) } * Rep { r: Rot::z(0.4 * s1 * s), p: NUL } * Rep { r: DROIT, p: -c }; }
         self.vitesse = vt; self.os = o;
     }
