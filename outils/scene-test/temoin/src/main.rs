@@ -1,6 +1,6 @@
 //! Fabrique et contrôle le témoin, sans fenêtre. Dans temoin/ :
 //!   cargo run --profile rapide -- batir                  écrit web/temoin.bin (sol, arbre, renard)
-//!   cargo run --profile rapide -- photo dossier [s…]     le photographie aux trois formats, après s secondes de jeu
+//!   cargo run --profile rapide -- photo dossier [s…]     le photographie aux trois formats, après s secondes de jeu (le jour avance d'un moment toutes les 20 s)
 //!   cargo run --profile rapide -- film 150 800 450      150 images sur la sortie, pour ffmpeg (voir chambre.rs)
 //!   cargo run --profile rapide -- noir 200               joue et dessine 200 images : aucune ne doit noircir
 #[cfg(target_arch = "wasm32")] fn main() {}
@@ -20,13 +20,17 @@ fn main() -> Rien {
 }
 #[cfg(not(target_arch = "wasm32"))]
 fn batir() -> Rien {
-    use scene_paf::{betes::bete, decor::Decor, geo::*, modeles::{self, decor::{feuille::*, forme::*, lumiere::*, *}}, physique::Sol}; use temoin::*;
+    use scene_paf::{betes::bete, decor::Decor, geo::*, heures, modeles::{self, decor::{feuille::*, forme::*, jour::*, lampes::*, lumiere::*}}, physique::Sol}; use temoin::*;
     let mut d = De::nouveau(21); let mut sol = nappe(190, 190, [0.1, 0.26, 0.05], |u, v| { let (x, z) = ((u - 0.5) * 30., (v - 0.5) * 30.); let (r, l) = (x.hypot(z), 7.2); let k = if r > l { (l + (r - l) * 0.35) / r } else { 1. }; let h = Pre.haut(x * k, z * k).min(2.1); V(x, h, z) }); for q in &mut sol.pts { if q.n.1 < 0. { q.n = -q.n; } }
     let sol = sol.teindre(|p, n, _| { let t = bruits(p * 0.5); let k = 0.75 + 0.5 * t; [0.17 * k + 0.12 * (1. - n.1), 0.33 * k, 0.09 * k] });
     let mut j = Jardin::default(); let pied = V(ARBRE.0, Pre.haut(ARBRE.0, ARBRE.2), ARBRE.2); j.arbre(&mut d, pied, 1.35, &CERISE, FLEURS, V(0.2, 0., 0.15), "#7a4a40", 1.);
     // l'horizon : un cercle de buissons
     for i in 0..26 { let a = i as f64 / 26. * std::f64::consts::TAU; let r = d.entre(8.6, 10.5); let p = V(r * a.cos(), 0., r * a.sin()); if p.2 > 3.5 { continue; } /* pas devant la caméra */ let t = [&CERISE, &NEIGE, &MAUVE, &CORAIL][i % 4]; let h = Pre.haut(p.0 * 0.75, p.2 * 0.75).min(2.); let c = V(p.0, h + 0.2, p.2); j.touffe(&mut d, c, d_entre(i), 0.8, c, t, BOUTONS, 0.3, 1.3, 0.3); }
-    let bois = j.bois.clone(); let mut dur = sol.clone(); dur.ajouter(bois.clone()); let m = Monde::nouveau(&[&dur], j.touffes.clone(), 2., 9.); let (atlas, cote) = planche(); let o = Decor { pierres: vec![pierre(&m, &sol, false, 48), pierre(&m, &bois, false, 40)], feuillages: vec![feuillage(&m, &j.cartes, false)], atlas, cote: cote as u32, sol: vec![255, 255], sol_taille: [1, 1], zone: [-1., -1., 2., 2.], soleil: SOLEIL.map(|v| v as f32), vers: [VERS.0 as f32, VERS.1 as f32, VERS.2 as f32], libre: m.ambiance(V(0., 60., 0.), HAUT, 256, 1).map(|v| v as f32), heures: None };
+    // un fil de lampions, de l'arbre au bord du pré
+    let mut bati = j.bois.clone(); let mut lampes = vec![]; let (a, b) = (pied + V(0.1, 2.4, 0.2), V(4.6, 3.2, -2.6)); bati.ajouter(poteau(3.2 - Pre.haut(b.0, b.2), 0.05, modeles::hexa("#2f6f7a"), modeles::hexa("#ffc24d")).en(b.0, Pre.haut(b.0, b.2), b.2)); guirlande(&mut d, a, b, 0.5, 6, 0.17, &["#ff7055", "#ffc24d", "#7fd0c0", "#ff9ac0"], &mut bati, &mut lampes);
+    let mut dur = sol.clone(); dur.ajouter(bati.clone()); let m = Monde::etendu(&[&dur], j.touffes.clone(), 2., 9., 18); let (atlas, cote) = planche(); let lire = |m: u8, u: f64, v: f64| -> f64 { let (x, y) = (((m % 4) as f64 + u) * COTE as f64, ((m / 4) as f64 + v) * COTE as f64); atlas[((y as usize).min(cote - 1) * cote + (x as usize).min(cote - 1)) * 4 + 3] as f64 / 255. };
+    let vers: Vec<V> = heures::parc().iter().map(|m| m.vers).collect(); let l = Lieu { monde: &m, vers: &vers, lampes: &lampes }; let haut = |x: f64, z: f64| Pre.haut(x, z).min(2.1); let zone = [-8., -8., 16., 16.];
+    let o = Decor { pierres: vec![l.pierre(&sol, false, 24), l.pierre(&bati, false, 40)], feuillages: vec![l.feuillage(&j.cartes, false)], sol: l.sol(&j.cartes, &lire, &haut, zone, (320, 320)), sol_taille: [320, 320], zone: zone.map(|v| v as f32), heures: Some(l.carte(&haut, [-10., -10., 20., 20.], (80, 80))), atlas, cote: cote as u32, soleil: [0.; 3], vers: [0., 1., 0.], libre: [0.; 3] };
     let mut f = o.ecrire(); let n = f.len(); f.extend(bete::emballer(&[modeles::sculpter("renard").unwrap()])); std::fs::create_dir_all("web")?; std::fs::write("web/temoin.bin", &f)?; println!("web/temoin.bin : décor {} ko, renard {} ko, {} feuilles", n / 1000, (f.len() - n) / 1000, j.cartes.len()); Ok(())
 }
 #[cfg(not(target_arch = "wasm32"))] fn d_entre(i: usize) -> f64 { 0.9 + (i * 7 % 5) as f64 * 0.14 }

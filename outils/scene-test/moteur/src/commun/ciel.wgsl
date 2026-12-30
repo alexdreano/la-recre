@@ -15,3 +15,28 @@ fn fs_ciel(s: S) -> vec4f {
   // les étoiles restent nettes : le flou des lointains les effacerait
   return vec4f(c, 1. - lisse(.3, .8, nu));
 }
+// La lumière du moment sur un volume lointain, puis la brume, d'autant plus forte qu'il est loin
+fn auLoin(c: vec3f, n: vec3f, voile: f32) -> vec3f { let l = airDe(n, 1.) * V.bas3.w + V.soleils[0].couleur.rgb * .3183 * max(dot(n, V.astre.xyz) * .8 + .2, 0.) + V.soleils[1].couleur.rgb * .3183 * max(dot(n, V.soleils[1].vers.xyz), 0.); return mix(c * l, V.brume.rgb, voile); }
+fn vs_nuage(e: E) -> S { let a = V.oeil.w * .0012; let c = cos(a); let s = sin(a); let p = e.position; return S(V.vp * vec4f(p.x * c - p.z * s + V.oeil.x, p.y, p.x * s + p.z * c + V.oeil.z, 1.), vec3f(0.), e.uv, vec4f(e.couleur.x + a, e.couleur.yz, 0.), vec4f(0.)); }
+fn fs_nuage(s: S) -> vec4f {
+  let t = textureSample(carteT, carteS, s.uv); var n = t.rg * 2. - 1.; n.x *= s.c.y; let d = vec3f(cos(s.c.x), 0., sin(s.c.x)); let w = normalize(vec3f(-d.z, 0., d.x) * n.x + vec3f(0., 1., 0.) * n.y - d * .55); let l = dot(w, normalize(V.astre.xyz + vec3f(0., .25, 0.))); let dos = max(dot(d, V.astre.xyz), 0.); let nu = V.haut3.w; let so = V.moments[0].couleur.rgb + V.moments[1].couleur.rgb + V.moments[2].couleur.rgb;
+  let clair = min(so / max(max(so.r, so.g), .01) * mix(1.08, .62, nu), vec3f(1.1)) * .8 + V.milieu3.rgb * mix(.2, .5, nu); let creux = mix(V.milieu3.rgb, V.haut3.rgb, .35) * mix(1., 1.25, nu) + vec3f(.05, .04, .08); var c = mix(creux, clair, lisse(-.35, .75, l + (t.b - .6) * .4 + dos * .25));
+  let bord = V.bas3.rgb * .5 + clair * .5; let fin = lisse(.75, .2, t.a * t.b); c += bord * (fin * fin * dos * dos * .7 + pow(max(l, 0.), 3.) * .18); c = mix(mix(V.bas3.rgb, V.milieu3.rgb, .3), c, lisse(.02, .3, s.c.z + .06) * .65 + .35); return vec4f(c, t.a * .94);
+}
+fn vs_loin(e: E) -> S { let p = e.position + vec3f(V.oeil.x, 0., V.oeil.z) * .85; return S(V.vp * vec4f(p, 1.), vec3f(cos(e.couleur.x), 0., sin(e.couleur.x)), e.uv, vec4f(e.couleur, 0.), vec4f(e.s, e.a, 0., 0.)); }
+fn vs_ville(e: E) -> S { return vs_loin(e); }
+// Une ville : des façades de largeurs inégales, toits plats, pentus, ronds ou en terrasses ; fenêtres allumées avec les lampes. uv : en hauteurs de l'anneau
+fn fs_ville(s: S) -> vec4f {
+  let k = s.x.y; let x = s.uv.x * 6.2 + k * 31.7 + 200.; let y = s.uv.y; let w = fwidth(x); var i = floor(x); let jd = (b1(vec2f(i, 7. + k)) - .5) * .6; let jg = (b1(vec2f(i + 1., 7. + k)) - .5) * .6; var g = i + jd; var d = i + 1. + jg; if (x < g) { i -= 1.; d = g; g = i + (b1(vec2f(i, 7. + k)) - .5) * .6; } else if (x > d) { i += 1.; g = d; d = i + 1. + (b1(vec2f(i + 1., 7. + k)) - .5) * .6; }
+  let l = d - g; let u = (x - g) / l; let r = b1(vec2f(i, 31. + k)); let genre = b1(vec2f(i, 47. + k)); let quartier = pow(max(sin(s.c.x * 3. + k * 2.), 0.), 2.); let ht = .22 + .30 * r + .34 * quartier * (.6 + .4 * r); let q = abs(u - .5) * 2.; let un = l / 6.2; var toit = ht;
+  if (genre < .28) { toit += (1. - q) * un * .42; } else if (genre < .45) { toit += sqrt(max(1. - q * q * 1.35, 0.)) * un * .34; } else if (genre < .65) { toit += un * (.10 * step(q, .62) + .12 * step(q, .3)); } else if (genre < .75) { toit += un * .9 * step(q, .05) + un * .05 * step(q, .9); } let wy = fwidth(y); let a = clamp((toit - y) / max(wy, .0005) + .5, 0., 1.);
+  let cote = lisse(.70, .72, u); let mur = mix(vec3f(.86, .50, .38), mix(vec3f(.92, .76, .60), vec3f(.52, .50, .72), b1(vec2f(i, 71.))), .35 + .6 * b1(vec2f(i, 61. + k))); var c = mix(mur, mur * .74, cote); c = mix(c, vec3f(.62, .26, .24) + .2 * r, step(ht, y) * .7);
+  let n = max(floor(l * 5.), 2.); let fu = fract(u * n); let fy = y * 24.; let fv = fract(fy); let num = vec2f(floor(u * n) + i * 9., floor(fy)); let fine = lisse(.55, .2, max(w / l * n, wy * 24.)); let fen = step(abs(fu - .5), .24) * step(abs(fv - .5), .26) * step(y, ht - .025); c *= 1. - .35 * fen * fine; let allume = step(.5, b1(num + 17.)) * mix(.125, fen, fine);
+  let voile = clamp(.16 + .2 * k + .4 * lisse(.35, .0, y), 0., .9); c = auLoin(c, normalize(-s.d + vec3f(0., .25, 0.)), voile); c += vec3f(1.9, 1.15, .5) * allume * V.milieu3.w * mix(.35, 1., V.haut3.w) * (.8 - .2 * k); return vec4f(c, a);
+}
+fn vs_collines(e: E) -> S { return vs_loin(e); }
+// Des collines boisées qui se fondent dans la brume, ou des montagnes au-dessus : crêtes de plus en plus déchirées
+fn fs_collines(s: S) -> vec4f {
+  let k = s.x.y; let a = s.c.x; let p = vec2f(cos(a), sin(a)) * (3. + k * 1.3) + 20. + k * 17.; let e = .012; let h = (.34 + .52 * bf(p) + .05 * bn(p * 14.) + .018 * bn(p * 60.)) * .86; let t = vec2f(-sin(a), cos(a)) * e; let pente = (bf(p + t) - bf(p - t)) / e; let y = s.uv.y; let g = h - y; let al = clamp(g / max(fwidth(g), .0005) + .5, 0., 1.);
+  let q = vec2f(a * (24. + 6. * k), y * 11.); let bosse = bn(q) * .6 + bn(q * 2.3 + 5.) * .4; let n = normalize(-s.d * .8 + vec3f(-sin(a), 0., cos(a)) * (-pente * .16 + (bosse - .5) * .9) + vec3f(0., .75, 0.)); let c = mix(vec3f(.10, .27, .12), vec3f(.34, .44, .16), lisse(.3, .75, bosse + g * .5)); return vec4f(auLoin(c, n, clamp(.18 + .2 * k + .45 * lisse(.4, 0., y), 0., .92)), al);
+}

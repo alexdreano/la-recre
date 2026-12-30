@@ -12,13 +12,14 @@ pub struct Indices { pub nombre: u32, pub donnees: Donnees }
 #[derive(Deserialize, Clone, Debug)]
 pub struct Geometrie { pub attributs: HashMap<String, Attribut>, pub sommets: u32, pub indices: Option<Indices>, pub exemplaires: u32 }
 #[derive(Deserialize, Clone, Debug)]
-pub struct Texture { pub nom: String, pub largeur: u32, pub hauteur: u32, pub format: String, pub repete: bool, pub mips: bool, pub anisotropie: f32, pub donnees: Donnees }
+pub struct Texture { pub nom: String, pub largeur: u32, pub hauteur: u32, pub format: String, pub repete: bool, pub mips: bool, pub anisotropie: f32, pub donnees: Donnees, /// calculée par la carte graphique au chargement : le nom d'une fonction de `commun/images.wgsl` ou de `Programmes::images`
+    #[serde(default)] pub calcul: Option<String> }
 #[derive(Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Matiere {
     pub nom: String, pub base: String, pub couleur: [f32; 3], pub opacite: f32, pub rugosite: f32, pub metal: f32, pub env: f32, pub lueur: [f32; 3], pub vernis: f32, pub vernis_rugosite: f32, pub seuil: f32, pub taille: f32,
     pub faces: String, pub transparente: bool, pub en_deux_fois: bool, pub additive: bool, pub profondeur: bool, pub teste: bool, pub couverture: bool, pub brume: bool, pub sommets_colores: bool, pub lisere: bool, pub ombre_cuite: bool, pub decale: f32,
-    pub carte: Option<usize>, pub repetition: [f32; 2], pub reglages: Vec<f32>, #[serde(default)] pub uniformes: Vec<(String, usize)>,
+    pub carte: Option<usize>, #[serde(default)] pub carte2: Option<usize>, pub repetition: [f32; 2], pub reglages: Vec<f32>, #[serde(default)] pub uniformes: Vec<(String, usize)>,
 }
 #[derive(Deserialize, Clone, Debug)]
 pub struct Part { pub debut: u32, pub nombre: u32, pub matiere: usize }
@@ -63,7 +64,8 @@ pub struct Description {
     pub decor: &'static str, /// matières « propre », points et images : une paire vs_nom, fs_nom par effet
     pub effets: &'static str, /// motifs des matières ordinaires : une fonction peindre_nom par matière de `connues`
     pub recettes: &'static str, pub connues: &'static [&'static str], /// le lieu a plusieurs heures : `Etat::jour` est toujours donné (voir heures.rs)
-    pub heures: bool }
+    pub heures: bool, /// images calculées au chargement, en plus de `commun/images.wgsl` : une fonction fs_nom par image
+    pub images: &'static str }
 pub struct Scene { pub d: Description, pub bin: Vec<u8>, /// les animaux sculptés, rangés à la suite
     pub betes: Vec<crate::betes::bete::Bete>, /// les programmes de la carte graphique propres au jeu
     pub programmes: Programmes, /// (forme, attribut) que le jeu réécrit en route

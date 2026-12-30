@@ -1,8 +1,11 @@
 //! De quoi bâtir : pavés arrondis, pièces tournées, tubes, nappes, rassemblés dans une `Pile` de triangles colorés.
 use crate::geo::*;
 pub type C3 = [f64; 3];
+/// matières d'un point, lues par `commun/lieu.wgsl` dans un lieu à plusieurs heures
+pub const UNI: u8 = 0; pub const PLANCHES: u8 = 1; pub const PIECE: u8 = 2; pub const MOSAIQUE: u8 = 3; pub const METAL: u8 = 4;
 /// un point : place, normale, couleur propre, brillance (0 mat, 1 poli), lueur propre
-#[derive(Clone, Copy)] pub struct Pt { pub p: V, pub n: V, pub c: C3, pub poli: f64, pub lueur: f64 }
+#[derive(Clone, Copy)] pub struct Pt { pub p: V, pub n: V, pub c: C3, pub poli: f64, pub lueur: f64, /// place dans la matière, en mètres (planches, mosaïque), et laquelle : `UNI`, `PLANCHES`…
+    pub uv: [f64; 2], pub genre: u8 }
 #[derive(Clone, Default)] pub struct Pile { pub pts: Vec<Pt>, pub tri: Vec<[u32; 3]> }
 /// un hasard rejouable
 pub struct De(u64);
@@ -21,6 +24,10 @@ impl Pile {
     pub fn poser(mut self, r: Rep) -> Pile { for q in &mut self.pts { q.p = r * q.p; q.n = r.r * q.n; } self }
     pub fn en(self, x: f64, y: f64, z: f64) -> Pile { self.poser(Rep { r: DROIT, p: V(x, y, z) }) }
     pub fn poli(mut self, k: f64) -> Pile { for q in &mut self.pts { q.poli = k; } self }
+    /// de quelle matière, et où dans celle-ci : `f(place, normale)`, en mètres
+    pub fn matiere(mut self, genre: u8, f: impl Fn(V, V) -> [f64; 2]) -> Pile { for q in &mut self.pts { q.genre = genre; q.uv = f(q.p, q.n); } self }
+    /// du bois, le fil dans le sens de `sens` ; à demander avant de poser la pièce. `lames` : en planches, sinon d'un seul morceau
+    pub fn bois(self, sens: V, lames: bool) -> Pile { let s = sens.unit(); self.matiere(if lames { PLANCHES } else { PIECE }, |p, n| { let a = [V(1., 0., 0.), HAUT, V(0., 0., 1.)].into_iter().filter(|a| a.dot(s).abs() < 0.9).min_by(|a, b| a.dot(n).abs().total_cmp(&b.dot(n).abs())).unwrap(); let t = a.le_long(s).unit(); [p.dot(s), p.dot(t)] }) }
     pub fn lueur(mut self, k: f64) -> Pile { for q in &mut self.pts { q.lueur = k; } self }
     /// change chaque couleur selon la place
     pub fn teindre(mut self, f: impl Fn(V, V, C3) -> C3) -> Pile { for q in &mut self.pts { q.c = f(q.p, q.n, q.c); } self }
@@ -28,25 +35,25 @@ impl Pile {
     pub fn adoucir(mut self) -> Pile { let mut n = vec![NUL; self.pts.len()]; for t in &self.tri { let [a, b, c] = t.map(|i| self.pts[i as usize].p); let v = (b - a).croix(c - a); for i in t { n[*i as usize] += v; } } for (q, n) in self.pts.iter_mut().zip(n) { q.n = n.unit(); } self }
 }
 /// une nappe `f(u, v)`, normales calculées
-pub fn nappe(nu: usize, nv: usize, c: C3, f: impl Fn(f64, f64) -> V) -> Pile { let g = crate::modeles::maillage::nappe(nu, nv, f); Pile { pts: g.p.into_iter().zip(g.n).map(|(p, n)| Pt { p, n, c, poli: 0., lueur: 0. }).collect(), tri: g.t } }
+pub fn nappe(nu: usize, nv: usize, c: C3, f: impl Fn(f64, f64) -> V) -> Pile { let g = crate::modeles::maillage::nappe(nu, nv, f); Pile { pts: g.p.into_iter().zip(g.n).map(|(p, n)| Pt { p, n, c, poli: 0., lueur: 0., uv: [0.; 2], genre: 0 }).collect(), tri: g.t } }
 /// un pavé aux arêtes rondes, découpé tous les `pas` pour que la lumière y varie ; posé sur y = 0
 pub fn pave(l: V, r: f64, pas: f64, c: C3) -> Pile {
     let mut o = Pile::default(); let d = V(l.0 / 2., l.1 / 2., l.2 / 2.); let r = r.min(d.0).min(d.1).min(d.2); let coupe = |a: f64| -> Vec<f64> { let n = (((a - r) * 2.) / pas).ceil().max(1.) as usize; let mut v = vec![-a, -a + r * 0.3]; for i in 0..=n { v.push(-a + r + (a - r) * 2. * i as f64 / n as f64); } v.extend([a - r * 0.3, a]); v };
     for (axe, s) in [(0, 1.), (0, -1.), (1, 1.), (1, -1.), (2, 1.), (2, -1.)] {
         let a = [d.0, d.1, d.2]; let (iu, iv) = ((axe + 1) % 3, (axe + 2) % 3); let (cu, cv) = (coupe(a[iu]), coupe(a[iv])); let debut = o.pts.len() as u32;
-        for v in &cv { for u in &cu { let mut q = [0.; 3]; q[axe] = a[axe] * s; q[iu] = *u; q[iv] = *v; let q = V(q[0], q[1], q[2]); let coeur = V(borne(q.0, -d.0 + r, d.0 - r), borne(q.1, -d.1 + r, d.1 - r), borne(q.2, -d.2 + r, d.2 - r)); let n = (q - coeur).unit(); o.pts.push(Pt { p: coeur + n * r + V(0., d.1, 0.), n, c, poli: 0., lueur: 0. }); } }
+        for v in &cv { for u in &cu { let mut q = [0.; 3]; q[axe] = a[axe] * s; q[iu] = *u; q[iv] = *v; let q = V(q[0], q[1], q[2]); let coeur = V(borne(q.0, -d.0 + r, d.0 - r), borne(q.1, -d.1 + r, d.1 - r), borne(q.2, -d.2 + r, d.2 - r)); let n = (q - coeur).unit(); o.pts.push(Pt { p: coeur + n * r + V(0., d.1, 0.), n, c, poli: 0., lueur: 0., uv: [0.; 2], genre: 0 }); } }
         let w = cu.len() as u32; for j in 0..cv.len() as u32 - 1 { for i in 0..w - 1 { let k = debut + j * w + i; let q = if s > 0. { [[k, k + 1, k + w + 1], [k, k + w + 1, k + w]] } else { [[k, k + w + 1, k + 1], [k, k + w, k + w + 1]] }; o.tri.extend(q); } }
     } o
 }
 /// une pièce tournée : profil (rayon, hauteur) de bas en haut, `n` côtés
 pub fn tour(profil: &[(f64, f64)], n: usize, c: C3) -> Pile {
-    let mut o = Pile::default(); let m = profil.len(); for (j, (r, y)) in profil.iter().enumerate() { let (a, b) = (profil[j.saturating_sub(1)], profil[(j + 1).min(m - 1)]); let t = V(b.0 - a.0, b.1 - a.1, 0.).unit(); for i in 0..=n { let q = i as f64 / n as f64 * std::f64::consts::TAU; let (s, k) = (q.sin(), q.cos()); o.pts.push(Pt { p: V(k * r, *y, s * r), n: V(k * t.1, -t.0, s * t.1).unit(), c, poli: 0., lueur: 0. }); } }
+    let mut o = Pile::default(); let m = profil.len(); for (j, (r, y)) in profil.iter().enumerate() { let (a, b) = (profil[j.saturating_sub(1)], profil[(j + 1).min(m - 1)]); let t = V(b.0 - a.0, b.1 - a.1, 0.).unit(); for i in 0..=n { let q = i as f64 / n as f64 * std::f64::consts::TAU; let (s, k) = (q.sin(), q.cos()); o.pts.push(Pt { p: V(k * r, *y, s * r), n: V(k * t.1, -t.0, s * t.1).unit(), c, poli: 0., lueur: 0., uv: [0.; 2], genre: 0 }); } }
     let w = n as u32 + 1; for j in 0..m as u32 - 1 { for i in 0..n as u32 { let k = j * w + i; o.tri.push([k, k + w, k + w + 1]); o.tri.push([k, k + w + 1, k + 1]); } } o
 }
 pub fn boule(r: f64, n: usize, c: C3) -> Pile { let m = n / 2; let p: Vec<_> = (0..=m).map(|i| { let a = i as f64 / m as f64 * std::f64::consts::PI; (a.sin() * r, -a.cos() * r) }).collect(); let mut o = tour(&p, n, c); for q in &mut o.pts { q.n = q.p.unit(); } o }
 /// un tube le long de points, rayon donné à chacun
 pub fn tube(l: &[(V, f64)], n: usize, c: C3) -> Pile {
-    let mut o = Pile::default(); let m = l.len(); let mut x = V(1., 0., 0.3); for j in 0..m { let t = (l[(j + 1).min(m - 1)].0 - l[j.saturating_sub(1)].0).unit(); let r = Rot::selon(t, x); x = r.0; for i in 0..=n { let a = i as f64 / n as f64 * std::f64::consts::TAU; let d = r.0 * a.cos() + r.2 * a.sin(); o.pts.push(Pt { p: l[j].0 + d * l[j].1, n: d, c, poli: 0., lueur: 0. }); } }
+    let mut o = Pile::default(); let m = l.len(); let mut x = V(1., 0., 0.3); for j in 0..m { let t = (l[(j + 1).min(m - 1)].0 - l[j.saturating_sub(1)].0).unit(); let r = Rot::selon(t, x); x = r.0; for i in 0..=n { let a = i as f64 / n as f64 * std::f64::consts::TAU; let d = r.0 * a.cos() + r.2 * a.sin(); o.pts.push(Pt { p: l[j].0 + d * l[j].1, n: d, c, poli: 0., lueur: 0., uv: [0.; 2], genre: 0 }); } }
     let w = n as u32 + 1; for j in 0..m as u32 - 1 { for i in 0..n as u32 { let k = j * w + i; o.tri.push([k, k + w + 1, k + w]); o.tri.push([k, k + 1, k + w + 1]); } } o
 }
 /// une courbe douce qui passe par tous les points

@@ -17,6 +17,7 @@ struct Objet { place: mat4x4f, normale: mat4x4f, divers: vec4f }
 @group(1) @binding(0) var<uniform> M: Matiere;
 @group(1) @binding(1) var carteT: texture_2d<f32>;
 @group(1) @binding(2) var carteS: sampler;
+@group(1) @binding(3) var carte2T: texture_2d<f32>; // avec le même échantillonneur : elle se répète si la première se répète
 @group(2) @binding(0) var<uniform> quel: vec4u; // numéro de l'objet, pour ce qui se dessine en plusieurs exemplaires ; ailleurs, c'est le rang de l'exemplaire
 @group(2) @binding(1) var<uniform> os: array<mat4x4f, 64>;
 @group(2) @binding(2) var<uniform> objets: array<Objet, NOMBRE_OBJETS>;

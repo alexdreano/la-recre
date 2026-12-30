@@ -1,11 +1,12 @@
 //=== batis
 // Tout ce qui est bâti : pierre, bois, métal. Couleur propre et parts de lumière dans les sommets, l'heure fait le reste
-struct S { @builtin(position) ecran: vec4f, @location(0) c: vec4f, @location(1) n: vec4f, @location(2) m: vec3f, @location(3) j: vec4f, @location(4) poli: f32 }
-@vertex fn vs(e: E) -> S { let p = M.reglages[0].xyz + vec3f(e.place.xyz) * vec3f(M.reglages[0].w, M.reglages[1].xy); return S(V.vp * vec4f(p, 1.), vec4f(e.lumiere.rgb * e.lumiere.rgb, e.lumiere.a), e.normale, p, e.jour, f32(e.place.w) / 65535.); }
+struct S { @builtin(position) ecran: vec4f, @location(0) c: vec4f, @location(1) n: vec4f, @location(2) m: vec3f, @location(3) j: vec4f, @location(4) poli: f32, @location(5) uv: vec2f, @location(6) @interpolate(flat) genre: u32 }
+@vertex fn vs(e: E) -> S { let p = M.reglages[0].xyz + vec3f(e.place.xyz) * vec3f(M.reglages[0].w, M.reglages[1].xy); return S(V.vp * vec4f(p, 1.), vec4f(e.lumiere.rgb * e.lumiere.rgb, e.lumiere.a), e.normale, p, e.jour, f32(e.place.w & 255u) / 255., (e.uv * 65535. - 32768.) * .005, e.place.w >> 8u); }
 @fragment fn fs(s: S) -> @location(0) vec4f {
-  let v = normalize(V.oeil.xyz - s.m); let n = normalize(s.n.xyz); let grain = lisse(.05, .012, fwidth(s.m.x) + fwidth(s.m.z)); let so = mobile(s.m, n, s.j.xyz); let c0 = max(s.c.rgb, vec3f(0.)) * (1. + (bn(vec2f(s.m.x + s.m.y * .7, s.m.z - s.m.y) * 34.) - .5) * .16 * grain * (1. - s.poli));
-  var c = c0 * recue(s.m, n, s.j.xyz, s.c.a, s.j.w * s.j.w * 4., so); let bord = 1. - max(dot(n, v), 0.); let sol = dot(s.j.xyz, V.maitre.xyz) * so; let h = max(dot(n, normalize(v + V.astre.xyz)), 0.);
-  c += V.soleils[0].couleur.rgb * IPI * sol * max(dot(n, V.astre.xyz), 0.) * (pow(h, mix(14., 90., s.poli)) * mix(.05, .75, s.poli) + bord * bord * bord * .10); c += ciel(reflect(-v, n), .35 * (1. - s.poli)) * s.c.a * mix(.02, 1., s.poli) * (.05 + .5 * pow(bord, 4.));
+  let v = normalize(V.oeil.xyz - s.m); let n = normalize(s.n.xyz); let w = fwidth(s.uv); var poli = s.poli; let grain = lisse(.05, .012, fwidth(s.m.x) + fwidth(s.m.z)); let so = mobile(s.m, n, s.j.xyz); var c0 = max(s.c.rgb, vec3f(0.)); var metal = 0.;
+  switch (s.genre) { case 1u, 2u: { let b = bois(c0, s.uv, w, select(0., .19, s.genre == 1u), M.reglages[2].x); c0 = b.rgb; poli = clamp(poli + b.a * .5, 0., 1.); } case 3u: { let b = mosaique(c0, s.uv, w, .2); c0 = b.rgb; poli = clamp(poli + b.a * .8, 0., 1.); } case 4u: { metal = 1.; } default: { c0 *= 1. + (bn(vec2f(s.m.x + s.m.y * .7, s.m.z - s.m.y) * 34.) - .5) * .16 * grain * (1. - poli); } }
+  var c = c0 * (1. - metal * .75) * recue(s.m, n, s.j.xyz, s.c.a, s.j.w * s.j.w * 4., so); let bord = 1. - max(dot(n, v), 0.); let sol = dot(s.j.xyz, V.maitre.xyz) * so; let h = max(dot(n, normalize(v + V.astre.xyz)), 0.);
+  c += V.soleils[0].couleur.rgb * IPI * sol * max(dot(n, V.astre.xyz), 0.) * (pow(h, mix(14., 90., poli)) * mix(.05, .75, poli) + bord * bord * bord * .10); c += ciel(reflect(-v, n), .35 * (1. - poli)) * s.c.a * mix(vec3f(mix(.02, 1., poli) * (.05 + .5 * pow(bord, 4.))), c0 * .8, metal);
   // ce qui brille par soi-même : la peau d'un lampion laisse aussi passer le jour
   let lu = max(s.n.w, 0.); c += c0 * lu * (V.milieu3.w * (2.2 + 1.6 * (1. - bord)) + .35 * V.bas3.w * (1. - V.haut3.w)); return sain(vec4f(embrumer(c, s.m), recul(s.ecran)));
 }

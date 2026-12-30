@@ -14,7 +14,7 @@ impl Lieu<'_> {
     /// du bâti. Les normales commandent l'endroit de chaque triangle
     pub fn pierre(&self, p: &Pile, loin: bool, rayons: usize) -> Pierre {
         let l = partager(&p.pts, |i, q| (self.soleils(q.p, q.n), self.monde.ouvert(q.p, q.n, rayons, i as u64), self.lampes(q.p, q.n, |k| k.max(0.)))); let g = grille(p.pts.iter().map(|q| q.p)); let mut o = Pierre { loin, org: g.0, pas: g.1, ..Default::default() };
-        for (q, (s, c, k)) in p.pts.iter().zip(&l) { let d = dans(q.p, g); o.place.extend([d[0], d[1], d[2], (q.poli * 65535.) as u16]); o.normale.extend([petit(q.n.0), petit(q.n.1), petit(q.n.2), petit(q.lueur)]); o.lumiere.extend([q.c[0].sqrt(), q.c[1].sqrt(), q.c[2].sqrt(), *c].map(sur8)); o.jour.extend([s[0], s[1], s[2], (k / 4.).sqrt()].map(sur8)); }
+        for (q, (s, c, k)) in p.pts.iter().zip(&l) { let d = dans(q.p, g); o.place.extend([d[0], d[1], d[2], (q.poli * 255.) as u16 | (q.genre as u16) << 8]); o.uv.extend(q.uv.map(|v| (v / 0.005 + 32768.).round().clamp(0., 65535.) as u16)); o.normale.extend([petit(q.n.0), petit(q.n.1), petit(q.n.2), petit(q.lueur)]); o.lumiere.extend([q.c[0].sqrt(), q.c[1].sqrt(), q.c[2].sqrt(), *c].map(sur8)); o.jour.extend([s[0], s[1], s[2], (k / 4.).sqrt()].map(sur8)); }
         for t in &p.tri { let [a, b, c] = t.map(|i| p.pts[i as usize]); let n = (b.p - a.p).croix(c.p - a.p); if n.long() < 1e-10 { continue; } o.tri.extend(if n.dot(a.n + b.n + c.n) < 0. { [t[0], t[2], t[1]] } else { *t }); } o
     }
     pub fn feuillage(&self, l: &[Carte], loin: bool) -> Feuillage {

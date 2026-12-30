@@ -1,5 +1,5 @@
 //! Le jeu témoin : une bille roule dans une cuvette d'herbe, un arbre, un renard qui la suit des yeux. Il ne va pas sur le site : il prouve qu'un jeu s'écrit sans toucher à Paf, et montre comment. À recopier pour commencer un jeu.
-use scene_paf::{betes::{bete::*, squelette::*}, chantier::{self, Lumiere}, decor::{self, Decor}, geo::*, horloge::{De, Horloge}, physique::*, scene::*, table::Regles};
+use scene_paf::{betes::{bete::*, squelette::*}, chantier, decor::{self, Decor}, geo::*, heures::{self, Moment}, horloge::{De, Horloge}, physique::*, scene::*, table::Regles};
 #[cfg(target_arch = "wasm32")] pub mod web;
 
 /* ── Le lieu : ce que la physique touche, et que le dessin suit (`main.rs` le bâtit) ── */
@@ -13,29 +13,27 @@ impl Sol for Pre {
 fn pose(p: V) -> V { V(p.0, Pre.haut(p.0, p.2), p.2) }
 pub fn volumes() -> Vec<(Solide, Toucher)> { let bois = Toucher { rend: 0.7, frotte: 0.1, sous: 0.3 }; vec![(Solide::Cylindre { pied: pose(ARBRE), r: 0.26, h: 2. }, bois), (Solide::Capsule { a: pose(RENARD) + V(0., 0.3, 0.), b: pose(RENARD) + V(0., 0.8, 0.), r: 0.3 }, Toucher { rend: 0.9, ..bois })] }
 
-/* ── La lumière : pour l'instant, celle où le décor a été préparé (voir CATALOGUE.md, élément 1) ── */
-pub const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("decor.wgsl"), include_str!("../../moteur/src/commun/decor.wgsl")), effets: include_str!("effets.wgsl"), recettes: "", connues: &[], heures: false };
-fn air(d: V) -> [f32; 3] { let y = b01(d.1) as f32; let t = y.sqrt(); let m = |a: f32, b: f32| a + (b - a) * t; let sol = if d.1 < 0. { 0.55 } else { 1. }; [m(1.0, 0.30) * sol, m(0.58, 0.36) * sol, m(0.46, 0.85) * sol] }
-fn lumiere(vers: [f32; 3]) -> Lumiere { let v = V(vers[0] as f64, vers[1] as f64, vers[2] as f64); Lumiere { vers: v, soleil: [4.2, 2.43, 1.24], autres: vec![([1.5, 1.3, 1.19], V(0.26, 0.4, 0.88))], ciel: [0.41, 0.41, 1.19], terre: [0.88, 0.38, 0.36], haut: [0.27, 0.27, 0.79], bas: [1., 0.52, 0.35], brume: ([0.93, 0.53, 0.45], 12., 60.), ombre: 7., finale: Finale { net: 11., vite: 14., fond: 60., flou: 3., eclat: 0.6, sat: 1.12, ombre: [0.07, 0.014, 0.144] }, exposition: 1. } }
+/* ── La lumière : trois moments qui se suivent, sans rien recalculer (heures.rs) ── */
+pub const PROGRAMMES: Programmes = Programmes { decor: concat!(include_str!("decor.wgsl"), include_str!("../../moteur/src/commun/lieu.wgsl")), effets: include_str!("../../moteur/src/commun/ciel.wgsl"), recettes: "", connues: &[], heures: true, images: "" };
 
 /// ce que veut dire chaque touche
 pub mod touches { pub const GAUCHE: u32 = 1; pub const DROITE: u32 = 2; pub const HAUT: u32 = 4; pub const BAS: u32 = 8; }
-pub struct Jeu { etat: Etat, horloge: Horloge, pub bille: Bille, avant: Bille, volumes: Vec<(Solide, Toucher)>, objet: usize, renard: Bete, regard: [f64; 2], cligne: f64, de: De, t: f64, camera: V, pub chocs: u32, faits: Vec<(&'static str, f64)> }
+pub struct Jeu { etat: Etat, horloge: Horloge, pub bille: Bille, avant: Bille, volumes: Vec<(Solide, Toucher)>, objet: usize, renard: Bete, regard: [f64; 2], cligne: f64, de: De, t: f64, moments: Vec<Moment>, zones: [[f32; 4]; 2], camera: V, pub chocs: u32, faits: Vec<(&'static str, f64)> }
 
 /// temoin.bin : le décor bâti, puis le renard. Rend la scène et le jeu
 pub fn ouvrir(fichier: &[u8], graine: u64) -> Result<(Scene, Jeu), String> {
-    let (d, n): (Decor, usize) = Decor::lire(fichier)?.ok_or("décor absent")?; let mut s = chantier::scene(PROGRAMMES, &lumiere(d.vers), air); chantier::ciel(&mut s, "ciel"); let premier = s.d.objets.len(); decor::planter(&mut s, &d);
+    let (d, n): (Decor, usize) = Decor::lire(fichier)?.ok_or("décor absent")?; let mut s = chantier::lieu(PROGRAMMES, &d, &heures::parc()); chantier::ciel(&mut s, "ciel"); let premier = s.d.objets.len(); decor::planter(&mut s, &d);
     // le premier morceau est le sol : même matière que la pierre, plus l'ombre de ce qui bouge
     let m = s.d.objets[premier].parts[0].matiere; s.d.matieres[m].nom = "terre".into(); let reglages = s.d.matieres[m].reglages[8..].to_vec();
     let (p, t) = chantier::boule(48, |q| { let raie = (q.1.abs() < 0.22) as u8 as f32; let m = |a: f32, b: f32| a + (b - a) * raie; [m(0.62, 0.72), m(0.07, 0.6), m(0.06, 0.46)] }); let objet = chantier::forme(&mut s, "bille", &p, &t, [vec![0.; 8], reglages].concat(), true);
     let modele = deballer(&fichier[n..])?.into_iter().next().ok_or("animal absent")?; let renard = ranger(&mut s, &modele); let bille = Bille::nouvelle(pose(V(0.2, 0., 2.6)) + V(0., 1.2, 0.), RAYON); let mut etat = s.repos(); etat.couches[renard.poils] = Some(12); for o in [renard.peau, renard.poils] { etat.teintes[o] = [0.03, 0.35, 0.42]; }
-    let mut j = Jeu { etat, horloge: Horloge::nouvelle(1. / 240.), avant: bille, bille, volumes: volumes(), objet, renard, regard: [0.; 2], cligne: 2., de: De::nouveau(graine), t: 0., camera: bille.p, chocs: 0, faits: vec![] }; j.montrer(0., 16. / 9., 0.); Ok((s, j))
+    let mut j = Jeu { etat, horloge: Horloge::nouvelle(1. / 240.), avant: bille, bille, volumes: volumes(), objet, renard, regard: [0.; 2], cligne: 2., de: De::nouveau(graine), t: 0., moments: heures::parc(), zones: [d.zone, d.heures.as_ref().ok_or("décor sans heures")?.zone], camera: bille.p, chocs: 0, faits: vec![] }; j.montrer(0., 16. / 9., 0.); Ok((s, j))
 }
 impl Jeu {
     /// place tout pour l'image : entre deux pas, `a` dit où l'on en est
     fn montrer(&mut self, dt: f64, aspect: f64, a: f64) {
         let (b, v) = (self.avant, self.bille); let p = b.p.vers(v.p, a); let r = Rep { r: v.tour, p }.m4(); let k = RAYON as f32; self.etat.matrices[self.objet] = std::array::from_fn(|i| if i < 12 { r[i] * k } else { r[i] });
-        self.t += dt; self.etat.temps = self.t as f32; self.camera = self.camera.vers(p, amorti(dt, 3.));
+        self.t += dt; self.etat.temps = self.t as f32; self.etat.jour = Some(Box::new(heures::jour(&self.moments, self.t / 20., NUL, 7., self.zones[0], self.zones[1]))); self.camera = self.camera.vers(p, amorti(dt, 3.));
         // debout, on recule pour voir autant de largeur
         let loin = 8.4 * (1.25 / aspect).clamp(1., 1.6); let but = self.camera * 0.35 + V(0., 1.05, 0.); let oeil = but + V(0.1, 0.38, 0.92).unit() * loin; (self.etat.vue, self.etat.projection) = chantier::regarder(oeil, but, 38., aspect); self.etat.oeil = [oeil.0 as f32, oeil.1 as f32, oeil.2 as f32]; self.etat.net = Some(loin as f32 + 3.);
         self.animer(dt, p);
