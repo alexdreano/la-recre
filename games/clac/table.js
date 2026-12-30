@@ -1,9 +1,11 @@
 // La table de « Clac » : tapis, cartes posées, figurines qui surgissent, chamailleries mises en scène, et le joueur assis en face.
+import { peintre, enRust } from '../../commun/rendu/peintre.js';
 import { THREE, PI, C, V, rnd, borne, doux, matiere, greffe, peint, pose, fusion, boule, tour, tige, plaque, pave, forme, toile } from './formes.js';
 import { CARTES, FAMILLES } from './cartes.js';
 import { dessus, dos, tapis } from './dessins.js';
 import { creerBete } from './figurines.js';
-import { Bete } from './joueurs.js';
+import { Bete as Pantin } from './joueurs.js';
+const Bete = peintre.rust ? peintre.rust.Bete : Pantin; // sculpté dans le moteur Rust, pantin de Three.js sinon
 import { creerEffets } from './effets.js';
 import { creerSurprises } from './surprises.js';
 
@@ -28,7 +30,7 @@ export function creerTable(M, leger) {
   let lieu = '', adv = null, advId = '', humeur = null, humT = 0, tps = 0, C = null, joie = -1, survol = null, vise = false, aide = false, secousse = 0, regard = null;
 
   /* ── La table : planches cirées, pieds tournés, tapis brodé ── */
-  const bois = greffe(new THREE.MeshStandardMaterial({ color: '#c98a52', roughness: .5, envMapIntensity: .8 }), { couleur: 'float pl=vM.x*1.35+.2; float n0=floor(pl); float ve=bf(vec2(pl*3.+n0*9.,vM.z*.9))+.5*bn(vec2(pl*26.,vM.z*1.6+n0*5.)); diffuseColor.rgb*=(.62+.5*ve)*(.9+.2*b1(vec2(n0,3.)))*mix(.5,1.,smoothstep(0.,.03,min(fract(pl),1.-fract(pl))));', rugueux: 'roughnessFactor=mix(.62,.38,bn(vM.xz*3.));' });
+  const bois = greffe(new THREE.MeshStandardMaterial({ color: '#c98a52', roughness: .5, envMapIntensity: .8 }), { couleur: 'float pl=vM.x*1.35+.2; float n0=floor(pl); float ve=bf(vec2(pl*3.+n0*9.,vM.z*.9))+.5*bn(vec2(pl*26.,vM.z*1.6+n0*5.)); diffuseColor.rgb*=(.62+.5*ve)*(.9+.2*b1(vec2(n0,3.)))*mix(.5,1.,smoothstep(0.,.03,min(fract(pl),1.-fract(pl))));', rugueux: 'roughnessFactor=mix(.62,.38,bn(vM.xz*3.));' }); enRust(bois, 'ordinaire', { motif: 3 });
   const plateau = mk(plaque(3.12, 3.02, .55, .12, .07), bois, 0, -.03, 0), pied = tour([[0, 0], [.13, 0], [.16, .05], [.1, .14], [.13, .4], [.2, .62], [.13, .74], [.2, .88], [.2, .96], [0, .96]], 20); void plateau;
   for (const x of [-2.5, 2.5]) for (const z of [-2.4, 2.4]) mk(pied, bois, x, -HAUT, z);
   const nappe = new THREE.MeshStandardMaterial({ roughness: .95, envMapIntensity: .25 }), gt = new THREE.ShapeGeometry(forme(2.65, 2.65, .4), 10).rotateX(-PI / 2); { const p = gt.attributes.position, uv = gt.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 5.3 + .5, .5 - p.getZ(i) / 5.3); } const feutre = mk(gt, nappe, 0, .012, 0); feutre.castShadow = false; mk(plaque(2.67, 2.67, .42, .004, .012), new THREE.MeshStandardMaterial({ color: '#fff1d8', roughness: .9 }), 0, .008, 0).castShadow = false; const tapisM = {};
@@ -44,7 +46,7 @@ export function creerTable(M, leger) {
   const lueurs = Array.from({ length: 6 }, (_, ou) => { const [x, z] = place(0, ou), m = new THREE.Mesh(new THREE.ShapeGeometry(forme(.53, .5, .13), 6).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#fff3c0', transparent: true, opacity: 0, depthWrite: false })); m.position.set(x, .02, z); m.renderOrder = 1; T.add(m); return m; });
 
   /* ── Une unité : sa carte et sa figurine ── */
-  const gbulle = new THREE.SphereGeometry(.56, 28, 20), mbulle = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: new THREE.Color(c) }, k: { value: 0 } }, vertexShader: 'varying vec3 n,v; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); v=normalize(-q.xyz); gl_Position=projectionMatrix*q; }', fragmentShader: 'varying vec3 n,v; uniform vec3 c; uniform float k; void main(){ float f=pow(1.-max(dot(n,v),0.),2.2); gl_FragColor=vec4(c*(1.+f),(f*.95+.09)*k); }' });
+  const gbulle = new THREE.SphereGeometry(.56, 28, 20), mbulle = c => enRust(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: new THREE.Color(c) }, k: { value: 0 } }, vertexShader: 'varying vec3 n,v; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); v=normalize(-q.xyz); gl_Position=projectionMatrix*q; }', fragmentShader: 'varying vec3 n,v; uniform vec3 c; uniform float k; void main(){ float f=pow(1.-max(dot(n,v),0.),2.2); gl_FragColor=vec4(c*(1.+f),(f*.95+.09)*k); }' }), 'bulle', { objet: (O, i, m) => { const u = m.uniforms; O[i + 8] = u.c.value.r; O[i + 9] = u.c.value.g; O[i + 10] = u.c.value.b; O[i + 12] = u.k.value; } });
   const getoile = (() => { const s = new THREE.Shape(); for (let i = 0; i <= 10; i++) { const a = i / 10 * 2 * PI, r = i % 2 ? .035 : .078; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new THREE.ExtrudeGeometry(s, { depth: .018, bevelEnabled: true, bevelSize: .01, bevelThickness: .01, bevelSegments: 2 }); })(), metoile = new THREE.MeshStandardMaterial({ color: '#ffd23a', emissive: '#ff9a1a', emissiveIntensity: .55, roughness: .35 });
   let ras = false; // appareil très lent : pelages courts, pour les figurines posées et les suivantes
   class Unite {

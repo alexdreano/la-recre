@@ -2,6 +2,7 @@
 import { creerChaine } from '../../commun/rendu/image.js';
 
 export function creerImage(R, leger) {
+  if (R.rust) return R.rust.image(R);
   const I = creerChaine(R, leger, { uni: { duo: 1 }, cadrer: 'w*=duo;' }), { A } = I;
   return {
     taille: I.taille, destroy: I.destroy,

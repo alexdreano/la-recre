@@ -12,6 +12,7 @@ export const BN = `${DEBUT}vec4 h; if(max(abs(i.x+.5),abs(i.y+.5))<${COTE / 2}.)
 
 const TABLE = m => `layout(location=0) out highp uvec4 sortie; float b1(vec2 p){${m ? 'p=mod(p,vec2(289.));' : ''}return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} void main(){ vec2 i=floor(gl_FragCoord.xy)-${m ? '0.' : COTE / 2 + '.'}; sortie=floatBitsToUint(vec4(b1(i),b1(i+vec2(1,0)),b1(i+vec2(0,1)),b1(i+1.))); }`;
 export function brancherBruit(R, m = false) {
+  if (R.rust) return; // le moteur Rust a sa propre table
   const g = R.getContext(), n = m ? 289 : COTE, t = new THREE.WebGLRenderTarget(n, n, { format: THREE.RGBAIntegerFormat, type: THREE.UnsignedIntType, internalFormat: 'RGBA32UI', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   const S = new THREE.Scene(), p = new THREE.PlaneGeometry(2, 2), q = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, blending: THREE.NoBlending, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: TABLE(m) }), o = new THREE.Mesh(p, q), avant = R.getRenderTarget();
   o.frustumCulled = false; S.add(o); R.setRenderTarget(t); R.render(S, new THREE.Camera()); R.setRenderTarget(avant); p.dispose(); q.dispose();

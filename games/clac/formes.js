@@ -1,6 +1,8 @@
 // Outils communs aux lieux, à la table et aux animaux de « Clac » : lumière partagée, formes peintes, feuillages, fourrure, tubes souples.
 import { BN_289 } from '../../commun/rendu/bruit.js';
 import { couches } from '../../commun/rendu/couches.js';
+import { peintre, enRust } from '../../commun/rendu/peintre.js';
+import { cartesDe, noter } from '../../commun/rendu/feuilles.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 export { THREE, mergeGeometries, mergeVertices };
@@ -54,10 +56,10 @@ const planche = () => toile(2048, 512, g => {
 });
 export class Feuilles {
   p = []; n = []; uv = []; c = []; s = []; ix = []; O = new THREE.Object3D(); v = V();
-  carte(d, col, cas, l, h, souple) { const { O, v } = this, q = this.p.length / 3; O.updateMatrix(); for (const [a, b] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { v.set(a * l, b * h, 0).applyMatrix4(O.matrix); this.p.push(v.x, v.y, v.z); this.n.push(d.x, d.y, d.z); this.uv.push((cas + .01 + (a + .5) * .98) / 4, .01 + (b + .5) * .98); this.c.push(col.r, col.g, col.b); this.s.push(souple); } this.ix.push(q, q + 1, q + 2, q, q + 2, q + 3); }
+  carte(d, col, cas, l, h, souple) { const { O, v } = this, q = this.p.length / 3; if (peintre.rust) return noter(this, O, d, col, [1, 0, 6, 7][cas], Math.max(l, h) * .58, souple); O.updateMatrix(); for (const [a, b] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { v.set(a * l, b * h, 0).applyMatrix4(O.matrix); this.p.push(v.x, v.y, v.z); this.n.push(d.x, d.y, d.z); this.uv.push((cas + .01 + (a + .5) * .98) / 4, .01 + (b + .5) * .98); this.c.push(col.r, col.g, col.b); this.s.push(souple); } this.ix.push(q, q + 1, q + 2, q, q + 2, q + 3); }
   // L : boules [x, y, z, rayon] ; n cartes en tout ; plat : aplatissement
   boules(L, n, taille, [bas, haut], cas = 0, souple = .05, plat = .86) { const a = C(bas), b = C(haut), c = C(0), tot = L.reduce((s, q) => s + q[3] ** 2, 0), d = V(), { O } = this; for (const [x, y, z, r] of L) for (let i = 0, N = Math.max(3, Math.round(n * r * r / tot)); i < N; i++) { const h = rnd(-.8, 1), t = rnd(0, 2 * PI), l = Math.sqrt(1 - h * h), k = r * rnd(.7, 1.05); d.set(Math.cos(t) * l, h, Math.sin(t) * l); O.position.set(x + d.x * k, y + d.y * k * plat, z + d.z * k); O.lookAt(O.position.x + d.x + rnd(-.8, .8), O.position.y + d.y + rnd(-.8, .8), O.position.z + d.z + rnd(-.8, .8)); O.rotateZ(rnd(0, 6)); c.copy(a).lerp(b, borne(.44 + d.y * .44 + rnd(-.24, .24))); const e = taille * rnd(.75, 1.25); d.y = d.y * .85 + .25; d.normalize(); this.carte(d, c, cas, e, e, souple); } return this; }
-  maille() { const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); f('position', this.p, 3); f('normal', this.n, 3); f('uv', this.uv, 2); f('color', this.c, 3); f('souple', this.s, 1); g.setIndex(this.ix); const m = new THREE.Mesh(g, matFeuille()); m.receiveShadow = true; m.frustumCulled = false; return m; }
+  maille() { if (peintre.rust) return cartesDe(this); const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); f('position', this.p, 3); f('normal', this.n, 3); f('uv', this.uv, 2); f('color', this.c, 3); f('souple', this.s, 1); g.setIndex(this.ix); const m = new THREE.Mesh(g, matFeuille()); m.receiveShadow = true; m.frustumCulled = false; return m; }
 }
 export const VENT = 'float ve=uT*1.25+mo.x*.42+mo.z*.31;';
 // la lumière traverse les feuilles quand on regarde vers le soleil
@@ -71,7 +73,7 @@ export function air(n, [x0, x1, y0, y1, z0, z1], cols, { taille = .1, v = [.3, -
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: lueur ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { ...U, o: { value: V(x0, y0, z0) }, d: { value: V(x1 - x0, y1 - y0, z1 - z0) }, v: { value: V(...v) }, k: { value: new THREE.Vector4(taille, ond, lueur, alpha) } },
     vertexShader: 'attribute vec3 color; attribute float s; varying vec4 c; varying float r; uniform float uT,uH; uniform vec3 o,d,v; uniform vec4 k; void main(){ vec3 q=o+mod(position+v*uT*(.6+s*.8),d); q.x+=sin(uT*(.5+s)+s*40.)*k.y; q.z+=cos(uT*(.4+s*.7)+s*70.)*k.y; vec4 e=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*e; gl_PointSize=k.x*(.55+s*.9)*projectionMatrix[1][1]*uH*.5/-e.z; r=uT*(1.+s*2.)+s*50.; vec3 b=(q-o)/d; float f=smoothstep(0.,.08,b.y)*smoothstep(1.,.9,b.y); c=vec4(color,f*k.w*smoothstep(1.5,4.,-e.z)*(k.z>0.?(.35+.65*pow(.5+.5*sin(uT*(1.+s*2.)+s*90.),2.))*(1.+k.z):1.)); }',
     fragmentShader: `varying vec4 c; varying float r; void main(){ vec2 p=gl_PointCoord-.5; ${forme === 1 ? 'float a=r,q=.35+.65*abs(sin(r*.7)); p=mat2(cos(a),-sin(a),sin(a),cos(a))*p; p.y/=q; float e=length(vec2(p.x,p.y*1.7))+.08*p.x; float al=smoothstep(.46,.40,e); vec3 k=c.rgb*(.8+.4*q);' : forme === 2 ? 'float l=length(p); float al=smoothstep(.5,.46,l)*(.16+.84*smoothstep(.3,.47,l))+smoothstep(.12,.05,length(p-vec2(-.15,-.17)))*.9; vec3 k=c.rgb;' : 'float al=smoothstep(.5,.08,length(p)); vec3 k=c.rgb;'} gl_FragColor=vec4(k*max(1.,c.a),min(1.,c.a)*al); ${FIN} }` }));
-  m.frustumCulled = false; m.renderOrder = 6; return m;
+  enRust(m.material, 'point-air', { r0: [taille, ond, lueur, alpha], r1: [x0, y0, z0], r2: [x1 - x0, y1 - y0, z1 - z0, forme], r3: v }); m.frustumCulled = false; m.renderOrder = 6; return m;
 }
 
 /* ── Tube souple : une suite de points et de rayons, redessinée à chaque image (corps, pattes, queues) ── */
