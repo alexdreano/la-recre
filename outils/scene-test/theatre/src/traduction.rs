@@ -10,5 +10,5 @@ pub fn traduire(texte: &str, sommets: bool) -> Result<String, String> {
     let info = valid::Validator::new(valid::ValidationFlags::all() & !valid::ValidationFlags::CONTROL_FLOW_UNIFORMITY, valid::Capabilities::all()).validate(&m).map_err(|e| { let mut s = format!("{e}"); let mut c: &dyn std::error::Error = &e; while let Some(d) = c.source() { s += &format!(" : {d}"); c = d; } s })?;
     let mut s = wgsl::write_string(&m, &info, wgsl::WriterFlags::empty()).map_err(|e| e.to_string())?;
     // l'entrée fabriquée par le traducteur ne sert pas : la page écrit les siennes
-    if let Some(i) = s.find(if sommets { "@vertex" } else { "@fragment" }) { s.truncate(i); } Ok(s)
+    if let Some(i) = s.find(if sommets { "@vertex" } else { "@fragment" }) { let fin = s[i..].find("\n}\n").map_or(s.len(), |k| i + k + 3); s.replace_range(i..fin, ""); } Ok(s)
 }
