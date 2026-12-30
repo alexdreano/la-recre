@@ -1,4 +1,6 @@
 // Les cartes et la liste des jeux (recherche, tris, filtres, favoris), pour le site simple et pour l'application.
+import '../commun/rendu/doigt.js';
+import '../commun/rendu/manette.js';
 import { chercher } from './recherche.js';
 import { idDe, joues, favoris, basculerFavori } from './carnet.js';
 import { TRIS, FILTRES, MOTEURS, moteur, choisirMoteur, trier, filtrer, nombre, nouveautes } from './tris.js';

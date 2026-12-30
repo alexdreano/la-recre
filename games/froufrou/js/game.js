@@ -1,4 +1,5 @@
 // Froufrou — boucle de jeu, interface, niveaux.
+import '../../../commun/rendu/manette.js';
 import { creerFinesse } from '../../../commun/rendu/finesse.js';
 import * as THREE from '../vendor/three.min.js';
 import { Doll, itemParts, partMat, partPoils, body } from './doll.js';
