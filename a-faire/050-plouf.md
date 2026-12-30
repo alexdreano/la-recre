@@ -22,3 +22,5 @@ Prochaine étape précise, l'image (étape 3), sur le modèle de `patatras/` (à
 5. `Fait::Bond` donne la durée du bond ; la page joue la note (`musique.bond` rend sa hauteur) et la renvoie pour la couleur du rond.
 
 Pour cette machine : `apt-get update && apt-get install -y mesa-vulkan-drivers libvulkan1 webp`, `rustup target add wasm32-unknown-unknown`, `cargo install wasm-bindgen-cli --version 0.2.131 --locked` (deux minutes). Un essai de page en Chromium prend une minute ; un seul à la fois.
+
+**Note du 2026-12-30T06:21Z.** Étapes 3 à 6 faites : image, page, comparaison, habillage. 256 appels par image, 28 programmes, 4,1 Mo. Secours JavaScript, partie entière, doigt, rotation et paquet des applications vérifiés dans Chromium. Reste : essai-jeux sur tous les jeux, puis envoyer sur dev et finir.
