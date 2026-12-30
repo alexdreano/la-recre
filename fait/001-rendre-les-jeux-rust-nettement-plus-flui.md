@@ -18,3 +18,18 @@
 **Ne bouge pas** : les règles, les gestes, les records, le secours en JavaScript. L'image reste au moins aussi belle à l'œil ; tout écart se montre par des photos avant et après.
 
 **Fini quand** : chaque point est fait, ou écarté avec sa raison ; un tableau avant et après donne, par jeu et par format, appels, triangles, pixels calculés, passes et temps de calcul du code ; une simulation montre que la finesse réagit aux à-coups ; tous les jeux s'ouvrent ; c'est sur `dev`. Les images par seconde ne se mesurent pas ici : écrire dans `A_FAIRE.md` quoi ouvrir et quel chiffre lire sur un vrai appareil.
+
+## Bilan, 2026-12-30T08:14Z
+
+Les sept points sont faits ou écartés, sur dev. Aucune vitesse n'a été mesurée : il faut un vrai appareil.
+1 et 2. La finesse voit les saccades (part d'images en retard) et garde le cran qui tenait. Simulation : avec une image sur cinq en retard, 20 appareils sur 20 redeviennent fluides, 0 avant.
+3. Plafond sur ordinateur : 2,2 millions de points au lieu de 3,1. Passes finales gardées : les sept petites font 0,4 point par point de l'image.
+4. À ordre égal, le plus proche d'abord ; triangles de Plouf et de Zou rangés au chargement. Zou : 4,2 → 3,2 points calculés par point de l'image dans le salon debout, image identique.
+5. Fourrure : 8 ou 9 couches en jeu au lieu de 12, une lecture d'ombre au lieu de quatre, aucune lecture des lampes quand elles sont éteintes.
+6. Reflet une image sur deux dans Plouf et Zou, avec 40 % des feuilles dans Plouf. Patatras n'a pas de reflet. Ombre laissée à chaque image : elle coûte peu, et elle tremblerait sur le héros.
+7. Écarté : préparer une image prend 0,3 à 0,4 ms de processeur.
+En plus : au loin, moins de feuilles mais plus grandes. Plouf en jeu : 1996 milliers de sommets par image avant, 1191 puis 800 en alternance. Patatras en roulant : 1059 → 814.
+Contrepartie : dans le salon de Zou, une image sur deux demande plus de sommets qu'avant (1278 milliers au lieu de 1001).
+Vérifié : photos avant et après regardées, robots des trois jeux, aucune image noire, trois jeux ouverts dans le navigateur (ordinateur et debout), 33 pages ouvertes sans échec.
+Paf : seul le plafond change ; son module n'a pas été recompilé, et l'effet du nouveau moteur sur lui n'a pas été regardé.
+Tableau et mode d'emploi : « Tenir la vitesse », dans outils/scene-test/MIGRER.md. À lire sur un vrai appareil : première ligne « Fluidité » d'A_FAIRE.md.
