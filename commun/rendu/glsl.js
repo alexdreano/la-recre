@@ -46,7 +46,7 @@ const POINTS = {
   map_particle_pars_fragment: 'uniform sampler2D map;', map_particle_fragment: '\n#ifdef USE_MAP\ndiffuseColor*=texture2D(map,vec2(gl_PointCoord.x,1.-gl_PointCoord.y));\n#endif\n',
 };
 // Lambert, Phong et les autres prennent la lumière du moteur, sans brillant
-const MATS = ['lambert', 'phong', 'toon'].reduce((o, k) => { o[`lights_${k}_pars_fragment`] = POINTS.lights_physical_pars_fragment + ' const float roughnessFactor=.95; const float metalnessFactor=0.;'; o[`lights_${k}_fragment`] = 'vec3 clearcoatNormal=normal;'; return o; }, {}); Object.assign(POINTS, MATS);
+const MATS = ['lambert', 'phong', 'toon'].reduce((o, k) => { o[`lights_${k}_pars_fragment`] = POINTS.lights_physical_pars_fragment + ' varying vec3 vViewPosition; const float roughnessFactor=.95; const float metalnessFactor=0.;'; o[`lights_${k}_fragment`] = 'vec3 clearcoatNormal=normal;'; return o; }, {}); Object.assign(POINTS, MATS);
 
 const BRUIT = /uniform\s+(?:highp\s+)?usampler2D uBruit;\s*float bn\(vec2 p\)\{[\s\S]*?mix\(h\.z,h\.w,f\.x\),f\.y\);\}/g, SON_BRUIT = 'fn zz_bn(p: vec2f) -> f32 { return bn(p); }'; // la table du bruit : celle du moteur
 // les jeux donnent volontiers leurs bornes à l'envers : WebGL l'accepte, WebGPU non

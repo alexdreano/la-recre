@@ -69,6 +69,7 @@ Dans chaque jeu, sauf Froufrou : `index.html` → `main.js` (commandes tactiles)
 ## Quel moteur pour un jeu
 
 - **Rust devient le moteur normal** (décision de l'utilisateur, 30 décembre 2026). Les jeux y passent un à un, dans cet ordre : Patatras, Plouf, Zou, Chut, Scritch, Badaboum, Boing. C'est l'agent de fond qui s'en charge ; méthode et ordre des étapes : `outils/scene-test/MIGRER.md`. Un autre jeu de la liste, ou un autre ordre : seulement si l'utilisateur le demande.
+- **Depuis le 30 décembre 2026, les 31 jeux ont leur version Rust** (demande de l'utilisateur). Paf, Patatras, Plouf et Zou ont leurs règles et leur décor écrits en Rust. Les vingt-sept autres gardent leurs règles, leurs scènes et leurs matières en JavaScript ; le « théâtre » les dessine avec le moteur (`MIGRER.md`, « Le théâtre »). Une correction de règle ou de décor y sert donc aux deux versions.
 - **Un jeu passé en Rust garde son nom et son adresse** : plus de « Rust » dans un titre ou une carte. Le JavaScript reste dans son dossier, comme secours.
 - **Un nouveau jeu commence en JavaScript** : on valide d'abord l'idée et le plaisir de jouer.
 - **JavaScript allégé** (`games/paf-leger/`) : à garder. Pas encore la norme des jeux JavaScript ; on décidera après la comparaison notée dans `A_FAIRE.md`.
@@ -251,6 +252,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 - Un article absent de `thumbs.js` est dessiné par le jeu. Si l'apparence d'un article change, vider la liste (`export default [];`) pour tout redessiner. `?test` puis `jeu.dbg.vignettes('f')` ou `('h')` rend une planche : `L` est la liste, `png` l'image (à passer en WebP).
 - Pour regarder de près : `jeu.dbg.vue({ m: 'h', decor: 'noel', tenue: { haut: 'pull', bas: 'jean' }, vue: 'visage', ry: .4 })` ; `vitrine: 1` met la tenue d'accueil du décor.
 - Un décor règle sa lumière dans ce qu'il renvoie (`key`, `hemi`, `rim`, `env`, et `eclat`, `sat`, `flou`, `expo` pour l'image finale). Les couleurs passent à l'écran une seule fois, à la fin, dans `image.js`.
+- Avec le moteur Rust, `index.html` remplace `vendor/three.min.js` par la bibliothèque commune (`commun/rendu/three.js`) ; `js/demarrer.js` branche le moteur avant le jeu.
 - Three.js est ici une version réduite, dans `vendor/` : une classe qui n'y est pas encore doit y être ajoutée en la reconstruisant.
 - Les sauvegardes gardent l'ancien nom (`girlz-v1`, base `girlz`) pour ne perdre ni niveau ni photo.
 
