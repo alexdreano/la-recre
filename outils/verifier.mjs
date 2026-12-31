@@ -1,6 +1,6 @@
 // Vérification rapide avant de publier : node outils/verifier.mjs
 import { readFileSync, existsSync, statSync, readdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,12 +13,13 @@ for (const j of avecCadre('.')) dire(`${j}/ est à la racine : ranger le jeu dan
 const APART = ['games/froufrou']; // jeu sans les fichiers communs : il a sa propre interface, ses scripts sont dans js/
 
 // 1. chaque script se lit sans erreur (copié en .mjs pour être lu comme un module)
-const tmp = mkdtempSync(join(tmpdir(), 'recre-'));
+const tmp = mkdtempSync(join(tmpdir(), 'recre-')), aLire = [];
 for (const dossier of [...jeux, ...APART.map(j => j + '/js'), 'commun/rendu', 'portail', 'app', 'app/animaux', 'chiffres', 'outils', 'outils/banc', 'outils/fond']) for (const f of readdirSync(dossier).filter(f => /\.m?js$/.test(f))) {
-  const src = readFileSync(join(dossier, f), 'utf8'), copie = join(tmp, 'x.mjs'); writeFileSync(copie, src);
-  try { execFileSync(process.execPath, ['--check', copie], { stdio: 'pipe' }); } catch (e) { dire(`${dossier}/${f} : ${String(e.stderr).split('\n').slice(0, 5).join('\n  ')}`); }
+  const src = readFileSync(join(dossier, f), 'utf8'), copie = join(tmp, aLire.length + '.mjs'); writeFileSync(copie, src); aLire.push([`${dossier}/${f}`, copie]);
   for (const [, chemin] of src.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) if (!existsSync(join(dossier, chemin))) dire(`${dossier}/${f} importe ${chemin}, qui n'existe pas`);
 }
+// quatre à la fois : bien plus vite qu'un par un, sans accaparer l'ordinateur
+await Promise.all(Array.from({ length: 4 }, async () => { for (let q; (q = aLire.shift());) await new Promise(ok => execFile(process.execPath, ['--check', q[1]], (e, _, err) => { if (e) dire(`${q[0]} : ${String(err).split('\n').slice(0, 5).join('\n  ')}`); ok(); })); }));
 rmSync(tmp, { recursive: true });
 
 // 2. les fichiers communs sont identiques dans tous les jeux
