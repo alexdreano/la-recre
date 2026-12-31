@@ -262,9 +262,16 @@ export class BeteRust {
   }
   libere() { if (this.i < 0) return; this.pont.rendre(this.nom, this.i); this.i = -1; this.tete.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); this.g.removeFromParent(); }
 }
-// Au relevé seulement : ces vues sont lues sur huit bits, une fenêtre ou une lampe plus claire que le blanc y perd ce qui la rend éclairante. Ce surplus, sa couleur et d'où il vient ; null si rien ne dépasse
+// une grande forme en paquets de 100 triangles, chacun avec sa sphère : un rayon n'essaie que ceux qu'il croise. Mêmes triangles, mêmes réponses
+function morceaux(o, n = 300) {
+  const g = o.geometry, P = g.attributes.position, I = g.index, fin = (I || P).count; if (fin < n * 8 || o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh || g.morphAttributes.position || g.drawRange.start || g.drawRange.count !== Infinity) return null; const l = [], v = new THREE.Vector3();
+  for (let d = 0; d < fin; d += n) { const q = new THREE.BufferGeometry(), b = new THREE.Box3(), f = Math.min(fin, d + n); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(I); q.setDrawRange(d, f - d); for (let i = d; i < f; i++) b.expandByPoint(v.fromBufferAttribute(P, I ? I.getX(i) : i)); q.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); q.boundingSphere.radius += 1e-3; const m = new THREE.Mesh(q, o.material); m.matrixWorld = o.matrixWorld; m.layers = o.layers; l.push(m); }
+  return l;
+}
+// Au relevé seulement : ces vues sont lues sur huit bits, une fenêtre ou une lampe plus claire que le blanc y perd ce qui la rend éclairante. Ce surplus, sa couleur et d'où il vient ; null si rien ne dépasse. On vise d'abord ce qui brille, et seulement ensuite ce qui pourrait le cacher : même résultat, sans parcourir tout le décor vingt mille fois
 function percee(S, ou, n = 20000) {
   const objets = [], clairs = new Map(); S.updateMatrixWorld(true); S.traverseVisible(o => { if (!o.isMesh || Array.isArray(o.material)) return; objets.push(o); const c = o.material.isMeshBasicMaterial && !o.material.map && o.material.color; if (c && Math.max(c.r, c.g, c.b) > 1) clairs.set(o, c); }); if (!clairs.size) return null;
-  const rayon = new THREE.Raycaster(), d = new THREE.Vector3(), E = [0, 1, 2].map(() => new THREE.Vector3()), L = new THREE.Vector3(); for (let i = 0; i < n; i++) { const y = 1 - (2 * i + 1) / n, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653; d.set(Math.cos(a) * r, y, Math.sin(a) * r); rayon.set(ou, d); const c = clairs.get(rayon.intersectObjects(objets, false)[0]?.object); if (c) [c.r, c.g, c.b].forEach((v, k) => { if (v > 1) E[k].addScaledVector(d, (v - 1) * 4 * Math.PI / n); }); }
+  for (let i = objets.length; i--;) { const o = objets[i], l = morceaux(o); if (l) { objets.splice(i, 1, ...l); const c = clairs.get(o); if (c) { clairs.delete(o); for (const m of l) clairs.set(m, c); } } }
+  const lampes = [...clairs.keys()], rayon = new THREE.Raycaster(), d = new THREE.Vector3(), E = [0, 1, 2].map(() => new THREE.Vector3()), L = new THREE.Vector3(); for (let i = 0; i < n; i++) { const y = 1 - (2 * i + 1) / n, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653; d.set(Math.cos(a) * r, y, Math.sin(a) * r); rayon.set(ou, d); rayon.far = Infinity; const v = rayon.intersectObjects(lampes, false)[0]; if (!v) continue; rayon.far = v.distance; const c = clairs.get(rayon.intersectObjects(objets, false)[0]?.object); if (c) [c.r, c.g, c.b].forEach((v, k) => { if (v > 1) E[k].addScaledVector(d, (v - 1) * 4 * Math.PI / n); }); }
   for (const e of E) L.add(e); if (L.length() < .03) return null; L.normalize(); return { couleur: E.map(e => Math.max(0, e.dot(L))), vers: L.toArray() };
 }
