@@ -87,7 +87,7 @@ export function arc(w, h, d, trou) { const s = new THREE.Shape(), r = w / 2, y =
 
 const MM = new THREE.Matrix4(), QQ = new THREE.Quaternion(), EE = new THREE.Euler();
 export const pose = (g, p = [0, 0, 0], r = [0, 0, 0], s = 1) => g.applyMatrix4(MM.compose(V(...p), QQ.setFromEuler(EE.set(...r)), typeof s === 'number' ? V(s, s, s) : V(...s)));
-export function peint(g, c, fn, mt = 0) { g = nue(g); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); const a = g.attributes.position, t = new Float32Array(a.count * 3), b = C(c), q = C(c), m = new Float32Array(a.count).fill(mt); for (let i = 0; i < a.count; i++) { q.copy(b); const w = fn?.(q, a.getX(i), a.getY(i), a.getZ(i)); if (typeof w === 'number') m[i] = mt + borne(w, 0, .99); q.toArray(t, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(t, 3)); g.setAttribute('mt', new THREE.BufferAttribute(m, 1)); return g; }
+export function peint(g, c, fn, mt = 0) { g = nue(g); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); const a = g.attributes.position, t = new Float32Array(a.count * 3), b = C(c), q = C(c), m = new Float32Array(a.count).fill(mt); for (let i = 0; i < a.count; i++) { q.copy(b); const w = fn?.(q, a.getX(i), a.getY(i), a.getZ(i)); if (typeof w === 'number') m[i] = mt + borne(w, 0, .99); const o = i * 3; t[o] = q.r; t[o + 1] = q.g; t[o + 2] = q.b; } g.setAttribute('color', new THREE.BufferAttribute(t, 3)); g.setAttribute('mt', new THREE.BufferAttribute(m, 1)); return g; }
 // un tas de volumes peints, réunis en un seul objet : t.p(forme, couleur, [x, y, z], { r: rotation, s: échelle, m: matière, fn: retouche })
 export class Tas {
   l = []; base = null;

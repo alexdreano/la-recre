@@ -1,5 +1,5 @@
 // Les espèces, et le serveur : debout, nœud papillon et tablier. Les convives sont dessinés par peuple.js, d'après les mêmes espèces.
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../commun/rendu/souder.js';
 import { THREE, PI, P3 as V, C, F, unir, boule, tour, tube, pave, rnd, vers, nappe, borne } from './formes.js';
 import { teteSculptee, HUMEURS } from '../../commun/rendu/tetes.js';
 

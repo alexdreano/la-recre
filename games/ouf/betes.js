@@ -1,5 +1,5 @@
 // Les animaux de « Ouf » : espèces, fourrure, visage qui vit, et leurs tenues (le pompier, les dames, le cuisinier, la danseuse…).
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../commun/rendu/souder.js';
 import { THREE, PI, P3 as V, C, F, unir, boule, tour, tube, tore, pave, rouleau, rnd, vers, nappe, borne, greffe, LISERE, sain } from './formes.js';
 import { teteSculptee, HUMEURS } from '../../commun/rendu/tetes.js';
 
