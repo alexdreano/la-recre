@@ -41,7 +41,8 @@ const POINTS = {
   lights_physical_pars_fragment: 'uniform float envMapIntensity; uniform float zLisere; vec3 zz_lumiere(vec3 zb,vec3 zn,vec3 zc,vec3 zp,vec4 zr,vec2 zv){ return zb+zn+zc+zp+zr.xyz+vec3(zv,0.); }',
   shadowmask_pars_fragment: 'varying vec3 vZM; float zz_masque(vec3 zp){ return zp.x+zp.y+zp.z; } float getShadowMask(){ return zz_masque(vZM); }',
   lights_physical_fragment: 'PhysicalMaterial material; material.diffuseColor=diffuseColor.rgb*(1.-metalnessFactor); material.roughness=roughnessFactor; material.specularColor=mix(vec3(.04),diffuseColor.rgb,metalnessFactor); material.clearcoat=zVernis.x; material.clearcoatRoughness=zVernis.y;',
-  lights_fragment_begin: 'vec3 irradiance=vec3(.8);', lights_fragment_end: 'reflectedLight.directDiffuse+=zz_lumiere(diffuseColor.rgb,normal,clearcoatNormal,vViewPosition,vec4(roughnessFactor,metalnessFactor,envMapIntensity,zLisere),zVernis);',
+  // la normale qui décale l'ombre est celle des sommets : une matière à deux faces ne la retourne pas, vue de dos (shadowWorldNormal, dans Three.js)
+  lights_fragment_begin: 'vec3 irradiance=vec3(.8);', lights_fragment_end: '\nvec3 zOmbre=clearcoatNormal;\n#if defined(DOUBLE_SIDED) && !defined(FLAT_SHADED)\nzOmbre*=faceDirection;\n#endif\nreflectedLight.directDiffuse+=zz_lumiere(diffuseColor.rgb,normal,zOmbre,vViewPosition,vec4(roughnessFactor,metalnessFactor,envMapIntensity,zLisere),zVernis);',
   opaque_fragment: '\n#ifdef OPAQUE\ndiffuseColor.a=1.;\n#endif\ngl_FragColor=vec4(outgoingLight,diffuseColor.a);', fog_pars_fragment: 'varying float vFogDepth; vec3 zz_brume(vec3 zc,float zd){ return zc*zd; }', fog_fragment: '\n#ifdef USE_FOG\ngl_FragColor.rgb=zz_brume(gl_FragColor.rgb,vFogDepth);\n#endif\n',
   map_particle_pars_fragment: 'uniform sampler2D map;', map_particle_fragment: '\n#ifdef USE_MAP\ndiffuseColor*=texture2D(map,vec2(gl_PointCoord.x,1.-gl_PointCoord.y));\n#endif\n',
 };
