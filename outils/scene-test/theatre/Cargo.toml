@@ -12,6 +12,7 @@ crate-type = ["rlib", "cdylib"]
 [features]
 default = ["glsl"]
 glsl = ["dep:naga"]
+webgl = ["scene-paf/webgl"]
 
 [dependencies]
 scene-paf = { path = "../moteur", default-features = false }

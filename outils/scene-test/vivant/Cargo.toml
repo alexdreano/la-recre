@@ -5,6 +5,9 @@ edition = "2024"
 publish = false
 
 # le socle des jeux dont la scène vient d'un relevé : ni navigateur, ni règles de jeu
+[features]
+webgl = ["theatre/webgl"]
+
 [dependencies]
 scene-paf = { path = "../moteur", default-features = false }
 theatre = { path = "../theatre", default-features = false }

@@ -11,6 +11,8 @@ crate-type = ["rlib", "cdylib", "staticlib"]
 default = ["paf"]
 # Paf lui-même : règles, écrans, contrôles. Les autres jeux s'en passent
 paf = []
+# dessiner sans WebGPU, par WebGL 2 : un second module, chargé seulement là où il le faut
+webgl = ["wgpu/webgl"]
 
 [[bin]]
 name = "scene-paf"
