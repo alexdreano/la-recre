@@ -1,7 +1,7 @@
 //! Les règles, sans aucun affichage : un match (cartes reçues, choix, places, étoiles), les chamailleries entre deux équipes, et le joueur automatique. Tout avance à pas fixe et ne dépend que de la graine.
 use crate::{cartes::*, dorees::*};
 pub const MAIN: usize = 3; pub const CHOIX: usize = 2; pub const VICTOIRES: u32 = 3; pub const ETOILES: usize = 3; pub const PAQUET: usize = 6;
-const PV: [f64; 3] = [1., 1.65, 2.6]; const F: [f64; 3] = [1., 1.5, 2.25]; const POUV: [f64; 3] = [1., 1.55, 2.4];
+pub const PV: [f64; 3] = [1., 1.65, 2.6]; pub const F: [f64; 3] = [1., 1.5, 2.25]; const POUV: [f64; 3] = [1., 1.55, 2.4];
 pub const PAS: f64 = 1. / 30.; pub const CONTACT: f64 = 0.24; pub const TIR: f64 = 0.42; const FATIGUE: f64 = 14.; const REVANCHE: f64 = 0.03; const AIDE: f64 = 0.04;
 /// les surprises : moments en secondes, puis leur force
 const MIETTES: [f64; 2] = [6., 0.22]; const NOISETTES: [f64; 3] = [3., 3.6, 0.11]; const MANEGE: f64 = 5.; const GLACE: f64 = 0.68; const DODO: f64 = 3.; const PIMENT: [f64; 2] = [8., 1.8];

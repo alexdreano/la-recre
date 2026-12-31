@@ -46,13 +46,6 @@ const POSES = {
     b.hum = 'attend'; b.bras2 = 0; b.regard.set(-.2, 2.2, 1); b.clin = 9; cale(b.tick, 60); for (const q of b.bras) q.scale.y = 1.2; b.tete.scale.setScalar(1.14); c.hum = 'content'; c.bras2 = 0; cale(c.tick, 60); c.g.scale.setScalar(.6); c.g.position.set(0, 3.5, -.05); c.g.rotation.z = -.07;
     return { o: groupe(T, b.g, c.g), az: 14, el: 3, coupe: .72, fond: '#2f7fd0', rond: '#d3ecff', haut: .94, larg: .9 };
   },
-  async clac(T) {
-    const { Bete } = await import('../games/clac/joueurs.js'), { dos } = await import('../games/clac/dessins.js'), b = new Bete('souris', '#ff5f7a', false), g = groupe(T, b.g), f = new T.Shape(), w = .3, h = .34, r = .08;
-    f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h);
-    const c = new T.ExtrudeGeometry(f, { depth: .03, bevelEnabled: false }), uv = c.attributes.uv, q = c.attributes.position; for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i) / w / 2 + .5, q.getY(i) / h / 2 + .5); const m = [new T.MeshStandardMaterial({ map: dos(), roughness: .55 }), new T.MeshStandardMaterial({ color: '#f6e6cc' })];
-    b.cl = 9; cale(dt => b.anime(dt, { mains: [[-.62, 1.5, .5], [.3, .5, .62]], calme: 1 }), 60); for (let i = 0; i < 3; i++) { const o = new T.Mesh(c, m), a = (i - 1) * .3; o.position.set(.34 + a * .66, .66 - Math.abs(a) * .1, .7 - i * .035); o.rotation.z = -a; o.scale.setScalar(.66); g.add(o); }
-    return { o: g, az: 8, el: 4, coupe: .82, fond: '#5a62d8', rond: '#dcdcff', haut: .92, larg: .9 };
-  },
   async bim(T) {
     const { Bete, Oiseau } = await import('../games/bim/betes.js'), b = new Bete('panda', 0), o = new Oiseau(0); cale(dt => o.anime(dt, {}), 60); o.ailes.forEach(w => { w.rotation.z = w.userData.s * 1.25; });
     cale(dt => b.anime(dt, { h: .16, pieds: [[-.36, -.16, .2, .2], [.36, -.16, .2, .2]], mains: [[-.42, 1.0, .1], [.42, 1.0, .1]], humeur: 'joie', calme: 1, tete: [0, 0, 0], vite: 22 }), 60); b.g.position.set(0, .98, -.02);
