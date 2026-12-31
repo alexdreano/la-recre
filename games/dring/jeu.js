@@ -8,10 +8,10 @@ import { creerEpicerie } from './economie.js';
 import { creerImage } from './image.js';
 import { creerLieu } from './lieux.js';
 import { creerPeuple } from './peuple.js';
-import { EPICIERS } from './betes.js';
-import { creerBiens, hauteur, modele } from './biens.js';
+import { EPICIERS, CLIENTS } from './betes.js';
+import { creerBiens, hauteur, modele, NOMS } from './biens.js';
 import { source, etal, atelier, caisse, plateauPieces, caisson as bacCaisson, creerPorc, deco, objet, PLACES, PLATEAU, COULEURS, Tas, guirlande, fanion } from './postes.js';
-import { creerPieces, creerGrains, creerPhotos, creerBulles, creerZones, creerFleche, cercleSol, piece, court } from './effets.js';
+import { creerPieces, creerGrains, creerPhotos, creerBulles, creerZones, creerFleche, cercleSol, piece, court, affiche } from './effets.js';
 import { creerMusique, bruit } from './musique.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
 
@@ -155,6 +155,21 @@ export function start(root, { best = 0, garder, tactile, done }) {
   const finesse = creerFinesse(k => { R.setPixelRatio(dpr0 * k); taille(); }); let reste = 0; function loop(t) { raf = requestAnimationFrame(loop); const raw = borne((t - last) / 1000, 0, .05); last = t; if (st === 'load' || !G) return; if (st !== 'pause') { reste += raw; for (let n = 0; reste >= 1 / 60 && n < 4; n++) { reste -= 1 / 60; avance(1 / 60); } suite(raw); }
     tracer(); finesse.image(t, !vis.off && st !== 'pause'); }
 
+  /* ── Le relevé, pour la version Rust (outils/scene-test/vivant/relever.mjs) : ce qui est commun, puis une boutique à la fois ── */
+  const photoT = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; return t; };
+  async function relever(id) {
+    if (!id) { // les gens, les effets, le cochon et le caisson : les mêmes partout
+      const C_ = new THREE.Scene(); C_.fog = S.fog; C_.environment = S.environment; C_.environmentIntensity = S.environmentIntensity; const [gr, fh, fp, rd] = [...SOCLE], E_ = peuple.E.map(([p, o]) => ({ p, o, s: p.ombre })); for (const { p, o, s } of E_) { C_.add(p, o, s); s.count = 0; for (const m of [p, o, s]) m.visible = false; }
+      const tetes = peuple.tetes(C_), aff = affiche(bulles.fond(), 1, 1); aff.visible = false; for (const o of [gr, fh, fp, rd, porc, bac, bac.ballon, aff]) C_.add(o); porc.position.set(0, 0, 0); porc.rotation.set(0, 0, 0); porc.scale.setScalar(1);
+      const cadre = ok => { const c = document.createElement('canvas'); c.width = 256; c.height = 320; const z = { p: { prix: 0, id: 'x' }, d: 0, ok, g: c.getContext('2d'), t: { needsUpdate: 0 }, ph: document.createElement('canvas'), vide: 1 }; zones.peindre(z); return photoT(c); }, bulle = bulles.fond().image; const e = {}; CLIENTS.forEach((n, i) => { e[n] = E_[i]; });
+      B = null; return { scenes: { lieu: C_ }, cameras: { cam }, noms: { U, e, tetes, grains: gr, gu: grains.u, fleche: { h: fh, p: fp }, rond: rd, porc: { g: porc, tete: porc.tete }, bac, ballon: bac.ballon, aff, affm: aff.material }, textures: { fonds: [photoT(bulle), cadre(false), cadre(true)], bulles: bulles.faces() }, polices: { prix: { css: '900 64px Grandstander', signes: '0123456789!, kM' } }, brutes: [gr.geometry], plus: { h: Object.fromEntries(NOMS.map(b => [b, hauteur(b)])) } };
+    }
+    await ouvrir(id); vider(); for (const o of [...S.children]) if (![lieu.G, trouS, pieces.m, ...Object.values(biens.L)].includes(o)) S.remove(o); const V = {}, garder = (k, v) => { if (V[k]) return; v.visible = false; v.position.set(0, 0, 0); S.add(v); V[k] = { ...v.noms, g: v, ...(v.enseigne ? { ens: v.enseigne } : {}) }; if (v.fruits) F_[k] = { fruits: v.fruits, saute: !!v.saute, flotte: !!v.flotte }; }, F_ = {}, photos_ = [], rang_ = new Map(), photo = c => { let i = rang_.get(c); if (i === undefined) { rang_.set(c, i = photos_.push(photoT(c)) - 1); } return i; }, P_ = {}, noms = {};
+    for (const p of B.postes) { const k = p.g === 'source' ? 's-' + p.bien : p.g === 'etal' ? 'e-' + p.bien : p.g === 'atelier' ? 'a-' + p.id : p.g === 'caisse' ? 'caisse' : p.quoi === 'deco' ? 'd-' + p.id : null; P_[p.id] = photo(photoDe(p)); if (!k) continue; noms[p.id] = k; if (V[k]) continue; const v = vueDe({ ...p, plateau: [0, 0] }); if (v.plateau) garder('plateau', v.plateau); garder(k, v); if (v.absolu) V[k].g.userData.absolu = true; }
+    P_.etoile = photo(photoDe({ g: 'plus', quoi: 'etoile', id: 'etoile' })); const M_ = {}; for (const b in biens.L) { M_[b] = photo(photos.faire(b)); biens.L[b].visible = true; } const salles = B.postes.filter(p => p.g === 'salle').map(p => p.id), D = lieu.releve([...Array(salles.length + 1)].map((_, i) => [...B.ouvertes, ...salles.slice(0, i)])), z = [0, 1, 2].map(() => { const m = zones.sol(1, 1); m.visible = false; S.add(m); return m; }), { plus, ...N } = D;
+    return { scenes: { lieu: S }, cameras: { cam }, noms: { ...N, V, z, zm: z.map(m => m.material), trou: trouS, b: biens.L, pi: pieces.m }, textures: { photo: photos_ }, brutes: z.map(m => m.geometry), plus: { ...plus, U: Object.fromEntries(Object.entries(U).map(([n, u]) => [n, u.value.isColor || u.value.isVector3 ? u.value.toArray() : u.value])), fruits: F_, vues: noms, absolus: Object.keys(V).filter(k => V[k].g.userData.absolu), postes: P_, biens: M_, monnaie: photo(monImg) } };
+  }
+
   /* ── Commandes ── */
   const auClavier = e => { if (dead) return; if (e.code in DIR) { K[e.code] = true; if (st === 'play') e.preventDefault(); } if (e.repeat) return; const c = e.code, i = /^(Digit|Numpad)[1-4]$/.test(c) ? +c.at(-1) - 1 : -1;
     if (st === 'intro') { if (c === 'Space' || c === 'Enter') { e.preventDefault(); begin(); } else if (c === 'Escape') quitter(); else if (i >= 0 && ouvertes().includes(IDS[i])) { bruit.choix(); visiter(IDS[i]); } }
@@ -166,7 +181,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   (async () => { try { const v = lire('dring:lieu'), q = new URLSearchParams(location.search).get('boutique'); await document.fonts?.load?.('900 40px Grandstander').catch(() => { }); await ouvrir(IDS.includes(q) ? q : ouvertes().includes(v) ? v : 'village'); if (dead) return; charger(true); taille(); await prete(); intro(); voile.classList.add('parti'); last = performance.now(); raf = requestAnimationFrame(loop); } catch (e) { console.error(e); done({ error: true }); } })();
   return { etat: () => st, bilan: () => ({ score: G ? G.stats.ravis : 0, choix: B?.id, libre: true }), pause, reprendre, sonNeuf: () => mus.neuf(),
     destroy() { dead = true; cancelAnimationFrame(raf); removeEventListener('keydown', auClavier); removeEventListener('keyup', lache); removeEventListener('resize', taille); mus.arreter(); lieu?.destroy(); img.destroy(); R.dispose(); },
-    dbg: { vis, manche, get G() { return G; }, get sc() { return { S, cam, R, img, photos }; }, begin, async boutique(id, jouer = true) { await visiter(id, jouer); }, pause,
+    dbg: { vis, manche, lieux: IDS, releve: relever, stop() { cancelAnimationFrame(raf); }, get G() { return G; }, get sc() { return { S, cam, R, img, photos }; }, begin, async boutique(id, jouer = true) { await visiter(id, jouer); }, pause,
       sim(s, adresse = null) { robot = adresse; for (let t = 0; t < s; t += 1 / 60) avance(1 / 60); robot = null; suite(1 / 60); tracer(); return { T: G.T | 0, bourse: G.bourse, agrandis: G.agrandis, ravis: G.stats.ravis, boudeurs: G.stats.boudeurs, clients: G.clients.length }; },
       vivre(s) { for (let t = 0; t < s; t += 1 / 60) { avance(1 / 60); suite(1 / 60); } tracer(); }, construire(n) { for (let i = 0; i < n; i++) { const z = G.zones()[0]; if (z.id === 'etoile') break; G.acheter(z); } fini = null; grains.vider(); }, aller(x, z) { G.J.x = x; G.J.z = z; suivi.set(x, 0, z); }, go() { suite(1 / 60); tracer(); } } };
 }
