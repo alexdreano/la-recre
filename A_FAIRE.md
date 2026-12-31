@@ -25,6 +25,11 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 **Les jeux dessinés par le théâtre**
 - Animaux sculptés comme à Paf dans les autres jeux : seuls Clac et Ouste ! les ont, chaque jeu a ses propres animaux et gestes.
 
+**Apple TV** (`natif/tvos/LISEZMOI.md`)
+- Sur une vraie Apple TV : images par seconde, télécommande (le pouce comme manche, les pas dans les fiches), manette, son à l'oreille.
+- Les vingt-sept autres jeux, à mesure que leurs règles et leurs scènes passent en Rust.
+- L'envoi sur TestFlight ; les records partagés entre appareils.
+
 **La galerie**
 - L'atelier d'images sur un vrai téléphone : pincer, enregistrer, partager, et la mémoire sur un ancien iPhone.
 

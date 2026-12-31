@@ -65,8 +65,8 @@ salon! {
     salon_perdue(p) -> *mut c_char { texte(p.ecran.perdue()) }
     /// « images par seconde, finesse en %, carte », pour les essais
     salon_cadence(p) -> *mut c_char { let r = &p.r; texte(format!("{:.0},{:.0},{}", if r.duree > 0. { r.images as f64 / r.duree } else { 0. }, CRANS[r.cran] * p.base * 100., p.ecran.carte)) }
-    /// joueur automatique, pour les essais ; négatif : il s'arrête
-    salon_robot(p, adresse: f64) { p.s.jeu.robot(adresse); }
+    /// joueur automatique, pour les essais : il lance la partie, puis la joue ; négatif : il s'arrête
+    salon_robot(p, adresse: f64) { if adresse >= 0. { p.s.lancer(); } p.s.jeu.robot(adresse); }
 }
 /// # Safety
 /// `p` vient de `salon_ouvrir` ; ne plus s'en servir ensuite

@@ -8,6 +8,8 @@ enum Touche: Int, CaseIterable { case gauche, droite, haut, bas, a, b, x, y, l, 
 final class Commandes {
     /// ce qu'appuient les boutons de la télécommande quand le système nous les donne (et le clavier, au simulateur)
     private var pressees = Set<Touche>()
+    /// pressées depuis la dernière image, même déjà relâchées : un appui bref ne se perd pas
+    private var breves = Set<Touche>()
     private var tenues = Set<Touche>()
     private var depart: (Float, Float)?
     private var pulsion: (Touche, Int)?
@@ -15,16 +17,16 @@ final class Commandes {
     private(set) var manette = false
     var enPartie = false
 
-    /// vrai si la pression est pour nous
+    /// vrai si la pression est pour nous. Un clavier Bluetooth joue comme sur le site
     func presse(_ p: UIPress, _ bas: Bool) -> Bool {
-        let t: Touche; switch p.type { case .leftArrow: t = .gauche; case .rightArrow: t = .droite; case .upArrow: t = .haut; case .downArrow: t = .bas; case .select: t = .a; case .playPause: t = enPartie ? .b : .pause; case .menu: t = .retour; default: return false }
-        if bas { pressees.insert(t) } else if p.type == .playPause { pressees.subtract([.b, .pause]) } else { pressees.remove(t) }; return true
+        let t: Touche; if let k = p.key { switch k.keyCode { case .keyboardLeftArrow: t = .gauche; case .keyboardRightArrow: t = .droite; case .keyboardUpArrow: t = .haut; case .keyboardDownArrow: t = .bas; case .keyboardReturnOrEnter, .keypadEnter, .keyboardSpacebar: t = .a; case .keyboardF: t = .b; case .keyboardG: t = .x; case .keyboardV: t = .y; case .keyboardP: t = .pause; case .keyboardEscape: t = .retour; default: return false } } else { switch p.type { case .leftArrow: t = .gauche; case .rightArrow: t = .droite; case .upArrow: t = .haut; case .downArrow: t = .bas; case .select: t = .a; case .playPause: t = enPartie ? .b : .pause; case .menu: t = .retour; default: return false } }
+        if bas { pressees.insert(t); breves.insert(t) } else if p.type == .playPause { pressees.subtract([.b, .pause]) } else { pressees.remove(t) }; return true
     }
-    func lacher() { pressees = []; tenues = []; depart = nil; pulsion = nil; clic = nil }
+    func lacher() { pressees = []; breves = []; tenues = []; depart = nil; pulsion = nil; clic = nil }
 
     func lire(_ salon: OpaquePointer) {
-        var t = pressees, x: Float = 0, y: Float = 0
-        if !pressees.isEmpty { manette = false }
+        var t = pressees.union(breves), x: Float = 0, y: Float = 0; breves = []
+        if !t.isEmpty { manette = false }
         for c in GCController.controllers() {
             if let g = c.extendedGamepad {
                 var m = Set<Touche>(); for (b, k) in [(g.dpad.left, .gauche), (g.dpad.right, .droite), (g.dpad.up, .haut), (g.dpad.down, .bas), (g.buttonA, .a), (g.buttonB, .b), (g.buttonX, .x), (g.buttonY, .y), (g.leftShoulder, .l), (g.rightShoulder, .r), (g.buttonMenu, .pause)] as [(GCControllerButtonInput, Touche)] where b.isPressed { m.insert(k) }

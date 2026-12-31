@@ -85,6 +85,8 @@ impl Seance {
     pub fn pause(&mut self) { if self.c.vue.phase != Phase::Jeu { return; } self.jeu.pause(true, &mut self.c); self.c.vue.phase = Phase::Pause; self.c.son.taire_souffles(); let f = self.jeu.fiche_pause(&self.c); self.c.fiche(f); self.calme = 0.25; }
     fn reprendre(&mut self) { self.c.vue.phase = Phase::Jeu; self.c.vue.fiche = None; self.jeu.pause(false, &mut self.c); self.k.attendre = self.k.tenues; }
     fn commencer(&mut self) { self.c.vue.phase = Phase::Jeu; self.c.vue.fiche = None; self.c.taire(); self.c.aide("", ""); self.jeu.commencer(&mut self.c); self.k.attendre = self.k.tenues; self.k.neuves = 0; }
+    /// une partie, sans passer par la fiche : pour les essais
+    pub fn lancer(&mut self) { if self.c.vue.phase != Phase::Jeu { self.commencer(); } }
     fn quitter(&mut self) { if !self.c.partir { self.jeu.sortir(&mut self.c); self.c.partir = true; self.c.son.taire_souffles(); self.c.son.silence(); } }
     fn presser(&mut self, id: &str) { match id { "jouer" | "rejouer" | "recommencer" => self.commencer(), "reprendre" => self.reprendre(), "quitter" => self.quitter(), "accueil" => { self.c.vue.phase = Phase::Accueil; let f = self.jeu.accueil(&mut self.c); self.c.fiche(f); self.calme = 0.25; } _ => { let p = self.c.vue.phase; self.jeu.choix(id, &mut self.c); if p == Phase::Pause && self.c.vue.phase == Phase::Jeu { self.reprendre(); } } } }
     /// d'un bouton à l'autre ; un réglage se choisit dès qu'on passe dessus
