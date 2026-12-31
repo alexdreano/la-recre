@@ -6,7 +6,7 @@ export function creerEffets(S, tactile) {
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   const m = new THREE.Points(g, new THREE.PointsMaterial({ size: .62, map: lueur(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 6; S.add(m);
   const une = (x, y, z, vx, vy, vz, d, g, f, coul) => { const n = i++ % N, e = k[n]; p.set([x, y, z], n * 3); v.set([vx, vy, vz], n * 3); q.set(coul); Object.assign(e, { t: d, d, g, f, r: q.r, v: q.g, b: q.b }); };
-  const F = {
+  const F = { m,
     etincelles(o, n = 10, force = 4, coul) { for (let j = 0; j < n; j++) { const a = rnd(0, 2 * PI), f = force * rnd(.35, 1); une(o.x, o.y, o.z, Math.cos(a) * f, rnd(.5, 1.1) * force, Math.sin(a) * f, rnd(.35, .75), 13, 1.6, coul || ARC[Math.random() * 6 | 0]); } },
     fusee(x, y, z) { const a = ARC[Math.random() * 6 | 0], b = ARC[Math.random() * 6 | 0], n = tactile ? 46 : 80, f = rnd(5, 8); for (let j = 0; j < n; j++) { const h = 1 - 2 * (j + .5) / n, t = j * 2.4, l = Math.sqrt(1 - h * h), r = f * (j % 3 ? 1 : .55); une(x, y, z, Math.cos(t) * l * r, h * r, Math.sin(t) * l * r, rnd(.9, 1.5), 3, 1.7, j % 3 ? a : b); } },
     tick(dt) { let vif = false; for (let n = 0; n < N; n++) { const e = k[n], a = n * 3; if (e.t <= 0) continue; vif = true; e.t -= dt; const f = Math.exp(-e.f * dt); v[a] *= f; v[a + 1] = v[a + 1] * f - e.g * dt; v[a + 2] *= f; p[a] += v[a] * dt; p[a + 1] += v[a + 1] * dt; p[a + 2] += v[a + 2] * dt; const u = Math.max(0, e.t / e.d) * 1.5; c[a] = e.r * u; c[a + 1] = e.v * u; c[a + 2] = e.b * u; } if (vif) g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; },
