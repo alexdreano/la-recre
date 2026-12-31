@@ -1,6 +1,6 @@
 // « Fonce » : les cinq airs originaux, un par lieu. Accords (un par mesure de quatre temps) et chants (note:durée en temps, r = silence).
 // orchestre.js les enregistre ; pendant la course, musique.js relit les accords pour que les fruits ramassés sonnent toujours juste.
-import { TEMPO } from './parcours.js';
+const TEMPO = { marche: 126, port: 116, vignes: 108, neige: 104, fete: 132 }; // battements par minute, les mêmes dans parcours.rs : les fruits tombent en croches
 const m = s => s.replace(/\s*\|\s*/g, ' ').trim();
 const MA = m('F#5:.5 A5:.5 D5:1 F#5:.5 E5:.5 D5:1 | A4:.5 D5:.5 F#5:1 A5:1.5 F#5:.5 | G5:1 B5:.5 A5:.5 G5:.5 F#5:.5 E5:1 | E5:.5 F#5:.5 G5:.5 E5:.5 C#5:2 | D5:.5 F#5:.5 B5:1 A5:.5 G5:.5 F#5:1 | G5:.5 F#5:.5 E5:1 B4:1 E5:1 | ');
 const PA = m('C5:1.5 F5:.5 A5:2 | G5:1.5 E5:.5 C5:2 | D5:1.5 F5:.5 A#5:1 A5:1 | G5:3 E5:.5 G5:.5 | A5:1.5 G5:.5 F5:1 D5:1 | F5:1.5 D5:.5 A#4:1 D5:1 | ');
