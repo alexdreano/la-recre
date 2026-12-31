@@ -1,0 +1,31 @@
+[package]
+name = "salon"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+# tous les jeux en Rust, derrière une seule porte : voir src/lib.rs
+[dependencies]
+scene-paf = { path = "../moteur" }
+houla = { path = "../houla" }
+zou = { path = "../zou" }
+plouf = { path = "../plouf" }
+patatras = { path = "../patatras" }
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
+pollster = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+# une panne devient une explication à l'écran, pas une fermeture (telephone::sans_casse)
+panic = "unwind"
+[profile.rapide]
+inherits = "release"
+lto = "off"
+codegen-units = 64
+incremental = true
