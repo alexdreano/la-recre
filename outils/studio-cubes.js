@@ -202,5 +202,8 @@ export async function photo(jeu, reglage = {}) {
   const blanc = toile(n, m), w = blanc.getContext('2d'); w.drawImage(heros, 0, 0); w.globalCompositeOperation = 'source-in'; w.fillStyle = '#fffaf0'; w.fillRect(0, 0, n, m);
   for (let i = 0; i < 40; i++) { const q = i / 40 * 2 * PI; x.drawImage(blanc, Math.cos(q) * u * 1.7, Math.sin(q) * u * 1.7); } x.drawImage(heros, 0, 0);
   const s = toile(L, H), y = s.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(t, 0, 0, L, H); R.dispose(); R.forceContextLoss?.();
-  return { png: s.toDataURL('image/png'), cadre: [f.x / n, f.y / m, f.l / n, f.h / m].map(v => +v.toFixed(3)) };
+  // le héros seul, détouré, avec son liseré : pour l'écran de chargement (commun/attente.css). Cadré au plus juste ; en bas, un héros sans pieds est coupé net, il sortira d'un trou
+  const z = Math.round(u * 1.7) + 2, seul = toile(f.l + z * 2, Math.min(f.h + z * 2, m - f.y + z)), v = seul.getContext('2d'); for (let i = 0; i < 40; i++) { const q = i / 40 * 2 * PI; v.drawImage(blanc, z - f.x + Math.cos(q) * u * 1.7, z - f.y + Math.sin(q) * u * 1.7); } v.drawImage(heros, z - f.x, z - f.y);
+  const k = Math.min(1, 620 / Math.max(seul.width, seul.height)), petit = toile(Math.round(seul.width * k), Math.round(seul.height * k)), w2 = petit.getContext('2d'); w2.imageSmoothingQuality = 'high'; w2.drawImage(seul, 0, 0, petit.width, petit.height);
+  return { png: s.toDataURL('image/png'), heros: petit.toDataURL('image/png'), cadre: [f.x / n, f.y / m, f.l / n, f.h / m].map(v => +v.toFixed(3)) };
 }

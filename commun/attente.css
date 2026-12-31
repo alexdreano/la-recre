@@ -1,0 +1,81 @@
+/* L'écran de chargement : le héros du jeu sur sa petite île, et huit objets qui s'allument au bord à chaque étape franchie. Le même partout ; outils/chargement.mjs pose, dans chaque page, ses couleurs (--ciel, --encre, --sol, --j), son geste et sa phrase.
+   Rien ne bouge autrement qu'en `transform` et `opacity` : ces mouvements continuent pendant que le jeu se construit. */
+#attente{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,3.4vh,30px);overflow:hidden;background:var(--ciel);color:var(--encre);font-family:Grandstander,"Comic Sans MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;--t:min(58vh,82vw,480px);--d:1.1s;contain:strict}
+#attente *{box-sizing:border-box;margin:0;padding:0}
+.at-monde{position:relative;flex:none;width:var(--t);height:var(--t);animation:at-flotte 6s ease-in-out infinite}
+.at-monde>*,.at-pas>*{position:absolute;display:block}
+/* le halo du matin derrière le héros, et ce qui vole autour */
+.at-halo{left:-22%;top:-26%;width:144%;height:144%;background:radial-gradient(circle at 50% 46%,#fffdf2d9,#fff8e680 26%,#fff4d626 48%,transparent 66%);animation:at-halo 5s ease-in-out infinite alternate}
+.at-air{inset:0}.at-air i{position:absolute;width:3.2%;height:3.2%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#fff8 60%,#fff0 72%);opacity:0;animation:at-monte 6.5s linear infinite}
+.at-air i:nth-child(1){left:6%;top:62%}.at-air i:nth-child(2){left:88%;top:66%;animation-delay:-2.2s;scale:.7}.at-air i:nth-child(3){left:18%;top:40%;animation-delay:-4.1s;scale:.6}.at-air i:nth-child(4){left:80%;top:38%;animation-delay:-5.3s}.at-air i:nth-child(5){left:-4%;top:34%;animation-delay:-1.2s;scale:.8}.at-air i:nth-child(6){left:101%;top:48%;animation-delay:-3.3s;scale:1.2}
+/* l'île : dessous de terre, dessus de mousse, un liseré clair côté soleil */
+.at-loin{left:26%;bottom:-8%;width:48%;height:6%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--sol) 45%,#1c1238) 0%,transparent);opacity:.3;animation:at-loin 6s ease-in-out infinite}
+.at-terre{left:3%;bottom:-3%;width:94%;height:29%;border-radius:46% 46% 50% 50%/34% 34% 66% 66%;background:radial-gradient(ellipse 9% 13% at 24% 66%,#ffffff2b,transparent),radial-gradient(ellipse 6% 9% at 62% 78%,#ffffff24,transparent),radial-gradient(ellipse 7% 9% at 78% 58%,#00000026,transparent),radial-gradient(ellipse 5% 8% at 42% 82%,#00000022,transparent),linear-gradient(100deg,#ffffff30,transparent 34%,#2411374d 92%),linear-gradient(color-mix(in srgb,var(--sol) 72%,#7a3f2c),color-mix(in srgb,var(--sol) 34%,#43203f))}
+.at-sol{left:0;bottom:6%;width:100%;height:27%;border-radius:50%;background:radial-gradient(ellipse 60% 62% at 33% 26%,color-mix(in srgb,var(--sol) 48%,#fff8d8),transparent),radial-gradient(ellipse 5% 7% at 13% 52%,#ffffff40,transparent),radial-gradient(ellipse 4% 6% at 84% 40%,#ffffff38,transparent),radial-gradient(ellipse 6% 7% at 73% 24%,#0000001c,transparent),radial-gradient(ellipse 7% 8% at 22% 74%,#0000001a,transparent),var(--sol);box-shadow:inset 0 .012em 0 .03em #fff6,inset 0 -.5em .9em -.2em color-mix(in srgb,var(--sol) 45%,#2b1547);font-size:calc(var(--t)/22)}
+.at-ombre{left:24%;bottom:12.5%;width:52%;height:11%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--sol) 22%,#250f3a) 0%,transparent);opacity:.55}
+/* le héros : posé sur l'île (--bas), ou qui sort de son trou s'il n'a pas de pieds (.at-buste) */
+.at-place{left:5%;right:5%;bottom:17%;height:80%}
+.at-geste{position:absolute;inset:0;transform-origin:50% 100%}
+.at-geste img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;animation:at-arrive .6s cubic-bezier(.3,1.5,.5,1) both}
+.at-trou{display:none}.at-buste .at-ombre{display:none}
+.at-buste .at-trou{display:block;left:17%;bottom:10.5%;width:66%;height:17%;border-radius:50%;background:radial-gradient(ellipse at 50% 88%,color-mix(in srgb,var(--sol) 60%,#35174a),color-mix(in srgb,var(--sol) 22%,#1d0c30) 62%);box-shadow:0 0 0 .22em color-mix(in srgb,var(--sol) 62%,#fff4cc);font-size:calc(var(--t)/22)}
+.at-buste .at-place{left:17%;right:17%;bottom:10.5%;height:89%;overflow:hidden;border-radius:0 0 50% 50%/0 0 9.6% 9.6%}
+.at-buste .at-geste img{left:4%;width:92%;bottom:-7%} /* un peu plus bas que le bord : il peut sauter sans montrer qu'il n'a pas de pieds */
+/* les huit étapes : une graine dans la mousse, puis l'objet du jeu qui pousse */
+.at-pas{inset:0;list-style:none}
+.at-pas>*{width:12.5%;height:12.5%;translate:-50% -78%;scale:var(--k)}
+.at-pas>*::before{content:"";position:absolute;left:24%;right:24%;bottom:12%;height:20%;border-radius:50%;background:color-mix(in srgb,var(--sol) 38%,#2a1240);opacity:.5}
+.at-pas svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform-origin:50% 86%;transform:scale(0);opacity:0;transition:transform .55s cubic-bezier(.3,1.9,.5,1),opacity .16s}
+.at-pas .on svg{transform:none;opacity:1}
+.at-pas>:nth-child(1){left:4%;top:77%;--k:.8}.at-pas>:nth-child(2){left:13%;top:86.500%;--k:.92}.at-pas>:nth-child(3){left:26%;top:92.500%;--k:1.03}.at-pas>:nth-child(4){left:41.500%;top:95.500%;--k:1.1}.at-pas>:nth-child(5){left:58.500%;top:95.500%;--k:1.1}.at-pas>:nth-child(6){left:74%;top:92.500%;--k:1.03}.at-pas>:nth-child(7){left:87%;top:86.500%;--k:.92}.at-pas>:nth-child(8){left:96%;top:77%;--k:.8}
+.at-mot{position:relative;max-width:min(88vw,560px);min-height:2.5em;text-align:center;font-weight:800;font-size:clamp(17px,2.5vh + 5px,25px);line-height:1.25;text-wrap:balance}
+
+/* prêt : tout saute de joie, puis l'écran s'efface */
+#attente.fini{opacity:0;pointer-events:none;transition:opacity .42s .16s}
+.fini .at-place{animation:at-joie .6s cubic-bezier(.3,.7,.3,1) both}.fini .at-pas .on{animation:at-saut .45s ease-out both}.fini .at-pas>:nth-child(even){animation-delay:.05s}
+/* ce que dit le moteur attend la fin */
+#attente:not(.panne)~.version{opacity:0}
+/* le jeu ne peut pas s'ouvrir : le héros s'arrête, on lit la raison */
+.panne .at-geste,.panne .at-monde,.panne .at-ombre{animation:none!important}.panne .at-pas,.panne .at-air{opacity:0}.panne .at-geste{transform:rotate(-4deg)}
+
+/* ── Les gestes ── */
+.at-geste,.at-ombre{animation-duration:var(--d);animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+.at-bond .at-geste{animation-name:at-bond}.at-bond .at-ombre{animation-name:at-o-bond}
+.at-buste.at-bond .at-geste{animation-name:at-bond-trou}
+.at-figure .at-geste{animation-name:at-figure;transform-origin:50% 56%}.at-figure .at-ombre{animation-name:at-o-bond}
+.at-lance .at-geste{animation-name:at-lance;transform-origin:50% 50%}.at-lance .at-ombre{animation-name:at-o-bond}
+.at-dandine .at-geste{animation-name:at-dandine}.at-tangue .at-geste{animation-name:at-tangue}.at-plane .at-geste{animation-name:at-plane;transform-origin:50% 60%}.at-plane .at-ombre{animation-name:at-o-plane}
+.at-roule .at-geste{animation-name:at-roule;transform-origin:50% 50%}.at-roule .at-ombre{animation-name:at-o-roule}
+.at-ronronne .at-geste{animation-name:at-ronronne}.at-dort .at-geste{animation-name:at-dort}.at-guette .at-geste{animation-name:at-guette}.at-coucou .at-geste{animation-name:at-coucou}
+.at-gigote .at-geste{animation-name:at-gigote}.at-rampe .at-geste{animation-name:at-rampe}.at-rythme .at-geste{animation-name:at-rythme}.at-esquive .at-geste{animation-name:at-esquive}.at-esquive .at-ombre{animation-name:at-o-esquive}.at-trotte .at-geste{animation-name:at-trotte}.at-boude .at-geste{animation-name:at-boude}
+@keyframes at-flotte{0%,100%{transform:translateY(-1%)}50%{transform:translateY(1.6%)}}
+@keyframes at-loin{0%,100%{transform:scale(1.06);opacity:.26}50%{transform:scale(.94);opacity:.36}}
+@keyframes at-halo{from{transform:scale(.96);opacity:.8}to{transform:scale(1.05);opacity:1}}
+@keyframes at-monte{0%{transform:translate(0,60%);opacity:0}18%{opacity:.85}70%{opacity:.6}100%{transform:translate(160%,-900%);opacity:0}}
+@keyframes at-arrive{from{transform:translateY(26%) scale(.6);opacity:0}30%{opacity:1}}
+@keyframes at-joie{40%{transform:translateY(-9%) scale(1.07,1.1)}}
+@keyframes at-saut{45%{transform:translateY(-55%)}}
+@keyframes at-bond{0%,100%{transform:scale(1.07,.9);animation-timing-function:cubic-bezier(.2,.7,.4,1)}14%{transform:scale(.95,1.06)}46%{transform:translateY(-17%) rotate(3deg);animation-timing-function:cubic-bezier(.6,0,.8,.4)}80%{transform:scale(.97,1.04)}}
+@keyframes at-bond-trou{0%,100%{transform:translateY(20%) scale(1.06,.93);animation-timing-function:cubic-bezier(.2,.7,.4,1)}46%{transform:translateY(-4%) rotate(3deg);animation-timing-function:cubic-bezier(.6,0,.8,.4)}80%{transform:translateY(15%) scale(.98,1.03)}}
+@keyframes at-o-bond{0%,100%{transform:scale(1.08);opacity:.62}46%{transform:scale(.68);opacity:.3}}
+@keyframes at-figure{0%,8%{transform:translateY(0) scale(1.06,.92)}20%{transform:translateY(-9%) rotate(-24deg)}42%{transform:translateY(-17%) rotate(-190deg)}64%{transform:translateY(-6%) rotate(-352deg)}72%{transform:translateY(0) rotate(-360deg) scale(1.08,.9)}82%,100%{transform:rotate(-360deg)}}
+@keyframes at-lance{0%,100%{transform:translateY(5%) scale(1.05,.95)}46%{transform:translateY(-15%) rotate(180deg) scaleX(.86)}92%{transform:translateY(3%) rotate(360deg)}}
+@keyframes at-dandine{0%,100%{transform:rotate(-5deg) translateX(-2.5%)}25%,75%{transform:translateY(-3%)}50%{transform:rotate(5deg) translateX(2.5%)}}
+@keyframes at-tangue{0%{transform:rotate(0)}20%{transform:rotate(-6deg)}38%{transform:rotate(4.5deg)}56%{transform:rotate(-7.500deg)}74%{transform:rotate(6deg)}90%{transform:rotate(-1.500deg)}100%{transform:rotate(0)}}
+@keyframes at-plane{0%,100%{transform:translate(-7%,-4%) rotate(5deg)}30%{transform:translate(3%,-17%) rotate(-9deg)}55%{transform:translate(9%,-10%) rotate(-1deg)}80%{transform:translate(-1%,3%) rotate(9deg)}}
+@keyframes at-o-plane{0%,100%{transform:translateX(-9%) scale(.8)}30%{transform:translateX(3%) scale(.58);opacity:.3}55%{transform:translateX(12%) scale(.7)}80%{transform:scale(.92);opacity:.5}}
+@keyframes at-roule{0%,100%{transform:translateX(-13%) rotate(-42deg)}50%{transform:translateX(13%) rotate(42deg)}}
+@keyframes at-o-roule{0%,100%{transform:translateX(-20%)}50%{transform:translateX(20%)}}
+@keyframes at-ronronne{0%,100%{transform:translate(-1%,0) rotate(-.8deg)}16%{transform:translate(.8%,-1.1%)}34%{transform:translate(-.5%,0) rotate(.7deg)}50%{transform:translate(1.500%,-1.600%) rotate(-2.200deg)}67%{transform:translate(.4%,0) rotate(.5deg)}84%{transform:translate(-.6%,-1%)}}
+@keyframes at-dort{0%,100%{transform:scale(1) rotate(-1.500deg)}50%{transform:scale(1.035,1.05) rotate(2deg)}}
+@keyframes at-guette{0%,12%{transform:translateY(44%)}26%,46%{transform:translateY(3%) rotate(-3deg)}58%,74%{transform:translateY(0) rotate(4deg)}84%,100%{transform:translateY(44%)}}
+@keyframes at-coucou{0%,50%,100%{transform:rotate(0)}8%,24%,40%{transform:rotate(-5deg) translateY(-2%)}16%,32%{transform:rotate(5deg)}70%{transform:scale(1.02,.97)}}
+@keyframes at-gigote{0%,46%,100%{transform:rotate(0)}50%,62%{transform:rotate(-3.500deg) translateY(-3%)}56%,68%{transform:rotate(3.500deg) translateY(-3%)}76%{transform:scale(1.04,.95)}84%{transform:scale(.98,1.03)}}
+@keyframes at-rampe{0%,100%{transform:translateX(-5%) scale(1.06,.96)}50%{transform:translateX(5%) scale(.9,1.1)}}
+@keyframes at-rythme{0%,50%,100%{transform:scale(1.04,.95)}25%{transform:translateY(-1%) scale(.98,1.04) rotate(-4deg)}75%{transform:translateY(-1%) scale(.98,1.04) rotate(4deg)}}
+@keyframes at-esquive{0%,26%,100%{transform:translateX(-9%)}32%{transform:translateX(-9%) scale(1.08,.88)}42%{transform:translate(0,-15%) rotate(8deg)}52%{transform:translateX(9%) scale(1.08,.88)}58%,76%{transform:translateX(9%)}82%{transform:translateX(9%) scale(1.08,.88)}91%{transform:translate(0,-15%) rotate(-8deg)}}
+@keyframes at-o-esquive{0%,32%,100%{transform:translateX(-14%)}42%,91%{transform:scale(.7)}52%,82%{transform:translateX(14%)}}
+@keyframes at-trotte{0%,50%,100%{transform:translateY(0) rotate(-2deg) scale(1.02,.97)}25%{transform:translateY(-6%) rotate(3deg)}75%{transform:translateY(-6%) rotate(-5deg)}}
+@keyframes at-boude{0%,40%,100%{transform:scale(1)}50%{transform:scale(1.07,1.05)}58%,68%{transform:scale(1.09,1.07) rotate(-2deg)}63%{transform:scale(1.09,1.07) rotate(2deg)}80%{transform:scale(.97,.95)}}
+@media (max-height:480px) and (orientation:landscape){#attente{--t:min(62vh,48vw);gap:14px;padding-top:4vh}.at-mot{min-height:1.25em;max-width:86vw;font-size:18px}}
+@media (prefers-reduced-motion:reduce){#attente *{animation:none!important;transition:opacity .3s!important}.at-pas svg{transform:none}#attente.fini{transition:opacity .4s}}

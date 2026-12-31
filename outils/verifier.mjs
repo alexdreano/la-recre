@@ -38,10 +38,13 @@ for (const j of [...jeux, ...APART]) if (!projets.some(p => p.lien === j + '/'))
 
 // 4. (« essai » : une version à comparer, sans images de parties) la fiche et la recherche ont de quoi dire, et ce qui est calculé (pages, liste hors ligne) est à jour
 for (const p of projets.filter(p => !p.bientot)) { for (const [k, ok] of [['mots', p.mots?.split(' ').length > 5], ['tags', p.tags?.length > 1], ['detail', p.detail?.length > 60], ['ajoute', Date.parse(p.ajoute)], ['scenes', p.essai || p.scenes?.length === 3]]) if (!ok) dire(`${p.titre} : « ${k} » absent ou trop court dans projets.json`); (p.scenes || []).forEach((_, i) => { const f = `portail/img/scenes/${p.lien.replace(/^games\/|\/$/g, '')}-${i + 1}.webp`; if (!existsSync(f)) dire(`${p.titre} : ${f} absent`); }); }
-for (const o of [['pages.mjs', '--verifier'], ['hors-ligne.mjs', '--verifier'], ['essai-recherche.mjs']]) try { execFileSync(process.execPath, [join('outils', o[0]), ...o.slice(1)], { stdio: 'pipe' }); } catch (e) { dire(String(e.stdout || e.stderr).trim()); }
+for (const o of [['pages.mjs', '--verifier'], ['chargement.mjs', '--verifier'], ['hors-ligne.mjs', '--verifier'], ['essai-recherche.mjs']]) try { execFileSync(process.execPath, [join('outils', o[0]), ...o.slice(1)], { stdio: 'pipe' }); } catch (e) { dire(String(e.stdout || e.stderr).trim()); }
 
 // 5. rien ne vient d'un autre site : bibliothèques et lettres sont dans commun/
 for (const f of [...[...jeux, ...APART, 'app', 'app/animaux'].map(d => d + '/index.html'), 'index.html', '404.html']) if (/https:\/\/(cdn\.|fonts\.g|unpkg)/.test(readFileSync(f, 'utf8'))) dire(`${f} charge un fichier d'un autre site : le mettre dans commun/`);
+
+// une simple avance prise au chargement : le jeu s'ouvre sans elle, un peu moins vite
+try { const t = execFileSync(process.execPath, [join('outils', 'programmes.mjs'), '--verifier'], { encoding: 'utf8' }); if (t.startsWith('~')) console.log(t.trim()); } catch (e) { dire(String(e.stderr || e)); }
 
 console.log(erreurs.length ? erreurs.map(e => '✗ ' + e).join('\n') : `✓ ${jeux.length + APART.length} jeux vérifiés : ${[...jeux, ...APART].map(j => j.slice(6)).join(', ')}`);
 process.exit(erreurs.length ? 1 : 0);

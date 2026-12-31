@@ -34,11 +34,16 @@ export function creerFiche({ P, racine, chiffres = () => null }) {
     const noms = (a, b) => { a.style.viewTransitionName = 'jeu-vu'; b.style.viewTransitionName = ''; }, F = $('.f-vues', d); vers ? noms(v, F) : noms(F, v);
     const t = document.startViewTransition(() => { f(); vers ? noms(F, v) : noms(v, F); }); t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); return t.finished.catch(() => { }).then(() => { v.style.viewTransitionName = F.style.viewTransitionName = ''; });
   }
-  function precharger() { // pendant qu'on lit, le jeu arrive déjà
-    if (natif) return; coupe?.abort(); coupe = new AbortController(); const s = coupe.signal, id = idDe(p);
-    setTimeout(async () => { if (s.aborted || navigator.connection?.saveData) return; try { listeH ||= await fetch(racine + 'hors-ligne.json').then(r => r.json()); for (const f of [...listeH.commun, ...listeH.jeux[id] || []].filter(f => /\.(js|css)$|\/$/.test(f[0]))) { if (s.aborted) return; await fetch(/^https/.test(f[0]) ? f[0] : racine + f[0], { signal: s, priority: 'low' }).then(r => r.blob()); } } catch { /* rien de grave : le jeu chargera au lancement */ } }, 350);
+  // pendant qu'on lit, le jeu arrive déjà : sa page dit elle-même ce qu'il lui faut (outils/chargement.mjs), selon le moteur choisi. Rien si l'on économise ses données ou si le réseau est trop lent
+  function precharger() {
+    if (natif) return; coupe?.abort(); coupe = new AbortController(); const s = coupe.signal, q = p, C = navigator.connection; if (C?.saveData || /2g/.test(C?.effectiveType || '')) return;
+    setTimeout(async () => {
+      try {
+        if (s.aborted) return; const prendre = u => fetch(u, { signal: s, priority: 'low' }), u = new URL(racine + page(q.lien), location.href), D = new DOMParser().parseFromString(await (await prendre(u)).text(), 'text/html'), F = JSON.parse(D.getElementById('avance').textContent), heros = D.querySelector('#attente img')?.getAttribute('src');
+        const L = [heros, ...[...D.querySelectorAll('link[rel=stylesheet]')].map(l => l.getAttribute('href')), ...F.tous, ...F[moteurDe(q) === 'rust' && navigator.gpu ? 'rust' : 'js']].filter(Boolean); await Promise.all(Array.from({ length: 4 }, async () => { while (L.length && !s.aborted) await prendre(new URL(L.shift(), u)).then(r => r.arrayBuffer()); }));
+      } catch { /* rien de grave : le jeu chargera au lancement */ }
+    }, 350);
   }
-  let listeH = null;
   function montrer(q, o = {}) { p = q; suites = o; depuis = o.depuis || null; lance = false; d.classList.remove('part'); remplir(); passer(true, () => { suites.avant?.(); if (!d.open) d.showModal(); d.scrollTop = 0; $('.f-jouer', d).focus({ preventScroll: true, focusVisible: false }); }); document.documentElement.classList.add('fige'); precharger(); dispatchEvent(new CustomEvent('fiche', { detail: idDe(q) })); }
   function cacher() { if (!d.open) return; coupe?.abort(); const s = suites; passer(false, () => d.close()); document.documentElement.classList.remove('fige'); s.ferme?.(); if (apres) { const f = apres; apres = null; setTimeout(f, 180); } }
   function ouvrir(q, o = {}) { if (d.open || !q) return; pousse = true; history.pushState({ ...history.state, fiche: idDe(q) }, '', adresse(idDe(q))); montrer(q, o); }

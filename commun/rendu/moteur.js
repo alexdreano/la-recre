@@ -3,10 +3,12 @@
 //   avecSecours(rust, js) : `rust` importe la version Rust du jeu, `js` son jeu.js ; le JavaScript prend le relais si Rust ne démarre pas
 // wgpu réclame à l'appareil la liste complète des limites, noms récents compris ; un navigateur qui n'en connaît pas un, ou offre 15 au lieu de 16, refuse tout. les jeux tiennent dans les limites d'origine : ne rien réclamer
 // Où en est le démarrage : de quoi savoir, sur un appareil qu'on n'a pas, à quelle étape il s'arrête
+import { tirer, etape } from './attente.js';
+import { prendre } from './devancer.js';
 let debut = 0, etapes = [], programmes = [], alerte = null, guet = null; export const guetter = f => { guet = f; }, jalon = n => etapes.push(`${n} ${((performance.now() - debut) / 1000).toFixed(1)}`);
 export const avance = () => ({ faits: programmes.filter(p => p.fin).length, tous: programmes.length });
 export function journal() { const m = programmes.filter(p => !p.fin).map(p => p.nom), { faits, tous } = avance(), lents = programmes.filter(p => p.fin).sort((a, b) => b.fin - a.fin).slice(0, 3).map(p => `${p.nom} ${(p.fin / 1000).toFixed(1)}`); return `v2 ; ${etapes.join(', ')} ; programmes ${faits}/${tous}${m.length ? ', manquent ' + [...new Set(m)].join(' ') : ''}${lents.length ? ', plus longs ' + lents.join(' ') : ''}`; }
-function sansReclamer() { const A = globalThis.GPUAdapter?.prototype, f = A?.requestDevice; if (!f || f.simple) return; A.requestDevice = function (d) { const { requiredLimits, ...reste } = d || {}; const p = f.call(this, reste); p.then(a => { jalon('carte'); a.lost.then(i => { const e = new Error(`carte graphique perdue : ${i.reason} ${i.message}`); alerte?.(e); guet?.(e); }); a.addEventListener('uncapturederror', e => { if (alerte || guet) etapes.push('erreur ' + String(e.error?.message).slice(0, 200)); }); }, () => { }); return p; }; A.requestDevice.simple = true; }
+function sansReclamer() { const A = globalThis.GPUAdapter?.prototype, f = A?.requestDevice; if (!f || f.simple) return; A.requestDevice = function (d) { const { requiredLimits, ...reste } = d || {}; const tot = prendre(), p = tot ? tot.then(a => a || f.call(this, reste)) : f.call(this, reste); p.then(a => { jalon('carte'); a.lost.then(i => { const e = new Error(`carte graphique perdue : ${i.reason} ${i.message}`); alerte?.(e); guet?.(e); }); a.addEventListener('uncapturederror', e => { if (alerte || guet) etapes.push('erreur ' + String(e.error?.message).slice(0, 200)); }); }, () => { }); return p; }; A.requestDevice.simple = true; }
 // Au premier démarrage, chaque programme graphique doit être traduit pour la carte. wgpu les demande un par un, à la suite : dix secondes et plus. Ici on les demande tous ensemble ; le moteur reçoit un jeton, échangé contre le vrai programme au moment de dessiner
 let attendus = null; const jetons = new WeakMap();
 function ensemble() {
@@ -16,12 +18,12 @@ function ensemble() {
 }
 /** `moteur` : fonction qui importe le module écrit par wasm-bindgen ; `fichier` : adresse des données du jeu, ou plusieurs, mises bout à bout ; `classe` : ce que le module exporte */
 export async function charger(toile, { moteur, fichier, classe = 'Jeu' }) {
-  if (!navigator.gpu) throw new Error('pas de WebGPU'); debut = performance.now(); etapes = []; programmes = [];
-  const donnees = Promise.all([fichier].flat().map(f => fetch(f).then(r => { if (!r.ok) throw new Error(`${String(f).split('/').pop()} : ${r.status}`); return r.arrayBuffer(); }))).then(l => { jalon('données'); return l.length > 1 ? new Blob(l).arrayBuffer() : l[0]; });
+  if (!navigator.gpu) throw new Error('pas de WebGPU'); etape(.125); debut = performance.now(); etapes = []; programmes = [];
+  const donnees = Promise.all([fichier].flat().map(tirer)).then(l => { jalon('données'); return l.length > 1 ? new Blob(l).arrayBuffer() : l[0]; });
   const [b, M] = await Promise.all([donnees, moteur().then(async M => { sansReclamer(); ensemble(); await M.default(); jalon('moteur'); return M; })]);
   // une panne dans le moteur ne revient pas à celui qui l'appelle : sans cette écoute, on attendrait pour rien
   let entendre; const panne = new Promise((_, non) => { alerte = non; entendre = e => { const x = e.reason ?? e.error; if (/moteur|wasm/.test((e.filename || '') + x?.stack)) non(new Error('panne du moteur : ' + (x?.message || e.message))); }; }); panne.catch(() => { }); for (const n of ['error', 'unhandledrejection']) addEventListener(n, entendre);
-  const miens = attendus = [], ouvrir = async () => { const j = await M[classe].ouvrir(toile, new Uint8Array(b)); attendus = null; jalon('ouvert'); await Promise.all(miens); jalon('programmes'); return j; };
+  const miens = attendus = [], ouvrir = async () => { const j = await M[classe].ouvrir(toile, new Uint8Array(b)); attendus = null; jalon('ouvert'); etape(.62); let k = 0; for (const p of miens) p.then(() => etape(.62 + .3 * ++k / miens.length), () => { }); await Promise.all(miens); jalon('programmes'); return j; };
   try { return await Promise.race([ouvrir(), panne]); } finally { attendus = alerte = null; for (const n of ['error', 'unhandledrejection']) removeEventListener(n, entendre); }
 }
 /** Essaie Rust, puis JavaScript. `rust()` donne un module avec `preparer()`, qui rend la fonction `start` du jeu une fois sa première image dessinée ; `js()` un module avec `start`. `patience` : en millisecondes. La raison d'un refus est gardée dans `data-panne`, sur la page */

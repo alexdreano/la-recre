@@ -9,6 +9,7 @@ HTML, CSS et modules JavaScript, sans build ni dépendance à installer. Textes 
 python3 -m http.server 8140     # puis http://localhost:8140/
 node outils/hors-ligne.mjs      # après un changement : la liste des fichiers de l'application
 node outils/pages.mjs           # après un changement de projets.json : les pages du site
+node outils/chargement.mjs      # après un fichier ajouté à un jeu, ou un changement de ECRANS : son écran de chargement et ses téléchargements groupés (avant hors-ligne.mjs)
 node outils/embarquer.mjs       # facultatif : le paquet des applications Android et iOS, dans natif/www/
 node outils/verifier.mjs        # syntaxe, imports, fichiers communs, projets.json, pages, recherche
 ```
@@ -174,6 +175,8 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 - `start` reçoit `tactile` : s'en servir pour alléger ombres, résolution et feuillages sur téléphone.
 
 - Les fiches sont des `.carte` dans un `.panneau`, le chargement un `.charge` : leur style vient de `cadre.css`. Le `style.css` d'un jeu règle `--ink` (couleur foncée) et `--vif` (la `couleur` de sa carte dans `projets.json`), puis son propre tableau de bord, caché hors partie.
+- **Écran de chargement** : le même partout (`commun/attente.css`, `commun/rendu/attente.js`), propre à chacun par sa ligne dans `ECRANS` (`outils/chargement.mjs` : geste, objet qui s'allume à chaque étape, couleurs, phrase courte et drôle) ; ciel et texte viennent de son `.charge`, son héros de `portail/img/heros/` (`node outils/cubes.mjs mon-jeu`). Lancer ensuite `node outils/chargement.mjs`, qui l'écrit dans chaque page : ne pas y toucher à la main.
+- **Ouvrir vite** : `PW=… node outils/programmes.mjs [jeux]` enregistre les programmes graphiques d'un jeu (`programmes.json`), traduits pendant le téléchargement. À refaire quand son moteur ou ses matières changent beaucoup ; un oubli ralentit la première ouverture, sans rien casser. En JavaScript seul, `traduireAvant` (`commun/rendu/preparer.js`) évite le gel de la première image.
 - `data-st` sur `.jeu` (`load`, `intro` ou `choix`, `play`, `pause`, `end`) décide des boutons visibles. Échap en pause ou à la fin doit garder le record puis appeler `done`.
 - Le coin haut droit (122 px) est réservé à la pause et au son.
 
@@ -310,6 +313,6 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 4. Garder en bas de son `index.html` le script de mesure d'audience (Cloudflare Web Analytics, sans cookie, actif seulement sur le site publié).
 5. Décrire son score et ses choix dans `chiffres/noms.js`.
 6. L'ajouter au tableau ci-dessus, puis lancer `node outils/minis.mjs` (miniatures de l'accueil, à relancer aussi quand une vignette change) et le vérificateur.
-7. Dessiner son image de cube, voir « Images des cubes » dans le standard.
+7. Dessiner son image de cube, voir « Images des cubes » dans le standard, puis décrire son écran de chargement (`ECRANS`, voir « Le contrat d'un jeu »).
 
 Pour une vignette, ouvrir un jeu avec `?test`, placer l'objet et la caméra depuis la console (`await import('/outils/vignettes.js')` fournit `skate()`, `balle()` et `cache()`, qui masque l'interface), puis capturer en 1280 × 800.
