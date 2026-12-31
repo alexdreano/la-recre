@@ -106,6 +106,12 @@ impl Toile {
     pub fn dessiner(&mut self, m: &mut Monde, i: &Image) -> bool {
         use wgpu::CurrentSurfaceTexture::*; let t = match self.surface.as_ref().unwrap().get_current_texture() { Success(t) | Suboptimal(t) => t, _ => { self.surface.as_ref().unwrap().configure(&self.app, &self.reglage); return false; } }; let v = t.texture.create_view(&Default::default()); self.peindre(m, i, &v); self.file.present(t); true
     }
+    /// donne au décor une image que le jeu peint lui-même (`Pinceau::image`), à la place de l'image `i` du relevé. Les matières qui la lisent suivent ; ses bords restent ceux du relevé. À refaire seulement si l'image est remplacée (autre taille)
+    pub fn confier(&mut self, m: &Monde, i: usize, t: wgpu::Texture) { self.images(m); let (l, h) = (t.width(), t.height()); let dessinable = t.format() == wgpu::TextureFormat::Rgba16Float && t.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT); let id = self.peintre.confier(self.images[i].0, t, m.images[i].bords); self.images[i].0 = id; if dessinable { self.vers.insert(i, Cible { id, l, h }); } else { self.vers.remove(&i); } for (v, a) in self.mats.iter_mut().zip(&m.matieres) { if a.images.contains(&Some(i)) { *v = 0; } } }
+    /// l'image `i` du relevé, telle que la carte graphique la connaît
+    pub fn texture(&self, i: usize) -> Option<&wgpu::Texture> { self.peintre.texture(self.images.get(i)?.0) }
+    /// refait les versions réduites de l'image `i`, après y avoir peint
+    pub fn reduire(&self, i: usize) { self.peintre.reduire_image(&self.app, &self.file, self.images[i].0); }
     /// dessine dans une image du relevé : à faire avant `dessiner`, les objets étant à leur place
     pub fn dessiner_dans(&mut self, m: &mut Monde, v: &Vers) { let r = m.scenes[v.scene].racine; m.tout_placer(r); self.images(m); let _ = self.mats(m); let oeil = Oeil { place: v.camera.place(), vue: v.camera.vue(), projection: v.camera.projection(), plat: v.camera.cadre.is_some() }; self.regarder(&oeil); let i = Image { passes: vec![Passe { scene: v.scene, camera: v.camera, aussi: vec![], cadre: None }], net: [1e4, 1e4 + 1., 1e4 + 1.], flou: 0., eclat: 0., sat: 1., ombre: [1.; 3], expo: 1., temps: 0. }; self.tracer(m, &i, 0, &oeil, Some(v.image), Fond { garder: v.garder, vide: Some(v.vide), plat: v.plat, cadre: v.cadre, ciseaux: v.ciseaux }, None); }
     /// l'image finie, relue : pour les contrôles

@@ -10,7 +10,7 @@ Le décor n'est pas réécrit. On ouvre une dernière fois le jeu Three.js, et o
 
 | Où | Quoi |
 |---|---|
-| `outils/scene-test/vivant/` | le socle : `releve.rs` (lit le fichier), `monde.rs` (objets, matières, réglages), `toile.rs` (dessin), `calcul.rs` (matrices, couleurs, caméra), `peinture.rs` (étiquettes peintes en route), `lib.rs` (`Regles`, `Faits`, `page!`, `photographier`) |
+| `outils/scene-test/vivant/` | le socle : `releve.rs` (lit le fichier), `monde.rs` (objets, matières, réglages), `toile.rs` (dessin), `calcul.rs` (matrices, couleurs, caméra), `peinture.rs` (étiquettes peintes en route), `pinceau.rs` (passes de dessin écrites par le jeu), `lib.rs` (`Regles`, `Faits`, `page!`, `photographier`) |
 | `outils/scene-test/vivant/relever.{mjs,js}` | le relevé |
 | `outils/scene-test/<jeu>/src/` | le jeu : règles, mouvements, caméra (`lib.rs` et ses fichiers), `web.rs`, `main.rs` |
 | `games/<jeu>/rust/` | `complet.bin` (ordinateur), `leger.bin` (téléphone), `moteur.js`, `moteur_bg.wasm` |
@@ -81,7 +81,12 @@ Partir de la dernière `claude/rust-seulement`, travailler sur `claude/rust-<jeu
 - **Objets fabriqués en route** (`volumes.rs`) : `Volume` refait les formes de base de Three.js, sommet pour sommet (`arrondie`, `cylindre`, `sphere`, `tour`, `tore`, `fil`…), à `deplacer`, `peindre` et `ajouter` les unes aux autres. `Maquette` empile des morceaux colorés et rend deux formes, mate et lumineuse (`volumes::o()` : ses options). `Tuyau` redessine un corps souple, une patte ou une queue à chaque image. Une forme n'est jamais libérée : `volume.forme()` une fois, puis `volume.verser(&mut m.formes[i])`.
 - **Rayon** (`Raycaster`) : `cam.rayon(x, y)` donne la direction, `m.rayon(de, vers, &objets, loin)` ce qui est touché.
 - **Dessin dans une image** (`setRenderTarget`) : si elle est peinte une fois au départ, le relevé la relit, rien à faire. Si elle change en route, la nommer dans `cibles` et dans `textures`, et rendre des `Vers` dans `Regles::avant()`.
+- **Peindre soi-même dans une image** (feuille, atlas, eau qui coule, retour en arrière) : `Pinceau`, dans `pinceau.rs`. Le jeu écrit ses programmes, les crée dans `Regles::peindre(&mut self, t: &mut Toile)`, appelé avant chaque image, dessine avec `tracer` (carrés répétés, zone, fondu, six images lues, 64 réglages), puis `finir`. `Pinceau::image` crée une image, `t.confier(&monde, i, image)` la donne au décor à la place de l'image `i` du relevé (nommée dans `cibles` et `textures`), `t.reduire(i)` refait ses versions réduites, `relire` la fait revenir sans attendre, pour un dessin à garder. Passes de dessin seulement, sans calcul ni « storage » : cela reste possible en WebGL 2. Exemples dans les essais du fichier.
 - **Photos d'objets pour la page** (vignettes, inventaire) : les faire une fois avec le jeu Three.js et les livrer en WebP dans `games/<jeu>/img/`.
+
+## Sans WebGPU
+
+`node web/module.mjs` compile deux modules : `moteur` (WebGPU) et `secours` (WebGL 2, pris seulement là où WebGPU manque). Rien à écrire dans le jeu. Essayer avec `?moteur=webgl` : même image, sans les ombres des creux. `SANS_SECOURS=1` devant la commande ne compile que le premier, plus vite, pendant le travail. Pour que cela marche, un programme écrit par le jeu ne lit que des images et des réglages : ni calcul, ni tampon « storage », ni lecture de la profondeur.
 
 ## Les jeux qui restent
 
@@ -91,6 +96,6 @@ Partir de la dernière `claude/rust-seulement`, travailler sur `claude/rust-<jeu
 | Boing, Chut, But, Scritch, Dodo, Psst | voir s'ils ont des `Sprite`, un `Raycaster`, des rendus dans une image |
 | Hop, Oups, Tralala, Cling, Miam, Ouf, Vroum, Bim, Toc Toc | têtes sculptées |
 | Dring | têtes sculptées, photos des objets prises en pleine partie, étiquettes de prix |
-| Splatch | peinture dans un atlas : plusieurs dessins par image dans une cible |
+| Splatch | peinture dans un atlas : `Pinceau` |
 | Clac, Pfiou, Ouste | matières écrites pour le moteur (`enRust`), dont les fonctions `objet` et `maj` sont à refaire en Rust, animaux entiers, figurines à os : les plus longs. Leur décor d'accueil passe déjà |
 | Froufrou | code dans `games/froufrou/js/`, sa propre bibliothèque Three.js, démarrage à part |

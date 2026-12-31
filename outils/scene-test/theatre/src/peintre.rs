@@ -151,6 +151,11 @@ impl Peintre {
         file.copy_external_image_to_texture(&wgpu::CopyExternalImageSourceInfo { source, origin: wgpu::Origin2d::ZERO, flip_y: retourner }, wgpu::CopyExternalImageDestInfo { texture: &t, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All, color_space: wgpu::PredefinedColorSpace::Srgb, premultiplied_alpha: false }, taille);
         let id = if garde { id } else { let i = Image { vue: t.create_view(&Default::default()), texture: t, repete }; if id > 0 { self.images[id - 1] = Some(i); id } else { self.images.push(Some(i)); self.images.len() } }; let mut enc = app.create_command_encoder(&Default::default()); self.reduire(app, &mut enc, id); file.submit([enc.finish()]); id
     }
+    /// une image peinte ailleurs, prise telle quelle, à la place de l'image `id` (0 : aucune). Rend un autre numéro : ce qui la lisait est à relier
+    pub fn confier(&mut self, id: usize, texture: wgpu::Texture, repete: usize) -> usize { let i = Some(Image { vue: texture.create_view(&Default::default()), texture, repete }); let n = match self.images.iter().position(|i| i.is_none()) { Some(k) => { self.images[k] = i; k + 1 } None => { self.images.push(i); self.images.len() } }; self.vers.remove(&n); if id > 0 { self.effacer(id); } n }
+    pub fn texture(&self, id: usize) -> Option<&wgpu::Texture> { self.images.get(id.wrapping_sub(1))?.as_ref().map(|i| &i.texture) }
+    /// refait les versions réduites d'une image
+    pub fn reduire_image(&self, app: &wgpu::Device, file: &wgpu::Queue, id: usize) { let mut enc = app.create_command_encoder(&Default::default()); self.reduire(app, &mut enc, id); file.submit([enc.finish()]); }
     pub fn border(&mut self, id: usize, repete: usize) { if let Some(Some(i)) = self.images.get_mut(id - 1) { i.repete = repete; } }
     /// recopie une image dans une vue : quoi 0 couleurs, 1 opacité, 2 couleurs rangées comme à l'écran
     fn copier(&self, app: &wgpu::Device, enc: &mut wgpu::CommandEncoder, de: &wgpu::TextureView, vers: &wgpu::TextureView, format: wgpu::TextureFormat, quoi: usize) {
