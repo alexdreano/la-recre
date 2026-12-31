@@ -60,6 +60,6 @@ function start(root, { best = 0, garder, tactile, done }, { moteur, toile }) {
   return {
     bilan: () => ({ score: Math.round(T[1]) }), etat: () => st, pause, reprendre, sonNeuf() { son.taire(); if (st === 'play') son.jouer(); },
     destroy() { son.taire(); vue.detruire(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('pointerup', pu); ui.remove(); },
-    dbg: { vis, begin, doigt, moteur, toile, image, get T() { return T; }, get st() { return st; }, stop: vue.arreter, go: vue.partir, tirer: () => moteur.tirer(), echanger: () => moteur.echanger(), robot: (part = .8, rythme = 1) => moteur.robot(part, rythme) },
+    dbg: { vis, begin, doigt, moteur, toile, image, get T() { return T; }, get st() { return st; }, stop: vue.arreter, go: vue.partir, tirer: () => moteur.tirer(), echanger: () => moteur.echanger(), sim(s, part = .8, rythme = 1) { moteur.robot(part, rythme); for (let i = 0; i < s * 60; i++) image(1 / 60); moteur.dessiner(); }, robot: (part = .8, rythme = 1) => moteur.robot(part, rythme) },
   };
 }
