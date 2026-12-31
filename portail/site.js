@@ -58,6 +58,7 @@ if (page === 'perdu') trouver('perdu');
 
 /* ── Au chargement ── */
 let suite = null;
+if (page === 'accueil' || page === 'jeux') import('./avance.js').then(m => m.preparerJeux(P));
 if (page === 'accueil') accueil(); else if (page === 'jeux') suite = monterListe({ P, chiffres: () => C, racine, surprise, carte, informer }); else if (page === 'carnet') { carnet(); addEventListener('secret', carnet); } else if (page === 'vie-privee') $('#effacer').onclick = e => { const b = e.target; if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Toucher encore pour tout effacer'; return; } toutEffacer(); b.textContent = 'C\'est effacé'; b.disabled = true; };
 else informer();
 if (page === 'accueil' || page === 'jeux') chiffres().then(c => { if (!c) return; C = c; page === 'accueil' ? accueil() : suite?.(); });
