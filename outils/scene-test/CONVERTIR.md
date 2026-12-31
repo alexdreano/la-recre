@@ -1,0 +1,82 @@
+# Convertir un jeu du théâtre en Rust
+
+Décision de l'utilisateur, 31 décembre 2026 : **les jeux ne gardent que Rust, plus de Three.js.** Vingt-sept jeux étaient dessinés par le moteur mais menés par du JavaScript (« le théâtre », dans [`MIGRER.md`](MIGRER.md)). Ce guide dit comment en convertir un. Un jeu par agent.
+
+**Faits, à lire comme modèles :** Pop, Gloups, Badaboum (dossiers [`pop/`](pop/), [`gloups/`](gloups/), [`badaboum/`](badaboum/), et leurs pages dans `games/`). Commencer par celui qui ressemble le plus : Pop (beaucoup de petites choses dessinées d'un coup, un miroir), Gloups (modèles copiés en route, animal articulé), Badaboum (physique, textes peints en route, deux décors).
+
+## L'idée
+
+Le décor n'est pas réécrit. On ouvre une dernière fois le jeu Three.js, et on **relève** sa scène : formes, matières et leurs programmes déjà traduits, images, objets, lumières, caméra. Le jeu en Rust relit ce fichier, retrouve ses objets par leur nom, et les bouge. L'image est donc la même par construction : **même décor, même lumière, mêmes couleurs, mêmes textes, mêmes règles, même difficulté.** Une différence visible est un défaut.
+
+| Où | Quoi |
+|---|---|
+| `outils/scene-test/vivant/` | le socle : `releve.rs` (lit le fichier), `monde.rs` (objets, matières, réglages), `toile.rs` (dessin), `calcul.rs` (matrices, couleurs, caméra), `peinture.rs` (étiquettes peintes en route), `lib.rs` (`Regles`, `Faits`, `page!`, `photographier`) |
+| `outils/scene-test/vivant/relever.{mjs,js}` | le relevé |
+| `outils/scene-test/<jeu>/src/` | le jeu : règles, mouvements, caméra (`lib.rs` et ses fichiers), `web.rs`, `main.rs` |
+| `games/<jeu>/rust/` | `complet.bin` (ordinateur), `leger.bin` (téléphone), `moteur.js`, `moteur_bg.wasm` |
+| `games/<jeu>/jeu.js` | la page : fiches, touches, doigt, sons. Aucune règle |
+| `commun/rendu/scene.js`, `ouvrir.js` | ce que toutes les pages partagent |
+
+## Les étapes
+
+1. **Lire tout le jeu.** Noter ce qui est bâti une fois (à relever) et ce qui change en route (à écrire en Rust) : objets créés pendant la partie, attributs réécrits, images peintes en route, rendus dans une image (`setRenderTarget`), `Raycaster`.
+2. **Nommer.** Ajouter au jeu Three.js une fonction `dbg.releve()` qui rend `{ scenes, cameras, noms, textures, polices, plus }` : voir `git log -p -- games/gloups/jeu.js` et `games/badaboum/jeu.js`.
+   - `noms` : des objets, des listes, des groupes de noms. Un objet Three.js se retrouve par `m.n("chen.tete.g")`, une liste par `m.liste("yeux")`, une matière par `m.mats("…")`, un réglage partagé (`{ value }`) par `m.partage("U.uT")`.
+   - Un modèle créé pendant la partie (fruit, obstacle) : en créer un de chaque sorte, `visible = false`, dans la scène ; en Rust, `m.cloner`. Une version retournée (`scale.x = -1`) se relève aussi.
+   - `polices` : `{ nom: { css, signes } }` pour les textes peints en route. `textures` : des listes d'images à échanger. `plus` : des nombres. `brutes` : les formes dont le jeu réécrit les sommets, à garder telles quelles.
+   - Un décor qui change selon le niveau ou le format : relever chaque version, montrer la bonne.
+   - Le hasard du décor est figé par le relevé : c'est accepté.
+3. **Enregistrer cette dernière version Three.js** dans un commit à part, « <Jeu> : ce que son relevé nomme, dernière version Three.js ». Elle permet de refaire le relevé.
+4. **Relever** : `PW=<dossier où sont playwright et binaryen@124> node outils/scene-test/vivant/relever.mjs <jeu>`. Viser moins de 5 Mo par fichier.
+5. **Écrire le jeu**, `outils/scene-test/<jeu>/` : copier `Cargo.toml` de Pop et changer le nom. `pub fn ouvrir(fichier: &[u8], graine: u64, leger: bool, aspect: f64) -> Result<Partie, String>`, puis `impl vivant::Regles for Partie`.
+   - Tout est dans la partie : score, vies, niveaux, fin, étoiles, caméra. Ni `web_sys`, ni son, ni texte affiché, sauf dans `web.rs`. Le hasard vient de `De`, avec la graine. L'Apple TV reprend ce même code.
+   - `faits()` raconte à la page (`["pop", 3]`) ; `tableau()` donne les nombres qu'elle affiche, dans un ordre fixe écrit en commentaire.
+   - `robot(…)` joue seul, et s'arrête (valeur négative ou `false`) : les essais et l'Apple TV s'en servent.
+   - `ombres()` rend vrai seulement si quelque chose qui porte une ombre a bougé ; `dessus()` liste les scènes posées après l'image finale.
+   - L'image finale : `Image::simple` si le jeu passait par `imageSimple` ou `creerChaine` (mêmes nombres : `eclat × 0,8`, `sat × 0,95`), `Image::nue` sinon.
+   - Couleurs : `teinte("#…")` pour `new THREE.Color("#…")`, `brute("#…")` pour `setStyle(…, LinearSRGBColorSpace)`. `emissive` se règle déjà multiplié par sa force.
+   - Un objet tourné par `quaternion` : `q = Some(…)` ; par `rotation` : `r`, et `ordre` si ce n'est pas XYZ.
+6. **La page** : `jeu.js` et `main.js` sur le modèle de Gloups. Mêmes fiches, mêmes classes, mêmes touches et gestes, mêmes clés dans `localStorage` (record, réglages). Dans `projets.json`, `"moteurs": ["rust"]`. Effacer les fichiers Three.js du jeu, et sa pose dans `outils/studio-cubes.js`.
+7. **Compiler** : `rustup target add wasm32-unknown-unknown`, `cargo install wasm-bindgen-cli --version 0.2.131`, puis dans `outils/scene-test` : `PW=… node web/module.mjs <jeu> ../../games/<jeu>/rust`.
+8. **Contrôler**, puis rendre le jeu.
+
+## Les contrôles
+
+- `cargo test --profile rapide` : un robot joue des parties entières. Rien ne se traverse, ne se bloque ni ne sort du monde ; aucune valeur infinie ; le nombre d'objets ne grandit pas sans fin ; un bon robot fait mieux qu'un mauvais ; même graine, même partie. Comparer les scores et les durées à ceux du jeu Three.js, dont `dbg.sim` joue souvent tout seul.
+- `cargo run --profile rapide -- photo <dossier> 4 1350 840 [jeu]` : écrit `<jeu>.rgba`. Regarder l'accueil et plusieurs moments de la partie, couché et debout (`390 844`), à côté du jeu Three.js : objet par objet, sol, ciel, ombres. Un sol qui passe devant un autre, une couleur fade, un objet absent se voient là.
+- La page dans Chrome : `?test` pose `window.jeu` ; jouer, mettre en pause, reprendre, perdre, rejouer, tourner l'écran ; aucune erreur dans la console.
+- `node outils/chargement.mjs`, `hors-ligne.mjs`, `pages.mjs`, `verifier.mjs`.
+
+**Sans carte graphique (cloud)** : `apt-get install mesa-vulkan-drivers libvulkan1` donne une carte logicielle à wgpu, donc à `photo`. Pour le relevé, Chromium avec WebGPU logiciel : `relever.mjs` met des drapeaux pour Linux, jamais essayés à ce jour. Si WebGPU refuse, livrer tout le reste avec le commit de l'étape 3 : **le relevé, la comparaison des images et la fluidité se font sur le Mac.** Dire dans le bilan ce qui n'a pas pu être vérifié ; ne jamais annoncer un essai qui n'a pas été fait, ni un nombre d'images par seconde mesuré sans vraie carte graphique.
+
+## Corriger le socle
+
+Un jeu demande une pièce qui manque, ou révèle un défaut : **le corriger dans le socle, pas dans le jeu.** Fichiers communs : `outils/scene-test/vivant/`, `theatre/`, `moteur/`, `commun/`, `outils/*.mjs`.
+
+- Un **commit à part** par correction, « Socle : … », avec dans le message pourquoi, et ce que cela change pour les autres jeux.
+- Sans casser les jeux faits : lancer `cargo test --profile rapide` dans `pop`, `gloups` et `badaboum`, et comparer une photo de chacun avant et après.
+- Ajouter plutôt que changer une fonction déjà utilisée. Une option nouvelle garde l'ancien comportement par défaut.
+- À la fin du jeu, **une passe de vérification** : chaque correction utile à d'autres est-elle bien dans le socle, et pas recopiée dans le jeu ? La liste va dans le bilan. La session du Mac la refait sur l'ensemble quand elle réunit les jeux.
+
+## Rendre un jeu
+
+Partir de la dernière `claude/rust-seulement`, travailler sur `claude/rust-<jeu>`. Le dépôt est public : aucun nom, aucune clé, aucun chemin personnel. Rien dans `dev`, `main` ni `site-complet` ; pas de pull request.
+
+- Les commits : le relevé nommé, chaque correction du socle, le jeu. `hors-ligne.json`, `installer/index.html`, les pages réécrites par `chargement.mjs`, `programmes.json` et `marques.json` sont refaits par la session du Mac : ne pas les livrer évite les conflits.
+- Un **bundle git** depuis la base : `git bundle create rust-<jeu>.bundle claude/rust-seulement..claude/rust-<jeu>`.
+- Un **bilan** court : ce qui est vérifié et comment, ce qui ne l'est pas, les corrections du socle, les différences voulues, les scores du robot avant et après.
+
+## Les jeux qui restent
+
+| Jeu | À savoir |
+|---|---|
+| Fonce, Ding, Couic (`tofu`) | rien de particulier repéré : bons premiers jeux |
+| Boing, Chut, But, Scritch, Dodo | regarder s'ils ont des images toujours face à l'œil (`Sprite`) : la pièce manque au socle |
+| Hop, Oups, Tralala, Cling, Miam, Ouf, Vroum, Bim, Toc Toc | têtes sculptées (`tetes:` dans `main.js`) : la pièce manque au socle. Souvent aussi des rendus dans une image et `Raycaster` |
+| Dring | têtes sculptées, photos des objets prises en pleine partie, étiquettes de prix |
+| Psst | `Raycaster`, objets à fouiller |
+| Splatch | peinture dans un atlas : plusieurs dessins par image dans une cible |
+| Clac, Pfiou, Ouste | matières écrites pour le moteur (`enRust`), animaux sculptés entiers : les plus longs |
+| Froufrou | code dans `games/froufrou/js/`, sa propre bibliothèque Three.js, démarrage à part |
+
+Les pièces manquantes (images face à l'œil, têtes, animaux, rayons, dessin dans une image) sont en cours dans `claude/rust-seulement` : reprendre la branche avant de commencer un de ces jeux.
