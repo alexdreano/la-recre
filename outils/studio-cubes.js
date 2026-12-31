@@ -111,11 +111,6 @@ const POSES = {
     b.scale.setScalar(.2); b.position.set(.68, 1.35, .15); return { o: groupe(T, j.g, b), az: -4, el: 3, coupe: .72, fond: '#465ed6', rond: '#dbe2ff', haut: .9 };
   },
   // patatras : son image vient du moteur Rust, « patatras habiller » dans outils/scene-test/patatras
-  async tralala(T) {
-    const { creerBete } = await import('../games/tralala/betes.js'), { creerMarimba } = await import('../games/tralala/marimba.js'), b = creerBete('roux', false), m = creerMarimba(7.7); m.tick(.016, 0, 0); b.g.scale.setScalar(2.5); b.g.position.set(0, 3.7, -2.2); b.rire(99);
-    cale(dt => b.anime(dt, .5, .4, [{ x: -.95, y: -.1, z: 1.25, h: .75 }, { x: .95, y: -.1, z: 1.25, h: .35 }], false), 40);
-    return { o: groupe(T, b.g, m.g), az: 0, el: 24, coupe: .84, fond: '#e0a21a', rond: '#fff3c4', larg: 1.1, haut: .92 };
-  },
   async scritch(T) {
     const { creerCameleon } = await import('../games/scritch/cameleon.js'), c = creerCameleon(), V = (x, y, z) => new T.Vector3(x, y, z); c.pos = V(0, 0, 0); c.rot = new T.Quaternion(); c.colorer('#28b45f', true);
     cale(dt => c.vivre(dt, { vise: V(1.2, 1, 5), camPos: V(1.8, 1.4, 6), actif: true }), 70);
