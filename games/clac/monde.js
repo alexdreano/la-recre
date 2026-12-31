@@ -34,6 +34,8 @@ export function creerMonde(root, leger) {
   const v1 = V(), u1 = V();
   return {
     R, S, cams: [cam], lueur, leger, U, eau: (l, ...a) => outils(l, l.g).eau(...a),
+    // ce que le relevé doit retrouver par son nom : les quatre lieux, montés, et les lumières
+    noms() { const r = {}; for (const n in LIEUX) { const l = this.aller(n); r[n] = { g: l.g, ...l.g.userData.noms, ...l.coin.g.userData.noms }; } return { lieux: r, hemi, sol, solVers: sol.target, contre, contreVers: contre.target, face, faceVers: face.target }; },
     get lieu() { return L; }, get w() { return W; }, get h() { return H; },
     // va dans un lieu ; coin : une partie du lieu montée à la demande
     aller(nom, coin) {

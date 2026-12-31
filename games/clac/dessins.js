@@ -40,7 +40,7 @@ export const etoiles = n => ETOILE.repeat(n);
 
 const arrondi = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 const poseE = (g, f, x, y, s, a = 0) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(s / 24, s / 24); g.translate(-12, -12); g.fill(new Path2D(EMBLEMES[f])); g.restore(); };
-const grain = (g, W, H) => { for (let i = 0; i < 700; i++) { g.fillStyle = i % 2 ? '#ffffff14' : '#5a30100c'; g.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 7, 1); } };
+const grain = () => { }; // sur la table, une carte fait 80 pixels : son grain ne se voyait pas, et pesait la moitié du relevé
 const memo = new Map(), garde = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
 // la carte qu'on voit sous les pattes de l'animal ; un liseré doré par étoile gagnée
 export const dessus = (id, et = 1, or = 0) => garde(id.length + CARTES[id].fam + et + (or ? 'or' : ''), () => toile(256, 280, (g, W, H) => {
@@ -51,7 +51,7 @@ export const dessus = (id, et = 1, or = 0) => garde(id.length + CARTES[id].fam +
 export const dos = () => garde('dos', () => toile(256, 280, (g, W, H) => { g.fillStyle = '#fff6e4'; g.fillRect(0, 0, W, H); g.fillStyle = '#2c6e86'; arrondi(g, 13, 13, W - 26, H - 26, 26); g.fill(); g.save(); g.clip(); g.strokeStyle = '#ffffff30'; g.lineWidth = 7; for (let i = -12; i < 24; i++) { g.beginPath(); g.moveTo(i * 26, 0); g.lineTo(i * 26 + 280, 280); g.moveTo(i * 26, 280); g.lineTo(i * 26 + 280, 0); g.stroke(); } g.restore(); g.fillStyle = '#ffc93c'; g.beginPath(); g.arc(W / 2, H / 2, 58, 0, 7); g.fill(); g.fillStyle = '#fff6e4'; Object.keys(EMBLEMES).forEach((f, i) => poseE(g, f, W / 2 + (i % 2 ? 23 : -23), H / 2 + (i > 1 ? 23 : -23), 34)); grain(g, W, H); }));
 // le tapis de jeu : deux camps, six places chacun, brodés au point avant
 export const tapis = (c, clair, place, W = 1024, PX = W / 5.3) => toile(W, W, g => {
-  g.fillStyle = c; g.fillRect(0, 0, W, W); for (let i = 0; i < 16000; i++) { g.fillStyle = i % 2 ? '#ffffff0b' : '#0000000d'; g.save(); g.translate(Math.random() * W, Math.random() * W); g.rotate(Math.random() * 7); g.fillRect(0, 0, 12, 1.6); g.restore(); }
+  g.fillStyle = c; g.fillRect(0, 0, W, W); { const n = 64, k = document.createElement('canvas'), q = k.getContext('2d'); k.width = n; k.height = W; for (let i = 0; i < 16000 * n / W; i++) { q.fillStyle = i % 2 ? '#ffffff0b' : '#0000000d'; const x = Math.random() * n, y = Math.random() * W, a = Math.random() * 7; for (const d of [-n, 0, n]) { q.save(); q.translate(x + d, y); q.rotate(a); q.fillRect(0, 0, 12, 1.6); q.restore(); } } g.fillStyle = g.createPattern(k, 'repeat'); g.fillRect(0, 0, W, W); } // un grain qui se répète : quatre fois moins lourd dans le relevé
   g.lineCap = 'round'; const fil = (l, p) => { g.strokeStyle = clair; g.lineWidth = l; g.setLineDash(p); }; fil(6, [22, 16]); arrondi(g, 26, 26, W - 52, W - 52, 70); g.stroke();
   for (const camp of [0, 1]) for (let ou = 0; ou < 6; ou++) { const [x, z] = place(camp, ou), X = W / 2 + x * PX, Y = W / 2 + z * PX, w = 1.06 * PX, h = 1.0 * PX; g.fillStyle = '#ffffff12'; arrondi(g, X - w / 2, Y - h / 2, w, h, 30); g.fill(); fil(4, [14, 12]); g.stroke(); }
   // frise du milieu : les quatre emblèmes

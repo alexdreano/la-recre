@@ -1,9 +1,9 @@
 // La table de « Clac » : tapis, cartes posées, figurines qui surgissent, chamailleries mises en scène, et le joueur assis en face.
 import { peintre, enRust } from '../../commun/rendu/peintre.js';
 import { THREE, PI, C, V, rnd, borne, doux, matiere, greffe, peint, pose, fusion, boule, tour, tige, plaque, pave, forme, toile } from './formes.js';
-import { CARTES, FAMILLES } from './cartes.js';
+import { CARTES, FAMILLES, JOUEURS } from './cartes.js';
 import { dessus, dos, tapis } from './dessins.js';
-import { creerBete } from './figurines.js';
+import { creerBete, NOMS_OS } from './figurines.js';
 import { Bete as Pantin, coiffer } from './joueurs.js';
 const Bete = peintre.rust ? class extends peintre.rust.Bete { constructor(espece, accent, leger) { super(espece, accent, leger); coiffer(this, this.tete, espece, accent); } } : Pantin; // sculpté dans le moteur Rust, pantin de Three.js sinon
 import { creerEffets } from './effets.js';
@@ -112,6 +112,14 @@ export function creerTable(M, leger) {
     if (e.q === 'fin') { joie = e.i; for (const w of unites) { w.but = null; w.fige = 0; if (w.camp === e.i && !w.ko) pouf(w, ['#ffd23a', '#ff7f9c', '#6fd0ff', '#9be36a'], 16, { f: 1, h: 4.5, v: 1.6, g: 5, vie: 1.5 }); } }
   }
 
+  // pour le relevé : un exemplaire de tout ce que le jeu pose en route, caché ; et les images peintes : cartes (famille, étoiles, dorée), tapis, petits mots
+  function releve() {
+    adv?.libere(); const u = {}, joueurs = {}, tir = {}, dessusT = [], cache = o => { o.visible = false; return o; }; for (const id in CARTES) { const x = new Unite(0, 0, id, 1, false); cache(x.g).position.set(0, 0, 0); u[id] = { g: x.g, carte: x.carte, corps: x.corps, bete: x.b.g, peau: x.b.g.children[0], poils: x.b.poils, bulle: x.bulle, tour: x.tour }; }
+    for (const j of JOUEURS) { const b = new Bete(j.bete, j.c, leger); b.g.scale.setScalar(1.98); b.g.position.set(0, -.04, -3.72); G.add(cache(b.g)); joueurs[j.id] = { g: b.g, tete: b.tete }; } for (const k in TIRS) { tirer(k, V(), V(), 1); tir[k] = tirs.at(-1).m; }
+    for (const f in FAMILLES) for (const et of [1, 2, 3]) for (const or of [0, 1]) { const x = dessus(Object.keys(CARTES).find(c => CARTES[c].fam === f), et, or).clone(); x.needsUpdate = true; dessusT.push(x); } for (const id in u) u[id].carte.material[0].map = dessusT[0];
+    const mots = Object.values(CARTES).map(c => fx.mot(MOTS[c.p] || '!', FAMILLES[c.fam].c)); mots.push(fx.mot('z', '#7a86d8'), fx.mot('Miaou !', '#f2a01e'), fx.mot('!', '#ff7a4a'), fx.mot('Ça chauffe !', '#e8301e'), fx.mot('En piste !', '#e8488a')); for (const t of fx.noms.textes) { t.material.map = mots[0]; t.material.needsUpdate = true; }
+    return { noms: { U: M.U, G, T, bois, nappe, main, lueurs, u, joueurs, tir, sup: sup.modeles(), coupe: sup.coupe, ...fx.noms }, textures: { dessus: dessusT, dos: [mdos.map], mots }, tapis: Object.fromEntries(Object.entries(TAPIS).map(([k, [a, b]]) => [k, tapisM[k] ||= tapis(a, b, place, leger ? 768 : 1024)])), plus: { figurines: Object.fromEntries(Object.keys(CARTES).map(id => { const x = creerBete(id, leger), { piv, P, J } = x.modele, r = { t: x.e.t, hauteur: x.hauteur, aile: !!x.e.aile, j: J, oz: [P.r8 || 0, P.r9 || 0], piv: NOMS_OS.map(k => piv[k] ? piv[k].toArray() : [0, 0, 0]) }; x.destroy(); return [id, r]; })) } };
+  }
   const portraits = {}; let studio = null;
   // photographie : une figurine de carte, ou la tête d'un joueur, sur un fond de couleur
   function photo(cle, fond, n, monter, eclat = 1) {
@@ -121,7 +129,7 @@ export function creerTable(M, leger) {
   const C0 = c => new THREE.Color(c);
   const v3 = V(), rc = new THREE.Raycaster(), plan = new THREE.Plane(V(0, 1, 0), -HAUT);
   return {
-    fx, unites, unite, G, get adv() { return adv; }, set dire(f) { dire = f; }, set vise(v) { vise = v; }, set aide(v) { aide = v; }, set survol(v) { survol = v; }, get joie() { return joie; }, set joie(v) { joie = v; },
+    fx, unites, unite, G, releve, get adv() { return adv; }, set dire(f) { dire = f; }, set vise(v) { vise = v; }, set aide(v) { aide = v; }, set survol(v) { survol = v; }, get joie() { return joie; }, set joie(v) { joie = v; },
     portrait(id) { return photo(id, FAMILLES[CARTES[id].fam].c, 220, (s, k) => { const b = creerBete(id, false); b.couches(8); s.add(b.g); b.g.rotation.y = -.42; b.geste = CARTES[id].pl ? 'salue' : 'joie'; for (let i = 0; i < 26; i++) b.pose(1 / 30, .43 + i / 30); b.B[7].scale.y = .02; const h = b.hauteur; k.position.set(0, h * .62 + .15, h * 2.75); k.lookAt(0, h * .56 + .06, 0); return () => { b.g.removeFromParent(); b.destroy(); }; }); },
     tete(j) { return photo('j-' + j.id, j.c, 128, (s, k) => { const b = new Bete(j.bete, j.c, false); s.add(b.g); b.g.rotation.y = .3; for (let i = 0; i < 40; i++) b.anime(1 / 30, { calme: 1 }); const w = V(); s.updateMatrixWorld(true); b.tete.getWorldPosition(w); k.position.set(0, w.y + .3, 2.7); k.lookAt(0, w.y + .08, 0); return () => { b.libere(); }; }, .5); },
     // va chez un joueur : son lieu, son tapis, et lui en face

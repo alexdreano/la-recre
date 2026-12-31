@@ -107,12 +107,13 @@ function peau(uOs, couches, leger) {
 }
 const ombre = uOs => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = s => { s.uniforms.uOs = uOs; s.vertexShader = `attribute vec3 os; uniform mat4 uOs[${NOS}];\n` + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=(uOs[int(os.x+.5)]*vec4(position,1.)).xyz;'); }; m.customProgramCacheKey = () => 'ombre-bete'; return m; };
 
+export const NOMS_OS = Object.keys(OS);
 export const TAILLE = nom => E[nom].t * .9;
 export function creerBete(nom, leger) {
   const { g, ig, piv, e, P, yb, J } = modeler(nom), uOs = { value: Array.from({ length: NOS }, () => new THREE.Matrix4()) }, base = new THREE.Group(), m = new THREE.Mesh(g, peau(uOs, 0)); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = ombre(uOs); base.add(m); const NC = { value: 1 }, i2 = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'color', 'os']) i2.setAttribute(k, ig.attributes[k]); i2.setIndex(ig.index); i2.boundingSphere = ig.boundingSphere; i2.setAttribute('couche', new THREE.InstancedBufferAttribute(new Float32Array(8), 1)); const couches = n => { NC.value = max(1, n); if (n === i2.instanceCount) return; const a = i2.attributes.couche; for (let i = 0; i < 8; i++) a.array[i] = max(0, n - i); a.needsUpdate = true; i2.instanceCount = n; }; couches(leger ? 3 : 6); const poils = new THREE.Mesh(i2, peau(uOs, NC)); poils.receiveShadow = true; poils.renderOrder = 2; m.userData.os = poils.userData.os = uOs; if (ig.index.count) base.add(poils);
   const O = OS, B = Array.from({ length: NOS }, () => new THREE.Object3D()), nomsOs = Object.keys(OS); nomsOs.forEach((k, i) => { B[i].position.copy(piv[k] || V()); }); for (const i of [1, 2, 3, 4, 5, 6]) B[0].add(B[i]); for (const i of [7, 8, 9, 10, 11]) B[1].add(B[i]); const rac = new THREE.Object3D(); rac.add(B[0]); const oz = [P['r8'] || 0, P['r9'] || 0], S = { clin: Math.random() * 3, lid: 0, tx: 0, ty: 0, pas: Math.random() * 6, br: [.2, .2], bo: .02, ph: Math.random() * 6, haut: 0 };
   base.scale.setScalar(e.t * .9); const BB = {
-    g: base, nom, e, B, S, taille: e.t * .9, hauteur: (.98 + (e.cou || 0) + J - .1) * e.t * .9, poils, couches, geste: 'repos', regard: [0, 0], vit: 0,
+    g: base, modele: { piv, P, J }, nom, e, B, S, taille: e.t * .9, hauteur: (.98 + (e.cou || 0) + J - .1) * e.t * .9, poils, couches, geste: 'repos', regard: [0, 0], vit: 0,
     // geste : repos, marche, saut, joie, dort, assis, frappe, danse, nage, mange, jardine, glisse, porte
     pose(dt, t) {
       const ge = BB.geste, k = mou(dt, 11), c = B[0], tt = B[1], T = t + S.ph, marche = ge === 'marche', oiseau = !!e.aile; if (marche) S.pas += dt * (7 + BB.vit * 4.2) / Math.sqrt(e.t); const p = S.pas, sp = sin(p), am = marche ? 1 : 0; S.am = mel(S.am || 0, am, k);

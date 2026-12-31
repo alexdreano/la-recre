@@ -24,6 +24,8 @@ export function creerSurprises(T, place) {
   };
   return {
     get coupe() { return coupe; },
+    // chaque surprise, cachée ; la glace, place par place
+    modeles() { if (g) g.visible = false; const r = {}, un = (q, gel) => { g = new THREE.Group(); T.add(g); P[q](gel); g.visible = false; return g; }; for (const q in P) if (q !== 'glace') { fl = []; r[q] = { g: un(q) }; if (fl.length) r[q].fl = fl; } r.glace = [0, 1, 2, 3, 4, 5].map(ou => un('glace', [ou])); return r; },
     // pose la surprise de la manche ; gel : les places gelées
     poser(q, gel = []) { const k = q + gel; if (k === cle) return; cle = k; if (g) { g.traverse(o => o.geometry?.dispose()); g.removeFromParent(); } fl = []; feu = 0; g = new THREE.Group(); T.add(g); P[q]?.(gel); elan = 1; },
     tourne() { feu = 1; }, trophee(m) { coupe.visible = !!m; if (m === 'grand') { coupe.position.set(0, 0, -.35); coupe.scale.setScalar(2.1); } else { coupe.position.set(-2.3, 0, -2.83); coupe.scale.setScalar(.78); } },
