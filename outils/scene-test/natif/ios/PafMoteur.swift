@@ -71,10 +71,15 @@ final class PafMoteur: NSObject {
         }
     }
 
+    private func lire(_ fichiers: [URL]) throws -> Data {
+        if fichiers.count == 1 { return try Data(contentsOf: fichiers[0], options: .mappedIfSafe) }
+        var o = Data(); for f in fichiers { o.append(try Data(contentsOf: f, options: .mappedIfSafe)) }; return o
+    }
     private func ouvrir(_ id: Int, l: Int, h: Int, fichier: String) {
         fermer()
-        let f = racine.appendingPathComponent(fichier).standardizedFileURL
-        guard let page, let dessous = page.superview, f.path.hasPrefix(racine.standardizedFileURL.path + "/"), let octets = try? Data(contentsOf: f, options: .mappedIfSafe) else { return repondre(id, nil, "fichier du jeu introuvable") }
+        // un lieu, puis les animaux : plusieurs fichiers séparés par « + », mis bout à bout
+        let dossier = racine.standardizedFileURL.path + "/", fichiers = fichier.split(separator: "+").map { racine.appendingPathComponent(String($0)).standardizedFileURL }
+        guard let page, let dessous = page.superview, !fichiers.isEmpty, fichiers.allSatisfy({ $0.path.hasPrefix(dossier) }), let octets = try? lire(fichiers) else { return repondre(id, nil, "fichier du jeu introuvable") }
         let v = CoucheMetal(frame: page.frame); v.autoresizingMask = [.flexibleWidth, .flexibleHeight]; v.isUserInteractionEnabled = false; let m = v.layer as! CAMetalLayer; m.drawableSize = CGSize(width: max(1, l), height: max(1, h)); m.isOpaque = true
         dessous.insertSubview(v, belowSubview: page); couche = v; let adresse = UInt(bitPattern: Unmanaged.passUnretained(m).toOpaque())
         // une seconde de travail : hors du fil principal, pour que l'écran d'attente reste vivant

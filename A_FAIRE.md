@@ -21,7 +21,7 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 **Paf en Rust**
 - Ombre sous les pieds, grillage qui vibre, sons selon la force du coup.
 - Queue encore trop vive pendant quelques gros coups.
-- Les trois autres lieux : serre, aurore, océan.
+- Regarder la serre, l'aurore et l'océan sur un vrai appareil : fluidité, Safari, et les applications iPhone et Android (deux fichiers à ouvrir au lieu d'un).
 - La visière des animaux.
 - Le moteur natif dans l'application Android.
 
