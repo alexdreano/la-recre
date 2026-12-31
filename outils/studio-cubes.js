@@ -47,12 +47,6 @@ const POSES = {
     b.hum = 'surpris'; b.regard.set(-.4, 2.6, 1); cale(b.tick, 60); for (const x of [g, m]) x.halo.visible = false; for (const q of b.bras) q.scale.y = .92; b.tete.scale.setScalar(1.12); p.scale.set(3, 3, 3); p.position.set(0, 2.52, 0); p.rotation.z = -.12; g.position.set(-.28, .01, 0); g.scale.set(1.15, .62, 1.15); m.position.set(.4, .02, .05); m.scale.setScalar(1.35); p.add(g, m);
     return { o: groupe(T, b.g, p), az: 10, el: 3, coupe: .64, fond: '#e58432', rond: '#ffe6cd', haut: .93, larg: .9 };
   },
-  async splatch(T, R) {
-    const { Element, V, COUL } = await import('../games/splatch/formes.js'), { elephant } = await import('../games/splatch/objets.js'), { creerPeinture } = await import('../games/splatch/peinture.js'), P = creerPeinture(R), S = new T.Scene(), e = new Element('elephant'); elephant(e); e.finir(P, S); e.eveille = true; e.k = 1; for (const o of e.yeux) o.r *= 1.45; e.habille(); e.anim(1, .35, 0, null); S.updateMatrixWorld(true); P.preparer(S, e.meshes, 3, V(0, 1.2, 0));
-    const C = COUL.map(c => new T.Color().setStyle(c, T.LinearSRGBColorSpace)), ray = new T.Raycaster(), tache = (x, y, i, r) => { ray.set(V(x, y, 6), V(0, 0, -1)); const h = ray.intersectObjects(e.meshes)[0]; if (h) P.tache(h.point, h.face.normal.clone().transformDirection(h.object.matrixWorld), r, C[i]); };
-    for (const [x, y, i, r] of [[-.95, 1.75, 0, .42], [.95, 1.5, 4, .4], [.1, 2.35, 5, .34], [-.45, .5, 3, .32], [.5, .45, 1, .3], [.7, 2.1, 2, .22], [-.75, .95, 6, .3], [.75, 1.05, 0, .34], [-1.15, 1.35, 2, .25], [-.2, 1.95, 1, .17]]) tache(x, y, i, r); P.tick();
-    return { o: e.g, az: 22, el: 8, fond: '#0f9fb0', rond: '#a4eef4', haut: .9 };
-  },
   async plouf(T) {
     const { creerGrenouille } = await import('../games/plouf/perso.js'), g = creerGrenouille(false); g.face('ok'); g.poser({ n: 0 });
     return { o: g.g, az: 16, el: 4, fond: '#3f8f2c', rond: '#e9f9b0', haut: .86 };

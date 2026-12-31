@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'; import { createServer } from 'node:
 // Un jeu à plusieurs lieux : `jeu.dbg.lieux` les nomme, et `releve(lieu)` est appelé une fois sans nom (ce qui est commun), puis une fois par lieu ; chacun a ses fichiers, port-complet.bin et port-leger.bin (voir Monde::joindre).
 // Ou un lieu à la fois, dans une page ouverte exprès : relever.mjs vroum '&circuit=lagon' lagon ; « commun » pour ce qui sert à tous
 // SEUL=complet ou SEUL=leger n'en fait qu'un : les deux peuvent se faire en même temps. PATIENCE=… : millisecondes laissées au jeu pour s'ouvrir, sans carte graphique
+// SEUL=complet ou SEUL=leger n'en fait qu'un : les deux peuvent se faire en même temps. PATIENCE=… : millisecondes laissées au jeu pour s'ouvrir, sans carte graphique
 // Sans `releve`, prend `dbg.sc.S` et `dbg.sc.cam` : de quoi regarder le décor avec ../vivant/examples/voir.rs avant d'écrire le jeu.
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '../../..'), [jeu, plus = '', seul = ''] = process.argv.slice(2), { chromium } = createRequire(resolve(process.env.PW || '.') + '/')('playwright');
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
