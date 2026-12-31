@@ -6,7 +6,7 @@ import { THREE, PI, C, V, U, M, BRUIT, FEUX, COTE, matiere, matFeuilles, seul, b
 import { LARG, DIRS, MONDES } from './regles.js';
 import { AMBIANCES } from './ambiances.js';
 import { creerSol, lieu } from './sol.js';
-import { clairiere, buisson, champignon, kit } from './decor.js';
+import { clairiere, buisson, champignon, etoile, kit } from './decor.js';
 import { creerLanterne, creerLampion, creerBraise, creerCoffre, creerArche, creerLune, creerAlertes, creerTrace } from './objets.js';
 import { creerSouffleur, creerNuage, creerPapillon } from './etres.js';
 import { creerGardien, creerEnvois, creerPoussin, creerNid, creerEtoile } from './gardiens.js';
@@ -87,9 +87,21 @@ void main(){ vec3 n=normalize(d); float e=n.y+.08; vec3 c=mix(uBas,uHaut,smooths
     PX[0] = 10; PX[1] = 1; for (let i = 0; i < FEUX; i++) { met(2 + i, U.uFeu.value[i], U.uFeu.value[i].w); met(11 + i, U.uFeuC.value[i]); } const q = U.uCadre.value; PX.set([q.x, q.y, q.z, q.w], 80); met(21, U.uGeant.value); met(22, U.uNuit.value); ['uS1', 'uS2', 'uS3', 'uEau1', 'uEau2'].forEach((k, i) => met(23 + i, U[k].value)); PX.set([U.uMonde.value, sol.coin.x, sol.coin.y, 0], 112); met(29, sol.brumes[0]); met(30, sol.brumes[1]); PX.set([UC.uEt.value, UC.uAu.value, UC.uOn.value, 0], 124); met(32, U.uTerre.value);
     Object.assign(S.userData.air, { haut: A.haut, milieu: A.nuit, bas: A.bas, terre: A.terre, force: 1.3 });
   }
+  // pour la version Rust (outils/scene-test/vivant/relever.mjs) : un exemplaire de chaque chose, caché ; les clairières, elles, sont refaites par le jeu
+  function releve() {
+    vider(); if (bete) { S.remove(bete.g); bete.g.remove(lant.g); bete.destroy(); bete = null; animal = ''; } const prog = o => o.material?.userData.rust?.programme, de = n => S.children.find(o => prog(o) === n), met = g => { S.add(g); g.visible = false; return g; }, tas = f => { const K = kit(A); f(K); return met(seul(K.T, mT)); };
+    const animaux = {}, plusB = {}; for (const n of ['renard', 'raton', 'lapin', 'panda', 'chat', 'loutre', 'ecureuil', 'herisson', 'souris', 'hibou', 'ours', 'mammouth']) { const b = creerBete(n, leger); if (leger && ['hibou', 'ours', 'mammouth'].includes(n)) b.couches(4); met(b.g); const [peau, poils, porte] = b.g.children; animaux[n] = { g: b.g, peau, poils, porte }; plusB[n] = { taille: b.taille, t: b.e.t, J: b.J, aile: !!b.e.aile, oz: b.oz, os: b.B.map((o, i) => i ? o.position.toArray() : [0, 0, 0]) }; }
+    const un = (o, f) => { met(o.g); return { g: o.g, ...f(o.g.children, o) }; }, g0 = c => ({ d: c[0] }); envois.suivre([{ id: 1, x: 3, z: 3 }], [], 9); const neige = met(S.children.at(-1)), brume0 = de('brume'), brume = new THREE.InstancedMesh(brume0.geometry, brume0.material, LARG * 12 * 5); brume.frustumCulled = false; brume.receiveShadow = true; brume.renderOrder = -1; S.remove(brume0); S.add(brume);
+    const K = kit(A), ronces0 = buisson(A), alerte = de('alerte'); for (const o of S.children.filter(o => prog(o) === 'alerte' && o !== alerte)) S.remove(o); alerte.visible = true; const traces = S.children.find(o => o.isInstancedMesh && o.material.isMeshBasicMaterial); traces.count = 40; met(lant.g); poche.visible = true;
+    const arches = ['foret', 'grotte', 'neige', 'ciel'].map(n => un(creerArche(AMBIANCES[n]), ([d, voile]) => ({ d, voile }))), noms = { lum, hemi, sol: de('sol-nuit'), brume, alerte, trace: traces, grains: S.children.find(o => o.isPoints), poche, neige, arches, animaux, etoileForme: tas(K => etoile(K.T, 0, 0, 0, 1, '#ffffff')), tas: met(seul(ronces0.T, mT)), feuilles: met(seul(ronces0.F, mF)),
+      lant: { g: lant.g, bal: lant.bal, fl: lant.fl.m }, lampions: [0, 1, 2].map(n => un(creerLampion(n), ([d, bal]) => ({ bal, papier: bal.children[0] }))), braise: un(creerBraise(), ([d, fl]) => ({ d, fl })), coffre: un(creerCoffre(), ([d, couv]) => ({ couv })), lune: un(creerLune(), ([G]) => ({ G, l: G.children[0], dort: G.children[1], rit: G.children[2] })),
+      souffleurs: [1, 3].map(d => un(creerSouffleur(d), ([d]) => ({ d, jo: d.children[1], bo: d.children[2] }))), nuage: un(creerNuage(), g0), papillons: [0, 1, 2].map(k => un(creerPapillon(k), ([d]) => ({ d, ailes: [d.children[0], d.children[1]] }))), poussin: un(creerPoussin(), g0), nid: un(creerNid(), ([, p]) => ({ p, pd: p.children[0] })), etoile: un(creerEtoile(), g0), baleine: un(creerGardien('baleine', leger), ([corps]) => ({ corps, queue: corps.children[1] })) };
+    // ce que chaque objet dit au programme, et une seule matière pour tout ce qui se dessine pareil
+    const seules = { nuit: mT }; S.traverse(o => { const r = o.material?.userData.rust; if (!r?.objet) return; const O = new Float32Array(16); r.objet(O, 0, o); o.userData.plus = [...O.slice(12)]; if (r.programme === 'voile') o.userData.teinte = [...O.slice(8, 11)]; o.material = seules[r.programme] ||= o.material; }); poser(); versRust(); return { scenes: { lieu: S }, cameras: { cam }, noms: { ...noms, mats: { nuit: mT } }, plus: { betes: plusB } };
+  }
   let T = 0, im = 0, ombres = 3; const LF = [];
   const api = {
-    R, S, cam, vue, but, fx, h, img, ecran, viser, taille, charger, xz, marcher, buter, placer, heros, trace, poser, get A() { return A; }, get bete() { return bete; }, get id() { return id; }, env: () => envRT.texture,
+    releve, R, S, cam, vue, but, fx, h, img, ecran, viser, taille, charger, xz, marcher, buter, placer, heros, trace, poser, get A() { return A; }, get bete() { return bete; }, get id() { return id; }, env: () => envRT.texture,
     mode(m, sec) { mode = m; cible(sec); }, flamme(v) { h.fb = v; },
     alerter(M) { const L = []; for (const [i, k] of M) if (c.vu[i]) { const [x, z] = xz(i); let d; if (k === 'ronfle' || k === 'tire') d = [0, k === 'tire' ? -1 : 1]; else if (k === 'vent') { const e = c.etres.find(e => e.k === 'vent' && c.souffle(e, c.t + 1) && c.couloir(e.i, e.d).includes(i)); d = e && DIRS[e.d]; } L.push({ x, z, k, d }); } alertes.montrer(L); for (const [e, o] of etres) if (e.k === 'vent') o.o.etat(c.souffle(e, c.t + 1) ? 1 : 0); else if (e.k === 'papillon') o.o.calme(e.dort > 0 || c.objets.get(e.i)?.on); },
     vu(L, vite) { sol.eclairer(L, P.i, vite); }, chose: i => choses.get(i)?.o, etre: e => etres.get(e),

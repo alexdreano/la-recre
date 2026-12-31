@@ -104,7 +104,7 @@ export function creerBete(nom, leger) {
   // avec le moteur Rust, la tête de Paf suit l'os de la tête ; chapeaux et casques ont le leur
   const porte = new THREE.Group(); porte.matrixAutoUpdate = false; const sculptee = teteSculptee(porte, SCULPTEES[nom] ?? nom, { taille: (e.tete?.[0] || .3) / 1.06, place: [0, .19, 0], leger: true }); if (sculptee) base.add(porte);
   base.scale.setScalar(e.t * .9); const BB = {
-    g: base, nom, e, B, S, taille: e.t * .9, hauteur: (.98 + (e.cou || 0) + J - .1) * e.t * .9, poils, couches, geste: 'repos', regard: [0, 0], vit: 0,
+    g: base, nom, e, B, S, oz, J, taille: e.t * .9, hauteur: (.98 + (e.cou || 0) + J - .1) * e.t * .9, poils, couches, geste: 'repos', regard: [0, 0], vit: 0,
     // geste : repos, marche, saut, joie, dort, assis, frappe, danse, nage, mange, jardine, glisse, porte
     pose(dt, t) {
       const ge = BB.geste, k = mou(dt, 11), c = B[0], tt = B[1], T = t + S.ph, marche = ge === 'marche', oiseau = !!e.aile; if (marche) S.pas += dt * (7 + BB.vit * 4.2) / Math.sqrt(e.t); const p = S.pas, sp = sin(p), am = marche ? 1 : 0; S.am = mel(S.am || 0, am, k);
