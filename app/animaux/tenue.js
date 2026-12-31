@@ -8,7 +8,7 @@ export const gestes = C => C.gestes.map(([k, t]) => [k, DITS[k] ?? t]).filter(g 
 
 /* ── Ce qui est gardé d'une visite à l'autre : une allure par personnage ── */
 const CLE = 'recre:tenues', lire = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch { return {}; } };
-export const tenueNeuve = () => ({ camp: null, visiere: false, emotion: null, pelage: null, accessoires: {}, teintes: {} });
+export const tenueNeuve = () => ({ camp: null, emotion: null, pelage: null, accessoires: {}, teintes: {} });
 export const copie = t => ({ ...tenueNeuve(), ...JSON.parse(JSON.stringify(t || {})) }), tenueDe = e => copie(lire()[e]);
 export function garderTenue(e, t) { const T = lire(); T[e] = t; try { localStorage.setItem(CLE, JSON.stringify(T)); } catch { /* stockage indisponible */ } }
 /** ce que reçoit `habiller` */
@@ -17,7 +17,7 @@ export const habit = ({ emotion, accessoires, teintes, pelage }) => JSON.stringi
 export const nouveau = (j, C) => { if (!j.habiller) for (const k of ['emotions', 'pelages', 'accessoires']) delete C[k]; return C; };
 export function surprise(C, t) {
   const un = L => L[Math.random() * L.length | 0]; Object.assign(t, tenueNeuve(), { camp: un(C.camps) }); if (C.emotions) t.emotion = un(C.emotions)[0]; if (C.pelages && Math.random() < .4) t.pelage = un(C.pelages)[0];
-  for (const a of C.accessoires || []) if (Math.random() < .4) { t.accessoires[a.cle] = un(a.choix)[0]; if (Math.random() < .6) t.teintes[a.cle] = un(TEINTES); } if (!C.accessoires) t.visiere = Math.random() < .35; return t;
+  for (const a of C.accessoires || []) if (Math.random() < .4) { t.accessoires[a.cle] = un(a.choix)[0]; if (Math.random() < .6) t.teintes[a.cle] = un(TEINTES); } return t;
 }
 
 /** une rangée de choix : L = [[clé, nom, couleur ?]], `v` la clé choisie */
@@ -35,6 +35,5 @@ export function reglages(C, t, change) {
     r.append(rangee(a.nom, [['', 'Rien'], ...a.choix], t.accessoires[a.cle] || '', k => { if (k) t.accessoires[a.cle] = k; else delete t.accessoires[a.cle]; change('habit'); refaire(); }));
     if (t.accessoires[a.cle]) r.append(rangee(a.nom + ', couleur', TEINTES.map((c, i) => [c, 'Teinte ' + (i + 1), c]), t.teintes[a.cle], k => { t.teintes[a.cle] = k; change('habit'); }, 'suite'));
   }
-  if (!C.accessoires) r.append(rangee('Sur la tête', [[false, 'Bandeau'], [true, 'Visière']], !!t.visiere, k => { t.visiere = k; change('base'); }));
   const s = E('button', 'r-de', 'Surprise'); s.type = 'button'; s.onclick = () => { surprise(C, t); change('base'); refaire(); }; r.append(s); return r;
 }

@@ -51,7 +51,7 @@ export async function lancer(racine, depart, { versAccueil, versImage } = {}) {
   /* ── Le moteur ── */
   let j = null, toile = null, finesse = 1, lentes = 0;
   const pixels = () => { const { l, h } = mes, r = Math.min(devicePixelRatio, 2, Math.sqrt((doigt ? 1.7e6 : 3.4e6) / (l * h))) * finesse; return [Math.max(1, l * r | 0), Math.max(1, h * r | 0)]; };
-  const nouvelle = async f => { const c = E('canvas', 'cache'); [c.width, c.height] = pixels(); const m = await charger(c, f); m.transparente(); animal.append(c); return { j: m, toile: c }; }, prendre = m => { ({ j, toile } = m); toile.width = 0; exposer(); }, exposer = () => { j?.exposer(Math.max(0, C.especes.indexOf(S.espece)), Math.max(0, C.camps.indexOf(S.tenue.camp)), !!S.tenue.visiere); habiller(); }, habiller = () => j?.habiller?.(habit(S.tenue));
+  const nouvelle = async f => { const c = E('canvas', 'cache'); [c.width, c.height] = pixels(); const m = await charger(c, f); m.transparente(); animal.append(c); return { j: m, toile: c }; }, prendre = m => { ({ j, toile } = m); toile.width = 0; exposer(); }, exposer = () => { j?.exposer(Math.max(0, C.especes.indexOf(S.espece)), Math.max(0, C.camps.indexOf(S.tenue.camp)), false); habiller(); }, habiller = () => j?.habiller?.(habit(S.tenue));
   const dessiner = dt => {
     const [w, h] = pixels(); if (toile.width !== w || toile.height !== h) { toile.width = w; toile.height = h; j.tailler(w, h); } const { m, pieds, h: H2 } = mes;
     // de près, on glisse vers le visage, au milieu de l'image
