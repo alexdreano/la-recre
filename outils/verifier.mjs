@@ -31,7 +31,7 @@ for (const f of [...APART.map(j => j + '/js/mesure.js'), 'portail/mesure.js']) i
 const projets = JSON.parse(readFileSync('projets.json', 'utf8'));
 for (const p of projets) { if (!existsSync(p.image)) dire(`${p.titre} : image absente (${p.image})`); if (!/^https:/.test(p.lien) && !p.bientot && !existsSync(join(p.lien, 'index.html'))) dire(`${p.titre} : ${p.lien}index.html absent`); }
 const minis = JSON.parse(readFileSync('portail/img/mini/sources.json', 'utf8'));
-for (const p of projets) if (existsSync(p.image) && minis[p.image] !== createHash('sha1').update(readFileSync(p.image)).digest('hex')) dire(`${p.titre} : miniature de l'accueil à refaire (node outils/minis.mjs)`);
+for (const p of projets) if (existsSync(p.image) && (minis[p.image] !== createHash('sha1').update(readFileSync(p.image)).digest('hex') || ['mini', 'petit', 'grand'].some(d => !existsSync(p.image.replace(/\/img\/(\w+)\.jpg$/, `/img/${d}/$1.webp`))))) dire(`${p.titre} : miniature de l'accueil à refaire (node outils/minis.mjs)`);
 // l'image du cube est facultative (la miniature la remplace), mais elle doit rester légère et servir à un jeu
 const cubes = 'portail/img/cubes', attendues = projets.map(p => p.image.replace(/^.*\//, '').replace(/\.jpg$/, '.webp'));
 if (existsSync(cubes)) for (const f of readdirSync(cubes).filter(f => f.endsWith('.webp'))) { if (!attendues.includes(f)) dire(`${cubes}/${f} ne sert à aucun jeu`); if (statSync(join(cubes, f)).size > 60 * 1024) dire(`${cubes}/${f} dépasse 60 Ko`); }

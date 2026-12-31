@@ -2,7 +2,7 @@
 import { chercher } from './recherche.js';
 import { idDe, joues, record, favoris, SECRETS, secrets, trouver, mode, garderMode, toutEffacer } from './carnet.js';
 import { trier, vitrine, chiffres, chiffresGardes } from './tris.js';
-import { $, $$, E, mini, fine, calme, lireJeux, cartes, monterListe } from './liste.js';
+import { $, $$, E, petit, fine, calme, lireJeux, cartes, monterListe } from './liste.js';
 import { creerFiche } from './fiche.js';
 import { creerTirage } from './tirage.js';
 import './theme.js';
@@ -21,7 +21,7 @@ $$('.vers-cubes').forEach(b => { b.onclick = e => { e.preventDefault(); versCube
 const dial = $('#recherche'), champ = $('input', dial), liste = $('.trouves', dial); let choisi = 0, vus = [];
 function chercherVite() {
   const q = champ.value.trim(); vus = (q ? chercher(q, P).map(r => r.p) : (C ? trier(P, 'joues', C) : P)).slice(0, 7); choisi = 0; surprise(q);
-  liste.replaceChildren(...vus.map((p, i) => { const im = E('img'), a = E('a', '', im, E('div', '', E('b', '', p.titre), E('span', '', fine(p.texte)))); im.src = mini(p); im.alt = ''; a.href = racine + p.lien; a.id = 'r' + i; a.setAttribute('role', 'option'); a.onpointermove = () => viser(i); return a; }));
+  liste.replaceChildren(...vus.map((p, i) => { const im = E('img'), a = E('a', '', im, E('div', '', E('b', '', p.titre), E('span', '', fine(p.texte)))); im.src = petit(p); im.alt = ''; a.href = racine + p.lien; a.id = 'r' + i; a.setAttribute('role', 'option'); a.onpointermove = () => viser(i); return a; }));
   if (!vus.length) liste.append(E('p', '', `Aucun jeu pour « ${q} ». Essaie « balle », « chat » ou « musique ».`)); $('.lu', dial).textContent = vus.length ? `${vus.length} jeu${vus.length > 1 ? 'x' : ''}` : 'Aucun jeu'; viser(0);
 }
 function viser(i) { choisi = i; $$('a', liste).forEach((a, j) => a.setAttribute('aria-selected', i === j)); champ.setAttribute('aria-activedescendant', vus.length ? 'r' + i : ''); }
@@ -41,7 +41,7 @@ function accueil() {
 async function carnet() {
   const J = joues(), { JEUX } = await import('../chiffres/noms.js').catch(() => ({ JEUX: {} })), S = secrets(), nS = Object.keys(S).filter(k => SECRETS[k]).length, dit = (id, v) => { const u = JEUX[id]?.unite || 'points'; return u === 'temps' ? (v >= 60 ? `${Math.floor(v / 60)} min ${String(Math.floor(v % 60)).padStart(2, '0')}` : `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s`) : `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ${v < 2 ? u.replace(/s$/, '') : u}`; };
   const n = P.filter(p => J.has(idDe(p))).length; $('.resume').replaceChildren(...[[n, `jeu${n > 1 ? 'x' : ''} exploré${n > 1 ? 's' : ''} sur ${P.length}`], [P.filter(p => record(idDe(p))).length, 'records'], [`${nS}`, `secret${nS > 1 ? 's' : ''} sur ${Object.keys(SECRETS).length}`]].map(([v, t]) => E('div', '', E('b', '', String(v)), t)));
-  $('.album').replaceChildren(...P.map(p => { const id = idDe(p), r = record(id), im = E('img'), a = E('a', '', E('div', 'vue', im), E('b', '', p.titre), E('small', '', r ? 'Record : ' + dit(id, r) : J.has(id) ? 'Exploré' : 'À découvrir')); im.src = mini(p); im.alt = ''; im.loading = 'lazy'; a.href = racine + p.lien; const l = E('li', J.has(id) ? '' : 'cache', a); l.style.setProperty('--c', p.couleur); return l; }));
+  $('.album').replaceChildren(...P.map(p => { const id = idDe(p), r = record(id), im = E('img'), a = E('a', '', E('div', 'vue', im), E('b', '', p.titre), E('small', '', r ? 'Record : ' + dit(id, r) : J.has(id) ? 'Exploré' : 'À découvrir')); im.src = petit(p); im.alt = ''; im.loading = 'lazy'; a.href = racine + p.lien; const l = E('li', J.has(id) ? '' : 'cache', a); l.style.setProperty('--c', p.couleur); return l; }));
   $('.secrets').replaceChildren(...Object.entries(SECRETS).map(([k, s]) => E('li', S[k] ? 'eu' : '', E('span', 'rond', S[k] ? '★' : '?'), E('p', '', E('b', '', S[k] ? s.nom : s.ou === 'cubes' ? 'Sur la table en bois' : 'Sur le site'), s.piste))));
 }
 
