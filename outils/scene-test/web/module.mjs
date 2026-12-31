@@ -7,7 +7,7 @@ const C = join(S, caisse), V = resolve(S, vers), nom = /^name = "(.+)"/m.exec(re
 // `secours` : le même jeu, dessiné par WebGL 2 là où WebGPU manque
 const liens = readFileSync(join(C, 'Cargo.toml'), 'utf8'), gl = /^vivant\b/m.test(liens) ? 'vivant/webgl' : /^scene-paf\b/m.test(liens) ? 'scene-paf/webgl' : 'webgl';
 const b = join(process.env.PW || S, 'node_modules/binaryen/bin/wasm-opt');
-for (const [sortie, plus] of [['moteur', []], ...(process.env.SANS_SECOURS ? [] : [['secours', ['--features', gl]]])]) {
+for (const [sortie, plus] of [['moteur', []], ['secours', ['--features', gl]]].filter(([n]) => process.env.SEUL ? n === process.env.SEUL : n === 'moteur' || !process.env.SANS_SECOURS)) { // SEUL=secours : lui seulement
 lancer('cargo', ['build', '--release', '--lib', '--target', 'wasm32-unknown-unknown', ...plus], C, { CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: `--remap-path-prefix=${homedir()}=~` });
 lancer('wasm-bindgen', ['--target', 'web', '--no-typescript', '--out-name', sortie, '--out-dir', V, join(process.env.CARGO_TARGET_DIR || join(C, 'target'), `wasm32-unknown-unknown/release/${nom}.wasm`)]); const w = join(V, sortie + '_bg.wasm'); if (readFileSync(w).includes(homedir())) throw new Error('un chemin personnel est resté dans le moteur');
 if (existsSync(b)) lancer('node', [b, '-O3', '--enable-bulk-memory', '--enable-nontrapping-float-to-int', '--enable-sign-ext', '--enable-mutable-globals', '--enable-reference-types', '--enable-multivalue', w, '-o', w]); else console.log('binaryen absent (npm i binaryen@124 dans PW) : moteur un peu plus lourd');
