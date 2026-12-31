@@ -10,7 +10,8 @@ import { THEMES } from './themes.js';
 import { byKey, ofCat, nom, teintes } from './catalog.js';
 import { HAIRS, FRINGES, BARBES, coiffures, buildHair, buildBarbe } from './hair.js';
 import { MOD, paintFace } from './body.js';
-import { PATTERNS, patternSwatch, hairMat, skinMat } from './materials.js';
+import { PATTERNS, patternSwatch, hairMat, skinMat, fabric, pelage, FABRICS, patternTex } from './materials.js';
+import { VENT } from './matiere.js';
 import { rig } from './rig.js';
 import { visageMat } from './visage.js';
 import { Sound } from './audio.js';
@@ -79,8 +80,9 @@ function focus(k) { [view.ty, view.td] = FOCUS[k] || FOCUS.tout; view.ttilt = k 
 let vu = 0; // dernier mouvement du pointeur, que la poupée suit des yeux
 let finesse = null; // règle la définition de l'image selon l'appareil
 const plein = () => Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt((LOW ? 1.5e6 : 2.8e6) / (innerWidth * innerHeight))));
+let arret = false; // pendant un relevé, l'affichage se tait
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, (now - (frame.l || now)) / 1000); frame.l = now; if (!stage.cur || !doll) return; T += dt;
+  if (arret) return; requestAnimationFrame(frame); const dt = Math.min(.05, (now - (frame.l || now)) / 1000); frame.l = now; if (!stage.cur || !doll) return; T += dt;
   finesse.image(now, document.hasFocus());
   const k = 1 - Math.exp(-dt * 5.5); for (const n of ['y', 'd', 'off', 'offy', 'tilt']) view[n] = lerp(view[n], view['t' + n], k);
   if (!dragging) { if (spinTo !== null) { doll.turn.rotation.y = lerp(doll.turn.rotation.y, spinTo, k * .8); if (Math.abs(doll.turn.rotation.y - spinTo) < .01) spinTo = null; } else { doll.turn.rotation.y += rotV * dt; rotV *= Math.exp(-dt * 3.2); } if (screen === 'home') doll.turn.rotation.y = Math.sin(T * .35) * .35; }
@@ -300,7 +302,35 @@ async function boot() {
   albumLabel(); home(); Object.assign(view, { y: view.ty, d: view.td, off: view.toff, offy: view.toffy }); requestAnimationFrame(frame); lever();
 }
 // ?test : accès de test, et planches de vignettes (voir CLAUDE.md)
-if (/[?&]test/.test(location.search)) window.jeu = { dbg: { S, choisir, finish, get doll() { return doll; }, get stage() { return stage; }, get cam() { return cam; }, get R() { return R; }, get image() { return image; }, rendu: () => render(), vue(v) { // une tenue, un décor, un cadrage : pour regarder de près
+// ce que le moteur sait refaire ne voyage pas : boules de feuillage, repères de la matière, brins d'herbe ; seule la recette part avec le relevé
+function alleger(groupe, noms, plus) {
+  const court = v => +v.toPrecision(7); noms.pieces = []; noms.herbe = []; plus.pieces = []; plus.herbe = []; const brutes = [];
+  groupe.traverse(o => {
+    const P = o.userData.pieces, h = o.userData.herbe, A = o.geometry?.attributes;
+    if (P && A.aL) { brutes.push(o.geometry); noms.pieces.push(o); plus.pieces.push(P.map(p => p.map(court))); A.aL.array.fill(0); P.forEach((p, i) => { if (p.length < 12) return; const a = p[0] * 3, b = P[i + 1] ? P[i + 1][0] * 3 : A.position.array.length; A.position.array.fill(0, a, b); A.normal.array.fill(0, a, b); }); }
+    if (h) { noms.herbe.push(o); plus.herbe.push(h); const m = o.instanceMatrix.array; for (let i = 0; i < m.length; i++) if (i % 16 !== 13) m[i] = 0; o.instanceColor.array.fill(0); }
+  }); return brutes;
+}
+// ce que le relevé nomme (outils/scene-test/vivant/relever.mjs) : d'abord la poupée et ses matières, puis un décor à la fois
+const LIEUX = Object.keys(THEMES);
+function releve(lieu) {
+  if (lieu) {
+    stage.scene.remove(doll.root); stage.perso = null; stage.id = null; stage.load(lieu); const c = stage.cur, noms = { temps: [], plus40: [], haut: [], vent: VENT, group: stage.group, soleil: stage.key }, plus = { h: c.h, image: stage.image, an: {} }, vus = new Set();
+    stage.group.traverse(o => { const a = o.userData.an; if (a) { (noms[a[0]] ||= []).push(o); (plus.an[a[0]] ||= []).push(a.slice(1)); } for (const m of [o.material].flat()) if (m?.uniforms) for (const [n, u] of Object.entries(m.uniforms)) { if (vus.has(u)) continue; vus.add(u); if (n === 't') noms[o.renderOrder === 6 ? 'plus40' : 'temps'].push(u); if (n === 'h') noms.haut.push(u); } });
+    if (c.algues) noms.temps.push(c.algues); const brutes = alleger(stage.group, noms, plus); return { scenes: { lieu: stage.scene }, noms, plus, brutes };
+  }
+  const Sc = new THREE.Scene(), noms = { tissu: {}, tissuDroit: {}, poil: [] }, r = byKey['haut:tshirt'], geo = itemParts(r, {})[0].geo, cheveu = buildHair('ras', 'sans'), gc = rig(cheveu.hair, 'hair');
+  Sc.fog = stage.scene.fog; Sc.environment = stage.scene.environment; Sc.add(stage.key, stage.key.target, stage.fixe, stage.fixe.target, stage.rim, stage.rim.target, stage.hemi); Sc.add(doll.root); stage.perso = doll.root;
+  const petit = (g, n = 12) => { const q = g.clone(); q.setIndex(new THREE.BufferAttribute(new Uint32Array(Array.from(g.index.array.slice(0, n * 3))), 1)); return q; }, pose = (g, m) => { const o = doll.add(petit(g), m); o.visible = false; return o; };
+  const droit = o => { const m = fabric(o); pose(geo, m); return m; };
+  for (const f in FABRICS) noms.tissu[f] = droit({ f, double: true }); for (const f of ['jersey', 'satin']) noms.tissuDroit[f] = droit({ f });
+  noms.poil = pelage({ f: 'fourrure', double: true }); noms.poil.forEach(m => pose(geo, m));
+  noms.cheveux = hairMat('#ffffff', '#ffffff'); pose(gc, noms.cheveux); noms.racine = doll.root; noms.tour = doll.turn; noms.os = doll.bones; noms.peau = doll.mSkin; noms.visage = doll.mHead; noms.corps = [doll.mesh.skin, doll.mesh.suit, doll.mesh.head]; noms.vent = VENT;
+  for (const m of [...Object.values(doll.slots).flatMap(s => s.meshes), ...doll.hair, doll.poil].filter(Boolean)) doll.turn.remove(m);
+  for (const m of noms.corps) m.geometry = petit(m.geometry);
+  return { scenes: { scene: Sc }, cameras: { cam }, noms, textures: { motifs: PATTERNS.map(patternTex), visage: [doll.tex] }, plus: { motifs: PATTERNS, echelles: PATTERNS.map(n => fabric({ pat: n }).userData.U.uPS.value) } };
+}
+if (/[?&]test/.test(location.search)) window.jeu = { dbg: { lieux: LIEUX, releve, stop() { arret = true; }, S, choisir, finish, get doll() { return doll; }, get stage() { return stage; }, get cam() { return cam; }, get R() { return R; }, get image() { return image; }, rendu: () => render(), vue(v) { // une tenue, un décor, un cadrage : pour regarder de près
     if (v.m && v.m !== S.m) { S.cur = null; choisir(v.m); } screen = 'test'; if (v.decor) { stage.load(v.decor); doll.root.position.y = stage.height; } if (!S.cur || v.vitrine) vitrine(v.decor || stage.id); if (v.look) doll.setLook({ ...doll.look, ...v.look });
     if (v.tenue) doll.setOutfit(Object.fromEntries(Object.entries(v.tenue).map(([c, x]) => { const i = typeof x === 'string' ? { id: x } : x; return [c, { ...defW(byKey[c + ':' + i.id]), ...i }]; }))); doll.pose = v.pose || 'douce'; doll.setMood(v.mood || 'calme'); doll.turn.rotation.y = v.ry || 0; rotV = 0; spinTo = null;
     [view.y, view.d] = view.ty !== undefined && v.cadre ? v.cadre : FOCUS[v.vue || 'tout']; view.ty = view.y; view.td = view.d; view.tilt = view.ttilt = v.tilt ?? .06; view.off = view.toff = view.offy = view.toffy = 0; view.fit = v.fit || 1; view.near = 1; for (let i = 0; i < 60; i++) doll.update(.05); }, vit: id => { stage.load(id); doll.root.position.y = stage.height; vitrine(id); },
