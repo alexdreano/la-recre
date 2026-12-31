@@ -15,6 +15,7 @@ float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*n2(p); p=p*2.03+1
 const tri = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), camP = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scP = new THREE.Scene(); scP.add(tri); tri.frustumCulled = false;
 export function passe(R, mat, cible) { tri.material = mat; const a = R.autoClear; R.autoClear = false; R.setRenderTarget(cible); R.render(scP, camP); R.setRenderTarget(null); R.autoClear = a; }
 
+export const BOIS = []; // chaque bois et sa peinture, pour le relevé
 // `dim` en unités du monde ; lames : largeur d'une planche (0 = une seule pièce)
 export function bois(R, { px, py, dim, lames = 0, clair, moyen, fonce, seed = 0, relief = false }) {
   const rt = new THREE.WebGLRenderTarget(px, py, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false, colorSpace: relief ? THREE.NoColorSpace : THREE.SRGBColorSpace }), t = rt.texture; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 8;
@@ -25,7 +26,7 @@ export function bois(R, { px, py, dim, lames = 0, clair, moyen, fonce, seed = 0,
       vec2 cn=vec2(floor(q.x/5.3)+.5,0.)*5.3; cn.y=q.y-p.y+(id+.35+.3*h21(vec2(cn.x,id)))*max(l,1.6); cn.x+=(h21(vec2(cn.x,id+7.))-.5)*3.; float no=h21(vec2(cn.x,id+1.))>.62?1.:0.; vec2 dn=(q-cn)*vec2(.55,1.35); float rn=length(dn); float inf=no*exp(-rn*rn*9.);
       float an=(q.y*1.25+dev+inf*.85)*8.5; float w=.5+.5*sin(an*1.7+sin(an*.6)*1.4); w=pow(w,1.7); float fib=n2(vec2(q.x*2.4,q.y*95.))*.55+n2(vec2(q.x*7.,q.y*210.))*.45; float pore=smoothstep(.76,.97,n2(vec2(q.x*4.2,q.y*70.)))*(.35+.65*w); float tache=fbm(q*vec2(.45,.9));
       ${relief ? 'float h=.62-.22*w-.2*pore+.12*fib; h*=mix(.35,1.,joint); h-=bord*.12; float r=.40+.22*w+.16*pore+.12*tache; gl_FragColor=vec4(h,clamp(r,0.,1.),0.,1.);' : 'vec3 col=mix(a,b,clamp(w*.62+tache*.42-.1,0.,1.)); col=mix(col,c,clamp(pore*.5+inf*.8*smoothstep(.55,.0,rn)+(fib-.5)*.2,0.,.9)); col*=.86+.3*g+.12*(fib-.5); col*=mix(.22,1.,joint)*(1.-bord*.2); gl_FragColor=vec4(col,1.);'} }` });
-  passe(R, m, rt); m.dispose(); return t;
+  passe(R, m, rt); BOIS.push({ t, m }); return t;
 }
 
 /* ── Matières : un liseré de lune souligne les contours et détache les objets du fond ── */
@@ -98,6 +99,7 @@ export function feuilles(L, couleurs) { // L : [x, y, z, rx, ry, rz, taille, lar
 /* ── Signes qui montent au-dessus des têtes : notes, points d'interrogation, gouttes, cœurs ── */
 const signes = {}; const signe = (t, c) => signes[t + c] ||= new THREE.SpriteMaterial({ depthWrite: false, depthTest: false, transparent: true, map: toile(128, 128, g => { g.font = `900 ${t.length > 1 ? 60 : 100}px ${POLICE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#2a1846'; g.strokeText(t, 64, 70); g.fillStyle = c; g.fillText(t, 64, 70); }) });
 export const halo = (() => { let t; return () => t ||= toile(128, 128, (g, w) => { const d = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); for (const [a, b] of [[0, 1], [.2, .55], [.5, .16], [1, 0]]) d.addColorStop(a, `rgba(255,255,255,${b})`); g.fillStyle = d; g.fillRect(0, 0, w, w); }); })();
+export const lesSignes = L => L.map(([t, c]) => { const s = new THREE.Sprite(t.isTexture ? new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }) : signe(t, c)); s.renderOrder = 30; return s; }), unEclat = () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo(), transparent: true, depthWrite: false })); s.renderOrder = 25; return s; };
 export class Effets {
   L = []; constructor(S) { this.S = S; }
   signe(t, c, p, { taille = .6, vx = 0, vy = .9, duree = 1.3, zig = 0 } = {}) { const s = new THREE.Sprite(t.isTexture ? new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }) : signe(t, c).clone()); s.renderOrder = 30; s.position.copy(p); s.scale.setScalar(.001); this.S.add(s); this.L.push({ s, t: 0, taille, vx, vy, duree, zig, x: p.x, g: 0 }); }

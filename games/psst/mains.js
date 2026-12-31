@@ -57,7 +57,7 @@ export function creerMains({ sc, cadre, tactile, jouer, son, main, secret, touch
   const secondaire = () => { const p = foyer; if (p?.tape && !tenu) { faire(p.tape); return true; } }; // Entrée : toucher un objet qu'on peut aussi attraper
 
   return {
-    P, get tenu() { return tenu; }, get foyer() { return foyer; }, set foyer(v) { foyer = v; }, get clavier() { return clavier; }, pt, monde, viser, sur, centre, touche, secondaire, chez, cibles, lacher,
+    noms: { anneau, ronds }, P, get tenu() { return tenu; }, get foyer() { return foyer; }, set foyer(v) { foyer = v; }, get clavier() { return clavier; }, pt, monde, viser, sur, centre, touche, secondaire, chez, cibles, lacher,
     activer(v) { actif = v; if (!v) { if (tenu) { const p = tenu; tenu = null; p.auClavier = false; } doigt = null; survol = null; } },
     vider() { P = new Map(); this.P = P; tenu = foyer = survol = null; vue = null; for (const r of ronds) r.material.opacity = 0; }, monter(v) { vue = v; },
     // o : l'objet ; mode : touche, pose, tourne, glisse ou mene ; r : son rayon ; tape : le geste quand on le touche sans le déplacer

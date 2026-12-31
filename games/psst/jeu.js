@@ -3,6 +3,8 @@ import { audio, lire, ecrire } from './son.js';
 import { E as div, bouton } from './cadre.js';
 import { THREE, V, C, rnd, borne, doux, appr, lot, Effets, liberer, sansOmbre } from './formes.js';
 import { creerScene } from './scene.js';
+import { BOIS, lesSignes, unEclat } from './formes.js';
+import { texSigne } from './jouets.js';
 import { creerMains } from './mains.js';
 import { creerCoffre, creerLueur, creerDormeur, DORMEURS, TEINTES } from './objets.js';
 import { REGLES, NB, boite, graine } from './regles.js';
@@ -148,7 +150,14 @@ export function start(root, { garder, tactile, done }) {
 
   return {
     etat: () => st, bilan: () => ({ score: resolus, gagne: st === 'end' }), pause, reprendre, sonNeuf() { }, destroy() { dead = true; cancelAnimationFrame(raf); mus.arreter(); removeEventListener('keydown', surTouche); removeEventListener('resize', surTaille); mains?.destroy(); sc?.R.dispose(); },
-    dbg: { vis, get sc() { return sc; }, get E() { return E; }, get R() { return R; }, get v() { return v; }, get mains() { return mains; }, get phase() { return phase; }, get coffre() { return coffre; }, G, ctx, charger: (id, P) => { if (st !== 'play') { setSt('play'); panel.innerHTML = ''; G.boite ||= { L: [id, id, id, id, id], n: 0 }; } ir = null; iris.className = 'iris p-iris'; charger(id, P); }, jouer, begin, gagner, indice, coup: () => R.conseil(E),
+    dbg: { stop() { cancelAnimationFrame(raf); }, releve() { // pour la version Rust (outils/scene-test/vivant/relever.mjs) : le grenier, puis chaque énigme montée à part, cachée
+        vider(); const r = sc.releve(), T0 = r.textures, en = {}, cache = g => { g.visible = false; sc.S.add(g); return g; }, vrai = ctx.lueurDe; ctx.releve = true; ctx.lueurDe = () => ({ g: lot(), o: lot(), f: {} });
+        const choix = { ombre: { a: 9, b: 6, ang: 1 }, glace: { b: ['feu', 'vent', 'radio'], cote: 1 }, graine: { sacs: ['fleur', 'champi', 'haricot'], cote: 1 }, cameleon: { but: [1, 1, 0], ordre: [0, 1, 2] }, ampoule: { cote: 1, ordre: 0 } };
+        for (const id in REGLES) { const R = REGLES[id]; let n = 5; do P = choix[id] || R.tirer(graine(n++)); while (id === 'toboggan' && !(P.vis.some(Boolean) && [[0], [1, 2], [3, 4, 5], [6, 7, 8, 9]].every(L => L.some(k => !P.vis[k])))); ctx.planches = []; mains.vider(); E = R.debut(P); groupe = cache(lot()); ctx.E = E; ctx.P = P; ctx.teinte = 0; const q = SCENES[id](ctx); q.finir?.(); en[id] = { racine: groupe, ...q.noms }; r.plus[id] = q.plus || {}; for (const k in q.textures) T0[id + '.' + k] = [q.textures[k]]; groupe = null; } ctx.lueurDe = vrai; mains.vider();
+        const l = creerLueur(0); cache(l.g); const dor = [0, 1, 2, 3].map(i => { const d = creerDormeur(i); cache(d.g); return d.noms; }), SG = [['?', '#ffd23f'], ['?', '#ffd166'], ['?', '#8fdcff'], ['!', '#ffd166'], ['!', '#ff8f7a'], ['Brr', '#9fdcff'], ['↓', '#8fdcff'], ['↑', '#8fdcff'], ['Coin', '#ffd166'], ['Z', '#c8d8ff'], ['♥', '#ff8fa8'], ...['♪', '♫'].flatMap(n => TEINTES.map(c => [n, c])), ...TEINTES.map((_, i) => [texSigne(i), ''])], signes = lesSignes(SG), eclat = unEclat(); signes.forEach(cache); cache(eclat);
+        const bois = new THREE.Scene(), plans = BOIS.map(b => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), b.m); m.frustumCulled = false; bois.add(m); return m; }), plan = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); BOIS.forEach((b, i) => { T0['bois' + i] = [b.t]; }); sc.ambiance(0); vider();
+        return { ...r, scenes: { ...r.scenes, bois }, cameras: { ...r.cameras, plan }, cibles: BOIS.map(b => b.t), noms: { ...r.noms, ...en, coffre: coffre.noms, lueur: l.noms, dor, signes, eclat, ...mains.noms, plans } }; },
+      vis, get sc() { return sc; }, get E() { return E; }, get R() { return R; }, get v() { return v; }, get mains() { return mains; }, get phase() { return phase; }, get coffre() { return coffre; }, G, ctx, charger: (id, P) => { if (st !== 'play') { setSt('play'); panel.innerHTML = ''; G.boite ||= { L: [id, id, id, id, id], n: 0 }; } ir = null; iris.className = 'iris p-iris'; charger(id, P); }, jouer, begin, gagner, indice, coup: () => R.conseil(E),
       // avance sans attendre ; auto : joue le bon geste toutes les « cadence » secondes
       sim(s, cadence = 0) { let a = cadence; const h = 1 / 60; for (let i = 0; i < s * 60; i++) { if (cadence && phase === 'jeu' && (a -= h) < 0) { a = cadence; const c = R.conseil(E); if (c && c[0] !== 'attend') { if (c[0] === 'son') document.querySelector('.son').click(); else jouer(c); } } pas(h); } sc.rendre(1 / 60); return { phase, id: idE, n: G.boite?.n, st }; }, rendre: (dt = .016) => sc.rendre(dt), boutCoffre(n) { montrerCoffre(n, true); cadreCoffre({}, true); } } };
 }

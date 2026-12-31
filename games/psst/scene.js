@@ -25,7 +25,7 @@ export function creerScene(root, tactile) {
     for (let i = 0; i < 24; i++) { g.save(); g.rotate(i * PI / 12); g.translate(0, -442); if (i % 3 === 0) { const f = i / 3; g.beginPath(); g.arc(0, 0, 24, 0, 7); g.fill(); if (f % 4) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = c.tapis; g.beginPath(); g.arc(f % 4 === 1 ? 12 : f % 4 === 3 ? -12 : 0, f % 4 === 2 ? -11 : 0, 21, 0, 7); g.fill(); } } else { g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * PI / 5, r = k % 2 ? 5 : 13; g.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } g.fill(); } g.restore(); }
     g.globalAlpha = .16; g.lineWidth = 3; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * PI / 6); g.beginPath(); g.ellipse(0, -205, 58, 170, 0, 0, 7); g.stroke(); g.restore(); }
   });
-  const mTapis = matiere({ base: 'MeshPhysicalMaterial', roughness: .96, sheen: .7, sheenRoughness: .5, sheenColor: C('#ffd8e8'), lisere: .1 }), tapis = new THREE.Mesh(new THREE.CylinderGeometry(5.35, 5.4, .05, 96).translate(0, .025, 0), [mat('#d9a04e'), mTapis, mTapis]); tapis.receiveShadow = true; tapis.scale.z = .86; tapis.position.z = .25; S.add(tapis);
+  const dTapis = tapisT, mTapis = matiere({ base: 'MeshPhysicalMaterial', roughness: .96, sheen: .7, sheenRoughness: .5, sheenColor: C('#ffd8e8'), lisere: .1 }), tapis = new THREE.Mesh(new THREE.CylinderGeometry(5.35, 5.4, .05, 96).translate(0, .025, 0), [mat('#d9a04e'), mTapis, mTapis]); tapis.receiveShadow = true; tapis.scale.z = .86; tapis.position.z = .25; S.add(tapis);
 
   /* ── Le mur, la fenêtre et le ciel ── */
   const Z = -5.7, mMur = matiere({ roughness: .9, lisere: .1 }), fo = new THREE.Shape(); fo.moveTo(-24, -1); fo.lineTo(24, -1); fo.lineTo(24, 20); fo.lineTo(-24, 20); const FX = 1.1, FL = 2.5, FB = .75, FH = 4.6, trou = new THREE.Path(); trou.moveTo(FX - FL, FB); trou.lineTo(FX + FL, FB); trou.lineTo(FX + FL, FH); trou.absarc(FX, FH, FL, 0, PI); trou.lineTo(FX - FL, FB); fo.holes.push(trou);
@@ -117,5 +117,10 @@ export function creerScene(root, tactile) {
       cle.shadow.autoUpdate = ombre; image.rendre(S, cam, d, { net: vue.net ?? 5.2, moyen: 9.5, loin: 60, flou: vue.flou ?? 2.2, eclat: .75, sat: 1.03, ombre: '#2a1452' });
     },
   };
-  ambiance(0); dir.c.copy(dir.cb); taille(); return sc;
+  ambiance(0); dir.c.copy(dir.cb); taille();
+  // pour la version Rust : ce que le relevé nomme ; tapis et papier en deux couleurs franches, à teinter ensuite
+  sc.releve = () => ({ scenes: { lieu: S }, cameras: { cam }, textures: { tapis: [tapisT({ tapis: '#000000', fil: '#ffffff' })], papier: [papier({ mur: '#000000', motif: '#ffffff' })] },
+    noms: { tapis, secrets: { plante: secrets.filter(s => s.nom === 'plante').map(s => s.o), bonbons: secrets.find(s => s.nom === 'bonbons').o, globe: secrets.find(s => s.nom === 'globe').o }, flammes: flammes.map(q => ({ f: q.f, g: q.g })), amp, souris, bras, tete, abat, halL, cle, cleBut: cle.target, hemi, lune, chaud, mats: { tapis: mTapis, mur: mMur, rideau: mRid, ampoule: abat.children[1].material, halL: halL.material, flammes: flammes.map(q => q.g.material), amp: amp.map(m => m.material) }, U: { VENT, LUNE, t: uc.t, a: uc.a, b: uc.b, n: uc.n, q: uc.q, jour: uc.jour, pt: pous.material.uniforms.t, pk: pous.material.uniforms.k, ph: pous.material.uniforms.h } },
+    plus: { airs: AMBIANCES.map((_, i) => { ambiance(i); const a = S.environment.userData.air; return [a.haut, a.milieu, a.bas, a.terre].map(c => c.toArray()); }), amp: amp.map(m => m.userData.c.toArray()) } });
+  return sc;
 }
