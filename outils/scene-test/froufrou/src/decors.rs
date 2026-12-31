@@ -116,7 +116,8 @@ impl Decor {
     /// combien de lampes il apporte
     pub fn lampes(&self) -> usize { self.soleils.len() }
     /// ses lampes, sa brume et son ciel éclairent la poupée, qui a sa propre scène
-    pub fn eclairer(&self, m: &mut Monde, chez: usize) { let l: Vec<N> = m.descendants(m.scenes[chez].racine).into_iter().filter(|n| m[*n].lampe.is_some()).collect(); for (a, b) in l.iter().zip(&self.soleils) { m[*a].p = m[*b].p; m[*a].q = m[*b].q; m[*a].r = m[*b].r; let s = m[*b].lampe.clone().unwrap(); let d = m[*a].lampe.as_mut().unwrap(); (d.couleur, d.sol, d.force, d.ombre) = (s.couleur, s.sol, s.force, s.ombre); } let s = m.scenes[self.scene].clone(); let d = &mut m.scenes[chez]; (d.brume, d.fond, d.milieu, d.force, d.air, d.rayons, d.creux, d.rayon, d.voute, d.devant, d.lieu) = (s.brume, s.fond, s.milieu, s.force, s.air, s.rayons, s.creux, s.rayon, s.voute, s.devant, s.lieu); }
+    /// sans rayons de soleil : la clarté du ciel passerait devant le visage et bleuirait les cheveux
+    pub fn eclairer(&self, m: &mut Monde, chez: usize) { let l: Vec<N> = m.descendants(m.scenes[chez].racine).into_iter().filter(|n| m[*n].lampe.is_some()).collect(); for (a, b) in l.iter().zip(&self.soleils) { m[*a].p = m[*b].p; m[*a].q = m[*b].q; m[*a].r = m[*b].r; let s = m[*b].lampe.clone().unwrap(); let d = m[*a].lampe.as_mut().unwrap(); (d.couleur, d.sol, d.force, d.ombre) = (s.couleur, s.sol, s.force, s.ombre); } let s = m.scenes[self.scene].clone(); let d = &mut m.scenes[chez]; (d.brume, d.fond, d.milieu, d.force, d.air, d.rayons, d.creux, d.rayon, d.voute, d.devant, d.lieu) = (s.brume, s.fond, s.milieu, s.force, s.air, 0., s.creux, s.rayon, s.voute, s.devant, s.lieu); }
     /// `h` : hauteur de l'image, en points de l'écran
     pub fn vivre(&self, m: &mut Monde, t: f64, h: f64) {
         for r in &self.temps { m.mettre(*r, &[t]); } for r in &self.plus40 { m.mettre(*r, &[t + 40.]); } for r in &self.haut { m.mettre(*r, &[h]); }
