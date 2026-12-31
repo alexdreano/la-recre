@@ -26,12 +26,6 @@ const POSES = {
     const { Joueur } = await import('../games/paf/perso.js'), j = new Joueur({ espece: 'panda', accent: '#ff9f1c', tenue: 'bandeau' }), b = (await import('./vignettes.js')).balle(); cale(dt => j.anime(dt, { vx: 0, vz: 0, arme: 0, coup: 0, joie: 0, pose: 1, regard: [0, 1.15, 3] }), 70); j.cl = 2; j.bouche.scale.set(1.1, 1, 1); j.tete.scale.multiplyScalar(1.15);
     b.scale.setScalar(.2); b.position.set(.68, 1.35, .15); return { o: groupe(T, j.g, b), az: -4, el: 3, coupe: .72, fond: '#465ed6', rond: '#dbe2ff', haut: .9 };
   },
-  // patatras : son image vient du moteur Rust, « patatras habiller » dans outils/scene-test/patatras
-  async scritch(T) {
-    const { creerCameleon } = await import('../games/scritch/cameleon.js'), c = creerCameleon(), V = (x, y, z) => new T.Vector3(x, y, z); c.pos = V(0, 0, 0); c.rot = new T.Quaternion(); c.colorer('#28b45f', true);
-    cale(dt => c.vivre(dt, { vise: V(1.2, 1, 5), camPos: V(1.8, 1.4, 6), actif: true }), 70);
-    return { o: c.mesh, az: 26, el: 12, fond: '#e58a12', rond: '#fff0bd', haut: .94, larg: .82 };
-  },
   async froufrou() {
     const T = await import('../games/froufrou/vendor/three.min.js'), { Doll } = await import('../games/froufrou/js/doll.js'), { byKey } = await import('../games/froufrou/js/catalog.js'), d = new Doll('f'), O = {};
     d.setLook({ skin: '#f0bf9c', eyes: '#3f9a6b', lips: '#d9486a', hair: 'ondule', fringe: 'sans', hairColor: '#7e4a28', hairTip: '#c8945a', height: .5, girth: .25 });
