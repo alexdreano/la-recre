@@ -253,7 +253,7 @@ const autresSoleils = di => di.slice(1, 4).filter(d => d?.castShadow), VIDE = ne
 export class BeteRust {
   constructor(espece, accent, leger = false) {
     const p = this.pont = peintre.rust, { nom, i } = p.animer(espece); this.espece = espece; this.nom = nom; this.i = i; this.g = new THREE.Group(); this.corps = new THREE.Group(); this.tete = new THREE.Group(); this.tete.scale.setScalar(.3); this.g.add(this.corps); this.corps.add(this.tete); this.mains = [new V3(-.24, .5, .16), new V3(.24, .5, .16)]; this.p = {}; this.cl = 2; this.d = new Float64Array(26);
-    const r = p.M.reglages(i), mk = (programme, fondu) => { const m = new THREE.MeshStandardMaterial({ roughness: .8, envMapIntensity: .85 }); m.userData.rust = { programme, fondu, reglages: r }; return m; }, o = this.o = new THREE.Object3D(); this.n = leger ? 10 : 16; o.userData.bete = { i, mats: [mk('peau', 0), mk('pelage', 3)], couches: this.n }; this.corps.add(o); p.M.couches(i, this.n);
+    const r = p.M.reglages(i), mk = (programme, fondu) => { const m = new THREE.MeshStandardMaterial({ roughness: .8, envMapIntensity: .85 }); m.userData.rust = { programme, fondu, reglages: r }; return m; }, o = this.o = new THREE.Object3D(); this.n = leger ? 10 : 16; o.userData.bete = { i, nom, mats: [mk('peau', 0), mk('pelage', 3)], couches: this.n }; this.corps.add(o); p.M.couches(i, this.n);
   }
   finesse(k) { if (this.i < 0) return; const n = Math.max(6, Math.round(this.n * k)); this.o.userData.bete.couches = n; this.pont.M.couches(this.i, n); }
   anime(dt, d = {}) {

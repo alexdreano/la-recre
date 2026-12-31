@@ -1,7 +1,7 @@
 //! Le socle des jeux dont le décor a été relevé une fois pour toutes (`relever.mjs`) : le fichier (`releve`), les objets qu'on bouge (`monde`), leur dessin par le peintre du théâtre (`toile`).
 //! Un jeu n'écrit que ses règles et ses mouvements : il ouvre le relevé, retrouve ses objets par leur nom, et les déplace. Aucune plateforme ici ; voir `../pop` pour un exemple complet.
 pub mod calcul; pub mod monde; pub mod peinture; pub mod releve; pub mod toile;
-pub use calcul::*; pub use monde::*; pub use peinture::*; pub use scene_paf::{geo::{amorti, b01, borne, doux, mel, V}, horloge::{De, Horloge}}; pub use toile::{Image, Passe, Toile};
+pub use calcul::*; pub use monde::*; pub use peinture::*; pub use scene_paf::{geo::{amorti, b01, borne, doux, mel, V}, horloge::{De, Horloge}}; pub use theatre::vie::{Demande, Humeur}; pub use toile::{Image, Passe, Toile, Vers};
 /// ce qu'un jeu sait faire. Ni carte graphique, ni son, ni page
 pub trait Regles {
     /// `dt` : durée de l'image, en secondes. `touches` : une par bit, au choix du jeu. `aspect` : largeur sur hauteur
@@ -10,6 +10,8 @@ pub trait Regles {
     fn monde(&mut self) -> &mut Monde; fn image(&self) -> Image;
     /// les ombres sont-elles à refaire ? Faux quand rien de ce qui en porte n'a bougé
     fn ombres(&mut self) -> bool { true }
+    /// ce qui se dessine dans une image avant celle du jeu (peinture, loupe, écran), dans l'ordre
+    fn avant(&mut self) -> Vec<Vers> { vec![] }
     /// les scènes posées après l'image finale, dont les programmes sont à demander d'avance
     fn dessus(&self) -> Vec<usize> { vec![] }
     /// ce qui s'est passé depuis la dernière lecture, en JSON : [["nom", …], …]
@@ -23,13 +25,13 @@ impl<R: Regles> Jeu<R> {
     pub async fn ouvrir(i: &wgpu::Instance, surface: wgpu::Surface<'static>, taille: (u32, u32), mut regles: R) -> Result<Jeu<R>, String> { let mut toile = Toile::ouvrir(i, Some(surface), taille, regles.monde()).await?; toile.ombres_vives = false; for s in regles.dessus() { toile.preparer_dessus(regles.monde(), s); } Ok(Jeu { toile, regles }) }
     pub fn avancer(&mut self, dt: f64, touches: u32) { let (l, h) = self.toile.taille(); self.regles.avancer(dt, touches, l as f64 / h as f64); if self.regles.ombres() { self.toile.refaire_ombres(); } }
     /// faux si l'écran n'était pas prêt
-    pub fn dessiner(&mut self) -> bool { let i = self.regles.image(); self.toile.dessiner(self.regles.monde(), &i) }
+    pub fn dessiner(&mut self) -> bool { for v in self.regles.avant() { self.toile.dessiner_dans(self.regles.monde(), &v); } let i = self.regles.image(); self.toile.dessiner(self.regles.monde(), &i) }
 }
 /// le programme `photo` d'un jeu : le fait vivre quelques secondes, puis écrit son image (rouge, vert, bleu, opacité) dans dossier/<jeu>.rgba
 #[cfg(not(target_arch = "wasm32"))] pub fn photographier<R: Regles>(jeu: &str, fichier: &str, ouvrir: impl Fn(&[u8], f64, bool) -> R) {
     let a: Vec<String> = std::env::args().skip(1).collect(); let n = |i: usize, d: f64| a.get(i).and_then(|v| v.parse().ok()).unwrap_or(d); if a.len() < 2 || a[0] != "photo" { eprintln!("{jeu} photo dossier [secondes] [largeur hauteur] [jeu]"); std::process::exit(2); }
     let (l, h) = (n(3, 1350.) as u32, n(4, 840.) as u32); let aspect = l as f64 / h as f64; let f = std::fs::read(format!("{}/../../../games/{jeu}/rust/{fichier}.bin", env!("CARGO_MANIFEST_DIR"))).expect("relevé absent"); let mut p = ouvrir(&f, aspect, a.get(5).is_some()); for _ in 0..(n(2, 3.) * 60.) as usize { p.avancer(1. / 60., 0, aspect); }
-    let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let mut t = pollster::block_on(Toile::ouvrir(&i, None, (l, h), p.monde())).unwrap(); let im = p.image(); let o = pollster::block_on(t.pixels(p.monde(), &im)).unwrap(); if !t.perdue().is_empty() { eprintln!("✗ {}", t.perdue()); std::process::exit(1); } std::fs::write(format!("{}/{jeu}.rgba", a[1]), &o).unwrap(); println!("{l} {h} {:?}", t.compte);
+    let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let mut t = pollster::block_on(Toile::ouvrir(&i, None, (l, h), p.monde())).unwrap(); for v in p.avant() { t.dessiner_dans(p.monde(), &v); } let im = p.image(); let o = pollster::block_on(t.pixels(p.monde(), &im)).unwrap(); if !t.perdue().is_empty() { eprintln!("✗ {}", t.perdue()); std::process::exit(1); } std::fs::write(format!("{}/{jeu}.rgba", a[1]), &o).unwrap(); println!("{l} {h} {:?}", t.compte);
 }
 /// des événements écrits en JSON : `faits.dire("pop", &[3.])`
 #[derive(Default)] pub struct Faits(Vec<serde_json::Value>);
