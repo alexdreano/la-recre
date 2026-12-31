@@ -8,5 +8,5 @@ export function creerPoussieres({ loin = 12, nombre = 80, taille = 1.5, couleur 
     vA=(.35+.65*pow(.5+.5*sin(uT*(.7+al)+al*70.),2.))*smoothstep(1.,.65,bord)*smoothstep(.8,2.2,d); gl_Position=projectionMatrix*v; gl_PointSize=min(uK*(.02+.03*al)*uH/max(d,.4),uH*.02); }`,
     fragmentShader: 'uniform vec3 uC; uniform float uF; varying float vA; void main(){ float r=length(gl_PointCoord-.5); gl_FragColor=vec4(uC,vA*uF*smoothstep(.5,.05,r)); }' });
   const D = new THREE.Vector3(), p = new THREE.Points(g, m), S = new THREE.Scene(); p.frustumCulled = false; p.renderOrder = 50; S.add(p);
-  return { S, maj(cam, h) { u.uT.value = performance.now() / 1000; u.uO.value.setFromMatrixPosition(cam.matrixWorld).addScaledVector(D.setFromMatrixColumn(cam.matrixWorld, 2), -loin); u.uH.value = h * cam.projectionMatrix.elements[5] * .5; } };
+  return { S, u, maj(cam, h) { u.uT.value = performance.now() / 1000; u.uO.value.setFromMatrixPosition(cam.matrixWorld).addScaledVector(D.setFromMatrixColumn(cam.matrixWorld, 2), -loin); u.uH.value = h * cam.projectionMatrix.elements[5] * .5; } };
 }
