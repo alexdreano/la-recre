@@ -6,7 +6,8 @@ type P3 = [f32; 3]; fn f3(v: V) -> P3 { [v.0 as f32, v.1 as f32, v.2 as f32] } f
 /// des triangles : places, normales, repères de texture, couleurs (linéaires)
 #[derive(Clone, Debug, Default)] pub struct Volume { pub p: Vec<P3>, pub n: Vec<P3>, pub u: Vec<[f32; 2]>, pub c: Vec<P3>, pub i: Vec<u32> }
 impl Volume {
-    fn sommet(&mut self, p: V, n: V, u: f64, v: f64) { self.p.push(f3(p)); self.n.push(f3(n)); self.u.push([u as f32, v as f32]); self.c.push([1.; 3]); }
+    /// ajoute un sommet blanc ; les triangles s'ajoutent dans `i`
+    pub fn sommet(&mut self, p: V, n: V, u: f64, v: f64) { self.p.push(f3(p)); self.n.push(f3(n)); self.u.push([u as f32, v as f32]); self.c.push([1.; 3]); }
     /// une grille de `l` × `h` cases, dont les sommets ont été posés rangée par rangée
     fn grille(&mut self, b: usize, l: usize, h: usize, f: impl Fn(u32, u32, u32, u32) -> [u32; 6]) { for j in 0..h { for i in 0..l { let a = (b + j * (l + 1) + i) as u32; let c = a + l as u32 + 1; self.i.extend(f(a, a + 1, c, c + 1)); } } }
     /// `BoxGeometry`, coupée en a × b × c
@@ -33,6 +34,20 @@ impl Volume {
     pub fn tore(r: f64, e: f64, n: usize, l: usize) -> Volume { let mut s = Volume::default(); for j in 0..=n { let v = j as f64 / n as f64 * 2. * PI; for i in 0..=l { let u = i as f64 / l as f64 * 2. * PI; s.sommet(V((r + e * cos(v)) * cos(u), (r + e * cos(v)) * sin(u), e * sin(v)), V(cos(v) * cos(u), cos(v) * sin(u), sin(v)), i as f64 / l as f64, j as f64 / n as f64); } } s.grille(0, l, n, |a, b, c, d| [c, a, d, a, b, d]); s }
     /// `CircleGeometry` : un disque tourné vers z, commencé à l'angle `debut`
     pub fn disque(r: f64, n: usize, debut: f64) -> Volume { let mut s = Volume::default(); let z = V(0., 0., 1.); s.sommet(V(0., 0., 0.), z, 0.5, 0.5); for i in 0..=n { let a = debut + i as f64 / n as f64 * 2. * PI; s.sommet(V(r * cos(a), r * sin(a), 0.), z, cos(a) / 2. + 0.5, sin(a) / 2. + 0.5); } for i in 1..=n as u32 { s.i.extend([i, i + 1, 0]); } s }
+    /// `RingGeometry` : une couronne de `r0` à `r1`, tournée vers z, en `k` rangs
+    pub fn couronne(r0: f64, r1: f64, n: usize, k: usize) -> Volume { let mut s = Volume::default(); for j in 0..=k { let r = r0 + (r1 - r0) * j as f64 / k as f64; for i in 0..=n { let a = i as f64 / n as f64 * 2. * PI; let (x, y) = (r * cos(a), r * sin(a)); s.sommet(V(x, y, 0.), V(0., 0., 1.), (x / r1 + 1.) / 2., (y / r1 + 1.) / 2.); } } s.grille(0, n, k, |a, b, c, d| [a, c, b, c, d, b]); s }
+    /// `CapsuleGeometry` : rayon, longueur entre les deux dômes, finesse des dômes, côtés
+    pub fn capsule(r: f64, l: f64, k: usize, n: usize) -> Volume { let mut p: Vec<[f64; 2]> = vec![]; for (y, a) in [(-l / 2., PI * 1.5), (l / 2., 0.)] { for i in 0..=k * 2 { let t = a + i as f64 / (k * 2) as f64 * PI / 2.; let q = [r * cos(t), y + r * sin(t)]; if p.last() != Some(&q) { p.push(q); } } } Volume::tour(&p, n) }
+    /// `ExtrudeGeometry` : une plaque découpée, sans trou, d'épaisseur totale `h`, centrée, tournée vers z. Son bord est arrondi vers l'intérieur sur `b`, en `m` facettes. Sans repère de texture
+    pub fn plaque(t: &Trace, h: f64, b: f64, m: usize) -> Volume {
+        let mut l = t.l.clone(); if l.first() == l.last() { l.pop(); } let n = l.len(); let av = |i: usize| (i + n - 1) % n; let aire: f64 = (0..n).map(|i| l[av(i)][0] * l[i][1] - l[i][0] * l[av(i)][1]).sum(); if aire > 0. { l.reverse(); } let faces = trianguler(&l);
+        // de combien chaque coin rentre quand le bord rentre de 1
+        let dec: Vec<[f64; 2]> = (0..n).map(|i| { let (p, a, b) = (l[i], l[av(i)], l[(i + 1) % n]); let (ax, ay, bx, by) = (p[0] - a[0], p[1] - a[1], b[0] - p[0], b[1] - p[1]); let k = ax * by - ay * bx; let (la, lb) = (hypot(ax, ay), hypot(bx, by));
+            if k.abs() > f64::EPSILON { let (sx, sy) = (a[0] - ay / la, a[1] + ax / la); let (ex, ey) = (b[0] - by / lb, b[1] + bx / lb); let s = ((ex - sx) * by - (ey - sy) * bx) / k; let (x, y) = (sx + ax * s - p[0], sy + ay * s - p[1]); let q = x * x + y * y; let q = if q <= 2. { 1. } else { sqrt(q / 2.) }; [x / q, y / q] } else if ax * bx + ay * by > 0. { [-ay / la, ax / la] } else { let q = la / sqrt(2.); [ax / q, ay / q] } }).collect();
+        let z = h / 2. - b; let mut rangs: Vec<(f64, f64)> = vec![]; if b > 0. { for i in 0..m { let t = i as f64 / m as f64 * PI / 2.; rangs.push((-z - b * cos(t), b * sin(t) - b)); } } rangs.push((-z, 0.)); let haut: Vec<_> = rangs.iter().rev().map(|r| (-r.0, r.1)).collect(); rangs.extend(haut); let fin = rangs.len() - 1;
+        let pt = |k: usize, i: usize| V(l[i][0] + dec[i][0] * rangs[k].1, l[i][1] + dec[i][1] * rangs[k].1, rangs[k].0); let mut s = Volume::default(); let mut tri = |a: V, b: V, c: V| { let n = (c - b).croix(a - b); let q = n.long(); if q == 0. { return; } for p in [a, b, c] { s.i.push(s.p.len() as u32); s.sommet(p, n * (1. / q), 0., 0.); } };
+        for f in &faces { tri(pt(0, f[0]), pt(0, f[1]), pt(0, f[2])); tri(pt(fin, f[2]), pt(fin, f[1]), pt(fin, f[0])); } for j in 0..n { for k in 0..fin { let (a, b, c, d) = (pt(k, j), pt(k, av(j)), pt(k + 1, av(j)), pt(k + 1, j)); tri(a, b, d); tri(b, c, d); } } s
+    }
     /// `PlaneGeometry`, tourné vers z
     pub fn plan(l: f64, h: f64, a: usize, b: usize) -> Volume { let mut s = Volume::default(); for j in 0..=b { for i in 0..=a { let (x, y) = (i as f64 / a as f64, j as f64 / b as f64); s.sommet(V((x - 0.5) * l, (0.5 - y) * h, 0.), V(0., 0., 1.), x, 1. - y); } } s.grille(0, a, b, |a, b, c, d| [a, c, b, c, d, b]); s }
     /// `TubeGeometry` le long d'une courbe `CatmullRomCurve3` ouverte : `n` tronçons, `k` côtés
@@ -54,6 +69,23 @@ impl Volume {
     /// remplace le contenu d'une forme
     pub fn verser(&self, f: &mut Forme) { for (n, v) in [("position", self.p.as_flattened()), ("normal", self.n.as_flattened()), ("uv", self.u.as_flattened()), ("color", self.c.as_flattened())] { if let Some(a) = f.attributs.get_mut(n) { a.v.clear(); a.v.extend_from_slice(v); if a.v.is_empty() { a.v.resize(a.pas * 3, 0.); } } } f.indices.clear(); f.indices.extend(&self.i); if f.indices.is_empty() { f.indices.extend([0, 0, 0]); } f.tire = (0, None); f.mesurer(); f.changer(); }
 }
+
+/// le contour d'une plaque, comme `Shape` : `Trace::nouveau(8).va(…).courbe(…)`
+#[derive(Clone, Debug)] pub struct Trace { l: Vec<[f64; 2]>, n: usize }
+impl Trace {
+    /// `n` : tronçons par courbe
+    pub fn nouveau(n: usize) -> Trace { Trace { l: vec![], n } }
+    pub fn va(mut self, x: f64, y: f64) -> Self { if self.l.last() != Some(&[x, y]) { self.l.push([x, y]); } self }
+    /// `quadraticCurveTo` : tirée vers (a, b), jusqu'à (x, y)
+    pub fn courbe(mut self, a: f64, b: f64, x: f64, y: f64) -> Self { let p = self.l[self.l.len() - 1]; for i in 1..=self.n { let t = i as f64 / self.n as f64; let k = 1. - t; self = self.va(k * k * p[0] + 2. * k * t * a + t * t * x, k * k * p[1] + 2. * k * t * b + t * t * y); } self }
+    /// `absarc`, de l'angle `a` à l'angle `b`, dans le sens où ils vont
+    pub fn arc(mut self, x: f64, y: f64, r: f64, a: f64, b: f64) -> Self { for i in 0..=self.n * 2 { let t = a + i as f64 / (self.n * 2) as f64 * (b - a); self = self.va(x + r * cos(t), y + r * sin(t)); } self }
+}
+/// coupe en triangles un contour qui tourne comme une montre
+fn trianguler(l: &[[f64; 2]]) -> Vec<[usize; 3]> { let mut r: Vec<usize> = (0..l.len()).collect(); let mut f = vec![]; let k = |a: usize, b: usize, c: usize| (l[b][0] - l[a][0]) * (l[c][1] - l[a][1]) - (l[b][1] - l[a][1]) * (l[c][0] - l[a][0]);
+    while r.len() > 2 { let n = r.len(); let t = |i: usize| [r[(i + n - 1) % n], r[i], r[(i + 1) % n]]; let mut mieux: Option<(usize, f64)> = None;
+        for i in 0..n { let [a, b, c] = t(i); if k(a, b, c) >= -1e-12 || r.iter().any(|&p| p != a && p != b && p != c && k(a, b, p) <= 0. && k(b, c, p) <= 0. && k(c, a, p) <= 0.) { continue; } let d = hypot(l[a][0] - l[c][0], l[a][1] - l[c][1]); if mieux.is_none_or(|m| d < m.1) { mieux = Some((i, d)); } }
+        let i = mieux.map_or_else(|| (0..n).find(|&i| { let [a, b, c] = t(i); k(a, b, c).abs() <= 1e-12 }).unwrap_or(0), |m| m.0); f.push(t(i)); r.remove(i); } f }
 
 /// une courbe douce qui passe par tous ses points (`CatmullRomCurve3`), lue à vitesse constante
 pub struct Courbe { p: Vec<V>, longs: Vec<f64> }
@@ -96,6 +128,8 @@ impl Maquette {
         let c = teinte(c); let d = t.deg.map(|d| { let (a, b) = g.p.iter().fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(p[1]), b.max(p[1]))); (teinte(d), a as f64, (b - a) as f64) }); let k = if t.lum > 0. { t.lum } else { 1. };
         let g = g.peindre(|q, p| { *q = match d { Some((d, a, h)) => melc(c, d, (p.1 - a) / h), None => c }; f(q, p); *q = fois(*q, k); }).deplacer(&mul(&self.base, &composer(V(x, y, z), euler(V(t.rx, t.ry, t.rz), *b"XYZ"), V(t.sx, t.sy, t.sz)))); if t.lum > 0. { &mut self.lum } else { &mut self.mat }.ajouter(&g);
     }
+    /// un volume qui garde ses propres couleurs
+    pub fn tel_quel(&mut self, g: Volume, x: f64, y: f64, z: f64, t: Options) { let g = g.deplacer(&mul(&self.base, &composer(V(x, y, z), euler(V(t.rx, t.ry, t.rz), *b"XYZ"), V(t.sx, t.sy, t.sz)))); if t.lum > 0. { &mut self.lum } else { &mut self.mat }.ajouter(&g); }
     pub fn boite(&mut self, l: f64, h: f64, p: f64, x: f64, y: f64, z: f64, c: &str, t: Options) { let r = t.r.min(l / 2.05).min(h / 2.05).min(p / 2.05); self.volume(Volume::arrondie(l, h, p, t.finesse(1), r), x, y + h / 2., z, c, t); }
     /// rayon du bas, rayon du haut
     pub fn cyl(&mut self, bas: f64, haut: f64, h: f64, x: f64, y: f64, z: f64, c: &str, t: Options) { self.volume(Volume::cylindre(haut, bas, h, t.finesse(20), 1, t.ouvert), x, y + h / 2., z, c, t); }
@@ -116,6 +150,8 @@ impl Tuyau {
         for i in 0..=n { let (a, b, o) = (c[i.saturating_sub(1)], c[(i + 1).min(n)], c[i]); let t = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]); let l = t.long(); let l = if l == 0. { 1. } else { l }; let dr = (b[3] - a[3]) / l; let t = t * (1. / l); let cote = self.repere.croix(t); let q = cote.long(); let cote = cote * (1. / if q == 0. { 1. } else { q }); let haut = t.croix(cote); let r = o[3].max(0.); let w = 1. / hypot(1., dr);
             for (j, (cs, sn)) in tours.iter().enumerate() { let d = haut * *cs + cote * *sn; let e = (i * (k + 1) + j) * 3; p[e..e + 3].copy_from_slice(&f3(V(o[0], o[1], o[2]) + d * r)); no[e..e + 3].copy_from_slice(&f3((d - t * dr) * w)); } }
     }
+    /// un tuyau neuf, sans relevé : `volume(…).forme()`, puis `verser` à chaque image. Blanc, ouvert aux deux bouts ; texture dans la longueur, puis autour
+    pub fn volume(&self, s: &[[f64; 4]]) -> Volume { let (n, k) = (self.n, self.k); let mut v = Volume::default(); for i in 0..=n { for j in 0..=k { v.sommet(V(0., 0., 0.), V(0., 0., 0.), i as f64 / n as f64, j as f64 / k as f64); } } self.former(s, v.p.as_flattened_mut(), v.n.as_flattened_mut()); v.grille(0, k, n, |a, b, c, d| [a, c, b, c, d, b]); v }
     /// réécrit une forme du relevé (à nommer dans `brutes`, pour que ses sommets restent dans l'ordre) ; à faire aussi pour sa fourrure
     pub fn verser(&self, s: &[[f64; 4]], formes: &mut [&mut Forme]) { let t = (self.n + 1) * (self.k + 1) * 3; let (mut p, mut n) = (vec![0.; t], vec![0.; t]); self.former(s, &mut p, &mut n); for f in formes { f.sommets("position").copy_from_slice(&p); f.sommets("normal").copy_from_slice(&n); } }
 }
@@ -125,9 +161,16 @@ pub fn genou(a: V, b: V, l: f64, sens: f64) -> V { let d = b - a; let x = d.long
 #[cfg(test)] mod tests { use super::*;
     /// `volumes.json` vient de Three.js : pour chaque forme, ses triangles, son aire, et la somme pondérée des places et des normales de ses coins
     #[test] fn comme_three() { let r: HashMap<String, [f64; 4]> = serde_json::from_str(include_str!("../essais/volumes.json")).unwrap(); let p = [V(0., 1., 0.), V(0.3, 1.4, -0.3), V(0.7, 1.5, 0.2), V(0.5, 1.1, 0.6)]; let prof = [[0., 0.], [0.3, 0.], [0.5, 0.4], [0.4, 0.6], [0., 0.6]];
-        for (nom, g) in [("boite", Volume::boite(1., 2., 3., 2, 3, 1)), ("arrondie", Volume::arrondie(1., 0.6, 0.4, 2, 0.1)), ("cylindre", Volume::cylindre(0.3, 0.5, 1.2, 11, 2, false)), ("cone", Volume::cone(0.4, 1., 9, 3, true)), ("sphere", Volume::sphere(0.7, 13, 9)), ("dome", Volume::calotte(0.7, 16, 8, PI / 2.)), ("tour", Volume::tour(&prof, 14)), ("tore", Volume::tore(0.5, 0.1, 8, 17)), ("disque", Volume::disque(0.6, 7, 0.4)), ("plan", Volume::plan(2., 1., 3, 2)), ("fil", Volume::fil(&p, 0.05, 12, 6))] {
+        for (nom, g) in [("boite", Volume::boite(1., 2., 3., 2, 3, 1)), ("arrondie", Volume::arrondie(1., 0.6, 0.4, 2, 0.1)), ("cylindre", Volume::cylindre(0.3, 0.5, 1.2, 11, 2, false)), ("cone", Volume::cone(0.4, 1., 9, 3, true)), ("sphere", Volume::sphere(0.7, 13, 9)), ("dome", Volume::calotte(0.7, 16, 8, PI / 2.)), ("tour", Volume::tour(&prof, 14)), ("tore", Volume::tore(0.5, 0.1, 8, 17)), ("disque", Volume::disque(0.6, 7, 0.4)), ("plan", Volume::plan(2., 1., 3, 2)), ("fil", Volume::fil(&p, 0.05, 12, 6)), ("couronne", Volume::couronne(0.2, 0.7, 13, 4)), ("capsule", Volume::capsule(0.3, 0.6, 5, 12))] {
             let (mut aire, mut sp, mut sn) = (0., 0., 0.); for t in g.i.chunks(3) { let q: Vec<V> = t.iter().map(|i| v3(g.p[*i as usize])).collect(); let c = (q[1] - q[0]).croix(q[2] - q[0]); aire += c.long() / 2.; for i in t { let (p, n) = (v3(g.p[*i as usize]), v3(g.n[*i as usize])); sp += p.dot(V(1., 2., 3.)) + p.dot(p); sn += n.dot(V(1., 2., 3.)) * (1. + p.0 - p.1); } }
             let v = [g.i.len() as f64 / 3., aire, sp, sn]; for (a, b) in v.iter().zip(&r[nom]) { assert!((a - b).abs() < 2e-3 * (1. + b.abs()), "{nom} : {v:?} au lieu de {:?}", r[nom]); } } }
+    /// découpe : triangles, aire, volume enfermé et largeurs, car Three.js ne coupe pas les faces aux mêmes endroits
+    #[test] fn une_plaque_comme_three() { let r: HashMap<String, [f64; 6]> = serde_json::from_str(include_str!("../essais/plaques.json")).unwrap();
+        for (nom, t, h, b, m) in [("porte", Trace::nouveau(8).va(-0.2, 0.).va(-0.2, 0.5).arc(0., 0.5, 0.2, PI, 0.).va(0.2, 0.).va(-0.2, 0.), 0.1, 0.02, 2), ("creux", Trace::nouveau(6).va(0., 0.).va(1., 0.).courbe(0.2, 0.3, 1., 1.).va(0., 1.).courbe(0.4, 0.5, 0., 0.), 0.3, 0.01, 3), ("nu", Trace::nouveau(1).va(0., 0.).va(1., 0.).va(1., 1.).va(0.5, 0.3).va(0., 1.), 0.2, 0., 1)] {
+            let g = Volume::plaque(&t, h, b, m); let (mut aire, mut vol) = (0., 0.); for t in g.i.chunks(3) { let q: Vec<V> = t.iter().map(|i| v3(g.p[*i as usize])).collect(); aire += (q[1] - q[0]).croix(q[2] - q[0]).long() / 2.; vol += q[0].dot(q[1].croix(q[2])) / 6.; } let l = |k: usize| { let (a, b) = g.p.iter().fold((9f32, -9f32), |(a, b), p| (a.min(p[k]), b.max(p[k]))); (b - a) as f64 };
+            let v = [g.i.len() as f64 / 3., aire, vol, l(0), l(1), l(2)]; for (a, b) in v.iter().zip(&r[nom]) { assert!((a - b).abs() < 1e-3, "{nom} : {v:?} au lieu de {:?}", r[nom]); } } }
+    #[test] fn un_tuyau_sans_releve() { let t = Tuyau { n: 6, k: 9, repere: V(0., 1., 0.) }; let s = [[0., 1., 0., 0.2], [0.1, 1.2, 1., 0.3], [0.4, 1., 2., 0.2]]; let v = t.volume(&s); for q in v.i.chunks(3) { let [a, b, c] = [0, 1, 2].map(|k| v3(v.p[q[k] as usize])); assert!((b - a).croix(c - a).dot(v3(v.n[q[0] as usize])) > 0.); } let mut f = v.forme(); t.verser(&[s[0], s[1], [0.4, 3., 2., 0.2]], &mut [&mut f]); assert_eq!(f.indices.len(), 6 * 9 * 6); }
     #[test] fn une_maquette_se_reecrit() { let mut m = Maquette::default(); m.boite(1., 1., 1., 0., 0., 0., "#ff0000", o()); m.boule(0.2, 0., 2., 0., "#ffffff", o().lum(1.2)); let mut f = m.mat.forme(); assert_eq!(f.indices.len(), 108 * 3); let mut m = Maquette::default(); m.poser(3., 0., 0., PI / 2., 2.); m.cyl(0.1, 0.1, 1., 1., 0., 0., "#00ff00", o()); m.mat.verser(&mut f); let c = f.sphere.unwrap().0; assert!((c - V(3., 1., -2.)).long() < 1e-6, "{c:?}"); Volume::default().verser(&mut f); assert_eq!(f.indices, [0, 0, 0]); }
+    #[test] fn couleurs_courtes() { assert_eq!(teinte("#fc0"), teinte("#ffcc00")); }
     #[test] fn un_tuyau_droit() { let t = Tuyau { n: 4, k: 8, repere: V(0., 1., 0.) }; let (mut p, mut n) = (vec![0.; 135], vec![0.; 135]); t.former(&[[0., 1., 0., 0.2], [0., 1., 1., 0.2], [0., 1., 2., 0.2]], &mut p, &mut n); for (p, n) in p.chunks(3).zip(n.chunks(3)) { assert!((hypot(p[0] as f64, p[1] as f64 - 1.) - 0.2).abs() < 1e-6 && n[2].abs() < 1e-6); } let g = genou(V(0., 1., 0.), V(0., 0., 0.), 0.7, 1.); assert!(g.2 > 0.4); }
 }

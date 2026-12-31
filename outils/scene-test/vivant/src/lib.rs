@@ -40,8 +40,7 @@ impl<R: Regles> Jeu<R> {
 impl Faits { pub fn dire(&mut self, nom: &str, n: &[f64]) { let mut l = vec![serde_json::Value::from(nom)]; l.extend(n.iter().map(|v| serde_json::Value::from(*v))); self.0.push(l.into()); } pub fn dire_mot(&mut self, nom: &str, mots: &[&str], n: &[f64]) { let mut l = vec![serde_json::Value::from(nom)]; l.extend(mots.iter().map(|v| serde_json::Value::from(*v))); l.extend(n.iter().map(|v| serde_json::Value::from(*v))); self.0.push(l.into()); } /// les rend, et les oublie : un geste fait entre deux images compte aussi
     pub fn json(&mut self) -> String { serde_json::to_string(&std::mem::take(&mut self.0)).unwrap_or_else(|_| "[]".into()) } }
 
-/// par où dessiner : la carte graphique de l'appareil, ou WebGL 2 dans le module de secours (`--features vivant/webgl`)
-pub fn instance() -> wgpu::Instance { let mut d = wgpu::InstanceDescriptor::new_without_display_handle(); if cfg!(feature = "webgl") { d.backends = wgpu::Backends::GL; } wgpu::Instance::new(d) }
+pub use scene_paf::instance;
 /// la classe `Jeu` d'une page : tout ce que les jeux ont en commun. `page!(MaPartie, |fichier, graine, leger, aspect| ouvrir(…))` ; le jeu ajoute ses propres commandes dans un second `impl Jeu`, sur `self.0.regles`
 #[macro_export] macro_rules! page { ($partie:ty, |$f:ident, $g:ident, $l:ident, $a:ident| $ouvrir:expr) => {
     #[wasm_bindgen] pub struct Jeu($crate::Jeu<$partie>);

@@ -13,3 +13,5 @@ pub mod agrandir; pub mod betes; pub mod chantier; pub mod decor; pub mod ecran;
 #[cfg(all(feature = "paf", not(target_arch = "wasm32")))] pub mod atelier;
 #[cfg(all(feature = "paf", not(target_arch = "wasm32")))] pub mod plateau;
 #[cfg(all(feature = "paf", not(target_arch = "wasm32")))] pub mod essai_geste;
+/// par où dessiner : la carte graphique de l'appareil, ou WebGL 2 dans le module de secours (`--features scene-paf/webgl`)
+pub fn instance() -> wgpu::Instance { let mut d = wgpu::InstanceDescriptor::new_without_display_handle(); if cfg!(feature = "webgl") { d.backends = wgpu::Backends::GL; } wgpu::Instance::new(d) }

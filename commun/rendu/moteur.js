@@ -16,8 +16,11 @@ function ensemble() {
   A.createRenderPipeline = function (d) { if (!attendus || d.layout === 'auto') return un.call(this, d); /* « auto » : interrogé aussitôt créé */ const v = { vrai: null, faire: () => un.call(this, d) }, jeton = {}; jetons.set(jeton, v); const note = { nom: d.label || 'sans nom', fin: 0 }, depart = performance.now(); programmes.push(note); const p = this.createRenderPipelineAsync(d).then(t => { v.vrai = t; note.fin = performance.now() - depart; }); p.catch(() => { }); attendus.push(p); return jeton; }; A.createRenderPipeline.simple = true;
   P.setPipeline = function (t) { const v = jetons.get(t); return prendre.call(this, v ? v.vrai ||= v.faire() : t); };
 }
-/** `moteur` : fonction qui importe le module écrit par wasm-bindgen ; `fichier` : adresse des données du jeu, ou plusieurs, mises bout à bout ; `classe` : ce que le module exporte */
-export async function charger(toile, { moteur, fichier, classe = 'Jeu', plus = [], webgl = false }) {
+/** WebGL 2 à la place de WebGPU : là où il manque, ou sur demande (?moteur=webgl). Le même jeu, dans un second module, `secours.js`, qu'on ne télécharge que là */
+const force = /[?&]moteur=webgl(&|$)/.test(location.search); let trouve; export const sansWebGPU = () => trouve ||= (async () => { if (force) return true; try { return !await navigator.gpu?.requestAdapter(); } catch { return true; } })();
+/** `secours` : ce qui importe ce second module. `moteur` : fonction qui importe le module écrit par wasm-bindgen ; `fichier` : adresse des données du jeu, ou plusieurs, mises bout à bout ; `classe` : ce que le module exporte */
+export async function charger(toile, { moteur, fichier, classe = 'Jeu', plus = [], secours = null, webgl }) {
+  webgl ??= !!secours && await sansWebGPU(); if (webgl) { moteur = secours; document.documentElement.dataset.dessin = 'webgl'; }
   if (!webgl && !navigator.gpu) throw new Error('pas de WebGPU'); etape(.125); debut = performance.now(); etapes = []; programmes = [];
   const donnees = Promise.all([fichier].flat().map(tirer)).then(l => { jalon('données'); return l.length > 1 ? new Blob(l).arrayBuffer() : l[0]; });
   const [b, M] = await Promise.all([donnees, moteur().then(async M => { if (!webgl) { sansReclamer(); ensemble(); } await M.default(); jalon('moteur'); return M; })]);

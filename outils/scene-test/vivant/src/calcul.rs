@@ -25,7 +25,8 @@ pub fn f(m: &M) -> [f32; 16] { m.map(|v| v as f32) }
 impl Champ { pub fn de(m: &M) -> Champ { Champ(std::array::from_fn(|i| { let s = if i % 2 == 0 { 1. } else { -1. }; let a = i / 2; let q: [f64; 4] = std::array::from_fn(|c| m[c * 4 + 3] + s * m[c * 4 + a]); let l = (q[0] * q[0] + q[1] * q[1] + q[2] * q[2]).sqrt().max(1e-12); q.map(|v| v / l) })) } pub fn touche(&self, c: V, r: f64) -> bool { self.0.iter().all(|p| p[0] * c.0 + p[1] * c.1 + p[2] * c.2 + p[3] >= -r) } }
 /// une couleur « #rrggbb », en lumière ; `brute` : ses nombres tels quels
 pub fn teinte(c: &str) -> [f64; 3] { brute(c).map(|v| if v <= 0.04045 { v / 12.92 } else { libm::pow((v + 0.055) / 1.055, 2.4) }) }
-pub fn brute(c: &str) -> [f64; 3] { let n = u32::from_str_radix(c.trim_start_matches('#'), 16).unwrap_or(0xff00ff); [16, 8, 0].map(|k| (n >> k & 255) as f64 / 255.) }
+/// « #ffcc00 » ou « #fc0 »
+pub fn brute(c: &str) -> [f64; 3] { let c = c.trim_start_matches('#'); let n = u32::from_str_radix(c, 16).unwrap_or(0xff00ff); let n = if c.len() == 3 { (n >> 8 & 15) * 0x110000 + (n >> 4 & 15) * 0x1100 + (n & 15) * 0x11 } else { n }; [16, 8, 0].map(|k| (n >> k & 255) as f64 / 255.) }
 pub fn melc(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] { std::array::from_fn(|k| a[k] + (b[k] - a[k]) * t) }
 pub fn fois(a: [f64; 3], k: f64) -> [f64; 3] { a.map(|v| v * k) }
 #[derive(Clone, Copy, Debug)] pub struct Camera { pub p: V, pub q: Q, pub fov: f64, pub aspect: f64, pub pres: f64, pub loin: f64, pub zoom: f64, /// gauche, droite, haut, bas : une vue sans perspective

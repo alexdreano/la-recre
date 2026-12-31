@@ -12,12 +12,12 @@ const taille = (l, h, q = 1) => { const r = Math.min(devicePixelRatio, doigt ? 1
 
 // charge tout et dessine une première image : un appareil qui n'y arrive pas se voit ici, avant la partie. Rend la fonction `start` du jeu
 export async function preparer(root = document.querySelector('#scene')) {
-  if (!navigator.gpu) throw new Error('pas de WebGPU'); const attente = E('jeu skate', '<div class="charge">On sort la planche…</div>'); root.append(attente); const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = taille(root.clientWidth || innerWidth, root.clientHeight || innerHeight);
+  const attente = E('jeu skate', '<div class="charge">On sort la planche…</div>'); root.append(attente); const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = taille(root.clientWidth || innerWidth, root.clientHeight || innerHeight);
   // le couchant d'abord, puis chaque visite a son heure
   const moment = (1 + (+lire('skate:moment') || 0)) % 3, animal = ANIMAUX.includes(adresse.get('animal')) ? adresse.get('animal') : ANIMAUX[Math.random() * ANIMAUX.length | 0]; let lent;
   try {
     const dire = () => { const { faits, tous } = avance(); attente.firstElementChild.textContent = 'Première visite : on installe le parc…' + (tous ? ` ${faits} sur ${tous}` : ''); lent = setTimeout(dire, 500); }; lent = setTimeout(dire, 6000);
-    const perte = new Promise((_, non) => guetter(non)), ouvrir = async () => { const j = await charger(toile, { moteur: () => import('./moteur.js'), fichier: ['parc', animal].map(n => new URL(`${n}.bin`, import.meta.url)) }); j.moment(moment, true); j.avancer(0, 0); j.dessiner(); jalon('image demandée'); await new Promise(requestAnimationFrame); if (j.perdue) throw new Error(j.perdue); return j; };
+    const perte = new Promise((_, non) => guetter(non)), ouvrir = async () => { const j = await charger(toile, { moteur: () => import('./moteur.js'), secours: () => import('./secours.js'), fichier: ['parc', animal].map(n => new URL(`${n}.bin`, import.meta.url)) }); j.moment(moment, true); j.avancer(0, 0); j.dessiner(); jalon('image demandée'); await new Promise(requestAnimationFrame); if (j.perdue) throw new Error(j.perdue); return j; };
     const j = await Promise.race([ouvrir(), perte]); ecrire('skate:moment', String(moment)); return (r, o) => start(r, o, j, toile, moment);
   } catch (e) { toile.remove(); throw new Error(`${e?.message || e} ${journal()}`, { cause: e }); } finally { guetter(null); clearTimeout(lent); attente.remove(); }
 }
