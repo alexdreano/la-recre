@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { peintre } from '/commun/rendu/branche.js';
 import { source, reglage, texture, propre } from '/commun/rendu/glsl.js';
 
-export async function relever({ scenes, noms = {}, cameras = {}, textures = {}, polices = {}, brutes = [], cibles = [], plus = null }) {
-  const p = peintre.rust; if (p.grains) { scenes = { ...scenes, poussieres: p.grains.S }; noms = { ...noms, poussieres: p.grains.u }; }
-  const B = [], T = { noeuds: [], formes: [], matieres: [], images: [], cibles: [], programmes: [], lignes: [], partages: [], scenes: {}, noms: {}, mats: {}, os: [], especes: [], palettes: [], textures: {}, lointains: p.lointains || null, poussieres: p.grains ? p.grains.u.uL.value * 2 : 0 }, Li = new Map(), ligne = t => { let i = Li.get(t); if (i === undefined) { Li.set(t, i = T.lignes.length); T.lignes.push(t); } return i; }, texte = t => t.split('\n').map(ligne);
+export async function relever({ scenes, noms = {}, cameras = {}, textures = {}, polices = {}, brutes = [], cibles = [], plus = null, lieu = '' }) {
+  const p = peintre.rust; if (p.grains && !lieu) { /* elles viennent avec le relevé commun */ scenes = { ...scenes, poussieres: p.grains.S }; noms = { ...noms, poussieres: p.grains.u }; }
+  const B = [], T = { lieu, noeuds: [], formes: [], matieres: [], images: [], cibles: [], programmes: [], lignes: [], partages: [], scenes: {}, noms: {}, mats: {}, os: [], especes: [], palettes: [], textures: {}, lointains: p.lointains || null, poussieres: p.grains ? p.grains.u.uL.value * 2 : 0 }, Li = new Map(), ligne = t => { let i = Li.get(t); if (i === undefined) { Li.set(t, i = T.lignes.length); T.lignes.push(t); } return i; }, texte = t => t.split('\n').map(ligne);
   const N = new Map(), F = new Map(), M = new Map(), I = new Map(), P = new Map(), R = new Map(), S = new Map(), X = new Map(), PA = new Map(), rond = v => Number.isFinite(v) ? +v.toPrecision(9) : v > 0 ? 1e30 : -1e30;
   // des nombres rangés serrés : seize bits au plus quand l'écart le permet, sinon trente-deux ; les octets de même rang ensemble, chacun moins le précédent. `fin` : l'écart entre deux valeurs voisines qu'on ne verrait pas
   const bornes = (a, pas) => { const mi = Array(pas).fill(1e30), ma = Array(pas).fill(-1e30); let ok = true; for (let i = 0; i < a.length; i++) { const v = a[i], k = i % pas; if (!Number.isFinite(v)) { ok = false; continue; } if (v < mi[k]) mi[k] = v; if (v > ma[k]) ma[k] = v; } return a.length ? { mi, ma, ok } : { mi: mi.fill(0), ma: ma.fill(0), ok }; };

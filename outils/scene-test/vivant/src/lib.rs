@@ -26,6 +26,10 @@ pub struct Jeu<R: Regles> { pub toile: Toile, pub regles: R }
 impl<R: Regles> Jeu<R> {
     pub async fn ouvrir(i: &wgpu::Instance, surface: wgpu::Surface<'static>, taille: (u32, u32), mut regles: R) -> Result<Jeu<R>, String> { let mut toile = Toile::ouvrir(i, Some(surface), taille, regles.monde()).await?; toile.ombres_vives = false; for s in regles.dessus() { toile.preparer_dessus(regles.monde(), s); } Ok(Jeu { toile, regles }) }
     pub fn avancer(&mut self, dt: f64, touches: u32) { let (l, h) = self.toile.taille(); self.regles.avancer(dt, touches, l as f64 / h as f64); if self.regles.ombres() { self.toile.refaire_ombres(); } }
+    /// un autre lieu, relevé à part : le jeu le trouve ensuite sous son nom, dans son `Monde`
+    pub async fn joindre(&mut self, fichier: &[u8]) -> Result<(), String> { let m = self.regles.monde(); let mut l = fichier; while !l.is_empty() { l = m.joindre(l)?; } self.toile.completer(m).await }
+    /// rend un lieu joint et sa mémoire ; à faire quand plus rien ne le montre
+    pub fn oublier(&mut self, nom: &str) { if let Some(l) = self.regles.monde().oublier(nom) { self.toile.oublier(&l); } }
     /// faux si l'écran n'était pas prêt
     pub fn dessiner(&mut self) -> bool { self.regles.peindre(&mut self.toile); for v in self.regles.avant() { self.toile.dessiner_dans(self.regles.monde(), &v); } let i = self.regles.image(); self.toile.dessiner(self.regles.monde(), &i) }
 }
@@ -55,6 +59,8 @@ pub use scene_paf::instance;
         pub fn soigner(&mut self, echelle: f32, sobre: bool) { self.0.toile.echelle = echelle; self.0.toile.sobre = sobre; }
         pub fn avancer(&mut self, dt: f64, touches: u32) { self.0.avancer(dt, touches); }
         pub fn dessiner(&mut self) -> bool { self.0.dessiner() }
+        /// un lieu relevé à part ; le rendre quand on le quitte
+        pub async fn joindre(&mut self, fichier: Vec<u8>) -> Result<(), JsError> { self.0.joindre(&fichier).await.map_err(non) } pub fn oublier(&mut self, nom: &str) { self.0.oublier(nom); }
         pub fn faits(&mut self) -> String { self.0.regles.faits() }
         pub fn tableau(&self) -> Vec<f64> { self.0.regles.tableau() }
         pub fn compte(&self) -> Vec<u32> { self.0.toile.compte.to_vec() }

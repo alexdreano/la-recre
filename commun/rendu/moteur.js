@@ -17,6 +17,8 @@ function ensemble() {
   A.createRenderPipeline = function (d) { if (!attendus || d.layout === 'auto') return un.call(this, d); /* « auto » : interrogé aussitôt créé */ const v = { vrai: null, faire: () => un.call(this, d) }, jeton = {}; jetons.set(jeton, v); const note = { nom: d.label || 'sans nom', fin: 0 }, depart = performance.now(); programmes.push(note); const p = this.createRenderPipelineAsync(d).then(t => { v.vrai = t; note.fin = performance.now() - depart; }); p.catch(() => { }); attendus.push(p); return jeton; }; A.createRenderPipeline.simple = true;
   P.setPipeline = function (t) { const v = jetons.get(t); return prendre.call(this, v ? v.vrai ||= v.faire() : t); };
 }
+/** Une fois le jeu ouvert : ce que `f` demande de nouveau à la carte est traduit tout ensemble, sans geler la page. À attendre avant de dessiner */
+export async function traduire(f) { const l = attendus = []; try { await f(); } finally { attendus = null; } await Promise.all(l); await traduits(); }
 /** WebGL 2 à la place de WebGPU : là où il manque, ou sur demande (?moteur=webgl). Le même jeu, dans un second module, `secours.js`, qu'on ne télécharge que là */
 const force = /[?&]moteur=webgl(&|$)/.test(location.search); let trouve; export const sansWebGPU = () => trouve ||= (async () => { if (force) return true; try { return !await navigator.gpu?.requestAdapter(); } catch { return true; } })();
 /** `secours` : ce qui importe ce second module. `moteur` : fonction qui importe le module écrit par wasm-bindgen ; `fichier` : adresse des données du jeu, ou plusieurs, mises bout à bout ; `classe` : ce que le module exporte */
