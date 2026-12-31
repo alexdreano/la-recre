@@ -1,6 +1,5 @@
 // Les dessins de l'interface : gestes, objets, états, besoins. Tout est dessiné ici, sans image à charger.
-import { GESTES } from './regles.js';
-import { OBJETS, TEINTES } from './equipement.js';
+import { GESTES, OBJETS, TEINTES } from './catalogue.js';
 const S = (h, v = 48) => `<svg viewBox="0 0 ${v} ${v}" aria-hidden="true">${h}</svg>`, T = (d, c, w = 3.4, f = 'none') => `<path d="${d}" fill="${f}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, R = (x, y, r, c, p = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${p}/>`, D = (d, c) => `<path d="${d}" fill="${c}"/>`;
 const ast = (x, y, r, c = '#ffd04a', o = '#e89a1a') => { let d = ''; for (let i = 0; i < 10; i++) { const a = i / 5 * Math.PI, k = i % 2 ? r * .48 : r; d += `${i ? 'L' : 'M'}${(x + Math.sin(a) * k).toFixed(1)} ${(y - Math.cos(a) * k).toFixed(1)}`; } return `<path d="${d}z" fill="${c}" stroke="${o}" stroke-width="${(r * .16).toFixed(1)}" stroke-linejoin="round"/>`; };
 const goutte = (x, y, k = 1, c = '#3fb0f5') => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-15C6-6 9-2 9 4a9 9 0 0 1-18 0c0-6 3-10 9-19z" fill="${c}"/><path transform="translate(${x} ${y}) scale(${k})" d="M-5 4a5 5 0 0 0 3 5" fill="none" stroke="#e4f7ff" stroke-width="2.6" stroke-linecap="round"/>`;

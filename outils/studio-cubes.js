@@ -14,10 +14,6 @@ const cale = (f, n = 90, dt = 1 / 30) => { for (let i = 0; i < n; i++) f(dt, i *
 const groupe = (T, ...l) => { const g = new T.Group(); g.add(...l); return g; };
 
 const POSES = {
-  async ouste(T) {
-    const { Ronchon } = await import('../games/ouste/ronchons.js'), r = new Ronchon('bougonnet'); cale(dt => r.anime(dt, { humeur: 'grogne' }), 24);
-    return { o: r.g, az: 12, el: 5, fond: '#f08a24', rond: '#ffe6b8', haut: .9, larg: .92 };
-  },
   async chut(T, R) {
     const { creerChat } = await import('../games/chut/chat.js'), c = creerChat(0); c.cache(false); cale(dt => c.pose(dt, { v: 0, saut: -1, assis: 1, regard: .2, haut: .1, peur: .35 }));
     return { o: c.g, az: 14, el: 5, coupe: .68, fond: '#3a69c2', rond: '#cfe4ff', larg: .9, haut: .88, dx: .04 };

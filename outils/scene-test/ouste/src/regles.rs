@@ -11,7 +11,7 @@ pub fn juger(e: f64, large: f64) -> usize { if e.abs() <= PARFAIT * large { 2 } 
 pub fn arr(v: f64) -> f64 { (v + 0.5).floor() }
 /// les états qu'on porte, et pour combien de tours
 #[derive(Clone, Debug, Default, PartialEq)] pub struct Etats(pub Vec<(Id, i32)>);
-impl Etats { pub fn a(&self, k: &str) -> bool { self.0.iter().any(|e| e.0 == k) } pub fn lu(&self, k: &str) -> i32 { self.0.iter().find(|e| e.0 == k).map_or(0, |e| e.1) } pub fn mettre(&mut self, k: Id, n: i32) { match self.0.iter_mut().find(|e| e.0 == k) { Some(e) => e.1 = n, None => self.0.push((k, n)) } } fn user(&mut self) { for e in &mut self.0 { e.1 -= 1; } self.0.retain(|e| e.1 > 0); } }
+impl Etats { pub fn a(&self, k: &str) -> bool { self.0.iter().any(|e| e.0 == k) } pub fn lu(&self, k: &str) -> i32 { self.0.iter().find(|e| e.0 == k).map_or(0, |e| e.1) } pub fn mettre(&mut self, k: Id, n: i32) { match self.0.iter_mut().find(|e| e.0 == k) { Some(e) => e.1 = n, None => self.0.push((k, n)) } } pub fn user(&mut self) { for e in &mut self.0 { e.1 -= 1; } self.0.retain(|e| e.1 > 0); } }
 /// un ami ou un Ronchon pendant un combat
 #[derive(Clone, Debug, Default)] pub struct Etre { pub id: Id, pub heros: bool, pub pv: f64, pub max: f64, pub force: f64, pub vit: f64, pub t: f64, pub e: Etats, /* amis */ pub genre: Id, pub base: Id, pub ultime: Id, pub pouvoirs: Vec<Id>, pub rangs: Vec<(Id, i32)>, pub ult: f64, pub effets: Effets, pub bulle: i32, pub charge: f64, pub reste: i32, pub neuf: bool, /* Ronchons */ pub i: usize, pub besoin: Id, pub besoins: Vec<Id>, pub manege: Vec<Id>, pub facon: Id, pub change: usize, pub chef: bool, pub tours: usize, pub fort: bool, pub vexe: bool }
 #[derive(Clone, Debug)] pub struct Adverse { pub id: Id, pub pv: f64, pub force: f64, pub fort: f64 }
