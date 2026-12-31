@@ -315,7 +315,7 @@ function alleger(groupe, noms, plus) {
 const LIEUX = Object.keys(THEMES);
 function releve(lieu) {
   if (lieu) {
-    stage.scene.remove(doll.root); stage.perso = null; stage.id = null; stage.load(lieu); const c = stage.cur, noms = { temps: [], plus40: [], haut: [], vent: VENT, group: stage.group, soleil: stage.key }, plus = { h: c.h, image: stage.image, an: {} }, vus = new Set();
+    stage.scene.remove(doll.root); stage.perso = null; stage.id = null; stage.scene.add(stage.key, stage.key.target, stage.fixe, stage.fixe.target, stage.rim, stage.rim.target, stage.hemi); stage.load(lieu); const c = stage.cur, noms = { temps: [], plus40: [], haut: [], vent: VENT, group: stage.group, soleil: stage.key }, plus = { h: c.h, image: stage.image, an: {} }, vus = new Set();
     stage.group.traverse(o => { const a = o.userData.an; if (a) { (noms[a[0]] ||= []).push(o); (plus.an[a[0]] ||= []).push(a.slice(1)); } for (const m of [o.material].flat()) if (m?.uniforms) for (const [n, u] of Object.entries(m.uniforms)) { if (vus.has(u)) continue; vus.add(u); if (n === 't') noms[o.renderOrder === 6 ? 'plus40' : 'temps'].push(u); if (n === 'h') noms.haut.push(u); } });
     if (c.algues) noms.temps.push(c.algues); const brutes = alleger(stage.group, noms, plus); return { scenes: { lieu: stage.scene }, noms, plus, brutes };
   }
