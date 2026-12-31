@@ -124,7 +124,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
     bilan: () => ({ score: nPris(), choix: MONDES[choix].nom }), etat: () => st, pause, reprendre, sonNeuf() { },
     destroy() { dead = true; mus.arreter(); cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
     dbg: {
-      vis, held, begin, charger, choisir, evenement, get st() { return st; }, get sc() { return sc; }, get J() { return J; }, get M() { return M; }, get G() { return G; }, get W() { return W; }, get P() { return P; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
+      lieux: MONDES.map(w => w.id), releve: l => sc.releve(l), vis, held, begin, charger, choisir, evenement, get st() { return st; }, get sc() { return sc; }, get J() { return J; }, get M() { return M; }, get G() { return G; }, get W() { return W; }, get P() { return P; }, stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       va(x, y) { J.x = x0 = x; J.y = y0 = y; J.vx = J.vy = 0; J.sol = false; J.pf = -1; G.cam = null; G.cy = y; G.av = 0; },
       sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; for (let i = 0; i < s * 60 && st === 'play'; i++) { bot?.(J, held); step(1 / 60); } audio.ctx = cx; sc.rendre(); return { st, t: +J.t.toFixed(1), x: +J.x.toFixed(1), y: +J.y.toFixed(1), coeurs: J.coeurs, etoiles: nPris(), chutes: G.chutes }; },
       // rejoue un trajet trouvé par parcours.mjs, à travers les vraies commandes du jeu

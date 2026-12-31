@@ -44,7 +44,7 @@ export function creerObjets(M, A, id, fx) {
   arche.add(maille(fusion(AR), mb)); const cloche = new THREE.Group(), bl = maille(fusion([peint(lathe([[.001, 0], [.22, -.02], [.36, -.14], [.44, -.42], [.52, -.72], [.7, -.96], [.72, -1.03], [.62, -1.03], [.001, -.8]], 32), '#ffc53f', (q, x, y) => { if (y < -.7 && y > -.8) q.set('#ff8f3f'); }), peint(boule(.13, 12, 8).translate(0, .06, 0), '#ffe08b')]), matiere({ roughness: .25, metalness: .25 }, { sortie: 'outgoingLight+=diffuseColor.rgb*.25;' })), bat = maille(peint(boule(.17, 14, 10).translate(0, -1.08, 0), '#d8702f'), mb); cloche.add(bl, bat); cloche.position.y = 4.05; arche.add(cloche); arche.position.set(cl.x, cl.y, -1); G.add(arche);
 
   const api = {
-    G, plates, cloche, arche, champis, reps, lampes, sonne: 0, // valeurs animées
+    G, plates, cloche, arche, bat, champis, reps, lampes, roues, iE, grandes, vents, sonne: 0, // valeurs animées
     remettre() { vuE.fill(1); grandes.forEach(g => { g.v = 1; g.pris = false; }); reps.forEach(r => { r.on = false; r.v = 0; }); lampes.forEach(l => { l.v = 0; }); api.sonne = 0; },
     deja(liste) { grandes.forEach(g => { g.deja = liste?.[g.e.n]; }); },
     boing(i) { champis[i].v = -7; }, tick(t, dt, J, cx) {

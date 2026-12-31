@@ -43,7 +43,7 @@ export function creerGerboise() {
     P[0].copy(base); A.set(0, 0, -1).transformDirection(g.matrixWorld); for (let i = 1; i < NQ; i++) { const u = i / (NQ - 1); B.copy(P[i - 1]).addScaledVector(A, seg * (1 - u * .55)); B.y += seg * (-.35 + u * 2.1) + Math.sin(t * 3 - i * .55) * .02; B.x += (s.vent || 0) * .012 * i; P[i].lerp(B, k(26 - i * 1.5)); N.subVectors(P[i], P[i - 1]).setLength(seg); P[i].copy(P[i - 1]).add(N); }
     for (let i = 0; i < NQ; i++) { N.subVectors(P[Math.min(NQ - 1, i + 1)], P[Math.max(0, i - 1)]).normalize(); A.crossVectors(N, Zr).normalize(); if (!isFinite(A.x) || A.lengthSq() < .1) A.set(1, 0, 0); B.crossVectors(N, A); const r = .045 * (1 - i / NQ * .45); for (let j = 0; j < K; j++) { const a = j / K * 2 * PI, c = Math.cos(a), q = Math.sin(a), o = (i * K + j) * 3; na[o] = A.x * c + B.x * q; na[o + 1] = A.y * c + B.y * q; na[o + 2] = A.z * c + B.z * q; pa[o] = P[i].x + na[o] * r; pa[o + 1] = P[i].y + na[o + 1] * r; pa[o + 2] = P[i].z + na[o + 2] * r; } } geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = true; plumeau.position.copy(P[NQ - 1]); N.subVectors(P[NQ - 1], P[NQ - 2]).normalize(); plumeau.quaternion.setFromUnitVectors(V(0, 1, 0), N);
   }
-  return { g, queue, plumeau, monter, anime, E, ecrase(v) { E.vs -= v; }, joie(t = .6) { E.joie = t; }, tourne() { E.tour = 1; }, oter(S) { S.remove(g, queue, plumeau); } };
+  return { noeuds: { g, corps, tete, joues, yeux, rire, bouche, oreilles: oreilles.map(o => o.p), bras, pattes, queue, plumeau }, g, queue, plumeau, monter, anime, E, ecrase(v) { E.vs -= v; }, joie(t = .6) { E.joie = t; }, tourne() { E.tour = 1; }, oter(S) { S.remove(g, queue, plumeau); } };
 }
 
 /* ── Adversaires ── */

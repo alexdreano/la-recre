@@ -31,8 +31,17 @@ export async function creerScene(root, leger) {
   }
   // appui sous le personnage : l'ombre aide à viser
   function dessous(J) { const { M } = m, c = Math.floor(J.x); let h = -99; for (let y = Math.floor(J.y + .3); y >= 0; y--) { const k = caseEn(M, c, y); if (k) { h = k === 1 ? y + 1 : y + PENTES[k][0] + (PENTES[k][1] - PENTES[k][0]) * (J.x - c); if (h <= J.y + .3) break; } } for (const p of M.plates) if (Math.abs(p.mx - J.x) < p.ex) { posPlate(p, J.t, J, o); if (o.ok && Math.abs(o.x - J.x) < p.w / 2 + .1 && o.y <= J.y + .15 && o.y > h) h = o.y; } return h; }
+  // pour la version Rust (outils/scene-test/vivant/relever.mjs) : d'abord ce que les mondes partagent (ciel, lumières, personnage, étincelles), puis chaque monde à part, et ce que le jeu y anime
+  function releve(lieu) {
+    if (m) { for (const g of [m.ter.G, m.dec.G, m.obj.G, m.bet.G]) S.remove(g); m = null; } if (!lieu) { fx.un({ x: 0, y: 0 }); const h = hero.noeuds; for (const o of [...h.yeux, ...h.rire]) o.visible = true; return { scenes: { lieu: S }, cameras: { cam }, brutes: [fx.points.geometry, h.queue.geometry], noms: { U, ciel: cl, cu: { nuages: cl.u.uNuages, aurore: cl.u.uAurore, noir: cl.u.uNoir }, hemi, soleil: sol, contre, lampe, rel, ombre, om: ombre.material.uniforms.o, fx: fx.points, fxH: fx.u.uH, heros: h } }; }
+    const nombre = o => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number')), { ter, dec, obj, bet } = monter(MONDES.findIndex(w => w.id === lieu)), racine = new THREE.Group(); m = null; racine.add(ter.G, dec.G, obj.G, bet.G);
+    return { scenes: { lieu: racine }, serre: .004, plus: { eau: dec.eauY, vie: Object.fromEntries(Object.entries(dec.vie).map(([k, L]) => [k, L.map(nombre)])) }, noms: { U,
+      voiles: ter.voiles.map(v => ({ f: v.f, mat: v.mat, cotes: v.cotes })), moulins: dec.vie.moulins.map(q => q.n), ballons: dec.vie.ballons.map(q => q.n), papillons: dec.vie.papillons.map(q => ({ g: q.n, a: q.a, b: q.b })), manege: dec.vie.roues.map(q => ({ n: q.n, cab: q.cab })),
+      plates: obj.plates.map(g => ({ g, m: g.m, b: g.b, h: g.h, cadre: g.cadre, ...(g.p.k === 'lum' ? { mm: g.m.material, mh: g.h.material, mc: g.cadre.material } : {}) })), roues: obj.roues.map(r => r.m), etoiles: obj.iE, grandes: obj.grandes.map(g => ({ g: g.g, m: g.m, mat: g.mat, mh: g.h.material })), champis: obj.champis.map(c => ({ m: c.m, mh: c.h?.material })), reps: obj.reps.map(r => ({ g: r.g, h: r.h, ml: r.l.material, gris: r.u })),
+      lampes: obj.lampes.map(l => ({ P: l.P, mc: l.c.material, l: l.l, ml: l.l.material })), vents: obj.vents.map(v => ({ f: v.u.uF, helice: v.helice })), cloche: obj.cloche, bat: obj.bat, betes: bet.L.map(g => ({ g, c: g.c, pieds: g.pieds, res: g.res, roule: g.roule, ailes: g.ailes })) } };
+  }
   return {
-    R, S, cam, fx, rendre() { img.rendre(S, cam, cam.position.z, m.A.image); }, affiner(k) { ech = k; taille(); }, hero, ombre, monter, get m() { return m; }, dessous,
+    releve, R, S, cam, fx, rendre() { img.rendre(S, cam, cam.position.z, m.A.image); }, affiner(k) { ech = k; taille(); }, hero, ombre, monter, get m() { return m; }, dessous,
     tick(t, dt, J, cx, cy) {
       U.uT.value = t; m.obj.tick(t, dt, J, cx); m.bet.tick(t, dt, J, cx); for (const a of m.dec.anim) a(t); fx.tick(dt);
       for (const v of m.ter.voiles) { const de = J.x > v.x - .55 && J.x < v.x + v.w + .55 && J.y > v.y - .6 && J.y < v.y + v.h; v.vu = de; v.o += ((de ? 0 : 1) - v.o) * Math.min(1, dt * 9); v.mat.opacity = v.o; v.f.visible = v.o > .01; v.cotes.forEach(c => { c.visible = v.o > .01; }); }
