@@ -88,9 +88,9 @@ function greffer(m, u) {
 }
 
 /* ── L'atelier : un atlas par monde, réutilisé de monde en monde ── */
-export function creerPeinture(R, leger) {
+export function creerPeinture(R, leger, partage = null) { // partage : l'atlas d'une autre peinture
   const cible = (n, type, o = {}) => new THREE.WebGLRenderTarget(n, n, { type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o });
-  const atlas = cible(ATLAS, THREE.UnsignedByteType), ao = cible(OMBRE, THREE.UnsignedByteType), motif = carnet(), camUV = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const atlas = partage || cible(ATLAS, THREE.UnsignedByteType), ao = cible(OMBRE, THREE.UnsignedByteType), motif = carnet(), camUV = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const SOMMET = `uniform float uPas,uPx; varying vec3 vP,vN; varying vec2 vO; void main(){ vec2 o=gl_InstanceID==4?vec2(0.):vec2(gl_InstanceID%2==0?-1.:1.,gl_InstanceID<2?-1.:1.); vP=(modelMatrix*vec4(position,1.)).xyz; vN=normalize(mat3(modelMatrix)*normal); vO=o*uPas*uPx; gl_Position=vec4((uv+o*uPas)*2.-1.,0.,1.); }`;
   const A = Array.from({ length: LOT }, () => new THREE.Vector4()), B = Array.from({ length: LOT }, () => new THREE.Vector4()), C = Array.from({ length: LOT }, () => new THREE.Vector4());
   const uni = { uPas: { value: 1.3 / ATLAS }, uPx: { value: ATLAS }, uN: { value: 0 }, uA: { value: A }, uB: { value: B }, uC: { value: C }, uMotif: { value: motif }, uMince: { value: 0 } };
@@ -118,13 +118,13 @@ export function creerPeinture(R, leger) {
     for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * 1.25, a = i * 2.39996, r = Math.sqrt(Math.max(0, 1 - y * y)); u.uD.value.set(Math.cos(a) * r, y, Math.sin(a) * r); cam.position.copy(centre).addScaledVector(u.uD.value, rayon * 2); cam.up.set(0, Math.abs(y) > .9 ? 0 : 1, Math.abs(y) > .9 ? 1 : 0); cam.lookAt(centre); cam.updateMatrixWorld(); u.uM.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       vers(prof, () => { if (rust) R.setClearColor(vide, 1); R.clear(true, true, false); R.render(S, cam); }); vers(somme, () => R.render(sUV, camUV)); }
     S.overrideMaterial = garde; S.background = fond;
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uS: { value: somme.texture } }, depthTest: false, vertexShader: 'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D uS; varying vec2 v; void main(){vec2 t=texture2D(uS,v).rg; if(t.g<.4) for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) t+=texture2D(uS,v+vec2(float(i),float(j))/1024.).rg; float a=t.g>.001?t.r/t.g:.7; gl_FragColor=vec4(a,a,a,1.);}' })); q.frustumCulled = false;
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uS: { value: somme.texture } }, depthTest: false, vertexShader: 'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D uS; varying vec2 v; void main(){vec2 t=texture2D(uS,v).rg; if(t.g<.4) for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) t+=texture2D(uS,v+vec2(float(i),float(j))/1024.).rg; float a=t.g>.001?t.r/t.g:.7; gl_FragColor=vec4(a,0.,0.,1.);}' })); q.frustumCulled = false;
     vers(ao, () => { R.clear(true, false, false); R.render(q, camUV); }); const lu = new Uint8Array(OMBRE * OMBRE * 4); R.readRenderTargetPixels(ao, 0, 0, OMBRE, OMBRE, lu);
     copies.forEach(c => sUV.remove(c)); prof.depthTexture.dispose(); prof.dispose(); somme.dispose(); simple.dispose(); mat.dispose(); q.geometry.dispose(); q.material.dispose(); return lu;
   }
 
   return {
-    effacer, get taches() { return taches; },
+    atlas, motif, effacer, get taches() { return taches; },
     matiere() { const u = { uPeint: { value: atlas.texture }, uAO: { value: ao.texture }, uBlanc: { value: new THREE.Color(.92, .92, .935) }, uLave: { value: new THREE.Color(1, 1, 1) }, uLave2: { value: new THREE.Color(1, 1, 1) }, uFO: { value: V() }, uFR: { value: -9 }, uAppel: { value: 0 } }, m = greffer(new THREE.MeshStandardMaterial({ roughness: .88, envMapIntensity: 1 }), u); m.u = u; return m; },
     // prépare un monde : dépliage rangé, ombres douces, points de contrôle sur chaque forme
     preparer(S, meshes, rayon, centre) {

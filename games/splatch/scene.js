@@ -26,6 +26,8 @@ export async function creerScene(root, tactile) {
   return {
     affiner(k) { R.setPixelRatio(dpr0 * k); taille(); },
     R, S, cam, P, G, boules, taille,
+    // pour la version Rust : ce que son relevé nomme, et de quoi bâtir chaque monde
+    pousse: d => inst(d.pousse(), new THREE.MeshStandardMaterial({ roughness: .45, side: 2 }), MP, true), sansPousse() { if (mP) S.remove(mP); }, noms: { soleil, visee: soleil.target, ciel, cu, mB, mG },
     goutte(p, vit, coul, r = .07, vie = 1, g = -6, gros = 0) { if (G.length >= MG) G.shift(); G.push({ p: p.clone ? p.clone() : V(...p), v: V(...vit), c: coul, r, vie, t: 0, g, gros }); },
     pousser(p, n, coul) { if (!mP || pousses.length >= MP) return; for (const q of pousses) if (q.p.distanceToSquared(p) < .3) return; pousses.push({ p: p.clone(), n: n.clone(), a: rnd(0, 6), s: rnd(.8, 1.35), k: 0, v: 0 }); mP.setColorAt(pousses.length - 1, c.set(coul).lerp(new THREE.Color(1, 1, 1), .12)); mP.instanceColor.needsUpdate = true; mP.count = pousses.length; },
     monde(d) { G.length = boules.length = 0; if (mP) { S.remove(mP); mP.geometry.dispose(); mP.dispose(); } pousses = []; mP = inst(d.pousse(), new THREE.MeshStandardMaterial({ roughness: .45, side: 2 }), MP, true); cu.uH.value.set(d.ciel[0]).convertLinearToSRGB(); cu.uM.value.set(d.ciel[1]).convertLinearToSRGB(); cu.uB.value.set(d.ciel[2]).convertLinearToSRGB(); sale = true; },
