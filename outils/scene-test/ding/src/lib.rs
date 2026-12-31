@@ -115,7 +115,7 @@ impl Partie {
         (self.jeu, self.pose) = if r < 1. { (cadrage(k, borne(1.04 - (r - 0.46) * 0.7, 0.84, 1.04), [-0.97, 0.97, -0.98, 1. - 2. * 128. / h], 0., &coins), cadrage(k, 0.3, [-1.1, 1.1, -0.22, 0.7], 0.2, &coins)) } else { (if h < 480. { cadrage(k, 0.78, [-0.98, 0.98, -0.99, 0.97], 0., &bas) } else { cadrage(k, 0.84, [-0.98, 0.98, -0.97, 0.95], 0., &coins) }, cadrage(k, 0.27, [if r > 1.5 { -0.3 } else { -0.2 }, 1.03, -0.98, 0.66], 0.24, &coins)) };
     }
     fn camera(&mut self, dt: f64) {
-        let o = if matches!(self.ecran, Ecran::Jeu | Ecran::Pause) { self.jeu } else { self.pose }; let v = match self.vu { Some(v) => { let k = amorti(dt, 3.6); Cadrage { p: v.p.vers(o.p, k), c: v.c.vers(o.c, k), x: mel(v.x, o.x, k), y: mel(v.y, o.y, k) } } None => o }; self.vu = Some(v);
+        let en_jeu = matches!(self.ecran, Ecran::Jeu | Ecran::Pause); let s = self.scene; self.m.scenes[s].bas = if en_jeu { 0.62 } else { 0.3 }; let o = if en_jeu { self.jeu } else { self.pose }; let v = match self.vu { Some(v) => { let k = amorti(dt, 3.6); Cadrage { p: v.p.vers(o.p, k), c: v.c.vers(o.c, k), x: mel(v.x, o.x, k), y: mel(v.y, o.y, k) } } None => o }; self.vu = Some(v);
         self.g.secoue = (self.g.secoue - dt * 5.).max(0.); let s = self.g.secoue * 0.035; viser(&mut self.cam, &Cadrage { x: v.x + sin(self.t * 71.) * s * 0.1, y: v.y + cos(self.t * 83.) * s * 0.16, ..v });
     }
 }
