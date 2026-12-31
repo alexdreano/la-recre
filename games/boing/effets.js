@@ -7,7 +7,7 @@ export function creerEffets(S, leger) {
   const jet = (p, v, q) => { const e = P[tete = (tete + 1) % N]; Object.assign(e, { p: [...p], v, t: q.t, T: q.t, g: q.g ?? 9, f: q.f ?? .6, s: q.s, r: [rnd(0, 6), rnd(0, 6), rnd(0, 6)], w: [rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)], sol: 1, y: q.y ?? p[1] - .5 }); m.setColorAt(tete, c.set(q.c)); m.instanceColor.needsUpdate = true; };
   /* ronds dans l'eau et cercles qui s'ouvrent */
   const ronds = Array.from({ length: 6 }, () => { const o = new THREE.Mesh(new THREE.RingGeometry(.78, 1, 48).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); o.visible = false; o.renderOrder = 5; o.t = 1; S.add(o); return o; }); let tr = 0;
-  return {
+  return { vie: { m, et, ronds, mats: ronds.map(o => o.material) }, brute: ge,
     // gerbe du sol : au tir et au rebond
     gerbe(p, f, cols, dir = [0, 0]) { const n = Math.round((leger ? 8 : 16) * borne(f, .2, 1.6)); for (let i = 0; i < n; i++) { const a = rnd(0, 2 * PI), k = rnd(.3, 1.5) * f; jet([p[0] + Math.cos(a) * .1, p[1] + .04, p[2] + Math.sin(a) * .1], [Math.cos(a) * k + dir[0] * f, rnd(1, 3.2) * Math.sqrt(f), Math.sin(a) * k + dir[1] * f], { t: rnd(.5, 1), s: [rnd(.02, .045), rnd(.04, .11)], c: tire(cols), f: 1.4, y: p[1] }); } },
     // éclat : le ballon a touché quelqu'un

@@ -58,7 +58,7 @@ export function creerPiste(T, leger, S) {
   // une étoile à attraper
   const et = new THREE.Group(), fo = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * PI + PI / 2, r = i % 2 ? .165 : .33; fo[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } fo.closePath(); const em = new THREE.Mesh(new THREE.ExtrudeGeometry(fo, { depth: .06, bevelSize: .06, bevelThickness: .07, bevelSegments: 4 }).translate(0, 0, -.03), garde(new THREE.MeshStandardMaterial({ color: '#ffc21f', emissive: '#ff9500', emissiveIntensity: .55, roughness: .22, metalness: .1 }))); em.castShadow = true; et.add(em); G.add(et);
   let pris = 0;
-  return { G, trou, etoile: et, drapeau, leve: 0, get pris() { return pris; }, prendre(v) { pris = v ? Math.max(pris, .001) : 0; },
+  return { G, vie: { G, trou, drapeau, etoile: et, suivre: suivre.map(q => q[0]), maneges: manege.map(q => q[0]) }, trou, etoile: et, drapeau, leve: 0, get pris() { return pris; }, prendre(v) { pris = v ? Math.max(pris, .001) : 0; },
     maj(t, dt, proche) { for (const [g, p] of suivre) g.position.set(...p.bouge(t)); for (const [o, m] of manege) o.rotation.y = -m.w * t; const [x, z, y = 0] = placeTrou(T, t); trou.position.set(x, y, z); TR.uTrou.value.set(x, z, TROU, y); this.leve += ((proche ? 1 : 0) - this.leve) * (1 - Math.exp(-dt * 7)); drapeau.position.y = this.leve * 1.5; if (pris) pris += dt; const E = T.etoile, u = pris ? borne(pris / .7) : 0; et.visible = u < 1; et.position.set(E[0], E[1] + (T.vole ? 0 : .5) + Math.sin(t * 2.2) * .07 + u * 1.6, E[2]); et.rotation.y = t * 1.8 + u * 12; et.scale.setScalar(1.05 + Math.sin(u * PI) * .7 - u * .9); },
     jeter() { G.traverse(o => o.geometry?.dispose()); for (const m of mats) m.dispose(); G.removeFromParent(); } };
 }

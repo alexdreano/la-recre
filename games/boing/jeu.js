@@ -1,9 +1,9 @@
 // « Boing » : déroulement d'une partie. Viser en tirant en arrière (ou aux flèches et à la barre d'espace), suivre la balle, machines, étoiles, parties à plusieurs, écrans et sauvegarde.
 import { E as el, bouton, touche } from './cadre.js';
 import { audio, lire, ecrire } from './son.js';
-import { THREE, PI, C, V, FIN, borne, doux, mel, rnd, tire, peint, pose, fusion, pave, boule } from './formes.js';
+import { THREE, PI, C, V, FIN, borne, doux, mel, rnd, tire, peint, pose, fusion, pave, boule, U } from './formes.js';
 import { creerScene } from './scene.js';
-import { creerPiste } from './piste.js';
+import { creerPiste, TR } from './piste.js';
 import { creerEngin } from './engins.js';
 import { creerBoule, NOMS } from './boules.js';
 import { creerEffets } from './effets.js';
@@ -192,7 +192,12 @@ export function start(scene, { best, garder, tactile, done }) {
   const pret = (async () => { await monter(0); T = 1; const P = [...NOMS].sort(() => Math.random() - .5), a = Q.get('animal'); if (NOMS.includes(a)) { P.splice(P.indexOf(a), 1); P.splice(1, 0, a); } decor = P.slice(0, 4).map(k => { const o = creerBoule(k, leger); S.add(o.g); return o; }); sc.size(); ph = 'accueil'; dessine(.016); const d = Q.get('trou'); if (d) { const k = borne(+d - 1, 0, 17) | 0; lieuChoisi = k / 6 | 0; await jouerLieu(lieuChoisi, k % 6); } else accueil(); $('.charge').remove(); der = performance.now(); req = requestAnimationFrame(boucle); })().catch(e => { console.error(e); done({ error: true }); });
   return { etat: () => st, bilan: () => ({ score: J[0]?.res.reduce((q, r) => q + bits(r?.bit || 0), 0) || 0, choix: LIEUX[lieu].id, gagne: st === 'end' }), pause, reprendre, sonNeuf() { mus.neuf(); }, destroy() { fin = 1; cancelAnimationFrame(req); removeEventListener('keydown', touches); removeEventListener('keyup', touches); mus.destroy(); sc.destroy(); ui.remove(); },
     // essais : begin(0 à 17, joueurs), sim(secondes, adresse de 0 à 1, 'trou') joue tout seul, jusqu'à ce moment-là, go() relance l'affichage
-    dbg: { vis, sc, pret, get b() { return b; }, get T() { return T; }, get ph() { return ph; }, get trou() { return trou; }, get J() { return J; }, get piste() { return piste; }, boules: creerBoule, NOMS, S, cam, choix, fx,
+    dbg: { async releve() { // pour la version Rust (outils/scene-test/vivant/relever.mjs) : une scène par lieu, ses six trous dedans, et tout ce qui bouge
+        await pret; vis.fige = 1; cancelAnimationFrame(req); vider(); const scenes = {}, lieux = [], t = []; for (const [l, L] of LIEUX.entries()) { const q = await sc.part(L.id); scenes[L.id] = q.s; lieux.push({ sol: q.sol, vise: q.vise, vie: q.vie });
+          for (let k = l * 6; k < l * 6 + 6; k++) { const T = TROUS[k], b = q.autour(T), p = creerPiste(T, leger, b.g), e = creerEngin(T, b.g, leger, sc); p.maj(0, .016, false); e.maj(0, .016); b.g.visible = k % 6 === 0; t.push({ g: b.g, autour: b.vie, piste: p.vie, engin: e.vie }); } }
+        const s0 = scenes.potager, boules = {}; for (const n of NOMS) { const o = creerBoule(n, leger); o.debout(0); o.g.visible = false; s0.add(o.g); boules[n] = o.vie; } s0.add(fx.vie.m, fx.vie.et, ...fx.vie.ronds, pts, jauge, maillet);
+        return { scenes, cameras: { cam }, brutes: [fx.brute], noms: { lieux, t, boules, fx: fx.vie, pts, jauge, maillet, jf: jauge.material.uniforms.f, jc: jauge.material.uniforms.c, U, uTrou: TR.uTrou }, plus: lieux.map(() => 0) }; },
+      vis, sc, pret, get b() { return b; }, get T() { return T; }, get ph() { return ph; }, get trou() { return trou; }, get J() { return J; }, get piste() { return piste; }, boules: creerBoule, NOMS, S, cam, choix, fx,
       async begin(k = 0, nb = 1) { vis.vite = 1; vis.fige = 1; combien = nb; $('.charge')?.remove(); lieuChoisi = k / 6 | 0; await jouerLieu(k / 6 | 0, k % 6); coupe = 1; }, vise() { viser(); coupe = 1; }, async sim(s, adresse = 1, jusqua) { vis.vite = 1; vis.fige = 1; auto.on = 1; auto.adresse = adresse; for (let i = 0; i < s * 60 && !(jusqua && (ph === jusqua || st === jusqua)); i++) { tour += 1 / 60; avance(1 / 60); if (i % 30 === 0) await 0; if (occupe) await new Promise(o => setTimeout(o, 5)); } auto.on = 0; },
       avance(s) { for (let i = 0; i < s * 60; i++) { tour += 1 / 60; avance(1 / 60); cadrer(1 / 60); } }, image(k = 1, dt = 1 / 60) { for (let i = 0; i < k; i++) { tour += dt; dessine(dt); } }, tend(a, F) { av = a; f = F; }, tirer, go() { vis.fige = 0; vis.vite = 0; der = performance.now(); } } };
 }

@@ -47,7 +47,7 @@ export function creerBoule(nom, leger) {
   mk(pose(peint(new THREE.IcosahedronGeometry(.2, 3), e.acc), 0, -.2, -1.08));
   const chute = new THREE.Vector3(), Q = new THREE.Quaternion(), Qc = new THREE.Quaternion(), ax = V(), E = new THREE.Euler(); let deb = 1, clin = rnd(1, 4), sq = 0, vq = 0, hx = 0, hz = 0, yaw = PI, tt = 0, rireT = 0, ouf = 0;
   const o = { g, nom, e, joie: 0, vise: 0, cache: false, regard: PI,
-    tape(f = 1) { vq -= 5.5 * f; }, rit(t = .8) { rireT = t; }, tourne, yeux,
+    tape(f = 1) { vq -= 5.5 * f; }, rit(t = .8) { rireT = t; }, tourne, yeux, vie: { g, corps, tourne, yeux, paup, rire, sourire, ore, pieds, mains },
     // b : la balle ; regard : l'angle où tourner la tête ; vise : à quel point on tire en arrière ; dir : vers où
     maj(b, dt, T, { regard = 0, vise = 0, dir = 0, roule = true, fixe = false } = {}) {
       tt += dt; const vx = b.v[0], vz = b.v[2], v = b.rel != null && b.sol ? b.rel : hypot(vx, vz), bouge = !fixe && (v > .55 || !b.sol) && roule; deb = mel(deb, bouge ? 0 : 1, 1 - exp(-dt * (bouge ? 16 : 6))); rireT = max(0, rireT - dt);

@@ -42,7 +42,7 @@ float dn=max(abs(q.x+.4*sin(q.y*.4))-12.5,abs(q.y+9.)-17.); vec2 c=fract(q/1.7);
   const mC = matiere({ roughness: .42, envMapIntensity: .8, side: THREE.DoubleSide }), mB = matiere({ roughness: .8 });
   const choco = greffe(new THREE.MeshPhysicalMaterial({ color: '#5a2814', roughness: .12, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1 }), { couleur: 'diffuseColor.rgb=mix(vec3(.15,.052,.022),vec3(.36,.145,.06),smoothstep(.3,.7,bf(vM.xz*.6+bf(vM.xz*.4+uT*.05)*2.)));', normale: 'vec2 e=vec2(.06,0.); vec2 w=vM.xz*.9+bf(vM.xz*.5+uT*.05); float a0=bf(w),ax=bf(w+e.xy),az=bf(w+e.yx); normal=normalize(normal+(viewMatrix*vec4(a0-ax,0.,a0-az,0.)).xyz*1.3);' });
   const verser = new THREE.MeshBasicMaterial();
-  return { anime(t) { fumee.forEach((h, i) => { const u = (t * .16 + i / 4) % 1; h.position.set(-10 + 4.9 + u * .8 + .4 * sin(u * 7 + i), 4 + u * 4.5, -29.6); h.scale.setScalar(1.6 + u * 3.4); h.material.opacity = .3 * sin(u * PI); }); },
+  return { vie: { fumee, mats: fumee.map(h => h.material) }, anime(t) { fumee.forEach((h, i) => { const u = (t * .16 + i / 4) % 1; h.position.set(-10 + 4.9 + u * .8 + .4 * sin(u * 7 + i), 4 + u * 4.5, -29.6); h.scale.setScalar(1.6 + u * 3.4); h.material.opacity = .3 * sin(u * PI); }); },
     autour({ S, mk }, T) {
       const pos = Object.fromEntries(Object.keys(DOUCEURS).map(k => [k, []])), pris = [], lac = T.eau != null, W = 6.6, L = 10.2, dansLac = (x, z, m) => lac && hypot(x, (z + 9.5) * W / L) < W + m;
       const tailles = { macaron: .8, fraise: .75, gateau: .85, biscuit: .85, guimauve: .5, sucre: .4, sucette: .8 }, past = ['#ff9fc0', '#a8e8b8', '#c8b0ff', '#ffd98a', '#9fdcff', '#ffb48a'];
