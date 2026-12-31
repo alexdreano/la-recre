@@ -1,6 +1,7 @@
 //! Lit un relevé (`relever.js`) : une tête en JSON, puis des suites de nombres et des images serrées.
 use serde::Deserialize; use std::collections::HashMap;
-#[derive(Deserialize, Clone, Debug)] pub struct Nombres { pub n: usize, pub pas: usize, #[serde(default)] pub mi: Vec<f64>, #[serde(default)] pub ma: Vec<f64>, pub bloc: usize, #[serde(default)] pub ex: bool }
+#[derive(Deserialize, Clone, Debug)] pub struct Nombres { pub n: usize, pub pas: usize, #[serde(default)] pub mi: Vec<f64>, #[serde(default)] pub ma: Vec<f64>, /// valeurs différentes possibles, moins une
+    #[serde(default)] pub crans: Vec<f64>, pub bloc: usize, #[serde(default)] pub ex: bool }
 #[derive(Deserialize, Clone, Debug)] pub struct Entiers { pub n: usize, pub bloc: usize }
 #[derive(Deserialize, Clone, Debug)] pub struct Forme { pub attributs: HashMap<String, Nombres>, pub indices: Option<Entiers>, pub sphere: Option<[f64; 4]>, pub tire: [i64; 2], pub exemplaires: i64 }
 #[derive(Deserialize, Clone, Debug)] pub struct Image { #[serde(default)] pub cible: Option<[u32; 2]>, #[serde(default)] pub l: u32, #[serde(default)] pub h: u32, #[serde(default)] pub srgb: bool, #[serde(default)] pub demis: bool, #[serde(default)] pub mips: bool, pub bords: usize, #[serde(default)] pub canaux: Vec<usize>, #[serde(default)] pub un: Vec<u8>, #[serde(default)] pub bloc: usize }
@@ -17,7 +18,8 @@ fn un() -> u32 { 1 }
 #[derive(Deserialize, Clone, Debug)] pub struct Scene { pub racine: usize, pub brume: Option<[f64; 5]>, pub fond: Option<[f64; 3]>, pub milieu: bool, pub force: f64, pub air: Option<Air>, pub rayons: f64, pub creux: f64, pub rayon: f64 }
 #[derive(Deserialize, Clone, Debug)] pub struct Squelette { pub noeuds: Vec<usize>, pub inverses: Nombres }
 #[derive(Deserialize, Clone, Debug)] pub struct Vue { #[serde(default)] pub fov: Option<f64>, pub pres: f64, pub loin: f64, pub p: [f64; 3], pub q: [f64; 4], #[serde(default)] pub aspect: Option<f64>, #[serde(default)] pub haut: Option<[f64; 4]>, #[serde(default)] pub zoom: Option<f64> }
-#[derive(Deserialize, Clone, Debug)] pub struct Tete { pub noeuds: Vec<Noeud>, pub formes: Vec<Forme>, pub matieres: Vec<Matiere>, pub images: Vec<Image>, pub programmes: Vec<Programme>, pub lignes: Vec<String>, pub partages: Vec<Partage>, pub scenes: HashMap<String, Scene>, pub noms: HashMap<String, i64>, pub mats: HashMap<String, Vec<usize>>, pub os: Vec<Squelette>, pub cameras: HashMap<String, Vue>, #[serde(default)] pub plus: serde_json::Value, #[serde(default)] pub textures: HashMap<String, Vec<i64>>, #[serde(default)] pub lointains: Option<Lointains>, #[serde(default)] pub poussieres: f64, pub blocs: Vec<(usize, usize)> }
+#[derive(Deserialize, Clone, Debug)] pub struct Tete { pub noeuds: Vec<Noeud>, pub formes: Vec<Forme>, pub matieres: Vec<Matiere>, pub images: Vec<Image>, pub programmes: Vec<Programme>, pub lignes: Vec<String>, pub partages: Vec<Partage>, pub scenes: HashMap<String, Scene>, pub noms: HashMap<String, i64>, pub mats: HashMap<String, Vec<usize>>, pub os: Vec<Squelette>, pub cameras: HashMap<String, Vue>, #[serde(default)] pub plus: serde_json::Value, #[serde(default)] pub textures: HashMap<String, Vec<i64>>, #[serde(default)] pub polices: HashMap<String, Lettres>, #[serde(default)] pub lointains: Option<Lointains>, #[serde(default)] pub poussieres: f64, pub blocs: Vec<(usize, usize)> }
+#[derive(Deserialize, Clone, Debug)] pub struct Lettres { pub taille: f64, pub l: usize, pub h: usize, pub signes: HashMap<char, (usize, usize, f64)>, pub bloc: usize }
 /// pour un jeu sans image finale à lui : où le flou commence, s'installe et finit
 #[derive(Deserialize, Clone, Copy, Debug)] pub struct Lointains { pub net: f64, pub vite: f64, pub fond: f64, pub flou: f64 }
 pub struct Releve { pub t: Tete, octets: Vec<u8>, debut: usize }
@@ -26,7 +28,7 @@ impl Releve {
     pub fn bloc(&self, i: usize) -> &[u8] { let (o, l) = self.t.blocs[i]; &self.octets[self.debut + o..self.debut + o + l] }
     pub fn nombres(&self, a: &Nombres) -> Vec<f32> {
         let b = self.bloc(a.bloc); let (n, pas) = (a.n, a.pas); let mut r = vec![0f32; n * pas]; if a.mi.is_empty() { for i in 0..n { for k in 0..pas { r[i * pas + k] = f32::from_le_bytes(std::array::from_fn(|o| b[(k * 4 + o) * n + i])); } } return r; }
-        for k in 0..pas { let (mi, e) = (a.mi[k], (a.ma[k] - a.mi[k]) / 65535.); let mut v = 0u16; for i in 0..n { v = v.wrapping_add(u16::from_le_bytes([b[k * 2 * n + i], b[(k * 2 + 1) * n + i]])); r[i * pas + k] = (mi + e * v as f64) as f32; } } r
+        for k in 0..pas { let (mi, e) = (a.mi[k], (a.ma[k] - a.mi[k]) / a.crans.get(k).copied().unwrap_or(65535.)); let mut v = 0u16; for i in 0..n { v = v.wrapping_add(u16::from_le_bytes([b[k * 2 * n + i], b[(k * 2 + 1) * n + i]])); r[i * pas + k] = (mi + e * v as f64) as f32; } } r
     }
     pub fn entiers(&self, a: &Entiers) -> Vec<u32> { let b = self.bloc(a.bloc); let n = a.n; let mut v = 0u32; (0..n).map(|i| { let z = u32::from_le_bytes(std::array::from_fn(|o| b[o * n + i])); v = v.wrapping_add((z >> 1) ^ (z & 1).wrapping_neg()); v }).collect() }
     /// une image, quatre octets par point

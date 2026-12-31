@@ -29,11 +29,12 @@ pub fn brute(c: &str) -> [f64; 3] { let n = u32::from_str_radix(c.trim_start_mat
 pub fn melc(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] { std::array::from_fn(|k| a[k] + (b[k] - a[k]) * t) }
 pub fn fois(a: [f64; 3], k: f64) -> [f64; 3] { a.map(|v| v * k) }
 #[derive(Clone, Copy, Debug)] pub struct Camera { pub p: V, pub q: Q, pub fov: f64, pub aspect: f64, pub pres: f64, pub loin: f64, pub zoom: f64, /// gauche, droite, haut, bas : une vue sans perspective
-    pub cadre: Option<[f64; 4]> }
+    pub cadre: Option<[f64; 4]>, /// l'image glissée d'une part de sa largeur, de sa hauteur (`setViewOffset`)
+    pub decale: [f64; 2] }
 impl Camera {
     pub fn vers(&mut self, but: V) { self.q = regarder(self.p, but, V(0., 1., 0.)); }
     pub fn place(&self) -> M { composer(self.p, self.q, V(1., 1., 1.)) } pub fn vue(&self) -> M { inverse(&self.place()) }
-    pub fn projection(&self) -> M { match self.cadre { Some([g, d, h, b]) => { let (dx, dy, cx, cy) = ((d - g) / 2. / self.zoom, (h - b) / 2. / self.zoom, (d + g) / 2., (h + b) / 2.); droite(cx - dx, cx + dx, cy + dy, cy - dy, self.pres, self.loin) } None => perspective(self.fov, self.aspect, self.pres, self.loin, self.zoom) } }
+    pub fn projection(&self) -> M { match self.cadre { Some([g, d, h, b]) => { let (dx, dy, cx, cy) = ((d - g) / 2. / self.zoom, (h - b) / 2. / self.zoom, (d + g) / 2., (h + b) / 2.); droite(cx - dx, cx + dx, cy + dy, cy - dy, self.pres, self.loin) } None => { let mut p = perspective(self.fov, self.aspect, self.pres, self.loin, self.zoom); p[8] += 2. * self.decale[0]; p[9] -= 2. * self.decale[1]; p } } }
     /// un point du monde sur l'image : de −1 à 1, vers la droite et le haut
     pub fn projeter(&self, v: V) -> V { point(&self.projection(), point(&self.vue(), v)) }
     /// la direction d'un rayon parti de l'œil, par un point de l'image
@@ -42,5 +43,5 @@ impl Camera {
 #[cfg(test)] mod essais { use super::*;
     #[test] fn une_matrice_et_son_inverse() { let m = composer(V(1., -2., 3.), euler(V(0.3, 1.2, -0.7), *b"YXZ"), V(1., 2., 0.5)); let r = mul(&m, &inverse(&m)); for k in 0..16 { assert!((r[k] - UN[k]).abs() < 1e-9); } }
     #[test] fn un_angle_d_euler_revient_de_sa_matrice() { let q = euler(V(0.3, 1.2, -0.7), *b"XYZ"); let r = qmatrice(&composer(V(0., 0., 0.), q, V(2., 1., 3.))); assert!((0..4).map(|k| q[k] * r[k]).sum::<f64>().abs() > 1. - 1e-9); }
-    #[test] fn la_camera_voit_ce_qu_elle_regarde() { let mut c = Camera { p: V(3., 4., 9.), q: [0., 0., 0., 1.], fov: 40., aspect: 1.5, pres: 0.1, loin: 100., zoom: 1., cadre: None }; let b = V(-2., 1., 0.); c.vers(b); let e = c.projeter(b); assert!(e.0.abs() < 1e-9 && e.1.abs() < 1e-9); let d = c.rayon(0.4, -0.2); let p = c.projeter(c.p + d * 7.); assert!((p.0 - 0.4).abs() < 1e-6 && (p.1 + 0.2).abs() < 1e-6); }
+    #[test] fn la_camera_voit_ce_qu_elle_regarde() { let mut c = Camera { p: V(3., 4., 9.), q: [0., 0., 0., 1.], fov: 40., aspect: 1.5, pres: 0.1, loin: 100., zoom: 1., cadre: None, decale: [0.; 2] }; let b = V(-2., 1., 0.); c.vers(b); let e = c.projeter(b); assert!(e.0.abs() < 1e-9 && e.1.abs() < 1e-9); let d = c.rayon(0.4, -0.2); let p = c.projeter(c.p + d * 7.); assert!((p.0 - 0.4).abs() < 1e-6 && (p.1 + 0.2).abs() < 1e-6); }
 }

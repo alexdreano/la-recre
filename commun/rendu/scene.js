@@ -11,7 +11,7 @@ export async function ouvrirScene(root, { module, dossier, tactile, densite = 1.
 }
 export function piloter(root, moteur, toile, { image, arret = () => false, densite = 1.5, tactile = false }) {
   let raf = 0, avant = 0, k = 1, aTailler = true, mort = false; const finesse = creerFinesse(v => { k = v; aTailler = true; }), retailler = () => { aTailler = true; }; addEventListener('resize', retailler);
-  const tailler = () => { const [l, h, r] = mesure(root, densite, k); if (toile.width !== l || toile.height !== h) { toile.width = l; toile.height = h; moteur.tailler(l, h); } moteur.fenetre?.(root.clientWidth || innerWidth, root.clientHeight || innerHeight); moteur.soigner(ECHELLE || Math.min(1, Math.max(.67, 1.25 / r)), tactile); };
+  const tailler = () => { const [l, h, r] = mesure(root, densite, k); if (toile.width !== l || toile.height !== h) { toile.width = l; toile.height = h; moteur.tailler(l, h); } moteur.fenetre?.(root.clientWidth || innerWidth, root.clientHeight || innerHeight); moteur.densite?.(r); moteur.soigner(ECHELLE || Math.min(1, Math.max(.67, 1.25 / r)), tactile); };
   function boucle(t) {
     if (mort) return; raf = requestAnimationFrame(boucle); const dt = Math.min(.04, Math.max(0, (t - avant) / 1000)); avant = t; const calme = arret(); if (calme && !aTailler) return; /* en pause, rien ne se calcule */ if (aTailler) { aTailler = false; tailler(); } image(calme ? 0 : dt); moteur.dessiner(); finesse.image(t, !calme);
     if (moteur.perdue) { mort = true; const f = () => document.hidden ? document.addEventListener('visibilitychange', f, { once: true }) : location.reload(); setTimeout(f, 300); } // la carte graphique a oublié la scène (téléphone en veille)

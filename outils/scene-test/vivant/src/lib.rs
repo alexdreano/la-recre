@@ -1,7 +1,7 @@
 //! Le socle des jeux dont le décor a été relevé une fois pour toutes (`relever.mjs`) : le fichier (`releve`), les objets qu'on bouge (`monde`), leur dessin par le peintre du théâtre (`toile`).
 //! Un jeu n'écrit que ses règles et ses mouvements : il ouvre le relevé, retrouve ses objets par leur nom, et les déplace. Aucune plateforme ici ; voir `../pop` pour un exemple complet.
-pub mod calcul; pub mod monde; pub mod releve; pub mod toile;
-pub use calcul::*; pub use monde::*; pub use scene_paf::{geo::{amorti, b01, borne, doux, mel, V}, horloge::{De, Horloge}}; pub use toile::{Image, Passe, Toile};
+pub mod calcul; pub mod monde; pub mod peinture; pub mod releve; pub mod toile;
+pub use calcul::*; pub use monde::*; pub use peinture::*; pub use scene_paf::{geo::{amorti, b01, borne, doux, mel, V}, horloge::{De, Horloge}}; pub use toile::{Image, Passe, Toile};
 /// ce qu'un jeu sait faire. Ni carte graphique, ni son, ni page
 pub trait Regles {
     /// `dt` : durée de l'image, en secondes. `touches` : une par bit, au choix du jeu. `aspect` : largeur sur hauteur

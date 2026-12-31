@@ -91,10 +91,6 @@ const POSES = {
     const { creerKart, PILOTES } = await import('../games/vroum/kart.js'), k = creerKart(PILOTES[0], 1); k.ecoule(1, .8, .1); for (const r of k.roues) if (r.avant) r.pivot.rotation.y = .35; k.tete.rotation.y = .1;
     return { o: k.g, az: 32, el: 13, fond: '#2f8fd6', rond: '#cdeeff', haut: .88 };
   },
-  async badaboum(T) {
-    const { fabriquer } = await import('../games/badaboum/objets.js'), v = fabriquer('vache'), g = fabriquer('gateau'); g.g.position.y = 1.68; g.g.scale.set(.6, .5, .6); v.tete.scale.setScalar(1.55);
-    return { o: groupe(T, v.g, g.g), az: 24, el: 8, fond: '#c0793c', rond: '#ffecd0', haut: .92 };
-  },
   async ding(T) {
     const F = await import('../games/ding/formes.js'), { creerAttractions } = await import('../games/ding/attractions.js'), A = creerAttractions(new T.Scene()), bat = A.bat[0].g;
     const peau = F.toile(1024, 512, (g, w, h) => { const b = (c, a, z) => { g.fillStyle = c; g.fillRect(0, h * a, w, h * (z - a)); }; b('#1d4fe0', 0, 1); b('#fffaf0', .41, .59); b('#ffc94a', .37, .41); b('#ffc94a', .59, .63); b('#fffaf0', 0, .13); b('#fffaf0', .87, 1); }), m = new T.Mesh(new T.SphereGeometry(1, 64, 48), new T.MeshPhysicalMaterial({ map: peau, roughness: .2, clearcoat: 1, clearcoatRoughness: .06 }));
