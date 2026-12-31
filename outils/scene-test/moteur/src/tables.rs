@@ -5,7 +5,12 @@ pub fn faut_il(app: &wgpu::Device) -> bool { app.limits().max_storage_buffers_pe
 /// remplace `objets`, déclaré par `declaration`, par une image de `points` points par objet ; `champs` : ceux de la structure, `mat4x4f` (quatre points) ou rien (un seul)
 pub fn sans_tampon(t: &str, declaration: &str, points: usize, champs: &[&str]) -> String {
     assert!(!t.contains(" objets: ") || t.contains(declaration), "les objets ont changé de déclaration"); let mut k = 0; let mut lit = || { k += 1; format!("textureLoad(objetsT, c + vec2i({}, 0), 0)", k - 1) }; let l = champs.iter().map(|c| if c.is_empty() { lit() } else { format!("{c}({}, {}, {}, {})", lit(), lit(), lit(), lit()) }).collect::<Vec<_>>().join(", "); assert_eq!(k, points);
-    crochets(&t.replace(declaration, &format!("@group(2) @binding(2) var objetsT: texture_2d<f32>;\nfn objet_(i: u32) -> Objet {{ let c = vec2i(i32(i % {PAR_RANG}u) * {points}, i32(i / {PAR_RANG}u)); return Objet({l}); }}")), "objets", "objet_")
+    crochets(&sans_masque(t).replace(declaration, &format!("@group(2) @binding(2) var objetsT: texture_2d<f32>;\nfn objet_(i: u32) -> Objet {{ let c = vec2i(i32(i % {PAR_RANG}u) * {points}, i32(i / {PAR_RANG}u)); return Objet({l}); }}")), "objets", "objet_")
+}
+/// WebGL 2 ne laisse pas un programme choisir, parmi les quatre points d'un pixel, ceux qu'il couvre : une feuille est là ou n'y est pas, et ce qui s'efface au loin s'efface point par point
+pub fn sans_masque(t: &str) -> String {
+    if !t.contains("@builtin(sample_mask)") { return t.into(); } let mut s = t.replace(", @builtin(sample_mask) points: u32", "").replace("if (a < .3) { discard; }", "if (a < .5) { discard; }").replace("if (k == 0u) { discard; }", "if (a < grain) { discard; }");
+    while let Some(k) = s.find(", POINTS[") { let a = k + ", POINTS[".len(); let mut n = 1; let mut f = a; for (j, c) in s[a..].char_indices() { match c { '[' => n += 1, ']' => n -= 1, _ => {} } if n == 0 { f = a + j; break; } } s.replace_range(k..=f, ""); } s
 }
 /// `de[x]` devient `vers(u32(x))`
 pub fn crochets(t: &str, de: &str, vers: &str) -> String {
