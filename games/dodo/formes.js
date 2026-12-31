@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 export { THREE };
+// pour le relevé : les bois peints par la carte graphique, le même hasard d'une chambre à l'autre, les morceaux d'un décor avant leur fusion
+export const RELEVE = { bois: [], actif: false, vus: new Map(), memo: new Map() }; const memo = (k, f) => { if (!RELEVE.actif) return f(); if (!RELEVE.memo.has(k)) RELEVE.memo.set(k, f()); return RELEVE.memo.get(k); };
+export { memo };
 export const PI = Math.PI, C = c => new THREE.Color(c), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mel = (a, b, t) => a + (b - a) * t, doux = (a, b, v) => { v = borne((v - a) / (b - a)); return v * v * (3 - 2 * v); }, appr = (dt, k) => 1 - Math.exp(-dt * k);
 export const rebond = t => t >= 1 ? 1 : 1 - Math.pow(2, -9 * t) * Math.cos(t * 9.5); // va un peu trop loin, puis revient
 export const toile = (w, h, f, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -25,7 +28,7 @@ export function bois(R, { px, py, dim, lames = 0, clair, moyen, fonce, seed = 0,
       vec2 cn=vec2(floor(q.x/5.3)+.5,0.)*5.3; cn.y=q.y-p.y+(id+.35+.3*h21(vec2(cn.x,id)))*max(l,1.6); cn.x+=(h21(vec2(cn.x,id+7.))-.5)*3.; float no=h21(vec2(cn.x,id+1.))>.62?1.:0.; vec2 dn=(q-cn)*vec2(.55,1.35); float rn=length(dn); float inf=no*exp(-rn*rn*9.);
       float an=(q.y*1.25+dev+inf*.85)*8.5; float w=.5+.5*sin(an*1.7+sin(an*.6)*1.4); w=pow(w,1.7); float fib=n2(vec2(q.x*2.4,q.y*95.))*.55+n2(vec2(q.x*7.,q.y*210.))*.45; float pore=smoothstep(.76,.97,n2(vec2(q.x*4.2,q.y*70.)))*(.35+.65*w); float tache=fbm(q*vec2(.45,.9));
       ${relief ? 'float h=.62-.22*w-.2*pore+.12*fib; h*=mix(.35,1.,joint); h-=bord*.12; float r=.40+.22*w+.16*pore+.12*tache; gl_FragColor=vec4(h,clamp(r,0.,1.),0.,1.);' : 'vec3 col=mix(a,b,clamp(w*.62+tache*.42-.1,0.,1.)); col=mix(col,c,clamp(pore*.5+inf*.8*smoothstep(.55,.0,rn)+(fib-.5)*.2,0.,.9)); col*=.86+.3*g+.12*(fib-.5); col*=mix(.22,1.,joint)*(1.-bord*.2); gl_FragColor=vec4(col,1.);'} }` });
-  passe(R, m, rt); m.dispose(); return t;
+  passe(R, m, rt); RELEVE.bois.push({ m, t }); return t;
 }
 
 /* ── Matières : un liseré de lune souligne les contours et détache les objets du fond ── */
@@ -57,9 +60,10 @@ const enBois = garde((k, c, verni, r) => matiere({ base: 'MeshPhysicalMaterial',
 export const hetre = (c = '#fff') => enBois('hetre', c, .25, .5), noyer = (c = '#fff') => enBois('noyer', c, .3, .48), acajou = (c = '#fff') => enBois('acajou', c, .35, .44), peint = c => enBois('blanc', c, .45, .42);
 
 /* ── Modelage : l'origine est toujours sous l'objet, au centre (sauf boule et tore : au milieu) ── */
+const offre = s => { if (!RELEVE.actif) return [Math.random() * 3, Math.random() * 3]; const k = [s.x, s.y, s.z].map(v => v.toFixed(3)).join(), n = (RELEVE.vus.get(k) || 0) + 1; RELEVE.vus.set(k, n); const h = Math.abs(Math.sin(s.x * 12.9 + s.y * 78.2 + s.z * 37.7 + n * 4.13) * 43758.5); return [h % 3, h * 7.31 % 3]; };
 // le fil du bois suit la plus grande longueur ; les faces ne sont jamais étirées
 export function grain(g, k = .25) {
-  g = g.index ? g : g; g.computeBoundingBox(); const s = g.boundingBox.getSize(V()), lx = s.x >= s.y && s.x >= s.z ? 0 : s.y >= s.z ? 1 : 2, p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), a = Math.random() * 3, b = Math.random() * 3, P = [0, 0, 0], N = [0, 0, 0];
+  g = g.index ? g : g; g.computeBoundingBox(); const s = g.boundingBox.getSize(V()), lx = s.x >= s.y && s.x >= s.z ? 0 : s.y >= s.z ? 1 : 2, p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), [a, b] = offre(s), P = [0, 0, 0], N = [0, 0, 0];
   for (let i = 0; i < p.count; i++) { P[0] = p.getX(i); P[1] = p.getY(i); P[2] = p.getZ(i); N[0] = Math.abs(n.getX(i)); N[1] = Math.abs(n.getY(i)); N[2] = Math.abs(n.getZ(i)); const f = N[0] > N[1] && N[0] > N[2] ? 0 : N[1] > N[2] ? 1 : 2, ax = [0, 1, 2].filter(q => q !== f); let u = ax[0], v = ax[1]; if (v === lx) [u, v] = [v, u]; uv[i * 2] = P[u] * k + a; uv[i * 2 + 1] = P[v] * k + b + f * .37; }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
 }
@@ -81,6 +85,7 @@ export const sansOmbre = o => { o.traverse(m => { m.castShadow = false; }); retu
 
 // Fusionne un décor fixe : un seul dessin par matière
 export function fusion(g) {
+  if (RELEVE.actif) { g.userData.afondre = true; return g; }
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), P = new Map(), reste = []; g.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh || o.material.transparent || Array.isArray(o.material)) return reste.push(o); const k = o.material.uuid + o.castShadow + o.receiveShadow; if (!P.has(k)) P.set(k, { m: o.material, o, L: [] }); const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld).applyMatrix4(inv); for (const a of Object.keys(q.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a) || (a === 'color' && !o.material.vertexColors)) q.deleteAttribute(a); P.get(k).L.push(q); });
   const f = new THREE.Group(); for (const { m, o, L } of P.values()) { const x = new THREE.Mesh(mergeGeometries(L), m); x.castShadow = o.castShadow; x.receiveShadow = o.receiveShadow; L.forEach(q => q.dispose()); f.add(x); } for (const o of reste) { o.updateMatrixWorld(); const mw = o.matrixWorld.clone(); o.removeFromParent(); f.add(o); o.matrix.copy(inv.clone().multiply(mw)); o.matrix.decompose(o.position, o.quaternion, o.scale); } return f;
 }
