@@ -16,10 +16,11 @@ pub struct Alea(u32); impl Alea { pub fn nouveau(g: u32) -> Alea { Alea(g) }
 /// ce qui vient d'arriver au joueur i (−1 : aux deux) ; f : force ; j : qualité ; k : numéro ; v : valeur
 #[derive(Clone, Copy, Default, Debug)] pub struct Evt { pub q: &'static str, pub i: i32, pub f: f64, pub j: f64, pub k: usize, pub v: f64, pub x: f64, pub y: f64, pub z: f64 }
 /// ce que tous les duels ont en commun ; but : points pour gagner ; reste : le répit après un point
-pub struct Base { pub r: Alea, pub t: f64, pub pts: [i32; 2], pub fini: bool, pub gagnant: i32, pub ev: Vec<Evt>, pub reste: f64, pub but: i32, pub duree: f64, souffle: f64, av: [Main; 2] }
+pub struct Base { pub r: Alea, pub t: f64, pub pts: [i32; 2], pub fini: bool, pub gagnant: i32, /// qui vient de marquer
+    pub dernier: i32, pub ev: Vec<Evt>, pub reste: f64, pub but: i32, pub duree: f64, souffle: f64, av: [Main; 2] }
 impl Base {
     fn dit(&mut self, q: &'static str, i: i32) { self.ev.push(Evt { q, i, ..Evt::default() }); } fn dire(&mut self, e: Evt) { self.ev.push(e); }
-    fn point(&mut self, i: usize, v: f64) { self.pts[i] += 1; self.dire(Evt { q: "point", i: i as i32, v, ..Evt::default() }); self.reste = self.souffle; }
+    fn point(&mut self, i: usize, v: f64) { self.pts[i] += 1; self.dernier = i as i32; self.dire(Evt { q: "point", i: i as i32, v, ..Evt::default() }); self.reste = self.souffle; }
     fn finir(&mut self) { self.fini = true; let [a, b] = self.pts; self.gagnant = if a > b { 0 } else if b > a { 1 } else { -1 }; self.dit("fin", self.gagnant); }
     /// celui qui est le plus loin gagne ; trop près l'un de l'autre, égalité
     fn devant(&mut self, a: f64, b: f64, marge: f64) { if (a - b).abs() > marge { self.pts[(a <= b) as usize] = 1; } self.finir(); }
@@ -29,7 +30,7 @@ impl Base {
 pub trait Regle { fn manche(&mut self, _: &mut Base) {} fn jeu(&mut self, b: &mut Base, dt: f64, e: &[Geste; 2]); fn repos(&mut self, _: &mut Base, _: f64) {} fn robot(&mut self, b: &mut Base, i: usize, n: usize, m: &mut Memo) -> Main; }
 macro_rules! duels { ($($n:ident $id:literal $but:literal $duree:literal $souffle:literal),* $(,)?) => {
     pub enum Jeu { $($n($n)),* } pub const NOMS: [&str; 11] = [$($id),*];
-    impl Duel { pub fn nouveau(id: usize, graine: u32) -> Duel { let mut b = Base { r: Alea::nouveau(graine), t: 0., pts: [0; 2], fini: false, gagnant: -1, ev: vec![], reste: 0., but: i32::MAX, duree: 0., souffle: 1.9, av: [RIEN; 2] }; let mut k = 0; $( if id == k { b.but = $but; b.duree = $duree; b.souffle = $souffle; let j = Jeu::$n($n::nouveau(&mut b)); return Duel { id, b, j }; } k += 1; )* panic!("duel {k}") } fn sorte(&mut self) -> (&mut Base, &mut dyn Regle) { (&mut self.b, match &mut self.j { $(Jeu::$n(x) => x),* }) } }
+    impl Duel { pub fn nouveau(id: usize, graine: u32) -> Duel { let mut b = Base { r: Alea::nouveau(graine), t: 0., pts: [0; 2], fini: false, gagnant: -1, dernier: -1, ev: vec![], reste: 0., but: i32::MAX, duree: 0., souffle: 1.9, av: [RIEN; 2] }; let mut k = 0; $( if id == k { b.but = $but; b.duree = $duree; b.souffle = $souffle; let j = Jeu::$n($n::nouveau(&mut b)); return Duel { id, b, j }; } k += 1; )* panic!("duel {k}") } fn sorte(&mut self) -> (&mut Base, &mut dyn Regle) { (&mut self.b, match &mut self.j { $(Jeu::$n(x) => x),* }) } }
 } }
 // l'ordre est celui de la fiche de choix
 duels! { Tambour "tambour" 3 40. 1.9, Corde "corde" 999 36. 1.9, Canards "canards" 999 32. 1.9, Oreillers "oreillers" 2 42. 1.9, Sacs "sacs" 999 45. 1.9, Chaise "chaise" 3 70. 2.1, Lucioles "lucioles" 999 34. 1.9, Tarte "tarte" 3 60. 2.2, Luge "luge" 999 48. 1.9, Ballon "ballon" 3 60. 2., Neige "neige" 999 50. 1.9 }
@@ -70,7 +71,7 @@ fn tomber(b: &mut Base, t: [bool; 2], nul: f64, mut chute: impl FnMut(usize)) { 
 
 /* ── 2. La corde : tirer quand le cercle se referme, au-dessus de la boue ── */
 /// p : −1, le joueur 0 a gagné ; 1, le joueur 1
-pub struct Corde { pub p: f64, pub v: f64, pub coup: [f64; 2], pub glisse: [f64; 2], battre: f64, per: f64, k: i64, fait: [bool; 2], sonne: i64 }
+pub struct Corde { pub p: f64, pub v: f64, pub coup: [f64; 2], pub glisse: [f64; 2], pub battre: f64, per: f64, k: i64, fait: [bool; 2], sonne: i64 }
 impl Corde { fn nouveau(_: &mut Base) -> Self { Corde { p: 0., v: 0., coup: [0.; 2], glisse: [0.; 2], battre: 1.5, per: 0.95, k: 0, fait: [false; 2], sonne: -1 } }
     /// place du cercle : 1 au loin, 0 quand il faut tirer
     pub fn cercle(&self, t: f64) -> f64 { (self.battre - t) / self.per } }
@@ -136,7 +137,7 @@ impl Regle for Oreillers {
 
 /* ── 5. La course en sac : rebondir pile à l'arrivée au sol donne de l'élan ; appuyer en l'air fait trébucher ── */
 /// air : où en est le saut ; x0, lg : départ et longueur ; tr : trébuche ; gr : grimpe la haie ; arr : heure d'arrivée
-#[derive(Clone, Copy, Default)] pub struct Sauteur { pub x: f64, pub air: f64, pub x0: f64, pub lg: f64, pub sol: f64, pub elan: f64, pub tr: f64, pub gr: f64, haie: usize, attend: bool, rate: bool, pub arr: f64 }
+#[derive(Clone, Copy, Default)] pub struct Sauteur { pub x: f64, pub air: f64, pub x0: f64, pub lg: f64, pub sol: f64, pub elan: f64, pub tr: f64, pub gr: f64, pub haie: usize, attend: bool, rate: bool, pub arr: f64 }
 #[derive(Default)] pub struct Sacs { pub o: [Sauteur; 2] }
 impl Sacs { pub const L: f64 = 46.; pub const HAIES: [f64; 4] = [12., 22., 32., 40.]; pub const VOL: f64 = 0.44; fn nouveau(_: &mut Base) -> Self { Self::default() }
     fn saute(&mut self, b: &mut Base, i: usize, q: i32) {
@@ -158,7 +159,7 @@ impl Regle for Sacs {
 
 /* ── 6. La chaise : on tourne en musique ; quand elle s'arrête, le premier assis marque ── */
 /// joue : la musique ; assis : qui (2 : les deux) ; sol : temps par terre
-pub struct Chaise { pub a: f64, n: i64, mus: f64, tm: f64, pub joue: bool, pub ralenti: f64, faux: f64, pub assis: i32, pub sol: [f64; 2], stop: f64 }
+pub struct Chaise { pub a: f64, pub n: i64, mus: f64, tm: f64, pub joue: bool, pub ralenti: f64, faux: f64, pub assis: i32, pub sol: [f64; 2], stop: f64 }
 impl Chaise { pub const R: f64 = 1.75; fn nouveau(b: &mut Base) -> Self { let mut t = Chaise { a: 0., n: 0, mus: 0., tm: 0., joue: true, ralenti: 0., faux: -1., assis: -1, sol: [0.; 2], stop: 0. }; t.manche(b); t } }
 impl Regle for Chaise {
     fn manche(&mut self, b: &mut Base) { self.n += 1; self.mus = b.r.h(2.6, 6.4) + if b.r.un() < 0.25 { 1.6 } else { 0. }; self.tm = 0.; self.joue = true; self.ralenti = 0.; self.faux = if self.n > 1 && b.r.un() < 0.6 { b.r.h(1.4, self.mus - 0.8) } else { -1. }; self.assis = -1; self.sol = [0.; 2]; b.dit("musique", -1); }
@@ -176,7 +177,7 @@ impl Regle for Chaise {
 /* ── 7. Les lucioles : on court tout seul, on tourne à gauche ou à droite ── */
 #[derive(Clone, Copy, Default)] pub struct Coureur { pub x: f64, pub z: f64, pub a: f64, pub v: f64, pub sonne: f64, pub prend: f64 }
 /// ne : elle naît ; or : la grosse, qui vaut trois ; partie : attrapée pour de bon
-#[derive(Clone, Copy, Default)] pub struct Luciole { pub x: f64, pub z: f64, a: f64, da: f64, pub or: bool, pub ne: f64, pub y: f64, pub partie: bool }
+#[derive(Clone, Copy, Default)] pub struct Luciole { pub x: f64, pub z: f64, pub a: f64, da: f64, pub or: bool, pub ne: f64, pub y: f64, pub partie: bool }
 pub struct Lucioles { pub o: [Coureur; 2], pub l: Vec<Luciole>, or: f64 }
 impl Lucioles { pub const R: f64 = 4.1;
     fn nouveau(b: &mut Base) -> Self { let mut t = Lucioles { o: [-1., 1.].map(|s| Coureur { x: s * 2.6, a: -s * PI / 2., ..Coureur::default() }), l: vec![], or: 11. }; for _ in 0..6 { let l = t.neuve(b, false); t.l.push(l); } t }
@@ -214,7 +215,7 @@ impl Regle for Tarte {
 /* ── 9. La luge : deux boutons pour tourner, une pente en miroir, éviter les sapins ── */
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Sorte { Sapin, Neige, Roche } #[derive(Clone, Copy)] pub struct Obstacle { pub x: f64, pub y: f64, pub t: Sorte }
 /// c : de combien elle tourne ; vus, pris : les obstacles et les flocons déjà touchés
-#[derive(Clone, Default)] pub struct Lugeur { pub x: f64, pub y: f64, pub v: f64, pub c: f64, pub choc: f64, pub bonus: f64, vus: Vec<bool>, pris: Vec<bool> }
+#[derive(Clone, Default)] pub struct Lugeur { pub x: f64, pub y: f64, pub v: f64, pub c: f64, pub choc: f64, pub bonus: f64, vus: Vec<bool>, pub pris: Vec<bool> }
 pub struct Luge { pub o: [Lugeur; 2], pub obs: Vec<Obstacle>, pub fl: Vec<[f64; 2]>, tc: f64 }
 impl Luge { pub const L: f64 = 270.; pub const W: f64 = 5.2;
     /// la pente est la même des deux côtés : chaque obstacle a son reflet
@@ -255,7 +256,7 @@ impl Regle for Ballon {
 }
 
 /* ── 11. Un, deux, trois, neige : avancer dans le dos du hibou, ne plus bouger quand il regarde ── */
-#[derive(Clone, Copy, PartialEq)] pub enum Hibou { Dos, Tourne, Voit } #[derive(Clone, Copy, Default)] pub struct Marcheur { pub x: f64, pub v: f64, pub vu: f64, x0: f64 }
+#[derive(Clone, Copy, PartialEq)] pub enum Hibou { Dos, Tourne, Voit } #[derive(Clone, Copy, Default)] pub struct Marcheur { pub x: f64, pub v: f64, pub vu: f64, pub x0: f64 }
 pub struct Neige { pub o: [Marcheur; 2], pub ph: Hibou, pub u: f64, pub d: f64, n: i64 } impl Neige { pub const L: f64 = 13.; fn nouveau(b: &mut Base) -> Self { Neige { o: Default::default(), ph: Hibou::Dos, u: 0., d: b.r.h(1.6, 2.6), n: 0 } } }
 impl Regle for Neige {
     fn jeu(&mut self, b: &mut Base, dt: f64, e: &[Geste; 2]) {
