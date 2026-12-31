@@ -1,5 +1,5 @@
 //! Plouf : chaque bond joue une note et mène l'orchestre jusqu'au suivant. Repris de games/plouf/rust/jeu.js et musique.js.
-use super::airs::{Mes, air}; use crate::{cadre::*, son::*}; use plouf::vue::Partie; use scene_paf::{scene::Etat, table::Regles}; use std::{collections::HashMap, sync::Arc};
+use super::airs::{Mes, air}; use crate::{cadre::*, son::*}; use plouf::vue::Partie; use scene_paf::table::Regles; use std::{collections::HashMap, sync::Arc};
 /// l'air de chaque heure, et de combien de demi-tons il monte ; après la neuvième, les quatre dernières reviennent
 const AIRS: [(&str, f64); 9] = [("matin", 0.), ("matin", 2.), ("soir", 0.), ("soir", -2.), ("nuit", 0.), ("orage", 0.), ("orage", 2.), ("nuit", 3.), ("orage", -2.)];
 fn rang(n: usize) -> usize { if n < 9 { n } else { 5 + (n - 5) % 4 } }
@@ -61,11 +61,11 @@ impl Orchestre {
     fn fin(&mut self, neuf: bool) { let v = self.voix(); let t = self.ton; let l: &[usize] = if neuf { &[0, 1, 2, 3, 4, 5, 6] } else { &[4, 2, 1, 0] }; for (j, k) in l.iter().enumerate() { let n = v[(*k).min(v.len() - 1)] + t; let at = 0.15 + j as f64 * 0.13; self.frapper(false, n, 0.32, at, 0., false); if neuf { self.frapper(true, n + 12., 0.1, at, 0., false); } } }
 }
 struct Plouf { p: Partie, o: Orchestre, calme: f64, eclair: f64, auto: Option<f64> }
-pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let (s, p) = plouf::vue::ouvrir(o, graine)?; Ok((s, Box::new(Plouf { p, o: Orchestre::nouveau(c.son.clone()), calme: 0., eclair: 0., auto: None }))) }
+pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let (s, p) = plouf::vue::ouvrir(o, graine)?; Ok((Decor::Scene(Box::new(s)), Box::new(Plouf { p, o: Orchestre::nouveau(c.son.clone()), calme: 0., eclair: 0., auto: None }))) }
 fn ton_record(c: &Cadre) -> String { if c.best > 0. { format!("Ton record : {}", nf(c.best)) } else { String::new() } }
 impl Plouf { fn fin(&mut self, c: &mut Cadre) { let t = self.p.tableau(); let neuf = c.record(t[0]); c.vue.phase = Phase::Fin; self.calme = 2.4; c.fiche(Fiche { titre: nf(t[0]), record: if neuf { "Nouveau record !".into() } else { ton_record(c) }, lignes: vec![format!("{} saut{}, {} couronne{}", t[4], s(t[4]), t[3], s(t[3]))], rangs: vec![vec![principal("rejouer", "Rejouer"), quitter()]], ..Fiche::default() }); self.o.fin(neuf); } }
 impl Jeu for Plouf {
-    fn image(&self) -> &Etat { self.p.etat() }
+    fn image(&mut self) -> Image<'_> { Image::Scene(self.p.etat()) }
     fn accueil(&mut self, c: &mut Cadre) -> Fiche { c.vue.capsules.clear(); self.o.air(0, true); Fiche { titre: "Plouf".into(), lignes: vec!["Chaque bond joue une note.".into(), "Cinq fleurs, et le ciel change.".into()], gestes: vec![geste("cote", "se déplacer"), geste("a", "tirer la langue : lucioles, libellules, frelons")], record: ton_record(c), rangs: vec![vec![principal("jouer", "Jouer"), quitter()]], ..Fiche::default() } }
     fn commencer(&mut self, _: &mut Cadre) { self.p.commencer(); self.o.air(0, true); }
     fn pause(&mut self, oui: bool, _: &mut Cadre) { self.p.pause(oui); if oui { self.p.viser(None); self.o.taire(0.25); } }

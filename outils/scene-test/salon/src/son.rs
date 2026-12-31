@@ -6,10 +6,12 @@ pub fn midi(n: f64) -> f64 { 440. * 2f64.powf((n - 69.) / 12.) }
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Forme { Rond, Triangle, Carre, Scie }
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Filtre { Grave, Aigu, Bande }
 /// par où passe un son : bruitages, musique du jeu, ou tout droit vers la sortie
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Bus { Jeu, Musique, Porte, Direct }
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Bus { Jeu, Musique, Porte, Direct, /// musique avec un peu de salle, que `Son::doux` fait entrer et sortir en fondu
+    Doux }
 /// une note : de `f` à `vers`. `t` : instant donné par `Son::maintenant`, sinon tout de suite ; `at` : retard en secondes
-#[derive(Clone, Copy, Debug)] pub struct Ton { pub f: f64, pub vers: f64, pub forme: Forme, pub dur: f64, pub vol: f64, pub at: f64, pub t: Option<f64>, pub attaque: f64, pub salle: bool, pub bus: Bus }
-pub const TON: Ton = Ton { f: 440., vers: 0., forme: Forme::Rond, dur: 0.1, vol: 0.2, at: 0., t: None, attaque: 0.004, salle: false, bus: Bus::Jeu };
+#[derive(Clone, Copy, Debug)] pub struct Ton { pub f: f64, pub vers: f64, pub forme: Forme, pub dur: f64, pub vol: f64, pub at: f64, pub t: Option<f64>, pub attaque: f64, /// monte et redescend tout droit, comme une nappe, au lieu de s'éteindre comme une cloche
+    pub nappe: bool, pub salle: bool, pub bus: Bus }
+pub const TON: Ton = Ton { f: 440., vers: 0., forme: Forme::Rond, dur: 0.1, vol: 0.2, at: 0., t: None, attaque: 0.004, nappe: false, salle: false, bus: Bus::Jeu };
 /// un souffle bref, filtré
 #[derive(Clone, Copy, Debug)] pub struct Bruit { pub f: f64, pub vers: f64, pub filtre: Filtre, pub q: f64, pub dur: f64, pub vol: f64, pub at: f64, pub t: Option<f64>, pub attaque: f64, pub salle: bool, pub bus: Bus }
 pub const BRUIT: Bruit = Bruit { f: 2000., vers: 0., filtre: Filtre::Aigu, q: 0.8, dur: 0.1, vol: 0.2, at: 0., t: None, attaque: 0.002, salle: false, bus: Bus::Jeu };
@@ -23,7 +25,7 @@ impl Bande {
 }
 /// la musique voulue : une bande, une boucle, un volume. `fondu` : secondes pour passer d'un morceau à l'autre
 #[derive(Clone)] struct Air { nom: String, bande: Option<Arc<Bande>>, debut: f64, long: f64, fondu: f64 }
-enum Ordre { Ton(Ton, f64), Bruit(Bruit, f64), Lire(Lecture), Relacher(f64, f64, u8), Air(Option<Air>), Niveau(f64), Souffle(usize, Filtre, f64, f64, f64, f64), Reglage(u8), Vider }
+enum Ordre { Ton(Ton, f64), Bruit(Bruit, f64), Lire(Lecture), Relacher(f64, f64, u8), Air(Option<Air>), Niveau(f64), Souffle(usize, Filtre, f64, f64, f64, f64), Reglage(u8), Doux(bool), Vider }
 
 /// ce que tient un jeu
 #[derive(Clone)] pub struct Son { file: Arc<Mutex<Vec<Ordre>>>, temps: Arc<AtomicU64>, joue: Arc<AtomicBool>, taux: f64, des: Arc<Mutex<(u64, HashMap<(u32, u32), Arc<Bande>>)>>, bandes: Arc<Mutex<Bandes>> }
@@ -55,6 +57,7 @@ impl Son {
     /// demande un enregistrement à garder ; `#` devant son nom : il ne sera pas jeté quand la musique change
     pub fn vouloir(&self, nom: &str) { self.bandes.lock().unwrap().vouloir(nom); }
     pub fn bande(&self, nom: &str) -> Option<Arc<Bande>> { self.bandes.lock().unwrap().pretes.get(nom).cloned() }
+    pub fn doux(&self, oui: bool) { self.dire(Ordre::Doux(oui)); }
     /// 0 : musique et sons ; 1 : sons du jeu ; 2 : rien
     pub fn regler(&self, r: u8) { self.dire(Ordre::Reglage(r)); }
     /// le jeu se ferme : tout s'arrête et les enregistrements sont rendus
@@ -72,8 +75,8 @@ impl Tamis {
     fn passer(&mut self, v: f64) -> f64 { let y = self.b[0] * v + self.b[1] * self.x[0] + self.b[2] * self.x[1] - self.a[0] * self.y[0] - self.a[1] * self.y[1]; self.x = [v, self.x[0]]; self.y = [y, self.y[0]]; y }
 }
 enum Corps { Ton(Forme, f64), Bruit(Filtre, f64, Tamis, usize) }
-struct Voix { t: u64, i: u64, n: u64, a: f64, vol: f64, f: f64, k: f64, corps: Corps, salle: bool, bus: Bus }
-impl Voix { fn force(&self, i: f64, sr: f64) -> f64 { let (a, d) = (self.a * sr, self.n as f64); if i < a { 1e-4 + (self.vol - 1e-4) * i / a.max(1.) } else { self.vol * (1e-4f64 / self.vol.max(1e-4)).powf((i - a) / (d - a).max(1.)) } } }
+struct Voix { t: u64, i: u64, n: u64, a: f64, vol: f64, f: f64, k: f64, corps: Corps, nappe: bool, salle: bool, bus: Bus }
+impl Voix { fn force(&self, i: f64, sr: f64) -> f64 { if self.nappe { let x = i / self.n as f64; return self.vol * if x < 0.296 { x / 0.296 } else if x < 0.555 { 1. - 0.3 * (x - 0.296) / 0.259 } else { 0.7 * (1. - x) / 0.445 }; } let (a, d) = (self.a * sr, self.n as f64); if i < a { 1e-4 + (self.vol - 1e-4) * i / a.max(1.) } else { self.vol * (1e-4f64 / self.vol.max(1e-4)).powf((i - a) / (d - a).max(1.)) } } }
 struct Note { l: Lecture, p: f64, g: f64, grave: Tamis, fin: u64, lache: f64, t: u64, reste: f64 }
 struct Fil { f: Filtre, freq: [f64; 2], q: f64, vol: [f64; 2], tau: f64, tamis: Tamis, i: usize }
 struct Piste { a: Air, p: f64, g: f64, but: f64, tau: f64, meurt: bool }
@@ -84,19 +87,19 @@ impl Salle {
     fn passer(&mut self, g: f32, d: f32) -> (f32, f32) { let mut o = [0f32; 8]; for k in 0..8 { let v = self.l[k][self.i[k]]; self.bas[k] += (v - self.bas[k]) * 0.62; o[k] = self.bas[k]; } let s = o.iter().sum::<f32>() * 0.25; for k in 0..8 { let n = self.l[k].len(); let r = 0.001f32.powf(n as f32 / 48000. / 1.25); self.l[k][self.i[k]] = (o[k] - s) * r + if k % 2 == 0 { g } else { d }; self.i[k] = (self.i[k] + 1) % n; } ((o[0] + o[2] - o[4] + o[6]) * 0.5, (o[1] - o[3] + o[5] + o[7]) * 0.5) }
 }
 
-pub struct Orgue { sr: f64, n: u64, file: Arc<Mutex<Vec<Ordre>>>, temps: Arc<AtomicU64>, voix: Vec<Voix>, notes: Vec<Note>, pistes: Vec<Piste>, niveau: f64, fils: [Option<Fil>; 4], bruit: Vec<f32>, salle: Salle, env: f64, porte: [f64; 2], maitre: [f64; 2] }
+pub struct Orgue { sr: f64, n: u64, file: Arc<Mutex<Vec<Ordre>>>, temps: Arc<AtomicU64>, voix: Vec<Voix>, notes: Vec<Note>, pistes: Vec<Piste>, niveau: f64, fils: [Option<Fil>; 4], bruit: Vec<f32>, salle: Salle, env: f64, porte: [f64; 2], maitre: [f64; 2], doux: [f64; 2] }
 /// l'orgue pour l'appareil, le son pour les jeux
 pub fn ouvrir(taux: f64) -> (Orgue, Son) {
     let (file, temps) = (Arc::new(Mutex::new(vec![])), Arc::new(AtomicU64::new(0))); let mut g = 0x2545_f491_4f6c_dd1du64; let bruit = (0..(taux * 2.) as usize).map(|_| { g ^= g << 13; g ^= g >> 7; g ^= g << 17; ((g >> 40) as f32 / (1u64 << 24) as f32) * 2. - 1. }).collect();
-    (Orgue { sr: taux, n: 0, file: file.clone(), temps: temps.clone(), voix: vec![], notes: vec![], pistes: vec![], niveau: 0.8, fils: [None, None, None, None], bruit, salle: Salle::neuve(taux), env: 0., porte: [1.; 2], maitre: [0.8; 2] }, Son { file, temps, joue: Arc::new(AtomicBool::new(true)), taux, des: Arc::new(Mutex::new((g, HashMap::new()))), bandes: Default::default() })
+    (Orgue { sr: taux, n: 0, file: file.clone(), temps: temps.clone(), voix: vec![], notes: vec![], pistes: vec![], niveau: 0.8, fils: [None, None, None, None], bruit, salle: Salle::neuve(taux), env: 0., porte: [1.; 2], maitre: [0.8; 2], doux: [0.; 2] }, Son { file, temps, joue: Arc::new(AtomicBool::new(true)), taux, des: Arc::new(Mutex::new((g, HashMap::new()))), bandes: Default::default() })
 }
 impl Son { pub fn permettre(&self, oui: bool) { self.joue.store(oui, Relaxed); } }
 impl Orgue {
     fn suivre(&mut self) {
         let ordres = match self.file.try_lock() { Ok(mut f) => std::mem::take(&mut *f), Err(_) => return }; let sr = self.sr; let quand = |t: f64, n: u64| ((t * sr) as u64).max(n);
         for o in ordres { match o {
-            Ordre::Ton(o, t) => { let n = (o.dur * sr) as u64; if n > 0 && self.voix.len() < 240 { let k = if o.vers > 0. { (o.vers.max(1.) / o.f).ln() / n as f64 } else { 0. }; self.voix.push(Voix { t: quand(t, self.n), i: 0, n, a: o.attaque.min(o.dur), vol: o.vol, f: o.f, k, corps: Corps::Ton(o.forme, 0.), salle: o.salle, bus: o.bus }); } }
-            Ordre::Bruit(o, t) => { let n = (o.dur * sr) as u64; if n > 0 && self.voix.len() < 240 { let k = if o.vers > 0. { (o.vers / o.f).ln() / n as f64 } else { 0. }; let i = (t.fract() * 7919.) as usize * 131 % self.bruit.len(); self.voix.push(Voix { t: quand(t, self.n), i: 0, n, a: o.attaque.min(o.dur), vol: o.vol, f: o.f, k, corps: Corps::Bruit(o.filtre, o.q, Tamis::default(), i), salle: o.salle, bus: o.bus }); } }
+            Ordre::Ton(o, t) => { let n = (o.dur * sr) as u64; if n > 0 && self.voix.len() < 240 { let k = if o.vers > 0. { (o.vers.max(1.) / o.f).ln() / n as f64 } else { 0. }; self.voix.push(Voix { t: quand(t, self.n), i: 0, n, a: o.attaque.min(o.dur), vol: o.vol, f: o.f, k, corps: Corps::Ton(o.forme, 0.), nappe: o.nappe, salle: o.salle, bus: o.bus }); } }
+            Ordre::Bruit(o, t) => { let n = (o.dur * sr) as u64; if n > 0 && self.voix.len() < 240 { let k = if o.vers > 0. { (o.vers / o.f).ln() / n as f64 } else { 0. }; let i = (t.fract() * 7919.) as usize * 131 % self.bruit.len(); self.voix.push(Voix { t: quand(t, self.n), i: 0, n, a: o.attaque.min(o.dur), vol: o.vol, f: o.f, k, corps: Corps::Bruit(o.filtre, o.q, Tamis::default(), i), nappe: false, salle: o.salle, bus: o.bus }); } }
             Ordre::Lire(l) => if self.notes.len() < 160 { let t = quand(l.t, self.n); let mut grave = Tamis::default(); if l.grave > 0. { grave.regler(Filtre::Grave, l.grave, 0.3, sr); } self.notes.push(Note { p: l.debut * l.bande.taux, g: l.vol, grave, fin: t + (l.tenue * sr) as u64, lache: l.lache, t, reste: l.long * l.bande.taux, l }); },
             Ordre::Relacher(t, lache, f) => { let t = quand(t, self.n); for v in &mut self.notes { if v.l.famille & f != 0 && v.t < t && v.fin > t { v.fin = t; v.lache = lache; } } }
             Ordre::Air(None) => for p in &mut self.pistes { p.meurt = true; p.but = 0.; p.tau = 0.15; },
@@ -104,20 +107,21 @@ impl Orgue {
             Ordre::Niveau(v) => if v != self.niveau { self.niveau = v; for p in self.pistes.iter_mut().filter(|p| !p.meurt) { p.but = v; p.tau = 0.33; } },
             Ordre::Souffle(k, f, fr, q, vol, tau) => { let Some(c) = self.fils.get_mut(k) else { continue }; match c { Some(c) => { c.f = f; c.freq[1] = fr; c.q = q; c.vol[1] = vol; c.tau = tau; } None if vol > 0. => *c = Some(Fil { f, freq: [fr; 2], q, vol: [0., vol], tau, tamis: Tamis::default(), i: k * 9973 }), None => {} } }
             Ordre::Reglage(r) => { self.porte[1] = if r == 0 { 1. } else { 0. }; self.maitre[1] = if r == 2 { 0. } else { 0.8 }; }
-            Ordre::Vider => { self.voix.clear(); self.notes.clear(); self.fils = [None, None, None, None]; for p in &mut self.pistes { p.meurt = true; p.but = 0.; p.tau = 0.08; } }
+            Ordre::Doux(v) => { self.doux[1] = if v { 1. } else { 0. }; }
+            Ordre::Vider => { self.doux[1] = 0.; self.voix.clear(); self.notes.clear(); self.fils = [None, None, None, None]; for p in &mut self.pistes { p.meurt = true; p.but = 0.; p.tau = 0.08; } }
         } }
     }
     /// écrit la suite du son, gauche et droite séparées
     pub fn remplir(&mut self, gauche: &mut [f32], droite: &mut [f32]) { let mut i = 0; while i < gauche.len() { let n = (gauche.len() - i).min(64); self.suivre(); self.bloc(&mut gauche[i..i + n], &mut droite[i..i + n]); i += n; } }
     fn bloc(&mut self, gauche: &mut [f32], droite: &mut [f32]) {
         let (sr, l, n0) = (self.sr, gauche.len(), self.n); // jeu, porte de la musique, direct, salle du jeu, salle de la musique : gauche et droite
-        let mut m = [[[0f64; 2]; 64]; 4]; const JEU: usize = 0; const PORTE: usize = 1; const SALLE: usize = 2; const SALLE_M: usize = 3;
-        let ranger = |b: Bus| match b { Bus::Jeu => (JEU, 0.9, SALLE), Bus::Musique => (PORTE, 0.5, SALLE_M), Bus::Porte => (PORTE, 1., SALLE_M), Bus::Direct => (JEU, 1., SALLE) };
+        let mut m = [[[0f64; 2]; 64]; 6]; const JEU: usize = 0; const PORTE: usize = 1; const SALLE: usize = 2; const SALLE_M: usize = 3; const DOUX: usize = 4; const SALLE_D: usize = 5;
+        let ranger = |b: Bus| match b { Bus::Jeu => (JEU, 0.9, SALLE), Bus::Musique => (PORTE, 0.5, SALLE_M), Bus::Porte => (PORTE, 1., SALLE_M), Bus::Direct => (JEU, 1., SALLE), Bus::Doux => (DOUX, 0.5, SALLE_D) }; let doux = self.doux[0]; let lent_d = 1. - (-(l as f64) / (if self.doux[1] > doux { 0.35 } else { 0.12 } * sr)).exp(); self.doux[0] += (self.doux[1] - doux) * lent_d; let fondu: [f64; 64] = std::array::from_fn(|x| doux + (self.doux[0] - doux) * x as f64 / l as f64);
         for v in &mut self.voix { let (b, g, s) = ranger(v.bus); let depart = v.t.saturating_sub(n0).min(l as u64) as usize; for x in depart..l { if v.i >= v.n { break; } let i = v.i as f64; let f = v.f * (v.k * i).exp(); let o = match &mut v.corps {
                 Corps::Ton(k, ph) => { let d = f / sr; *ph = (*ph + d).fract(); let p = *ph; let coin = |t: f64| if t < d { let t = t / d; t + t - t * t - 1. } else if t > 1. - d { let t = (t - 1.) / d; t * t + t + t + 1. } else { 0. }; match k { Forme::Rond => (p * TAU).sin(), Forme::Triangle => 1. - 4. * ((p + 0.25).fract() - 0.5).abs(), Forme::Scie => 2. * p - 1. - coin(p), Forme::Carre => (if p < 0.5 { 1. } else { -1. }) + coin(p) - coin((p + 0.5).fract()) } }
                 Corps::Bruit(k, q, t, r) => { if v.i % 16 == 0 { t.regler(*k, f, *q, sr); } *r = (*r + 1) % self.bruit.len(); t.passer(self.bruit[*r] as f64) } };
             let a = v.force(i, sr); v.i += 1; let o = o * a; m[b][x][0] += o * g; m[b][x][1] += o * g; if v.salle { m[s][x][0] += o; m[s][x][1] += o; } } }
-        self.voix.retain(|v| v.i < v.n);
+        self.voix.retain(|v| v.i < v.n); for x in 0..l { for c in 0..2 { let d = m[DOUX][x][c] * fondu[x]; m[PORTE][x][c] += d; m[SALLE_M][x][c] += d * 0.22 + m[SALLE_D][x][c] * fondu[x]; } }
         for v in &mut self.notes { let (b, g, s) = ranger(v.l.bus); let pas = v.l.pas * v.l.bande.taux / sr; let depart = v.t.saturating_sub(n0).min(l as u64) as usize; let (pg, pd) = if v.l.cote == 0. { (1., 1.) } else { let a = (v.l.cote + 1.) * std::f64::consts::FRAC_PI_4; (a.cos(), a.sin()) }; let eteint = (-1. / (v.lache.max(0.005) * sr)).exp(); for x in depart..l { if v.reste <= 0. || v.g < 1e-5 { v.g = 0.; break; } if n0 + x as u64 >= v.fin { v.g *= eteint; } let (a, _) = v.l.bande.lire(v.p); v.p += pas; v.reste -= pas; let mut o = a as f64 * v.g; if v.l.grave > 0. { o = v.grave.passer(o); } m[b][x][0] += o * g * v.l.sec * pg; m[b][x][1] += o * g * v.l.sec * pd; m[s][x][0] += o * v.l.salle * pg; m[s][x][1] += o * v.l.salle * pd; } }
         self.notes.retain(|v| v.g > 1e-5 && v.reste > 0.);
         for c in self.fils.iter_mut().flatten() { let k = 1. - (-1. / (c.tau.max(0.005) * sr)).exp(); for x in 0..l { c.vol[0] += (c.vol[1] - c.vol[0]) * k; c.freq[0] += (c.freq[1] - c.freq[0]) * k; if x % 16 == 0 { c.tamis.regler(c.f, c.freq[0], c.q, sr); } c.i = (c.i + 1) % self.bruit.len(); let o = c.tamis.passer(self.bruit[c.i] as f64) * c.vol[0] * 0.9; m[JEU][x][0] += o; m[JEU][x][1] += o; } }

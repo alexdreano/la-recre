@@ -1,5 +1,5 @@
 //! Paf : le match de padel. Repris de games/paf/rust/jeu.js et musique.js.
-use crate::{cadre::*, son::*}; use scene_paf::{paf::{partie::{Partie, Tirage}, physique::Surface, regles::{Coup, Fait, Touches}}, scene::Etat}; use std::{cell::RefCell, rc::Rc};
+use crate::{cadre::*, son::*}; use scene_paf::{paf::{partie::{Partie, Tirage}, physique::Surface, regles::{Coup, Fait, Touches}}}; use std::{cell::RefCell, rc::Rc};
 const NIVEAUX: [&str; 3] = ["Facile", "Moyen", "Difficile"]; const PTS: [&str; 4] = ["0", "15", "30", "40"]; const CAMERAS: [&str; 3] = ["Vue de loin", "Vue de près", "Derrière l’épaule"];
 struct Bruits(Son);
 impl Bruits {
@@ -19,7 +19,7 @@ impl Bruits {
     fn fin(&self, gagne: bool) { if gagne { for (i, n) in [0, 2, 4, 5, 4, 5, 7, 10].into_iter().enumerate() { let at = i as f64 * 0.12; self.lame(n, 0.17, at, 1.1); if i % 2 == 0 { self.lame(n - 5, 0.13, at, 1.2); } } } else { for (i, n) in [2, 1, 0, -3].into_iter().enumerate() { let f = self.note(n - 5); self.0.ton(Ton { f, vers: f * 0.97, dur: 0.5, vol: 0.2, at: i as f64 * 0.2, attaque: 0.03, salle: true, ..TON }); } } }
 }
 struct Paf { p: Partie, b: Bruits, foe: usize, tenait: Option<usize>, auto: bool }
-pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let s = scene_paf::paf::paquet::ouvrir(o)?; let mut d = scene_paf::horloge::De::nouveau(graine); let mut p = Partie::nouvelle(&s, Rc::new(RefCell::new(move |_: Tirage| d.un())))?; p.camera = c.lire("padel:camera").and_then(|v| v.parse().ok()).unwrap_or(0u8) % 3; let foe = c.lire("padel:choix").and_then(|v| v.rsplit(',').next()?.parse().ok()).unwrap_or(0usize).min(2); Ok((s, Box::new(Paf { p, b: Bruits(c.son.clone()), foe, tenait: None, auto: false }))) }
+pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let s = scene_paf::paf::paquet::ouvrir(o)?; let mut d = scene_paf::horloge::De::nouveau(graine); let mut p = Partie::nouvelle(&s, Rc::new(RefCell::new(move |_: Tirage| d.un())))?; p.camera = c.lire("padel:camera").and_then(|v| v.parse().ok()).unwrap_or(0u8) % 3; let foe = c.lire("padel:choix").and_then(|v| v.rsplit(',').next()?.parse().ok()).unwrap_or(0usize).min(2); Ok((Decor::Scene(Box::new(s)), Box::new(Paf { p, b: Bruits(c.son.clone()), foe, tenait: None, auto: false }))) }
 fn ton_record(c: &Cadre) -> String { if c.best > 0. { format!("Ton record : {}", nf(c.best)) } else { String::new() } }
 impl Paf {
     fn tableau(&self, c: &mut Cadre) { let Some(m) = &self.p.m else { return }; let nom = |i: usize| Capsule { sous: format!("{}{}", if i == 0 { "Toi" } else { "Rival" }, if m.sert == i { ", au service" } else { "" }), sur: Some((m.jeux[i] as u32, 2)), ..capsule(if i == 0 { "gauche" } else { "droite" }, "point", PTS[(m.points[i] as usize).min(3)].into()) }; c.vue.capsules = vec![nom(0), nom(1)]; }
@@ -27,7 +27,7 @@ impl Paf {
     fn mener(&self) -> (Touches, bool) { let mut t = Touches::default(); let Some(m) = &self.p.m else { return (t, false) }; if m.balle.tient == Some(0) { return (t, true); } let p = m.joueurs[0].p; if m.repere.vu { let (x, z) = (m.repere.p[0] - p[0], m.repere.p[2] - p[2]); t = Touches { gauche: x < -0.5, droite: x > 0.5, haut: z < -0.5, bas: z > 0.5 }; } let b = m.balle.p; (t, m.balle.dernier == 1 && (b[0] - p[0]).hypot(b[2] - p[2]) < 1.7) }
 }
 impl Jeu for Paf {
-    fn image(&self) -> &Etat { &self.p.etat }
+    fn image(&mut self) -> Image<'_> { Image::Scene(&self.p.etat) }
     fn accueil(&mut self, c: &mut Cadre) -> Fiche { c.vue.capsules.clear(); c.aide("", ""); self.p.choisir(); c.son.air("paf/musique/mer.m4a", 0.5, 76.8, 1.6); c.son.niveau(0.72); Fiche { titre: "Paf".into(), gestes: vec![geste("manche", "courir et viser"), geste("a", "frapper quand la balle arrive"), geste("b", "lober"), geste("y", "changer de caméra")], record: ton_record(c), rangs: vec![NIVEAUX.iter().enumerate().map(|(i, n)| option(format!("niveau:{i}"), n, i == self.foe)).collect(), vec![principal("jouer", "Jouer"), quitter()]], ..Fiche::default() } }
     fn choix(&mut self, id: &str, c: &mut Cadre) { if let Some(k) = id.strip_prefix("niveau:").and_then(|k| k.parse::<usize>().ok()) { self.foe = k.min(2); c.ecrire("padel:choix", self.foe.to_string()); self.b.lame(3, 0.1, 0., 0.18); } else if id == "camera" { self.p.camera = (self.p.camera + 1) % 3; c.ecrire("padel:camera", self.p.camera.to_string()); c.vue.phase = Phase::Jeu; c.mot(CAMERAS[self.p.camera as usize]); } }
     fn commencer(&mut self, c: &mut Cadre) { self.b.lame(2, 0.13, 0., 0.25); self.b.lame(5, 0.13, 0.07, 0.4); self.p.commencer(self.foe); self.tenait = None; c.son.niveau(0.8); self.servir(c); }

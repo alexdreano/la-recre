@@ -242,6 +242,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "gloups"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "gpu-allocator"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -677,6 +692,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3"
 
 [[package]]
+name = "pop"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -776,13 +806,16 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 name = "salon"
 version = "0.1.0"
 dependencies = [
+ "gloups",
  "houla",
  "patatras",
  "plouf",
  "pollster",
+ "pop",
  "scene-paf",
  "serde",
  "serde_json",
+ "vivant",
  "wgpu",
  "zou",
 ]
@@ -934,6 +967,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "theatre"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "js-sys",
+ "libm",
+ "miniz_oxide 0.9.1",
+ "pollster",
+ "scene-paf",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "thiserror"
 version = "2.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -974,6 +1024,21 @@ name = "unicode-width"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
+
+[[package]]
+name = "vivant"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "libm",
+ "miniz_oxide 0.9.1",
+ "pollster",
+ "scene-paf",
+ "serde",
+ "serde_json",
+ "theatre",
+ "wgpu",
+]
 
 [[package]]
 name = "wasm-bindgen"

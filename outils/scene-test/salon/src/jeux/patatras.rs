@@ -1,5 +1,5 @@
 //! Patatras : le skatepark, sans fin de partie. Repris de games/patatras/rust/jeu.js et musique.js.
-use crate::{cadre::*, son::*}; use patatras::vue::Partie; use scene_paf::{scene::Etat, table::Regles};
+use crate::{cadre::*, son::*}; use patatras::vue::Partie; use scene_paf::table::Regles;
 pub const ANIMAUX: [&str; 5] = ["renard.bin", "lapin.bin", "roux.bin", "raton.bin", "ours.bin"];
 const MOMENTS: [(&str, &str, &str, f64, [f64; 5]); 3] = [("Matin", "matin", "soleil", 116., [67., 69., 71., 74., 76.]), ("Couchant", "couchant", "couchant", 104., [65., 67., 69., 72., 74.]), ("Soir", "soir", "lune", 84., [60., 62., 64., 67., 69.])];
 const MOTS: [&str; 6] = ["Patatras !", "Oups !", "Badaboum !", "Boing !", "Flip pas fini !", "Mal réceptionné !"];
@@ -21,7 +21,7 @@ impl Bruits {
         "rebond" => { let k = (n * 0.16).min(1.); self.sourd(self.h(85., 110.), 0.12 + k * 0.25, 0.14); self.s.ton(Ton { f: self.h(180., 210.), vers: self.h(260., 300.), dur: 0.12, vol: 0.05 + k * 0.06, attaque: 0.02, ..TON }); } "planche" => self.joint(6., true), "debout" => { self.s.ton(Ton { f: 210., vers: 420., dur: 0.16, vol: 0.1, attaque: 0.02, ..TON }); self.toc(250., 0.2, 0.07); } _ => {} } }
 }
 struct Patatras { p: Partie, b: Bruits, moment: usize, lecon: usize, vu: f64, dalle: i64, chaine: Vec<String>, reste: f64, montre: String }
-pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let (s, mut p) = patatras::vue::ouvrir(o, graine)?; let moment = (1 + c.lire("skate:moment").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0)) % 3; p.moment(moment, true); let lecon = if c.lire("skate:lecon").is_some() { 9 } else { 0 }; Ok((s, Box::new(Patatras { p, b: Bruits { s: c.son.clone(), g: MOMENTS[moment].4 }, moment, lecon, vu: 0., dalle: 0, chaine: vec![], reste: 0., montre: String::new() }))) }
+pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let (s, mut p) = patatras::vue::ouvrir(o, graine)?; let moment = (1 + c.lire("skate:moment").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0)) % 3; p.moment(moment, true); let lecon = if c.lire("skate:lecon").is_some() { 9 } else { 0 }; Ok((Decor::Scene(Box::new(s)), Box::new(Patatras { p, b: Bruits { s: c.son.clone(), g: MOMENTS[moment].4 }, moment, lecon, vu: 0., dalle: 0, chaine: vec![], reste: 0., montre: String::new() }))) }
 impl Patatras {
     fn musique(&mut self) { let m = MOMENTS[self.moment]; self.b.g = m.4; self.b.s.air(&format!("patatras/musique/{}.m4a", m.1), 0.25, 32. * 4. * 60. / m.3, 1.2); }
     fn apprendre(&mut self, n: usize, c: &mut Cadre) { self.lecon = n; if n >= LECONS.len() { c.ecrire("skate:lecon", "1".into()); } }
@@ -29,7 +29,7 @@ impl Patatras {
     fn gagne(&mut self, n: i32, v: f64, c: &mut Cadre) { let k = (n + 1).min(6); for i in 0..k { self.b.lame(3 + i * 2 - (i - 3).max(0), 0.12 + (v / 4e4).min(0.05), i as f64 * 0.065); } let avant = c.best; if c.record(v) && avant > 0. && v >= 1000. { c.annoncer("Record !", true, 1.7); for (k, i) in [5, 7, 9, 10, 12].into_iter().enumerate() { let at = 0.3 + k as f64 * 0.1; self.b.lame(i, 0.15, at); self.b.lame(i - 5, 0.1, at); } } self.montre = format!("+{}", nf(v)); self.reste = 1.25; }
 }
 impl Jeu for Patatras {
-    fn image(&self) -> &Etat { self.p.etat() }
+    fn image(&mut self) -> Image<'_> { Image::Scene(self.p.etat()) }
     fn accueil(&mut self, c: &mut Cadre) -> Fiche { c.vue.capsules.clear(); self.musique(); c.son.niveau(0.75); Fiche { titre: "Patatras".into(), gestes: vec![geste("manche", "avancer, tourner, tournoyer en l’air"), geste("a", "maintiens, puis lâche pour sauter"), geste("b", "en l’air : flip"), geste("x", "en l’air : attraper la planche")], record: self.meilleur(c), rangs: vec![MOMENTS.iter().enumerate().map(|(i, m)| Bouton { icone: m.2.into(), ..option(format!("moment:{i}"), m.0, i == self.moment) }).collect(), vec![principal("jouer", "Jouer"), quitter()]], ..Fiche::default() } }
     fn choix(&mut self, id: &str, c: &mut Cadre) { if let Some(k) = id.strip_prefix("moment:").and_then(|k| k.parse::<usize>().ok()) { self.moment = k.min(2); self.p.moment(self.moment, false); self.musique(); c.ecrire("skate:moment", self.moment.to_string()); self.b.lame(7, 0.12, 0.); } else if id == "depart" { self.p.revenir(); self.chaine.clear(); c.vue.phase = Phase::Jeu; } }
     fn commencer(&mut self, c: &mut Cadre) { self.p.commencer(); self.vu = 0.; self.chaine.clear(); self.montre.clear(); c.son.niveau(0.8); self.b.lame(5, 0.12, 0.); self.b.lame(7, 0.12, 0.07); }

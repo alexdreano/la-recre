@@ -1,5 +1,5 @@
 //! Ce que tous les jeux partagent autour de la partie : commandes, fiches qu'on parcourt à la télécommande, tableau de bord, records, pause.
-use crate::son::Son; use scene_paf::{scene::Etat as Image, table::Regles}; use serde::Serialize; use std::collections::BTreeMap;
+use crate::son::Son; use scene_paf::{scene::{Etat, Scene}, table::Regles}; use serde::Serialize; use std::collections::BTreeMap;
 
 /// Ce qu'on peut presser. A : l'action principale (clic de la télécommande) ; B : la seconde (lecture/pause sur la télécommande, en partie) ; X, Y, L, R : manette seulement
 #[derive(Clone, Copy, PartialEq, Eq, Debug)] #[repr(u32)] pub enum Touche { Gauche, Droite, Haut, Bas, A, B, X, Y, L, R, Pause, Retour }
@@ -28,19 +28,23 @@ pub fn quitter() -> Bouton { bouton("quitter", "La Récré") }
     pub bilan: Vec<(bool, String)>, pub record: String, pub rangs: Vec<Vec<Bouton>>, pub foyer: (usize, usize) }
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Capsule { /// « gauche », « centre » ou « droite »
     pub place: &'static str, pub icone: &'static str, pub texte: String, /// combien d'icônes pleines, sur combien
-    #[serde(skip_serializing_if = "Option::is_none")] pub sur: Option<(u32, u32)>, #[serde(skip_serializing_if = "String::is_empty")] pub sous: String }
-pub fn capsule(place: &'static str, icone: &'static str, texte: String) -> Capsule { Capsule { place, icone, texte, sur: None, sous: String::new() } }
-pub fn jauge(place: &'static str, icone: &'static str, n: u32, sur: u32) -> Capsule { Capsule { place, icone, texte: String::new(), sur: Some((n.min(sur), sur)), sous: String::new() } }
+    #[serde(skip_serializing_if = "Option::is_none")] pub sur: Option<(u32, u32)>, /// une barre qui se remplit, de 0 à 1
+    #[serde(skip_serializing_if = "Option::is_none")] pub part: Option<f64>, #[serde(skip_serializing_if = "String::is_empty")] pub sous: String }
+pub fn capsule(place: &'static str, icone: &'static str, texte: String) -> Capsule { Capsule { place, icone, texte, sur: None, part: None, sous: String::new() } }
+pub fn jauge(place: &'static str, icone: &'static str, n: u32, sur: u32) -> Capsule { Capsule { place, icone, texte: String::new(), sur: Some((n.min(sur), sur)), part: None, sous: String::new() } }
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Mot { pub texte: String, pub gros: bool, /// change à chaque annonce, même si le texte est le même
     pub rang: u32 }
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Vue { pub phase: Phase, pub fiche: Option<Fiche>, pub capsules: Vec<Capsule>, pub mot: Option<Mot>, /// une aide, en bas de l'écran
-    pub aide: String, pub aide_geste: String }
+    pub aide: String, pub aide_geste: String, pub envols: Vec<Envol>, /// une couleur qui gagne les bords, et sa force de 0 à 1
+    #[serde(skip_serializing_if = "Option::is_none")] pub voile: Option<(&'static str, f64)> }
+/// un mot qui s'envole là où quelque chose s'est passé : x et y de 0 à 1, depuis le haut à gauche
+#[derive(Clone, PartialEq, Debug, Serialize)] pub struct Envol { pub texte: String, pub gros: bool, pub alerte: bool, pub x: f64, pub y: f64, pub rang: u32 }
 /// Tout ce qu'un jeu peut faire en dehors de sa partie
-pub struct Cadre { pub son: Son, pub vue: Vue, pub best: f64, nom: &'static str, garde: BTreeMap<String, String>, a_garder: Vec<(String, String)>, mots: u32, reste: f64, pub partir: bool }
+pub struct Cadre { pub son: Son, pub vue: Vue, pub best: f64, nom: &'static str, garde: BTreeMap<String, String>, a_garder: Vec<(String, String)>, mots: u32, reste: f64, fins: Vec<f64>, pub partir: bool }
 pub fn nf(v: f64) -> String { let s = format!("{:.0}", v.abs().round()); let mut o = String::new(); for (i, c) in s.chars().enumerate() { if i > 0 && (s.len() - i) % 3 == 0 { o.push('\u{a0}'); } o.push(c); } if v <= -0.5 { format!("-{o}") } else { o } }
 pub fn s(n: f64) -> &'static str { if n > 1. { "s" } else { "" } }
 impl Cadre {
-    pub fn nouveau(nom: &'static str, son: Son, garde: BTreeMap<String, String>) -> Cadre { let best = garde.get(&format!("{nom}:record")).and_then(|v| v.parse().ok()).filter(|v: &f64| v.is_finite()).unwrap_or(0.); Cadre { son, vue: Vue { phase: Phase::Accueil, fiche: None, capsules: vec![], mot: None, aide: String::new(), aide_geste: String::new() }, best, nom, garde, a_garder: vec![], mots: 0, reste: 0., partir: false } }
+    pub fn nouveau(nom: &'static str, son: Son, garde: BTreeMap<String, String>) -> Cadre { let best = garde.get(&format!("{nom}:record")).and_then(|v| v.parse().ok()).filter(|v: &f64| v.is_finite()).unwrap_or(0.); Cadre { son, vue: Vue { phase: Phase::Accueil, fiche: None, capsules: vec![], mot: None, aide: String::new(), aide_geste: String::new(), envols: vec![], voile: None }, best, nom, garde, a_garder: vec![], mots: 0, reste: 0., fins: vec![], partir: false } }
     /// une valeur gardée, sous la même clé que sur le site
     pub fn lire(&self, cle: &str) -> Option<&str> { self.garde.get(cle).map(|s| s.as_str()) }
     pub fn ecrire(&mut self, cle: &str, v: String) { if self.garde.get(cle) != Some(&v) { self.garde.insert(cle.into(), v.clone()); self.a_garder.push((cle.into(), v)); } }
@@ -50,16 +54,23 @@ impl Cadre {
     pub fn mot(&mut self, t: &str) { self.annoncer(t, false, 1.3); }
     pub fn gros(&mut self, t: &str) { self.annoncer(t, true, 1.6); }
     pub fn annoncer(&mut self, t: &str, gros: bool, dure: f64) { self.mots += 1; self.reste = dure; self.vue.mot = Some(Mot { texte: t.into(), gros, rang: self.mots }); }
-    pub fn taire(&mut self) { self.vue.mot = None; }
+    pub fn taire(&mut self) { self.vue.mot = None; self.vue.envols.clear(); self.fins.clear(); self.vue.voile = None; }
+    pub fn envol(&mut self, texte: String, x: f64, y: f64, gros: bool, alerte: bool) { self.mots += 1; if self.vue.envols.len() > 11 { self.vue.envols.remove(0); self.fins.remove(0); } self.vue.envols.push(Envol { texte, gros, alerte, x: x.clamp(0.06, 0.94), y: y.clamp(0.1, 0.92), rang: self.mots }); self.fins.push(1.); }
+    /// arrondi : la vue ne change que si cela se voit
+    pub fn voile(&mut self, couleur: &'static str, force: f64) { let f = (force.clamp(0., 1.) * 20.).round() / 20.; self.vue.voile = (f > 0.).then_some((couleur, f)); }
     pub fn aide(&mut self, geste: &str, t: &str) { if self.vue.aide != t || self.vue.aide_geste != geste { self.vue.aide = t.into(); self.vue.aide_geste = geste.into(); } }
     /// montre une fiche ; le foyer va sur le bouton principal
     pub fn fiche(&mut self, mut f: Fiche) { f.foyer = f.rangs.iter().enumerate().find_map(|(i, r)| r.iter().position(|b| b.principal).map(|j| (i, j))).unwrap_or((0, 0)); self.vue.fiche = Some(f); }
     /// coche ce réglage parmi ses voisins du même rang ou du même préfixe (« plateau:3 »)
     pub fn cocher(&mut self, id: &str) { let tete = id.split(':').next().unwrap_or(""); if let Some(f) = &mut self.vue.fiche { for b in f.rangs.iter_mut().flatten() { if b.choix && b.id.split(':').next() == Some(tete) { b.choisi = b.id == id; } } } }
 }
+/// ce que le jeu a à montrer : l'état d'une scène du moteur, ou un décor relevé et sa caméra (`ombres` : à refaire)
+pub enum Image<'a> { Scene(&'a Etat), Monde { m: &'a mut vivant::Monde, i: vivant::Image, ombres: bool } }
+/// ce qu'il faut à l'écran pour s'ouvrir : la scène du moteur, ou, pour un décor relevé, les scènes posées après l'image finale
+pub enum Decor { Scene(Box<Scene>), Monde(Vec<usize>) }
 /// Un jeu tel que sa page le menait. Le cadre s'occupe des fiches, de la pause et du retour
 pub trait Jeu {
-    fn image(&self) -> &Image;
+    fn image(&mut self) -> Image<'_>;
     /// la fiche de départ ; elle a un bouton « jouer »
     fn accueil(&mut self, c: &mut Cadre) -> Fiche;
     /// « jouer », « rejouer », « recommencer » : une partie neuve
@@ -108,13 +119,14 @@ impl Seance {
         let dt = if dt.is_finite() { dt.clamp(0., 0.05) } else { 0. }; if self.c.partir { return; } let avant = self.c.vue.phase;
         if avant == Phase::Jeu { if self.k.neuve(Touche::Retour) || self.k.neuve(Touche::Pause) { self.pause(); } } else { self.menu(dt); }
         let k = if self.c.vue.phase == Phase::Jeu && avant == Phase::Jeu { self.k } else { Commandes::default() }; self.k.neuves = 0;
-        self.c.reste -= dt; if self.c.reste <= 0. { self.c.vue.mot = None; }
+        self.c.reste -= dt; if self.c.reste <= 0. { self.c.vue.mot = None; } if self.c.vue.phase != Phase::Pause { for f in &mut self.c.fins { *f -= dt; } while self.c.fins.first().is_some_and(|f| *f <= 0.) { self.c.fins.remove(0); self.c.vue.envols.remove(0); } }
         if self.c.vue.phase != Phase::Pause { self.jeu.avancer(dt, &k, aspect, &mut self.c); if self.c.vue.phase == Phase::Fin && avant != Phase::Fin { self.calme = 0.7; } }
     }
 }
 /// un fait de la partie : son nom, puis ses nombres (voir `Regles::faits`)
 pub struct Fait { pub nom: String, a: Vec<serde_json::Value> }
 impl Fait { pub fn n(&self, i: usize) -> f64 { self.a.get(i).and_then(|v| v.as_f64().or(v.as_bool().map(|b| b as u8 as f64))).unwrap_or(0.) } pub fn oui(&self, i: usize) -> bool { self.n(i) != 0. } pub fn mot(&self, i: usize) -> &str { self.a.get(i).and_then(|v| v.as_str()).unwrap_or("") } }
-pub fn faits(r: &dyn Regles) -> Vec<Fait> { serde_json::from_str::<Vec<Vec<serde_json::Value>>>(&r.faits()).unwrap_or_default().into_iter().filter_map(|mut l| { if l.is_empty() { return None; } let nom = l.remove(0).as_str()?.to_string(); Some(Fait { nom, a: l }) }).collect() }
+pub fn faits(r: &dyn Regles) -> Vec<Fait> { lire_faits(&r.faits()) }
+pub fn lire_faits(t: &str) -> Vec<Fait> { serde_json::from_str::<Vec<Vec<serde_json::Value>>>(t).unwrap_or_default().into_iter().filter_map(|mut l| { if l.is_empty() { return None; } let nom = l.remove(0).as_str()?.to_string(); Some(Fait { nom, a: l }) }).collect() }
 /// un geste et ce qu'il fait
 pub fn geste(g: &str, t: &str) -> (String, String) { (g.into(), t.into()) }

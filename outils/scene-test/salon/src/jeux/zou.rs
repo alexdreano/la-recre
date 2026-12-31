@@ -1,5 +1,5 @@
 //! Zou : l'avion en papier. Repris de games/zou/rust/jeu.js et musique.js ; la musique est jouée note par note.
-use crate::{cadre::*, son::*}; use scene_paf::{scene::Etat, table::Regles}; use zou::vue::Partie;
+use crate::{cadre::*, son::*}; use scene_paf::table::Regles; use zou::vue::Partie;
 const LIEUX: [&str; 3] = ["La maison", "Le village", "La mer"];
 /// quatre accords par lieu, du grave à l'aigu
 const ACC: [[[f64; 5]; 4]; 3] = [[[48., 55., 64., 67., 71.], [45., 52., 60., 67., 72.], [41., 53., 60., 64., 69.], [43., 55., 62., 65., 71.]], [[50., 57., 66., 69., 73.], [47., 54., 62., 69., 74.], [43., 55., 62., 66., 71.], [45., 57., 64., 67., 73.]], [[45., 52., 61., 64., 68.], [42., 54., 61., 64., 69.], [50., 57., 62., 66., 73.], [40., 52., 59., 64., 68.]]];
@@ -29,14 +29,14 @@ fn pas(s: &Son, lieu: usize, n: usize, d: f64, t: f64) {
     let b = Bruit { t: Some(t), bus: Bus::Musique, ..BRUIT }; if lieu == 1 && i % 4 == 2 { s.bruit(Bruit { dur: 0.05, vol: 0.035, f: 7000., ..b }); } if lieu == 2 && i == 0 { s.bruit(Bruit { dur: d * 15., vol: 0.05, filtre: Filtre::Grave, f: 320., vers: 900., q: 0.3, attaque: d * 7., ..b }); }
 }
 struct Zou { p: Partie, z: Zic }
-pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let (s, p) = zou::vue::ouvrir(o, graine)?; Ok((s, Box::new(Zou { p, z: Zic { s: c.son.clone(), seq: Mesure::nouvelle(76., 4.), lieu: 0, mes: 0, va: false } }))) }
+pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let (s, p) = zou::vue::ouvrir(o, graine)?; Ok((Decor::Scene(Box::new(s)), Box::new(Zou { p, z: Zic { s: c.son.clone(), seq: Mesure::nouvelle(76., 4.), lieu: 0, mes: 0, va: false } }))) }
 fn ton_record(c: &Cadre) -> String { if c.best > 0. { format!("Ton record : {}", nf(c.best)) } else { String::new() } }
 impl Zou {
     fn lancer(&mut self, oui: bool) { self.z.va = oui; if !oui { self.z.seq.arreter(); self.z.s.taire_souffles(); } }
     fn fin(&mut self, c: &mut Cadre) { let t = self.p.tableau(); let neuf = c.record(t[0]); self.lancer(false); c.vue.phase = Phase::Fin; self.z.badge(); c.fiche(Fiche { titre: nf(t[0]), record: if neuf { "Nouveau record !".into() } else { ton_record(c) }, lignes: vec![format!("{} mètres, {} anneau{}", nf(t[3]), t[4], if t[4] > 1. { "x" } else { "" })], rangs: vec![vec![principal("rejouer", "Rejouer"), quitter()]], ..Fiche::default() }); }
 }
 impl Jeu for Zou {
-    fn image(&self) -> &Etat { self.p.etat() }
+    fn image(&mut self) -> Image<'_> { Image::Scene(self.p.etat()) }
     fn accueil(&mut self, c: &mut Cadre) -> Fiche { c.vue.capsules.clear(); Fiche { titre: "Zou".into(), lignes: vec!["L’air chaud te fait remonter.".into(), "Les anneaux te donnent de l’élan.".into()], gestes: vec![geste("manche", "tourner, monter, plonger pour aller plus vite")], record: ton_record(c), rangs: vec![vec![principal("jouer", "Jouer"), quitter()]], ..Fiche::default() } }
     fn commencer(&mut self, _: &mut Cadre) { self.p.commencer(); self.z.regle(0, 0.); self.z.seq.arreter(); self.lancer(true); self.z.rafale(); }
     fn pause(&mut self, oui: bool, _: &mut Cadre) { self.p.pause(oui); self.p.tenir(None); self.lancer(!oui); }

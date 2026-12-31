@@ -1,5 +1,5 @@
 //! Houla ! : huit plateaux, trois étoiles chacun. Repris de games/houla/rust/jeu.js et musique.js.
-use crate::{cadre::*, son::*}; use houla::vue::Partie; use scene_paf::{scene::{Etat, Scene}, table::Regles};
+use crate::{cadre::*, son::*}; use houla::vue::Partie; use scene_paf::{scene::Scene, table::Regles};
 const PLATEAUX: [(&str, &str); 8] = [("Clairière", "clairiere"), ("Plage", "plage"), ("Potager", "potager"), ("Neige", "neige"), ("Lanternes", "plage"), ("Désert", "desert"), ("Automne", "clairiere"), ("Étoiles", "etoiles")];
 const GRELOTS: u32 = 5; const TOUTES: u32 = 24;
 struct Bruits { s: Son, gamme: [f64; 5] }
@@ -18,7 +18,7 @@ impl Bruits {
     fn roule(&self, v: f64, glace: bool) { let k = if glace { (0.02, 900., 160.) } else { (0.034, 190., 70.) }; self.s.souffle(0, Filtre::Bande, k.1 + v * k.2, 0.6, (v * k.0).clamp(0., 0.13), 0.06); }
 }
 struct Houla { p: Partie, b: Bruits, k: usize, etoiles: [u32; 8] }
-pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let (s, p): (Scene, Partie) = houla::vue::ouvrir(o, graine)?; let l: Vec<u32> = c.lire("houla:etoiles").and_then(|t| serde_json::from_str(t).ok()).unwrap_or_default(); let etoiles = std::array::from_fn(|i| l.get(i).copied().unwrap_or(0) & 7); let k = c.lire("houla:plateau").and_then(|v| v.parse().ok()).unwrap_or(0usize).min(7); Ok((s, Box::new(Houla { p, b: Bruits { s: c.son.clone(), gamme: [65.; 5] }, k, etoiles }))) }
+pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let (s, p): (Scene, Partie) = houla::vue::ouvrir(o, graine)?; let l: Vec<u32> = c.lire("houla:etoiles").and_then(|t| serde_json::from_str(t).ok()).unwrap_or_default(); let etoiles = std::array::from_fn(|i| l.get(i).copied().unwrap_or(0) & 7); let k = c.lire("houla:plateau").and_then(|v| v.parse().ok()).unwrap_or(0usize).min(7); Ok((Decor::Scene(Box::new(s)), Box::new(Houla { p, b: Bruits { s: c.son.clone(), gamme: [65.; 5] }, k, etoiles }))) }
 impl Houla {
     fn total(&self) -> u32 { self.etoiles.iter().map(|m| m.count_ones()).sum() }
     fn record(&self) -> String { if self.total() > 0 { format!("Tes étoiles : {} sur {TOUTES}", self.total()) } else { String::new() } }
@@ -32,7 +32,7 @@ impl Houla {
     }
 }
 impl Jeu for Houla {
-    fn image(&self) -> &Etat { self.p.etat() }
+    fn image(&mut self) -> Image<'_> { Image::Scene(self.p.etat()) }
     fn accueil(&mut self, c: &mut Cadre) -> Fiche { self.aller(self.k, c); c.son.niveau(0.78); c.vue.capsules.clear(); let l: Vec<_> = PLATEAUX.iter().enumerate().map(|(i, p)| Bouton { etoiles: Some(self.etoiles[i]), ..option(format!("plateau:{i}"), p.0, i == self.k) }).collect(); Fiche { titre: "Houla !".into(), lignes: vec!["Penche le plateau et mène la bille sous l’arche.".into(), "Attention aux animaux et au décor !".into()], gestes: vec![geste("manche", "pencher le plateau")], record: self.record(), rangs: vec![l[..4].to_vec(), l[4..].to_vec(), vec![principal("jouer", "Jouer"), quitter()]], ..Fiche::default() } }
     fn choix(&mut self, id: &str, c: &mut Cadre) { if let Some(k) = id.strip_prefix("plateau:").and_then(|k| k.parse().ok()) { self.b.lame(self.b.note(2), 0.08, 0., 0.25); self.aller(k, c); } else if id == "suivant" { self.aller(self.k + 1, c); c.vue.phase = Phase::Jeu; c.vue.fiche = None; self.commencer(c); } }
     fn commencer(&mut self, c: &mut Cadre) { self.p.commencer(); c.son.niveau(0.78); self.b.air(PLATEAUX[self.k].1); self.b.suite(&[0, 2, 4], 0.11, 0.09, 0.6); }

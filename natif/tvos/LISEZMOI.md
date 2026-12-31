@@ -18,7 +18,7 @@ cargo run --profile rapide -- partie houla dossier 20   # photos et son d'une pa
 
 ## Ajouter un jeu
 
-Ses règles et son image doivent être en Rust, sans rien du navigateur hors de `web.rs` : `vue::ouvrir(fichier, graine)` et `Regles` (`moteur/src/table.rs`). Ensuite, un fichier dans `salon/src/jeux/`, une ligne dans `JEUX` (`mod.rs`), et un essai dans `salon/tests/seances.rs`. L'application le montre toute seule, à sa place dans `projets.json`.
+Ses règles et son image doivent être en Rust, sans rien du navigateur hors de `web.rs` : `vue::ouvrir(fichier, graine)` et `Regles` (`moteur/src/table.rs`), comme Zou ; ou, pour un décor relevé, `ouvrir` et `Regles` du socle `vivant/`, comme Pop : le salon dessine les deux (`Decor` et `Image` dans `cadre.rs`). Ensuite, un fichier dans `salon/src/jeux/`, une ligne dans `JEUX` (`mod.rs`), et un essai dans `salon/tests/seances.rs`. L'application le montre toute seule, à sa place dans `projets.json`.
 
 **Une règle ou un bruit changés dans `rust/jeu.js` ou `musique.js` se recopient dans `salon/src/jeux/`**, et inversement.
 

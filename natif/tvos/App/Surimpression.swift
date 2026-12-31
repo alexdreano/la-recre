@@ -4,9 +4,11 @@ import SwiftUI
 struct Bouton: Decodable, Equatable { let id, texte: String; let principal, choix, choisi: Bool; let etoiles: Int?; let icone: String? }
 struct Bilan: Decodable, Equatable { let oui: Bool, texte: String; init(from d: Decoder) throws { var c = try d.unkeyedContainer(); oui = try c.decode(Bool.self); texte = try c.decode(String.self) } }
 struct Fiche: Decodable, Equatable { let titre: String, lignes: [String], gestes: [[String]], bilan: [Bilan], record: String, rangs: [[Bouton]], foyer: [Int] }
-struct Capsule_: Decodable, Equatable { let place, icone, texte: String; let sur: [Int]?; let sous: String? }
+struct Capsule_: Decodable, Equatable { let place, icone, texte: String; let sur: [Int]?; let part: Double?; let sous: String? }
 struct Mot: Decodable, Equatable { let texte: String, gros: Bool, rang: Int }
-struct Vue: Decodable, Equatable { let phase: String, fiche: Fiche?, capsules: [Capsule_], mot: Mot?, aide: String, aide_geste: String }
+struct Envol: Decodable, Equatable, Identifiable { let texte: String, gros, alerte: Bool, x, y: Double, rang: Int; var id: Int { rang } }
+struct Voile: Decodable, Equatable { let couleur: String, force: Double; init(from d: Decoder) throws { var c = try d.unkeyedContainer(); couleur = try c.decode(String.self); force = try c.decode(Double.self) } }
+struct Vue: Decodable, Equatable { let phase: String, fiche: Fiche?, capsules: [Capsule_], mot: Mot?, aide: String, aide_geste: String, envols: [Envol], voile: Voile? }
 
 final class EtatJeu: ObservableObject {
     @Published var vue: Vue?
@@ -22,6 +24,8 @@ struct Surimpression: View {
     var body: some View {
         ZStack {
             if let v = etat.vue, etat.pret {
+                if let b = v.voile { RadialGradient(colors: [.clear, Color(hexa: b.couleur).opacity(b.force)], center: .center, startRadius: 620, endRadius: 1150).animation(.easeOut(duration: 0.15), value: b.force) }
+                ForEach(v.envols) { EnvolVue(e: $0, encre: encre) }
                 if v.phase == "jeu" { tableau(v).transition(.move(edge: .top).combined(with: .opacity)); aide(v) }
                 if let m = v.mot { Text(m.texte).font(Lettres.jeu(m.gros ? 118 : 60, 900)).foregroundStyle(m.gros ? .white : Color(hexa: "#fff3b0")).shadow(color: encre.opacity(0.75), radius: 3, y: 3).shadow(color: encre.opacity(0.6), radius: 22, y: 6).multilineTextAlignment(.center).id(m.rang).transition(.scale(scale: 0.7).combined(with: .opacity)).frame(maxHeight: .infinity, alignment: .top).padding(.top, 210) }
                 if let f = v.fiche { FicheVue(f: f, encre: encre, vif: etat.jeu.couleur, manette: etat.manette).transition(.move(edge: .leading).combined(with: .opacity)) }
@@ -43,16 +47,29 @@ struct Surimpression: View {
     @ViewBuilder private func aide(_ v: Vue) -> some View { if !v.aide.isEmpty { HStack(spacing: 18) { if !v.aide_geste.isEmpty { Signe(g: v.aide_geste, manette: etat.manette, encre: encre) }; Text(v.aide).font(Lettres.jeu(32, 700)) }.foregroundStyle(.white).padding(.horizontal, 30).padding(.vertical, 14).background(encre.opacity(0.72), in: Capsule()).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 60).transition(.opacity) } }
 }
 
+/// Un mot qui grossit, monte, puis s'efface, là où c'est arrivé
+private struct EnvolVue: View {
+    let e: Envol, encre: Color
+    @State private var vu = false
+    @State private var parti = false
+    var body: some View {
+        Text(e.texte).font(Lettres.jeu(e.gros ? 76 : 46, 900)).foregroundStyle(e.alerte ? Color(hexa: "#ff8aa0") : e.gros ? Color(hexa: "#ffe14d") : .white).shadow(color: encre, radius: 2, y: 2).shadow(color: encre.opacity(0.8), radius: 10)
+            .scaleEffect(vu ? 1 : 0.4).opacity(parti ? 0 : vu ? 1 : 0).position(x: e.x * 1920, y: e.y * 1080 - (parti ? 46 : 0))
+            .onAppear { withAnimation(.spring(response: 0.25, dampingFraction: 0.55)) { vu = true }; withAnimation(.easeIn(duration: 0.3).delay(0.68)) { parti = true } }
+    }
+}
+
 /// Un compteur : une icône et un nombre, ou une rangée d'icônes pleines et vides
 private struct CapsuleVue: View {
     let c: Capsule_, encre: Color, vif: Color
-    private static let icones: [String: (String, String)] = ["coeur": ("heart.fill", "#ff5474"), "grelot": ("bell.fill", "#ffbf3a"), "fleur": ("camera.macro", "#ff8fb5"), "avion": ("paperplane.fill", "#ffffff"), "anneau": ("circle.dashed", "#ffe08a"), "feuille": ("leaf.fill", "#b9ee5c"), "planche": ("skateboard.fill", "#ff9a5c"), "etoile": ("star.fill", "#ffc93c")]
+    private static let icones: [String: (String, String)] = ["coeur": ("heart.fill", "#ff5474"), "grelot": ("bell.fill", "#ffbf3a"), "fleur": ("camera.macro", "#ff8fb5"), "avion": ("paperplane.fill", "#ffffff"), "anneau": ("circle.dashed", "#ffe08a"), "feuille": ("leaf.fill", "#b9ee5c"), "planche": ("skateboard.fill", "#ff9a5c"), "etoile": ("star.fill", "#ffc93c"), "bulle": ("bubbles.and.sparkles.fill", "#f7a6c4"), "fruit": ("carrot.fill", "#ff9a5e"), "chenille": ("ladybug.fill", "#d5e86a"), "papillon": ("sparkles", "#ff9ad0")]
     var body: some View {
         let i = Self.icones[c.icone]
         HStack(spacing: 14) {
             if let s = c.sur, c.icone != "point" { ForEach(0..<s[1], id: \.self) { k in image(i).foregroundStyle(k < s[0] ? Color(hexa: i?.1 ?? "#ffffff") : .white.opacity(0.28)).scaleEffect(k < s[0] ? 1 : 0.82).animation(.spring(response: 0.4, dampingFraction: 0.5), value: s[0]) } }
             else { if i != nil { image(i).foregroundStyle(Color(hexa: i!.1)) }
-                VStack(alignment: .leading, spacing: 0) { if let t = c.sous, !t.isEmpty { Text(t).font(Lettres.jeu(23, 700)).opacity(0.85) }; Text(c.texte).font(Lettres.jeu(48, 900)).contentTransition(.numericText()) }
+                VStack(alignment: .leading, spacing: 0) { if let t = c.sous, !t.isEmpty { Text(t).font(Lettres.jeu(23, 700)).opacity(0.85) }; if !c.texte.isEmpty { Text(c.texte).font(Lettres.jeu(48, 900)).contentTransition(.numericText()) } }
+                if let p = c.part { Capsule().fill(.white.opacity(0.22)).frame(width: 230, height: 22).overlay(alignment: .leading) { Capsule().fill(c.icone == "papillon" ? Color(hexa: "#ff9ad0") : vif).frame(width: max(22, 230 * p), height: 22) }.animation(.easeOut(duration: 0.3), value: p) }
                 if let s = c.sur { VStack(spacing: 8) { ForEach(0..<s[1], id: \.self) { k in Circle().fill(k < s[0] ? vif : .white.opacity(0.28)).frame(width: 17, height: 17) } } } }
         }.foregroundStyle(.white).padding(.horizontal, 28).padding(.vertical, 13).background(encre.opacity(0.66), in: Capsule()).shadow(color: encre.opacity(0.3), radius: 10, y: 5)
     }
@@ -98,7 +115,9 @@ private struct Signe: View {
     static func telecommande(_ g: String) -> Bool { !["x", "y"].contains(g) }
     var body: some View { Group { switch (g, manette) {
         case ("manche", true): signe("l.joystick.fill"); case ("cote", true): signe("l.joystick.tilt.right.fill"); case ("manche", false): signe("dpad.fill"); case ("cote", false): signe("arrow.left.and.right")
+        case ("etoile", _): image("star.fill", "#ffd23e"); case ("myrtille", _): image("circle.fill", "#8ea2ff"); case ("citron", _): image("oval.fill", "#fff04a")
         case ("a", false): mot("Clic"); case ("b", false): signe("playpause.fill"); default: signe("\(g).circle.fill") } }.frame(minWidth: 74) }
     private func signe(_ n: String) -> some View { Image(systemName: n).font(.system(size: 38, weight: .bold)) }
+    private func image(_ n: String, _ c: String) -> some View { signe(n).foregroundStyle(Color(hexa: c)) }
     private func mot(_ t: String) -> some View { Text(t).font(Lettres.jeu(27, 800)).foregroundStyle(encre).padding(.horizontal, 14).padding(.vertical, 5).background(.white, in: Capsule()) }
 }

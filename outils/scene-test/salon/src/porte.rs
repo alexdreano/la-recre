@@ -1,17 +1,33 @@
 //! Ce que l'application appelle, en C : voir `include/salon.h`. Un jeu ouvert à la fois ; un seul fil l'appelle, sauf `salon_ouvrir` (hors du fil principal, une à trois secondes) et `salon_son_remplir` (fil du son).
-use crate::{cadre::*, jeux::JEUX, son::{self, Bande, Orgue, Son}}; use scene_paf::{ecran::Ecran, scene::Scene, telephone::*}; use std::{collections::BTreeMap, ffi::{CStr, CString, c_char, c_void}, ptr, sync::Mutex};
-pub struct Salon { i: wgpu::Instance, ecran: Ecran, scene: Scene, s: Seance, r: Rythme, base: f32, vue: String, noir: bool }
+use crate::{cadre::*, jeux::JEUX, son::{self, Bande, Orgue, Son}}; use scene_paf::{ecran::Ecran, scene::Scene, telephone::*}; use vivant::Toile; use std::{collections::BTreeMap, ffi::{CStr, CString, c_char, c_void}, ptr, sync::Mutex};
+/// l'écran d'un jeu : celui du moteur, ou celui des décors relevés
+enum Mur { Scene(Ecran, Box<Scene>), Monde(Toile) }
+impl Mur {
+    fn ouvrir(i: &wgpu::Instance, f: wgpu::Surface<'static>, t: (u32, u32), d: Decor, s: &mut Seance) -> Result<Mur, String> { match (d, s.jeu.image()) {
+        (Decor::Scene(d), _) => Ok(Mur::Scene(pollster::block_on(Ecran::ouvrir(i, f, t, &d))?, d)),
+        (Decor::Monde(dessus), Image::Monde { m, .. }) => { let mut o = pollster::block_on(Toile::ouvrir(i, Some(f), t, m))?; o.ombres_vives = false; for s in dessus { o.preparer_dessus(m, s); } Ok(Mur::Monde(o)) }
+        _ => Err("décor et image ne vont pas ensemble".into()) } }
+    fn taille(&self) -> (u32, u32) { match self { Mur::Scene(e, _) => e.taille(), Mur::Monde(t) => t.taille() } }
+    fn tailler(&mut self, l: u32, h: u32) { match self { Mur::Scene(e, _) => e.tailler(l, h), Mur::Monde(t) => t.tailler(l, h) } }
+    fn changer(&mut self, s: wgpu::Surface<'static>) { match self { Mur::Scene(e, _) => e.changer(s), Mur::Monde(t) => t.changer(s) } }
+    /// l'image se calcule à cette part de la largeur
+    fn reduire(&mut self, k: f32) { match self { Mur::Scene(e, _) => e.reduire(k), Mur::Monde(t) => t.echelle = k } }
+    fn perdue(&self) -> String { match self { Mur::Scene(e, _) => e.perdue(), Mur::Monde(t) => t.perdue() } }
+    fn carte(&self) -> &str { match self { Mur::Scene(e, _) => &e.carte, Mur::Monde(t) => &t.carte } }
+    fn dessiner(&mut self, i: Image) -> bool { match (self, i) { (Mur::Scene(e, d), Image::Scene(s)) => e.dessiner(d, s), (Mur::Monde(t), Image::Monde { m, i, ombres }) => { if ombres { t.refaire_ombres(); } t.dessiner(m, &i) } _ => false } }
+}
+pub struct Salon { i: wgpu::Instance, ecran: Mur, s: Seance, r: Rythme, base: f32, vue: String, noir: bool }
 /// l'image se calcule à cette taille au plus, puis s'agrandit : une télévision 4K a huit millions de points
 const POINTS: f32 = 2.1e6;
 fn base(l: u32, h: u32) -> f32 { (POINTS / (l as f32 * h as f32)).sqrt().min(1.) }
 /// ouvre un jeu sans écran : de quoi l'essayer ailleurs que sur un téléviseur
-pub fn seance(nom: &str, dossier: &str, garde: BTreeMap<String, String>, son: &Son, graine: u64) -> Result<(Scene, Seance), String> {
+pub fn seance(nom: &str, dossier: &str, garde: BTreeMap<String, String>, son: &Son, graine: u64) -> Result<(Decor, Seance), String> {
     let j = JEUX.iter().find(|j| j.nom == nom).ok_or("jeu inconnu")?; let mut o = vec![]; for f in (j.fichiers)(graine) { let c = format!("{dossier}/{nom}/rust/{f}"); o.extend(std::fs::read(&c).map_err(|e| format!("{c} : {e}"))?); }
-    son.vider(); let mut c = Cadre::nouveau(j.cle, son.clone(), garde); let (scene, jeu) = (j.ouvrir)(&o, graine, &mut c)?; Ok((scene, Seance::nouvelle(jeu, c)))
+    son.vider(); let mut c = Cadre::nouveau(j.cle, son.clone(), garde); let (decor, jeu) = (j.ouvrir)(&o, graine, &mut c)?; Ok((decor, Seance::nouvelle(jeu, c)))
 }
 fn ouvrir(couche: *mut c_void, l: u32, h: u32, nom: &str, dossier: &str, garde: &str, son: &Son) -> Result<Salon, String> {
-    let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let f = surface(&i, couche)?; let mut d = hasard(); let (scene, mut s) = seance(nom, dossier, serde_json::from_str(garde).unwrap_or_default(), son, (d() * 1e9) as u64)?;
-    let mut ecran = pollster::block_on(Ecran::ouvrir(&i, f, (l, h), &scene))?; let base = base(l, h); ecran.reduire(base); s.avancer(0., l as f64 / h as f64); let noir = !ecran.dessiner(&scene, s.jeu.image()); let p = ecran.perdue(); if !p.is_empty() { return Err(p); } Ok(Salon { i, ecran, scene, s, r: Rythme::neuf(), base, vue: String::new(), noir })
+    let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let f = surface(&i, couche)?; let mut d = hasard(); let (decor, mut s) = seance(nom, dossier, serde_json::from_str(garde).unwrap_or_default(), son, (d() * 1e9) as u64)?;
+    s.avancer(0., l as f64 / h as f64); let mut ecran = Mur::ouvrir(&i, f, (l, h), decor, &mut s)?; let base = base(l, h); ecran.reduire(base); let noir = !ecran.dessiner(s.jeu.image()); let p = ecran.perdue(); if !p.is_empty() { return Err(p); } Ok(Salon { i, ecran, s, r: Rythme::neuf(), base, vue: String::new(), noir })
 }
 unsafe fn lire<'a>(s: *const c_char) -> &'a str { if s.is_null() { "" } else { unsafe { CStr::from_ptr(s) }.to_str().unwrap_or("") } }
 
@@ -54,7 +70,7 @@ salon! {
     salon_pause(p) { p.s.lacher(); p.s.pause(); }
     /// avance et dessine ; faux si l'écran n'était pas prêt ou si une panne arrête le jeu (`salon_perdue`)
     salon_image(p, dt: f64) -> bool { let (l, h) = p.ecran.taille(); let fige = p.s.c.vue.phase == Phase::Pause; if !fige && let Some(k) = p.r.image(dt) { let k = k * p.base; p.ecran.reduire(k); }
-        if let Err(e) = sans_casse(|| { p.s.avancer(dt, l as f64 / h as f64); Ok(()) }) { eprintln!("salon : {e}"); p.s.c.partir = true; return false; } if fige && p.s.c.vue.phase == Phase::Pause && !p.noir { return true; } p.noir = !p.ecran.dessiner(&p.scene, p.s.jeu.image()); !p.noir }
+        if let Err(e) = sans_casse(|| { p.s.avancer(dt, l as f64 / h as f64); Ok(()) }) { eprintln!("salon : {e}"); p.s.c.partir = true; return false; } if fige && p.s.c.vue.phase == Phase::Pause && !p.noir { return true; } p.noir = !p.ecran.dessiner(p.s.jeu.image()); !p.noir }
     /// ce qu'il faut afficher par-dessus, en JSON (`cadre::Vue`), ou null si rien n'a changé
     salon_vue(p) -> *mut c_char { let v = serde_json::to_string(&p.s.c.vue).unwrap_or_default(); if v == p.vue { return ptr::null_mut(); } p.vue = v.clone(); texte(v) }
     /// ce qu'il faut garder, en JSON : [[clé, valeur]], ou null
@@ -64,7 +80,7 @@ salon! {
     /// pourquoi la carte graphique a lâché ; vide si tout va bien
     salon_perdue(p) -> *mut c_char { texte(p.ecran.perdue()) }
     /// « images par seconde, finesse en %, carte », pour les essais
-    salon_cadence(p) -> *mut c_char { let r = &p.r; texte(format!("{:.0},{:.0},{}", if r.duree > 0. { r.images as f64 / r.duree } else { 0. }, CRANS[r.cran] * p.base * 100., p.ecran.carte)) }
+    salon_cadence(p) -> *mut c_char { let r = &p.r; texte(format!("{:.0},{:.0},{}", if r.duree > 0. { r.images as f64 / r.duree } else { 0. }, CRANS[r.cran] * p.base * 100., p.ecran.carte())) }
     /// joueur automatique, pour les essais : il lance la partie, puis la joue ; négatif : il s'arrête
     salon_robot(p, adresse: f64) { if adresse >= 0. { p.s.lancer(); } p.s.jeu.robot(adresse); }
 }
