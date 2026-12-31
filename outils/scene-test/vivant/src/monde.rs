@@ -126,6 +126,8 @@ impl Monde {
         for (i, a) in m.matieres.iter().enumerate() { let Some(q) = m.programmes.get(a.programme) else { continue }; if q.grains && q.plan.iter().any(|e| e.n == "scale") { m.points.push(Mat(i as u32)); } }
         for i in 0..m.noeuds.len() { if let Some(p) = m.noeuds[i].parent { m[p].enfants.push(N(i as u32)); } }
         for i in 0..m.noeuds.len() { let Some(g) = &m.noeuds[i].maille else { continue }; for &(_, _, a) in &g.parts { let Some(q) = m.programmes.get(m.matieres[a.0 as usize].programme) else { continue }; if q.plan.iter().any(|e| e.n == "textureMatrix") { if let Some(image) = q.images.iter().position(|n| n == "tDiffuse").and_then(|k| m.matieres[a.0 as usize].images[k]) { m.miroirs.push(Miroir { noeud: N(i as u32), mat: a, image, caches: vec![], une_sur: 1, compte: 0 }); break; } } } }
+        // une image face à l'œil tourne autour de son milieu : Three.js donne ce réglage au moment de dessiner, et les premiers relevés n'en ont que des zéros
+        let faces: Vec<Mat> = m.noeuds.iter().filter_map(|n| n.maille.as_ref()).filter(|g| g.sorte == Sorte::Image).flat_map(|g| g.parts.iter().map(|p| p.2)).collect(); for a in faces { if m.lu(a, "center").iter().all(|x| *x == 0.) { m.regler(a, "center", &[0.5, 0.5]); } }
         m.textes = vec![Some(r)]; Ok(m)
     }
     /* ── Retrouver ── */
