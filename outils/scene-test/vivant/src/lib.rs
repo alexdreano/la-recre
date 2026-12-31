@@ -8,19 +8,50 @@ pub trait Regles {
     fn avancer(&mut self, dt: f64, touches: u32, aspect: f64);
     /// ce qu'il faut dessiner maintenant
     fn monde(&mut self) -> &mut Monde; fn image(&self) -> Image;
-    /// ce qui s'est passé pendant le dernier `avancer`, en JSON : [["nom", …], …]
-    fn faits(&self) -> String { "[]".into() }
+    /// les ombres sont-elles à refaire ? Faux quand rien de ce qui en porte n'a bougé
+    fn ombres(&mut self) -> bool { true }
+    /// les scènes posées après l'image finale, dont les programmes sont à demander d'avance
+    fn dessus(&self) -> Vec<usize> { vec![] }
+    /// ce qui s'est passé depuis la dernière lecture, en JSON : [["nom", …], …]
+    fn faits(&mut self) -> String { "[]".into() }
     /// les nombres que la page affiche ou enregistre, dans un ordre fixe
     fn tableau(&self) -> Vec<f64> { vec![] }
 }
 /// un jeu posé sur un écran
 pub struct Jeu<R: Regles> { pub toile: Toile, pub regles: R }
 impl<R: Regles> Jeu<R> {
-    pub async fn ouvrir(i: &wgpu::Instance, surface: wgpu::Surface<'static>, taille: (u32, u32), mut regles: R) -> Result<Jeu<R>, String> { let toile = Toile::ouvrir(i, Some(surface), taille, regles.monde()).await?; Ok(Jeu { toile, regles }) }
-    pub fn avancer(&mut self, dt: f64, touches: u32) { let (l, h) = self.toile.taille(); self.regles.avancer(dt, touches, l as f64 / h as f64); }
+    pub async fn ouvrir(i: &wgpu::Instance, surface: wgpu::Surface<'static>, taille: (u32, u32), mut regles: R) -> Result<Jeu<R>, String> { let mut toile = Toile::ouvrir(i, Some(surface), taille, regles.monde()).await?; toile.ombres_vives = false; for s in regles.dessus() { toile.preparer_dessus(regles.monde(), s); } Ok(Jeu { toile, regles }) }
+    pub fn avancer(&mut self, dt: f64, touches: u32) { let (l, h) = self.toile.taille(); self.regles.avancer(dt, touches, l as f64 / h as f64); if self.regles.ombres() { self.toile.refaire_ombres(); } }
     /// faux si l'écran n'était pas prêt
     pub fn dessiner(&mut self) -> bool { let i = self.regles.image(); self.toile.dessiner(self.regles.monde(), &i) }
 }
+/// le programme `photo` d'un jeu : le fait vivre quelques secondes, puis écrit son image (rouge, vert, bleu, opacité) dans dossier/<jeu>.rgba
+#[cfg(not(target_arch = "wasm32"))] pub fn photographier<R: Regles>(jeu: &str, fichier: &str, ouvrir: impl Fn(&[u8], f64, bool) -> R) {
+    let a: Vec<String> = std::env::args().skip(1).collect(); let n = |i: usize, d: f64| a.get(i).and_then(|v| v.parse().ok()).unwrap_or(d); if a.len() < 2 || a[0] != "photo" { eprintln!("{jeu} photo dossier [secondes] [largeur hauteur] [jeu]"); std::process::exit(2); }
+    let (l, h) = (n(3, 1350.) as u32, n(4, 840.) as u32); let aspect = l as f64 / h as f64; let f = std::fs::read(format!("{}/../../../games/{jeu}/rust/{fichier}.bin", env!("CARGO_MANIFEST_DIR"))).expect("relevé absent"); let mut p = ouvrir(&f, aspect, a.get(5).is_some()); for _ in 0..(n(2, 3.) * 60.) as usize { p.avancer(1. / 60., 0, aspect); }
+    let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let mut t = pollster::block_on(Toile::ouvrir(&i, None, (l, h), p.monde())).unwrap(); let im = p.image(); let o = pollster::block_on(t.pixels(p.monde(), &im)).unwrap(); if !t.perdue().is_empty() { eprintln!("✗ {}", t.perdue()); std::process::exit(1); } std::fs::write(format!("{}/{jeu}.rgba", a[1]), &o).unwrap(); println!("{l} {h} {:?}", t.compte);
+}
 /// des événements écrits en JSON : `faits.dire("pop", &[3.])`
 #[derive(Default)] pub struct Faits(Vec<serde_json::Value>);
-impl Faits { pub fn dire(&mut self, nom: &str, n: &[f64]) { let mut l = vec![serde_json::Value::from(nom)]; l.extend(n.iter().map(|v| serde_json::Value::from(*v))); self.0.push(l.into()); } pub fn dire_mot(&mut self, nom: &str, mots: &[&str], n: &[f64]) { let mut l = vec![serde_json::Value::from(nom)]; l.extend(mots.iter().map(|v| serde_json::Value::from(*v))); l.extend(n.iter().map(|v| serde_json::Value::from(*v))); self.0.push(l.into()); } pub fn vider(&mut self) { self.0.clear(); } pub fn json(&self) -> String { serde_json::to_string(&self.0).unwrap_or_else(|_| "[]".into()) } }
+impl Faits { pub fn dire(&mut self, nom: &str, n: &[f64]) { let mut l = vec![serde_json::Value::from(nom)]; l.extend(n.iter().map(|v| serde_json::Value::from(*v))); self.0.push(l.into()); } pub fn dire_mot(&mut self, nom: &str, mots: &[&str], n: &[f64]) { let mut l = vec![serde_json::Value::from(nom)]; l.extend(mots.iter().map(|v| serde_json::Value::from(*v))); l.extend(n.iter().map(|v| serde_json::Value::from(*v))); self.0.push(l.into()); } /// les rend, et les oublie : un geste fait entre deux images compte aussi
+    pub fn json(&mut self) -> String { serde_json::to_string(&std::mem::take(&mut self.0)).unwrap_or_else(|_| "[]".into()) } }
+
+/// la classe `Jeu` d'une page : tout ce que les jeux ont en commun. `page!(MaPartie, |fichier, graine, leger, aspect| ouvrir(…))` ; le jeu ajoute ses propres commandes dans un second `impl Jeu`, sur `self.0.regles`
+#[macro_export] macro_rules! page { ($partie:ty, |$f:ident, $g:ident, $l:ident, $a:ident| $ouvrir:expr) => {
+    #[wasm_bindgen] pub struct Jeu($crate::Jeu<$partie>);
+    #[allow(dead_code)] fn non(e: impl std::fmt::Display) -> JsError { JsError::new(&e.to_string()) }
+    #[wasm_bindgen] impl Jeu {
+        /// `leger` : le décor allégé des téléphones
+        pub async fn ouvrir(toile: web_sys::HtmlCanvasElement, fichier: Vec<u8>, leger: bool) -> Result<Jeu, JsError> { let t = (toile.width(), toile.height()); let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let s = i.create_surface(wgpu::SurfaceTarget::Canvas(toile)).map_err(non)?; let ($f, $g, $l, $a) = (&fichier[..], (js_sys::Math::random() * 1e9) as u64, leger, t.0 as f64 / t.1.max(1) as f64); let _ = ($g, $l, $a); let p = $ouvrir.map_err(non)?; Ok(Jeu($crate::Jeu::ouvrir(&i, s, t, p).await.map_err(non)?)) }
+        #[wasm_bindgen(getter)] pub fn perdue(&self) -> String { self.0.toile.perdue() }
+        #[wasm_bindgen(getter)] pub fn carte(&self) -> String { self.0.toile.carte.clone() }
+        pub fn tailler(&mut self, l: u32, h: u32) { self.0.toile.tailler(l, h); }
+        /// `echelle` : part de la largeur où la scène se calcule ; `sobre` : un téléphone, sans les ombres des creux
+        pub fn soigner(&mut self, echelle: f32, sobre: bool) { self.0.toile.echelle = echelle; self.0.toile.sobre = sobre; }
+        pub fn avancer(&mut self, dt: f64, touches: u32) { self.0.avancer(dt, touches); }
+        pub fn dessiner(&mut self) -> bool { self.0.dessiner() }
+        pub fn faits(&mut self) -> String { self.0.regles.faits() }
+        pub fn tableau(&self) -> Vec<f64> { self.0.regles.tableau() }
+        pub fn compte(&self) -> Vec<u32> { self.0.toile.compte.to_vec() }
+    }
+} }

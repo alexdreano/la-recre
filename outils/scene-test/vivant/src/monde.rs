@@ -45,7 +45,9 @@ impl Forme {
     pub caches: Vec<N>, /// une image sur combien
     pub une_sur: u32, pub(crate) compte: u32 }
 #[derive(Clone, Debug)] pub struct Squelette { pub noeuds: Vec<N>, pub inverses: Vec<M> }
-pub struct Monde { pub noeuds: Vec<Noeud>, pub formes: Vec<Forme>, pub matieres: Vec<Matiere>, pub images: Vec<Img>, pub scenes: Vec<Scene>, pub os: Vec<Squelette>, pub miroirs: Vec<Miroir>, pub programmes: Arc<Vec<releve::Programme>>, pub(crate) textes: Option<Releve>, partages: Vec<Vec<(usize, usize)>>, noms: HashMap<String, i64>, mats: HashMap<String, Vec<usize>>, noms_scenes: HashMap<String, usize>, pub cameras: HashMap<String, Camera>, pub plus: serde_json::Value, libres: Vec<N> }
+pub struct Monde { pub noeuds: Vec<Noeud>, pub formes: Vec<Forme>, pub matieres: Vec<Matiere>, pub images: Vec<Img>, pub scenes: Vec<Scene>, pub os: Vec<Squelette>, pub miroirs: Vec<Miroir>, pub programmes: Arc<Vec<releve::Programme>>, pub(crate) textes: Option<Releve>, partages: Vec<Vec<(usize, usize)>>, noms: HashMap<String, i64>, mats: HashMap<String, Vec<usize>>, noms_scenes: HashMap<String, usize>, pub cameras: HashMap<String, Camera>, pub plus: serde_json::Value, /// des images rangées par nom : à donner à `montrer`
+    pub textures: HashMap<String, Vec<usize>>, pub lointains: Option<releve::Lointains>, /// des grains de lumière, à cette distance de l'œil
+    pub poussieres: Option<f64>, points: Vec<Mat>, libres: Vec<N> }
 impl Index<N> for Monde { type Output = Noeud; fn index(&self, n: N) -> &Noeud { &self.noeuds[n.0 as usize] } }
 impl IndexMut<N> for Monde { fn index_mut(&mut self, n: N) -> &mut Noeud { &mut self.noeuds[n.0 as usize] } }
 fn v(a: [f64; 3]) -> V { V(a[0], a[1], a[2]) }
@@ -66,7 +68,8 @@ impl Monde {
         let os = t.os.iter().map(|s| Squelette { noeuds: s.noeuds.iter().map(|n| N(*n as u32)).collect(), inverses: matrices(&s.inverses) }).collect(); let programmes = Arc::new(t.programmes.clone());
         let partages = t.partages.iter().map(|p| p.vers.iter().filter_map(|(m, n)| { let q = t.matieres[*m].programme?; programmes[q].plan.iter().position(|e| e.n == *n).map(|i| (*m, i)) }).collect()).collect();
         let cameras = t.cameras.iter().map(|(n, c)| (n.clone(), Camera { p: v(c.p), q: c.q, fov: c.fov.unwrap_or(50.), aspect: c.aspect.unwrap_or(1.), pres: c.pres, loin: c.loin, zoom: c.zoom.unwrap_or(1.), cadre: c.haut })).collect();
-        let mut m = Monde { noeuds, formes, matieres, images, scenes, os, miroirs: vec![], programmes, partages, noms: t.noms.clone(), mats: t.mats.clone(), noms_scenes, cameras, plus: t.plus.clone(), libres: vec![], textes: None };
+        let mut m = Monde { noeuds, formes, matieres, images, scenes, os, miroirs: vec![], programmes, partages, noms: t.noms.clone(), mats: t.mats.clone(), noms_scenes, cameras, plus: t.plus.clone(), textures: t.textures.iter().map(|(n, l)| (n.clone(), l.iter().map(|i| *i as usize).collect())).collect(), lointains: t.lointains, poussieres: (t.poussieres > 0.).then_some(t.poussieres), points: vec![], libres: vec![], textes: None };
+        for (i, a) in m.matieres.iter().enumerate() { let q = &m.programmes[a.programme]; if q.grains && q.plan.iter().any(|e| e.n == "scale") { m.points.push(Mat(i as u32)); } }
         for i in 0..m.noeuds.len() { if let Some(p) = m.noeuds[i].parent { m[p].enfants.push(N(i as u32)); } }
         for i in 0..m.noeuds.len() { let Some(g) = &m.noeuds[i].maille else { continue }; for &(_, _, a) in &g.parts { let q = &m.programmes[m.matieres[a.0 as usize].programme]; if q.plan.iter().any(|e| e.n == "textureMatrix") { if let Some(image) = q.images.iter().position(|n| n == "tDiffuse").and_then(|k| m.matieres[a.0 as usize].images[k]) { m.miroirs.push(Miroir { noeud: N(i as u32), mat: a, image, caches: vec![], une_sur: 1, compte: 0 }); break; } } } }
         m.textes = Some(r); Ok(m)
@@ -106,6 +109,8 @@ impl Monde {
     /// rend un objet et ses enfants : leur place resservira
     pub fn oter(&mut self, n: N) { self.detacher(n); let mut l = vec![n]; while let Some(x) = l.pop() { l.append(&mut self[x].enfants); self[x].parent = None; self[x].maille = None; self[x].lampe = None; self.libres.push(x); } }
     pub fn descendants(&self, n: N) -> Vec<N> { let mut l = vec![n]; let mut i = 0; while i < l.len() { l.extend(self[l[i]].enfants.iter().copied()); i += 1; } l }
+    /// avant une image : la taille des grains suit celle de l'écran ; les poussières suivent l'œil
+    pub(crate) fn avant_image(&mut self, hauteur: f64, c: &Camera, t: f64) { for i in 0..self.points.len() { let a = self.points[i]; self.regler(a, "scale", &[hauteur / 2.]); } if let Some(loin) = self.poussieres { let e = c.place(); let o = c.p - V(e[8], e[9], e[10]) * loin; let (a, b, d) = (self.partage("poussieres.uT"), self.partage("poussieres.uO"), self.partage("poussieres.uH")); self.mettre(a, &[t]); self.mettre(b, &[o.0, o.1, o.2]); self.mettre(d, &[hauteur * c.projection()[5] * 0.5]); } }
     /* ── Où sont-ils ? ── */
     /// calcule la place d'un objet dans le monde, en remontant ses parents
     pub fn placer(&mut self, n: N) -> M { let m = self[n].ici(); let r = match self[n].parent { Some(p) => { let q = self.placer(p); mul(&q, &m) } None => m }; self[n].monde = r; r }

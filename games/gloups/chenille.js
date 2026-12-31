@@ -29,6 +29,7 @@ function creerTete() {
   const ant = []; for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * .15, .42, -.06); const q = maille(tube([[0, 0, 0], [s * .06, .2, -.03], [s * .17, .36, .03], [s * .25, .4, .12]], .026), noir), b = maille(boule(.088, 16, 12), pomp); b.position.set(s * .26, .4, .13); a.add(q, b); t.add(a); ant.push(a); }
   let ex = 'ok', b = 0, bl = 0, pe = 0;
   return {
+    noeuds: { g, t, bouche, sourire, museau, yeux, ant }, mats: { peau, clair, pomp },
     g, t, peint(p) { peau.color.set(p.a); clair.color.set(p.b); pomp.color.set(p.pompon); peau.sheenColor.set(p.b); }, face(e) { ex = e; }, get ex() { return ex; },
     maj(dt, T, { bouche: bo = 0, rx = 0, ry = 0 } = {}) {
       const k = 1 - Math.exp(-dt * 20); b += ((ex === 'ko' ? .55 : ex === 'joie' ? .5 : ex === 'acide' ? .16 : bo) - b) * k; bouche.scale.set(.35 + b * .85, Math.max(.02, b * 1.25), .5 + b * .5); bouche.visible = b > .06; sourire.visible = b <= .06; museau.scale.y = .74 + b * .22; if (ex === 'acide') bouche.scale.x = .45;
@@ -67,7 +68,7 @@ export function creerChenille() {
     corps.count = n; pois.count = m; bottes.count = q; for (const x of [corps, pois, bottes]) { x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; } pois.material.color.set(pal.pois);
     tete.maj(dt, T, o);
   }
-  return { g, tete, peint, maj, get pal() { return pal; } };
+  return { lots: { corps, pois, bottes }, mats: { corps: corps.material, pois: pois.material, bottes: bottes.material }, g, tete, peint, maj, get pal() { return pal; } };
 }
 
 export function creerCocon() {
@@ -87,5 +88,5 @@ export function creerPapillon() {
       const f = c.createRadialGradient(0, j ? 0 : h, 20, 0, j ? 0 : h, w * 1.25); f.addColorStop(0, p.b); f.addColorStop(.35, p.a); f.addColorStop(.72, p.pois); f.addColorStop(1, p.bottes); c.fillStyle = f; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffffb0'; c.lineWidth = 6; for (let i = 0; i < 7; i++) { const a = (j ? 1 : -1) * (.12 + i * .22); c.beginPath(); c.moveTo(0, j ? 40 : h - 10); c.quadraticCurveTo(w * .4 * Math.cos(a), (j ? 40 : h) + w * .45 * Math.sin(a), w * 1.2 * Math.cos(a), (j ? 40 : h) + w * 1.2 * Math.sin(a)); c.stroke(); }
       const rond = (x, y, r, k) => { c.fillStyle = k; c.beginPath(); c.arc(x * w, y * h, r * w, 0, 7); c.fill(); }; const L = j ? [[.55, .5, .15], [.8, .35, .07], [.45, .8, .07]] : [[.66, .38, .16], [.84, .2, .07], [.8, .68, .08], [.42, .6, .07]]; for (const [x, y, r] of L) { rond(x, y, r, '#ffffff'); rond(x, y, r * .72, p.bottes); rond(x + r * .15, y - r * .15, r * .28, '#ffffff'); } }); m.map = t; m.emissiveMap = t; m.emissive.set('#fff'); m.needsUpdate = true; });
   }
-  g.visible = false; return { g, tete, peint, maj(dt, T, v = 1) { const a = Math.sin(T * 17 * v) * .75 + .25; ailes[0].rotation.z = -a; ailes[1].rotation.z = a; tete.face('joie'); tete.maj(dt, T); } };
+  g.visible = false; return { ailes, matA, mats: { corps, clair }, g, tete, peint, maj(dt, T, v = 1) { const a = Math.sin(T * 17 * v) * .75 + .25; ailes[0].rotation.z = -a; ailes[1].rotation.z = a; tete.face('joie'); tete.maj(dt, T); } };
 }
