@@ -3,6 +3,7 @@ import { audio, lire, ecrire } from './son.js';
 import { envoyer, suivre } from './mesure.js';
 import { tactile, auPremierDoigt } from '../../commun/rendu/doigt.js';
 import { brancher } from '../../commun/rendu/manette.js';
+import { etape, partir as lever, panne } from '../../commun/rendu/attente.js';
 export { tactile };
 
 // « La Récré » ramène d'où l'on vient : le site, la table de cubes ou l'application
@@ -26,10 +27,12 @@ export async function lancer(start, id, commandes) {
   const HP = '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>', SONS = [['Musique et sons', '<path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500" fill="currentColor"/><circle cx="16.500" cy="15.500" r="2.500" fill="currentColor"/>'], ['Sons du jeu', HP + '<path d="M17 8.500c2.300 2 2.300 5 0 7"/>'], ['Pas de son', HP + '<path d="M16 9l5 6M21 9l-5 6"/>']];
   const dessin = dit => { const [nom, trait] = SONS[audio.mode]; son.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${trait}</svg>${dit ? `<i>${nom}</i>` : ''}`; son.setAttribute('aria-label', `Son : ${nom}`); };
   const muet = () => { audio.unlock(); audio.regler((audio.mode + 1) % 3, true); }; son.onclick = () => { son.blur(); muet(); }; addEventListener('son-regle', e => dessin(e.detail)); dessin(); document.body.append(son);
-  const pose = tactile ? (await import('./tactile.js')).preparer(scene) : null;
+  etape(.56); const pose = tactile ? (await import('./tactile.js')).preparer(scene) : null;
   const jeu = start(scene, { best, garder, tactile, done: r => { if (r.score) garder(r.score); if (r.error) envoyer('erreur'); location.href = PORTAIL; } });
   // l'état du jeu décide des boutons visibles ; quitter passe par le jeu, qui garde le record
-  const ui = scene.querySelector('.jeu'), refleter = () => { document.body.dataset.st = ui.dataset.st || 'load'; }; new MutationObserver(refleter).observe(ui, { attributes: true, attributeFilter: ['data-st'] }); refleter(); suivre(ui, () => ui.dataset.st, () => jeu.bilan?.());
+  const ui = scene.querySelector('.jeu'), refleter = () => { document.body.dataset.st = ui.dataset.st || 'load'; if (document.body.dataset.st !== 'load') lever(document.body.dataset.st === 'play'); }; new MutationObserver(refleter).observe(ui, { attributes: true, attributeFilter: ['data-st'] }); refleter(); suivre(ui, () => ui.dataset.st, () => jeu.bilan?.());
+  // l'écran de chargement part avec l'état « load » ; si le jeu y écrit qu'il ne peut pas s'ouvrir, on le dit à sa place
+  const charge = ui.querySelector('.charge'); if (charge) { const avant = charge.textContent; new MutationObserver(() => { const t = charge.textContent; if (t !== avant && charge.isConnected && t && !t.endsWith('…')) panne(t); }).observe(charge, { childList: true, characterData: true, subtree: true }); }
   maison.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey || !['intro', 'choix', 'pause', 'end'].includes(ui.dataset.st)) return; e.preventDefault(); touche('Escape'); touche('Escape', 'keyup'); };
   if (pose) pose(jeu, commandes); else auPremierDoigt(async () => (await import('./tactile.js')).preparer(scene)(jeu, commandes)); // un doigt sur un écran qui se disait sans tactile
   brancher(id, jeu); if (new URLSearchParams(location.search).has('test')) window.jeu = jeu;

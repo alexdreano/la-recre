@@ -1,6 +1,6 @@
 // Les musiciens de « Tralala » : six animaux en fourrure derrière le marimba. Leurs maillets connaissent les notes à venir et tombent pile dessus.
 import { teteSculptee } from '../../commun/rendu/tetes.js'; import { contourner } from '../../commun/rendu/ecart.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../commun/rendu/souder.js';
 import { THREE, PI, V, C, F, unir, boule, tour, tube, rouleau, cone, rnd, vers, borne, doux, halo, laque, mat } from './formes.js';
 
 const bande = (v, f) => Math.sin(v * f) > .35;

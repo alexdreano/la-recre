@@ -1,7 +1,8 @@
 // Outils communs aux modèles de « Gloups ».
 import { enZones } from '../../commun/rendu/zones.js';
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../commun/rendu/souder.js';
 export { THREE };
 export const PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), C = c => new THREE.Color(c), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = l => l[Math.random() * l.length | 0];
 export const U = { t: { value: 0 }, nuit: { value: 0 } };

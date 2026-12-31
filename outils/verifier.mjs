@@ -31,7 +31,7 @@ for (const f of [...APART.map(j => j + '/js/mesure.js'), 'portail/mesure.js']) i
 const projets = JSON.parse(readFileSync('projets.json', 'utf8'));
 for (const p of projets) { if (!existsSync(p.image)) dire(`${p.titre} : image absente (${p.image})`); if (!/^https:/.test(p.lien) && !p.bientot && !existsSync(join(p.lien, 'index.html'))) dire(`${p.titre} : ${p.lien}index.html absent`); }
 const minis = JSON.parse(readFileSync('portail/img/mini/sources.json', 'utf8'));
-for (const p of projets) if (existsSync(p.image) && minis[p.image] !== createHash('sha1').update(readFileSync(p.image)).digest('hex')) dire(`${p.titre} : miniature de l'accueil à refaire (node outils/minis.mjs)`);
+for (const p of projets) if (existsSync(p.image) && (minis[p.image] !== createHash('sha1').update(readFileSync(p.image)).digest('hex') || ['mini', 'petit', 'grand'].some(d => !existsSync(p.image.replace(/\/img\/(\w+)\.jpg$/, `/img/${d}/$1.webp`))))) dire(`${p.titre} : miniature de l'accueil à refaire (node outils/minis.mjs)`);
 // l'image du cube est facultative (la miniature la remplace), mais elle doit rester légère et servir à un jeu
 const cubes = 'portail/img/cubes', attendues = projets.map(p => p.image.replace(/^.*\//, '').replace(/\.jpg$/, '.webp'));
 if (existsSync(cubes)) for (const f of readdirSync(cubes).filter(f => f.endsWith('.webp'))) { if (!attendues.includes(f)) dire(`${cubes}/${f} ne sert à aucun jeu`); if (statSync(join(cubes, f)).size > 60 * 1024) dire(`${cubes}/${f} dépasse 60 Ko`); }
@@ -39,10 +39,16 @@ for (const j of [...jeux, ...APART]) if (!projets.some(p => p.lien === j + '/'))
 
 // 4. (« essai » : une version à comparer, sans images de parties) la fiche et la recherche ont de quoi dire, et ce qui est calculé (pages, liste hors ligne) est à jour
 for (const p of projets.filter(p => !p.bientot)) { for (const [k, ok] of [['mots', p.mots?.split(' ').length > 5], ['tags', p.tags?.length > 1], ['detail', p.detail?.length > 60], ['ajoute', Date.parse(p.ajoute)], ['scenes', p.essai || p.scenes?.length === 3]]) if (!ok) dire(`${p.titre} : « ${k} » absent ou trop court dans projets.json`); (p.scenes || []).forEach((_, i) => { const f = `portail/img/scenes/${p.lien.replace(/^games\/|\/$/g, '')}-${i + 1}.webp`; if (!existsSync(f)) dire(`${p.titre} : ${f} absent`); }); }
-for (const o of [['pages.mjs', '--verifier'], ['hors-ligne.mjs', '--verifier'], ['essai-recherche.mjs']]) try { execFileSync(process.execPath, [join('outils', o[0]), ...o.slice(1)], { stdio: 'pipe' }); } catch (e) { dire(String(e.stdout || e.stderr).trim()); }
+for (const o of [['pages.mjs', '--verifier'], ['chargement.mjs', '--verifier'], ['hors-ligne.mjs', '--verifier'], ['essai-recherche.mjs']]) try { execFileSync(process.execPath, [join('outils', o[0]), ...o.slice(1)], { stdio: 'pipe' }); } catch (e) { dire(String(e.stdout || e.stderr).trim()); }
+
+// le moteur préparé dès l'accueil est bien celui que les jeux demandent
+{ const A = jeux.map(j => /id="avance">(.*?)<\/script>/.exec(readFileSync(join(j, 'index.html'), 'utf8'))?.[1]).filter(Boolean).map(t => JSON.parse(t)).map(D => [...D.tous, ...D.rust]); for (const [, f] of readFileSync('portail/avance.js', 'utf8').matchAll(/'((?:rendu|three-)[^']+)'/g)) if (A.filter(L => L.includes('../../commun/' + f)).length < 20) dire(`portail/avance.js prépare commun/${f}, que peu de jeux demandent`); }
 
 // 5. rien ne vient d'un autre site : bibliothèques et lettres sont dans commun/
 for (const f of [...[...jeux, ...APART, 'app', 'app/animaux'].map(d => d + '/index.html'), 'index.html', '404.html']) if (/https:\/\/(cdn\.|fonts\.g|unpkg)/.test(readFileSync(f, 'utf8'))) dire(`${f} charge un fichier d'un autre site : le mettre dans commun/`);
+
+// une simple avance prise au chargement : le jeu s'ouvre sans elle, un peu moins vite
+try { const t = execFileSync(process.execPath, [join('outils', 'programmes.mjs'), '--verifier'], { encoding: 'utf8' }); if (t.startsWith('~')) console.log(t.trim()); } catch (e) { dire(String(e.stderr || e)); }
 
 console.log(erreurs.length ? erreurs.map(e => '✗ ' + e).join('\n') : `✓ ${jeux.length + APART.length} jeux vérifiés : ${[...jeux, ...APART].map(j => j.slice(6)).join(', ')}`);
 process.exit(erreurs.length ? 1 : 0);

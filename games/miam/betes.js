@@ -1,5 +1,5 @@
 // Les gourmands du comptoir : des animaux en buste, tous construits sur le même modèle.
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../commun/rendu/souder.js';
 import { THREE, PI, V, C, F, BRUIT, toile, unir, boule, tour, tube, rnd, vers, nappe, borne } from './formes.js';
 import { teteSculptee, HUMEURS } from '../../commun/rendu/tetes.js';
 

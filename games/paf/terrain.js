@@ -1,5 +1,6 @@
 // Le court (sol, filet, vitres, grillage, lampes), commun à tous les décors, et le rendu final. Le décor est tiré au hasard à chaque ouverture.
 import { brancherBruit } from '../../commun/rendu/bruit.js';
+import { traduireAvant } from '../../commun/rendu/preparer.js';
 import { auFond } from '../../commun/rendu/ciel.js';
 import { THREE, PI, C, V, U, MONDE, FIN, rnd, borne, toile, rond, halo, planche, greffe, matiere, peint, pose, fusion, pave, plaque, tour, tuyau, oublier, BRUIT as BR } from './formes.js';
 import { creerImage } from './image.js';
@@ -74,13 +75,13 @@ async function construire(root, leger, nom, { reglages: D, monter }, cuit = null
   const anime = await monter({ S, R, cam, mk, env, dome, loin, leger, lueur, metal, sols, cuit: !!cuit, eau(y) { return (miroir = creerMiroir(R, S, cam, y, leger)).uni; } });
   let q = 1, net = 26; const size = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.2e6 : 3.1e6) / (w * h))) * q, a = Math.floor(w * r), c = Math.floor(h * r); R.setPixelRatio(r); R.setSize(w, h, false); img.taille(a, c); miroir?.taille(a, c); U.uH.value = c; cam.aspect = w / h; cam.updateProjectionMatrix(); }; essai.size = size; size(); addEventListener('resize', size);
   // le décor cuit, puis une image d'essai : une carte graphique qui le refuse se voit ici, avant la partie
-  if (cuit) { cuit.poserDecor(S, cuit, planche()); cuit.ombrer(sols, cuit.ombre, cuit.zone); const g = R.getContext(); while (g.getError()); cam.position.set(0, 5.7, 16.6); cam.lookAt(0, 1.1, .4); R.shadowMap.needsUpdate = true; miroir?.voir(); img.rendre(S, cam, net, D.image); if (casse || g.getError()) throw new Error('image refusée'); }
+  if (cuit) { cuit.poserDecor(S, cuit, planche()); cuit.ombrer(sols, cuit.ombre, cuit.zone); const g = R.getContext(); while (g.getError()); cam.position.set(0, 5.7, 16.6); cam.lookAt(0, 1.1, .4); await traduireAvant(R, S, cam, img.A); R.shadowMap.needsUpdate = true; miroir?.voir(); img.rendre(S, cam, net, D.image); if (casse || g.getError()) throw new Error('image refusée'); }
   const vue = V(1e3);
   return { R, S, cam, nom, reglages: D, lueur, sols, cuit: !!cuit, get casse() { return casse; },
     // choc : 'sol' ou 'mur' ; la vitre ondule, le sol poudroie
     choc(t, p, f) { if (t === 'sol') { poudre(p.x, .03, p.z, 7, borne(f * .1, .5, 1.3)); onde(p.x, .02, p.z, 0, .9, 1, D.poudre); } else if (t === 'mur') { const fond = Math.abs(p.z) > Z - .2; onde(fond ? p.x : Math.sign(p.x) * X, p.y, fond ? Math.sign(p.z) * Z : p.z, fond ? 0 : PI / 2, 1.7, 0, '#ffffff'); } else if (t === 'filet') secousse = 1; },
     coup(p, fort) { onde(p.x, p.y, p.z, 0, fort ? 1.8 : .9, 0, fort ? '#ffd27a' : '#fff6d8'); if (fort) poudre(p.x, p.y, p.z, 14, 2); }, poudre,
-    affiner(k) { q = k; size(); },
+    affiner(k) { q = k; size(); }, traduire: () => traduireAvant(R, S, cam, img.A),
     anime(T, dt, d) { U.uT.value = T; net += (d - net) * (1 - Math.exp(-dt * 3)); if (dt > .3) net = d; for (const m of ondes) if (m.visible) { const k = m.material.uniforms.k; k.value += dt * 1.8; if (k.value >= 1) m.visible = false; } let vu = 0; for (let i = 0; i < NG; i++) if (ga[i] > 0) { ga[i] = Math.max(0, ga[i] - dt * 2.2); const v = gv[i]; v.multiplyScalar(Math.exp(-dt * 3)); v.y -= dt * 1.5; gp[i * 3] += v.x * dt; gp[i * 3 + 1] = Math.max(.02, gp[i * 3 + 1] + v.y * dt); gp[i * 3 + 2] += v.z * dt; vu = 1; } grains.visible = !!vu; if (vu) gg.attributes.position.needsUpdate = gg.attributes.a.needsUpdate = true;
       if (secousse > 0) { secousse = Math.max(0, secousse - dt * 1.3); for (const [g, y0] of [[ng, 0], [bn, 1]]) { const p = g.attributes.position; if (!g.z0) g.z0 = Float32Array.from({ length: p.count }, (_, i) => p.getZ(i)); for (let i = 0; i < p.count; i++) p.setZ(i, g.z0[i] + Math.cos(p.getX(i) / 10 * PI) * Math.sin(T * 24) * .07 * secousse * (y0 ? 1 : .5 + p.getY(i))); p.needsUpdate = true; } } anime?.(T, dt); },
     // décor cuit : la baie change lentement, son reflet n'est refait qu'une image sur huit, ou quand la caméra saute

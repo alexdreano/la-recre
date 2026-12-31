@@ -45,4 +45,5 @@ export function trouver(id) { // rend vrai la première fois
   requestAnimationFrame(() => a.classList.add('la')); clearTimeout(ferme); ferme = setTimeout(() => a.classList.remove('la'), 3800); dispatchEvent(new Event('secret')); return true;
 }
 export const mode = () => new URLSearchParams(location.search).get('mode') || lire('recre:mode', 'simple'), garderMode = m => ecrire('recre:mode', m);
-export function toutEffacer() { try { localStorage.clear(); } catch { /* stockage indisponible */ } }
+// les jeux gardés par le site partent aussi (sw.js) ; pas ceux de l'application installée
+export function toutEffacer() { try { localStorage.clear(); } catch { /* stockage indisponible */ } globalThis.caches?.open('recre-1').then(async C => { if (!(await C.keys()).some(r => r.url.endsWith('/reserve/actif.json'))) await caches.delete('recre-1'); }).catch(() => { }); }

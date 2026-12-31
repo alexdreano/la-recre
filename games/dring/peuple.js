@@ -1,7 +1,7 @@
 // L'épicier, ses aides et ses clients : des dizaines d'animaux dessinés d'un coup, un seul objet par espèce.
 // Chaque sommet sait à quel membre il appartient (tête, patte, œil…) ; les gestes, calculés ici, sont appliqués par la carte graphique.
 import { fouleSculptee } from '../../commun/rendu/tetes.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../commun/rendu/souder.js';
 import { THREE, PI, C, F, unir, boule, tour, tube, rouleau, tore, nappe, borne, rnd, mergeGeometries } from './formes.js';
 import { ESPECES, CLIENTS, POIL, IRIS, joufflue } from './betes.js';
 
@@ -13,7 +13,7 @@ const MAIN = { panier: 1, sac: 2 }, TENUE = { rien: 0, bavoir: 1, pull: 2, echar
 /* ── Une espèce : pelage en couches, puis yeux, truffe, habits et objets ── */
 function espece(nom, NC, q) {
   const e = ESPECES[nom], corps = e.corps || e.c, co = e.co || e.c, n = v => Math.max(5, Math.round(v * q)), P = [], S1 = [-1, 1];
-  const met = (l, os, mat = LISSE, opt = 0) => { let g = Array.isArray(l) ? unir(l) : l; g = mergeVertices(g, 1e-3); const k = g.attributes.position.count, a = new Float32Array(k * 4); for (let i = 0; i < k; i++) a.set([os, opt, 0, mat], i * 4); g.setAttribute('aP', new THREE.BufferAttribute(a, 4)); P.push(g); };
+  const met = (l, os, mat = LISSE, opt = 0) => { let g = Array.isArray(l) ? unir(l) : l; g = mergeVertices(g, 1e-3); const k = g.attributes.position.count, a = new Float32Array(k * 4); for (let i = 0; i < k * 4; i += 4) { a[i] = os; a[i + 1] = opt; a[i + 3] = mat; } g.setAttribute('aP', new THREE.BufferAttribute(a, 4)); P.push(g); };
   const rose = C('#ff7f9c'), tete = [F(joufflue(n(34)), e.c, [0, 0, 0], { s: [1.06, .94, .92], fn: (c, x, y, z) => { e.fn?.(c, x, y, z); if (z > 0) c.lerp(rose, .5 * Math.max(0, 1 - Math.hypot(Math.abs(x) - .64, y + .22) / .3)); } })];
   if (e.o === 'ronde' || e.o === 'grande') { const g = e.o === 'grande', r = g ? .5 : .32, d = g ? .98 : .74, h = g ? .42 : .74; for (const s of S1) tete.push(F(boule(r, n(16)), co, [s * d, h, -.08], { s: [1, 1, .5] }), F(boule(r * .66, n(14)), e.oi, [s * d, h - .01, .06], { s: [1, 1, .45] })); }
   if (e.o === 'pointe') for (const s of S1) tete.push(F(new THREE.ConeGeometry(.35, .68, n(14), 3), co, [s * .6, .92, -.05], { r: [0, 0, -s * .3], s: [1, 1, .55] }), F(new THREE.ConeGeometry(.22, .48, n(12), 2), e.oi, [s * .59, .87, .08], { r: [.05, 0, -s * .3], s: [1, 1, .5] }));

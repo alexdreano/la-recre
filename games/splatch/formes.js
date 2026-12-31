@@ -1,6 +1,7 @@
 // Formes de base de « Splatch » et classe Element : un objet du monde, blanc au départ, qui s'éveille quand il est assez peint.
 import * as THREE from 'three';
-import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../commun/rendu/souder.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { deplier } from './peinture.js';
 export { THREE };

@@ -59,5 +59,5 @@ export const BAS = { loin: LOIN_ET_BAS, flou: () => ({ inv: new THREE.Matrix4(),
 // le cas courant : une scène, une caméra. `paliers(d, o)` rend les distances où commence et finit le flou ; `plus(o)`, les réglages propres au jeu
 export function imageSimple(R, leger, { paliers, plus, vider = false, ...suite }) {
   const { A, taille, finir, destroy } = creerChaine(R, leger, suite);
-  return { taille, destroy, rendre(S, c, d, o = {}) { R.setRenderTarget(A); if (vider) R.clear(); R.render(S, c); finir(c, paliers(d, o), o, plus?.(o)); } };
+  return { A, taille, destroy, rendre(S, c, d, o = {}) { R.setRenderTarget(A); if (vider) R.clear(); R.render(S, c); finir(c, paliers(d, o), o, plus?.(o)); } };
 }

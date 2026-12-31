@@ -7,7 +7,7 @@ import { regrouper } from './animaux.js';
 import { creerMusique, bruits } from './musique.js';
 import { E, bouton } from './cadre.js';
 import { creerFinesse } from '../../commun/rendu/finesse.js';
-import { preparerMatieres } from '../../commun/rendu/preparer.js';
+import { preparerMatieres, traduireAvant } from '../../commun/rendu/preparer.js';
 
 /* ── Réglages faciles à retoucher ── */
 const GAMES = 2;                          // jeux à gagner pour remporter le match
@@ -40,15 +40,18 @@ export function start(root, { best = 0, garder, tactile, done }) {
   { const n = Number((lire('padel:choix') || '0').split(',').pop()); if (NIVEAUX[n]) foe = n; F = NIVEAUX[foe]; }
   const setSt = s => { st = s; ui.dataset.st = s; }, call = (t, c = '') => { callEl.replaceChildren(E('c ' + c, t)); }, setTip = t => { if (t !== tip) { tip = t; tipEl.innerHTML = t && `<span class="capsule">${t}</span>`; } };
 
-  Promise.race([document.fonts.load("800 100px Grandstander"), new Promise(r => setTimeout(r, 1500))]).catch(() => { }).then(async () => { if (dead) return; try { sc = await buildCourt(root, tactile); if (dead) return sc.destroy(); zik.air(sc.nom); build(); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); return; } preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); choose(); last = performance.now(); raf = requestAnimationFrame(loop); });
+  Promise.race([document.fonts.load("800 100px Grandstander"), new Promise(r => setTimeout(r, 1500))]).catch(() => { }).then(async () => { if (dead) return; try { sc = await buildCourt(root, tactile); if (dead) return sc.destroy(); zik.air(sc.nom); build(); tirer(true); await traduire(); if (dead) return sc.destroy(); finirTirage(); } catch (e) { console.error(e); $('.charge').textContent = "Impossible d'afficher la 3D sur cet appareil."; setTimeout(() => !dead && done({ error: true }), 2500); return; } preparerMatieres(sc.R, sc.S, sc.cam); $('.charge').remove(); choose(); last = performance.now(); raf = requestAnimationFrame(loop); });
   // les deux animaux sont tirés au hasard, toujours différents
   // avec le décor cuit, les pièces de chaque animal sont réunies en quelques dessins (animaux.js) ; si l'appareil n'y arrive pas, elles restent séparées
   let reunir = true; const animal = (side, o) => { const s = new Joueur(o, tactile); s.finesse(side > 0 ? 1 : .6); return s; };
   function joueur(side, o) { let s = animal(side, o); if (sc.cuit && reunir) try { regrouper(s); } catch (e) { console.warn('Paf : animaux en pièces séparées.', e); reunir = false; s.libere(); s = animal(side, o); } sc.S.add(s.g); return { s, g: s.g, side, p: V3(0, 0, side * 7), v: V3(), sw: 0, hit: 0, kind: '', ct: [0, 1, .6] }; }
-  function tirer() { for (const o of [me, him]) if (o) o.s.libere(); const [a, b] = tirage(), venir = () => { me = joueur(1, a); him = joueur(-1, b); portraits(); }; venir(); if (sc.casse && reunir) { reunir = false; me.s.libere(); him.s.libere(); venir(); } }
+  let finirTirage = null; // au chargement, les programmes se traduisent entre le tirage et les portraits
+  function tirer(tot) { for (const o of [me, him]) if (o) o.s.libere(); const [a, b] = tirage(), venir = () => { me = joueur(1, a); him = joueur(-1, b); }, finir = () => { portraits(); if (sc.casse && reunir) { reunir = false; me.s.libere(); him.s.libere(); venir(); portraits(); } }; venir(); if (tot) finirTirage = finir; else finir(); }
+  async function traduire() { const { S, c, rt } = studio(), L = [me, him].map(o => { S.add(o.g); const p = traduireAvant(sc.R, S, c, rt); sc.S.add(o.g); return p; }); await Promise.all([...L, sc.traduire()]); rt.dispose(); }
   // le portrait de chaque animal sert d'icône au tableau de score
+  function studio(n = 4) { const S = new THREE.Scene(), l = new THREE.DirectionalLight('#fff4e4', 2.6); l.position.set(-1, 2, 3); S.add(l, new THREE.HemisphereLight('#ffffff', '#b9a6d8', 1.9)); return { S, c: new THREE.PerspectiveCamera(20, 1, .1, 20), rt: new THREE.WebGLRenderTarget(n, n, { samples: 4 }) }; }
   function portraits() {
-    const n = 144, rt = new THREE.WebGLRenderTarget(n, n, { samples: 4 }), c = new THREE.PerspectiveCamera(20, 1, .1, 20), px = new Uint8Array(n * n * 4), S = new THREE.Scene(), l = new THREE.DirectionalLight('#fff4e4', 2.6), om = sc.R.shadowMap.autoUpdate; l.position.set(-1, 2, 3); S.add(l, new THREE.HemisphereLight('#ffffff', '#b9a6d8', 1.9)); sc.R.shadowMap.autoUpdate = false;
+    const n = 144, { S, c, rt } = studio(n), px = new Uint8Array(n * n * 4), om = sc.R.shadowMap.autoUpdate; sc.R.shadowMap.autoUpdate = false;
     for (const [o, q] of [[me, '.me'], [him, '.foe']]) { o.s.anime(.5, { vx: 0, vz: 0, arme: 0, coup: 0, joie: 0, pose: 1, regard: [0, 1.15, 3] }); S.add(o.g); S.background = new THREE.Color(o.s.accent).lerp(new THREE.Color('#ffffff'), .35); const y = o.s.tete.position.y + (o.s.e.o === 'longue' ? .12 : .04); c.position.set(-.5, y + .1, o.s.e.o === 'longue' ? 3.5 : 2.6); c.lookAt(0, y, 0); sc.R.setRenderTarget(rt); sc.R.clear(); sc.R.render(S, c); sc.R.readRenderTargetPixels(rt, 0, 0, n, n, px); const t = document.createElement('canvas'), g = t.getContext('2d'), im = g.createImageData(n, n); t.width = t.height = n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = ((n - 1 - j) * n + i) * 4, b = (j * n + i) * 4; for (let u = 0; u < 3; u++) im.data[b + u] = 255 * (px[a + u] / 255) ** (1 / 2.2); im.data[b + 3] = 255; } g.putImageData(im, 0, 0); $(q + ' .tete').replaceChildren(t); $(q).style.setProperty('--camp', o.s.accent); sc.S.add(o.g); }
     sc.R.setRenderTarget(null); sc.R.shadowMap.autoUpdate = om; rt.dispose();
   }
@@ -68,7 +71,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
 
   /* ───────── Écrans ───────── */
   function choose() {
-    tirer(); setSt('choix'); setTip(''); callEl.replaceChildren(); mark.visible = false; B = null; M = {}; cachee(); cam0.p = null;
+    if (st !== 'load') tirer(); setSt('choix'); setTip(''); callEl.replaceChildren(); mark.visible = false; B = null; M = {}; cachee(); cam0.p = null;
     const c = E('carte', `<h2>Paf</h2><div class="choix">${NIVEAUX.map(n => `<button type="button">${n.nom}</button>`).join('')}</div>
       <dl>${tactile ? '<dt>Joystick</dt><dd>courir et viser</dd><dt><kbd>Frapper</kbd></dt><dd>quand la balle arrive</dd>' : '<dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>courir et viser</dd><dt><kbd>Espace</kbd></dt><dd>frapper</dd><dt><kbd>F</kbd></dt><dd>lober</dd>'}</dl>${record ? `<p class="record">Ton record : ${record.toLocaleString('fr-FR')}</p>` : ''}<p class="go">${bouton('Space', 'Jouer', 'Espace', 1)}</p>`);
     c.querySelectorAll('.choix button').forEach((b, i) => { b.onclick = () => { b.blur(); audio.unlock(); bruits.clic(); regler(i); }; }); panel.replaceChildren(c); regler(foe);
