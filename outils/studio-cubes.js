@@ -58,11 +58,6 @@ const POSES = {
     cale(dt => b.anime(dt, { h: .16, pieds: [[-.36, -.16, .2, .2], [.36, -.16, .2, .2]], mains: [[-.42, 1.0, .1], [.42, 1.0, .1]], humeur: 'joie', calme: 1, tete: [0, 0, 0], vite: 22 }), 60); b.g.position.set(0, .98, -.02);
     return { o: groupe(T, o.g, b.g), az: 12, el: 4, fond: '#1a9fb4', rond: '#c9f4f6', haut: .93, larg: .9 };
   },
-  async dring(T) {
-    const { creerPeuple } = await import('../games/dring/peuple.js'), { CLIENTS } = await import('../games/dring/betes.js'), { modele } = await import('../games/dring/biens.js'), g = new T.Group(), p = creerPeuple(g, false, 0), i = CLIENTS.indexOf('koala'), cam = new T.PerspectiveCamera(); p.monter(i); cam.position.set(0, 1, 4); cam.updateMatrixWorld();
-    const k = { espece: 'koala', x: 0, z: 0, cap: 0, va: 0, t: 1.2, chapeau: 8, tenue: 4, teinte: '#e8604c', geste: 'porte', joie: 1 }; cale((dt, t) => p.vivre([k], dt, t, cam), 60); let y = .5; for (const [b, h, r] of [['pain', .17, .2], ['fromage', .2, 0], ['tomate', .2, .1]]) { const m = modele(b); m.position.set(.0, y, .6); m.rotation.y = r; g.add(m); y += h; }
-    return { o: g, az: 16, el: 4, coupe: .8, fond: '#2f9f7a', rond: '#c8f2da', haut: .94, larg: .9 };
-  },
   async pfiou(T, R) {
     const { U, V } = await import('../games/pfiou/formes.js'), { creerBete } = await import('../games/pfiou/betes.js'), { creerLanterne } = await import('../games/pfiou/objets.js'); U.uEveil.value = 1; U.uSol.value.set('#ffe6c0'); U.uHaut.value.set('#cfd4ff'); U.uTerre.value.set('#c89a8a');
     const b = creerBete('souris', false), l = creerLanterne(); b.porteur = true; b.g.add(l.g); b.regard[0] = .1; cale((dt, t) => { b.S.clin = 9; b.pose(dt, t); }, 60); l.fl.u.uT.value = 1.2; l.fl.taille(1.3); l.g.position.copy(V(.1, -.5, 0)).applyMatrix4(b.B[3].matrixWorld); l.g.scale.setScalar(.92);

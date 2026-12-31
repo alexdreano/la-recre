@@ -102,7 +102,7 @@ Partir de la dernière `claude/rust-seulement`, travailler sur `claude/rust-<jeu
 | Fonce, Ding, Couic (`tofu`) | pris |
 | Boing, Chut, But, Scritch, Dodo, Psst | voir s'ils ont des `Sprite`, un `Raycaster`, des rendus dans une image |
 | Hop, Oups, Tralala, Cling, Miam, Ouf, Vroum, Bim, Toc Toc | têtes sculptées |
-| Dring | têtes sculptées, photos des objets prises en pleine partie, étiquettes de prix |
+| Dring (fait) | têtes sculptées, photos des objets prises en pleine partie, étiquettes de prix |
 | Splatch | peinture dans un atlas : `Pinceau` |
 | Clac, Pfiou, Ouste | matières écrites pour le moteur (`enRust`), dont les fonctions `objet` et `maj` sont à refaire en Rust, animaux entiers, figurines à os : les plus longs. Leur décor d'accueil passe déjà |
 | Froufrou | code dans `games/froufrou/js/`, sa propre bibliothèque Three.js, démarrage à part |
