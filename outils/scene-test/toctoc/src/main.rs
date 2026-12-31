@@ -1,1 +1,3 @@
-fn main() {}
+//! Photographie le jeu sans navigateur : cargo run --profile rapide -- photo dossier [secondes] [largeur hauteur] [jeu]. Le mot « jeu » peut être une île et un moment : `lagon2`, `neige3`. VUE=angle,élévation,distance,x,z : la caméra ; LEGER=1 : le relevé des téléphones
+use toctoc::{regles::Ou, *}; use vivant::*;
+fn main() { let q = std::env::args().nth(6).unwrap_or_default(); let leger = std::env::var("LEGER").is_ok(); photographier("toctoc", if leger { "leger" } else { "complet" }, |f, a, joue| { let mut j = ouvrir(f, 7, leger, a).unwrap(); let h = q.chars().last().and_then(|c| c.to_digit(10)); if let Some(i) = Ou::de(q.trim_end_matches(|c: char| c.is_ascii_digit())) { j.village(i, 14); if let Some(h) = h { j.regler(h as usize, true); } } else if joue { j.jouer(Ou::Pre, ""); } if let Ok(v) = std::env::var("VUE") { let v: Vec<f64> = v.split(',').map(|x| x.parse().unwrap()).collect(); j.placer(v[0], v[1], v[2], v[3], v[4]); } j }); }

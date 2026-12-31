@@ -32,10 +32,6 @@ const POSES = {
     const { creerAvion } = await import('../games/zou/avion.js'), a = creerAvion(['#f0509a', '#ffcfe4']); a.tick(0, .5, 0); a.g.rotation.set(.1, 0, .3);
     return { o: a.g, az: 52, el: 38, fond: '#1fa583', rond: '#a9ecd2', ombre: .35, larg: .84 };
   },
-  async toctoc(T) {
-    const { creerBete } = await import('../games/toctoc/betes.js'), b = creerBete('renard', false); b.geste = 'salue'; b.regard[0] = .1; cale((dt, t) => { b.S.clin = 9; b.pose(dt, t); }, 46);
-    return { o: b.g, az: 10, el: 4, coupe: .84, fond: '#1f9d8b', rond: '#c4f5e8', haut: .92, larg: .9 };
-  },
   async dodo(T, R) {
     const { preparer } = await import('../games/dodo/formes.js'); preparer(R, false); const { Bebe } = await import('../games/dodo/betes.js'), { creerObjet } = await import('../games/dodo/objets.js'), b = new Bebe('agneau', { detail: 40 }), d = creerObjet('doudou:lune');
     b.nettoyer(); b.vetir('lunes', '#6a4fb0'); b.humeur = 'content'; b.regard.set(.4, 1.6, 6); d.scale.setScalar(.62); d.position.set(.4, .98, .66); d.rotation.z = -.15; b.corps.add(d); cale(dt => { b.clin = 9; b.bras.forEach(o => { o.force = new T.Vector3(o.s * .34 + .16, .82, .66); }); b.tick(dt); }, 60);
