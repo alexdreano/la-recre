@@ -1,0 +1,11 @@
+use super::*;
+fn neuve(graine: u64) -> Partie { let f = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../games/miam/rust/leger.bin")).expect("relevé de Miam"); ouvrir(&f, graine, true, 1.6).unwrap() }
+/// joue une partie entière, au plus `s` secondes ; vérifie à chaque image que tout reste fini et borné
+fn jouer(p: &mut Partie, rate: f64, s: f64) -> f64 { p.commencer(); p.auto = true; p.rate = rate; let dt = 1. / 60.; let mut t = 0.; while t < s && p.ecran == Ecran::Jeu { p.avancer(dt, 0, 1.6); p.photos(); p.faits(); t += dt; assert!(p.tableau().iter().all(|v| v.is_finite()), "tableau à {t}"); assert!(p.cam.p.0.is_finite()); if let Some(g) = p.plat.map(|i| p.plats[i].g) { let q = &p.m[g]; assert!(q.p.0.is_finite() && q.p.1.is_finite() && q.p.1 > -9. && q.p.1 < 20., "plat à {t} : {:?}", q.p); } } t }
+#[test] fn un_bon_robot_sert_longtemps_un_mauvais_perd() {
+    let (mut bon, mut moyen, mut mauvais) = (0., 0., 0.); for g in 0..3 { for (r, v) in [(0., &mut bon), (0.35, &mut moyen), (1., &mut mauvais)] { let mut p = neuve(g + 1); let t = jouer(&mut p, r, 300.); println!("graine {g} raté {r} : {:.0} points, {} servis, {} cœurs, {t:.0} s", p.s.score, p.s.servis, p.s.vie); *v += p.s.score; } } assert!(bon > moyen && moyen > mauvais, "{bon} {moyen} {mauvais}");
+}
+#[test] fn la_meme_graine_donne_la_meme_partie() { let l: Vec<_> = (0..2).map(|_| { let mut p = neuve(9); jouer(&mut p, 0.3, 90.); (p.s.score, p.s.servis, p.d.un()) }).collect(); assert_eq!(l[0], l[1]); }
+#[test] fn sans_rien_faire_on_perd_et_on_recommence() { let mut p = neuve(4); p.commencer(); for _ in 0..60 * 400 { p.avancer(1. / 60., 0, 0.5); if p.ecran == Ecran::Fin { break; } } assert_eq!(p.ecran, Ecran::Fin); assert_eq!(p.s.servis, 0); for _ in 0..5 { jouer(&mut p, 0., 25.); } assert!(p.s.servis > 0); assert!(p.plats.iter().filter(|q| q.libre).count() >= 3); }
+#[test] fn le_monde_ne_grossit_pas() { let mut p = neuve(5); jouer(&mut p, 0.4, 60.); let a = p.m.noeuds.len(); for _ in 0..4 { jouer(&mut p, 0.4, 60.); } let b = p.m.noeuds.len(); assert!(b < a + 60, "{a} objets, puis {b}"); }
+#[test] fn la_pause_arrete_tout() { let mut p = neuve(6); jouer(&mut p, 0., 6.); let a = p.reste; p.pause(true); for _ in 0..60 { p.avancer(1. / 60., 0, 1.6); } assert_eq!(a, p.reste); p.pause(false); p.avancer(1. / 60., 0, 1.6); assert!(p.reste < a); }

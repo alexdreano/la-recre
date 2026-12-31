@@ -22,12 +22,6 @@ const POSES = {
     const { creerChat } = await import('../games/chut/chat.js'), c = creerChat(0); c.cache(false); cale(dt => c.pose(dt, { v: 0, saut: -1, assis: 1, regard: .2, haut: .1, peur: .35 }));
     return { o: c.g, az: 14, el: 5, coupe: .68, fond: '#3a69c2', rond: '#cfe4ff', larg: .9, haut: .88, dx: .04 };
   },
-  async miam(T) {
-    const { Plat } = await import('../games/miam/plat.js'), m = new T.MeshPhysicalMaterial({ vertexColors: true, side: 2, roughness: .32, clearcoat: .75, clearcoatRoughness: .14 }), p = new Plat('pizza', '#e02b12', m);
-    p.finiJoli(.8); p.remplis(0); p.remplis(1, .62);
-    for (const [k, x, z, s] of [['tomate', -.5, -.35, 1.25], ['tomate', .45, .42, 1.25], ['olive', .1, -.62, 1.5], ['olive', -.62, .3, 1.5], ['olive', .68, -.2, 1.5], ['champignon', .3, -.12, 1.3], ['champignon', -.2, .6, 1.3], ['basilic', -.12, .08, 1.5], ['basilic', .5, -.55, 1.2]]) { const q = p.pose(k, x, z, x * 3 + z, s); q.userData.s = 0; }
-    p.g.rotation.x = .1; return { o: p.g, az: 0, el: 58, fond: '#df5236', rond: '#ffdcc4', haut: .86 };
-  },
   async zou(T) {
     const { creerAvion } = await import('../games/zou/avion.js'), a = creerAvion(['#f0509a', '#ffcfe4']); a.tick(0, .5, 0); a.g.rotation.set(.1, 0, .3);
     return { o: a.g, az: 52, el: 38, fond: '#1fa583', rond: '#a9ecd2', ombre: .35, larg: .84 };
