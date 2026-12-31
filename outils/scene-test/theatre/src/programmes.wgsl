@@ -10,6 +10,8 @@ fn vuA(p: vec3f) -> f32 { let g = P.x[21]; let u = (p.xz - P.x[20].xy) * P.x[20]
 fn finirNuit(o0: vec3f, c: vec3f, n: vec3f, m: vec3f) -> vec3f { let v = normalize(V.oeil.xyz - m); var o = o0 + lisere_(c, n, v, .45); let e = vuA(m); let f = feux(m, n); o += c * f; let g = dot(o, vec3f(.3, .55, .15)); let nu = P.x[22].rgb; return mix(mix(vec3f(g), o, .35) * nu * 1.15 + nu * .035, o, clamp(e + dot(f, vec3f(.33)), 0., 1.)); }
 struct E { @builtin(instance_index) exemplaire: u32, @location(0) position: vec3f, @location(1) normale: vec4f, @location(2) couleur: vec4f, @location(3) x: vec4f }
 struct S { @builtin(position) ecran: vec4f, @location(0) m: vec3f, @location(1) n: vec3f, @location(2) c: vec3f, @location(3) x: vec4f, @location(4) o: vec3f, @location(5) @interpolate(flat) i: u32, @location(6) n0: vec3f }
+// un point de l'œil à l'écran, à la même profondeur que `V.vp` : sinon points, lueurs et flammes passent devant ce qui les cache
+fn jeter(v: vec4f) -> vec4f { let p = V.proj * v; return vec4f(p.x, select(p.y, -p.y, V.ecran.w > .5), (p.z + p.w) * .5, p.w); }
 fn monter(e: E, p: vec3f, i: u32) -> S { let o = objets[i]; let m = (o.place * vec4f(p, 1.)).xyz; return S(V.vp * vec4f(m, 1.), m, normalize((o.normale * vec4f(e.normale.xyz, 0.)).xyz), couleurS(e.couleur.rgb), e.x, e.position, i, e.normale.xyz); }
 fn vent(m: vec3f, s: f32) -> vec3f { let v = V.oeil.w * 1.25 + m.x * .42 + m.z * .31; return vec3f(sin(v) + .4 * sin(v * 2.7 + m.y), 0., cos(v * .8 + m.y) * .7) * s; }
 /// des poils : une petite cellule par poil, qui s'affine vers le bout, rassemblés en mèches
@@ -177,7 +179,7 @@ fn onde(p: vec2f) -> f32 { let f = M.suite[0].x; let t = V.oeil.w; return bn(p *
 // Poussière, confettis, étoiles, gouttes, plumes. x : taille, opacité, forme, tour. suite[0].x : 1 pour les formes de Pfiou (doux, plein, cœur, étoile, note, z, pétale, goutte)
 struct G { @builtin(position) ecran: vec4f, @location(0) c: vec4f, @location(1) q: vec2f, @location(2) f: vec2f }
 const COINS = array<vec2f, 6>(vec2f(-1., -1.), vec2f(1., -1.), vec2f(1., 1.), vec2f(-1., -1.), vec2f(1., 1.), vec2f(-1., 1.));
-@vertex fn vs(e: E, @builtin(vertex_index) i: u32) -> G { let q = COINS[i] * .5; let v = V.vue * vec4f(e.position, 1.); let pf = M.suite[0].x > .5; return G(V.proj * vec4f(v.xy + q * e.x.x, v.zw), vec4f(couleurS(e.couleur.rgb) * (1. + e.normale.w * 127. / 63.), select(e.x.y, e.couleur.a, pf)), q, select(e.x.zw, e.x.yz, pf)); }
+@vertex fn vs(e: E, @builtin(vertex_index) i: u32) -> G { let q = COINS[i] * .5; let v = V.vue * vec4f(e.position, 1.); let pf = M.suite[0].x > .5; return G(jeter(vec4f(v.xy + q * e.x.x, v.zw)), vec4f(couleurS(e.couleur.rgb) * (1. + e.normale.w * 127. / 63.), select(e.x.y, e.couleur.a, pf)), q, select(e.x.zw, e.x.yz, pf)); }
 @fragment fn fs(s: G) -> @location(0) vec4f {
   let a = s.f.y; let ca = cos(a); let sa = sin(a); let q = s.q; var p = vec2f(ca * q.x + sa * q.y, -sa * q.x + ca * q.y); var k = s.c.rgb; var al = 0.; var f = i32(s.f.x + .5);
   if (M.suite[0].x > .5) { f = array<i32, 8>(0, 5, 6, 2, 7, 8, 9, 3)[clamp(f, 0, 7)]; }
@@ -200,14 +202,14 @@ struct G { @builtin(position) ecran: vec4f, @location(0) c: vec4f, @location(1) 
 const COINS = array<vec2f, 6>(vec2f(-1., -1.), vec2f(1., -1.), vec2f(1., 1.), vec2f(-1., -1.), vec2f(1., 1.), vec2f(-1., 1.));
 @vertex fn vs(e: E, @builtin(vertex_index) i: u32) -> G {
   let s = e.x.x; let T = V.oeil.w; let k = M.suite[0]; let o = M.suite[1].xyz; let d = M.suite[2].xyz; let w = e.position + M.suite[3].xyz * T * (.6 + s * .8); var p = o + w - d * floor(w / d); p.x += sin(T * (.5 + s) + s * 40.) * k.y; p.z += cos(T * (.4 + s * .7) + s * 70.) * k.y; let v = V.vue * vec4f(p, 1.); let q = COINS[i] * .5; let b = (p - o) / d; var a = lisse(0., .08, b.y) * lisse(1., .9, b.y) * k.w * lisse(1.5, 4., -v.z); if (k.z > 0.) { a *= (.35 + .65 * pow(.5 + .5 * sin(T * (1. + s * 2.) + s * 90.), 2.)) * (1. + k.z); }
-  return G(V.proj * vec4f(v.xy + q * k.x * (.55 + s * .9), v.zw), vec4f(couleurS(e.couleur.rgb), a), q, T * (1. + s * 2.) + s * 50.);
+  return G(jeter(vec4f(v.xy + q * k.x * (.55 + s * .9), v.zw)), vec4f(couleurS(e.couleur.rgb), a), q, T * (1. + s * 2.) + s * 50.);
 }
 @fragment fn fs(s: G) -> @location(0) vec4f { let f = i32(M.suite[2].w); var p = s.q; var al: f32; var k = s.c.rgb; if (f == 1) { let e = .35 + .65 * abs(sin(s.r * .7)); let ca = cos(s.r); let sa = sin(s.r); p = vec2f(ca * p.x + sa * p.y, -sa * p.x + ca * p.y); p.y /= e; al = lisse(.46, .4, length(vec2f(p.x, p.y * 1.7)) + .08 * p.x); k *= .8 + .4 * e; } else if (f == 2) { let l = length(p); al = lisse(.5, .46, l) * (.16 + .84 * lisse(.3, .47, l)) + lisse(.12, .05, length(p - vec2f(-.15, .17))) * .9; } else { al = lisse(.5, .08, length(p)); } al *= min(1., s.c.a); if (al < .008) { discard; } return vec4f(k * max(1., s.c.a), al); }
 //=== point-halo
 // Le halo des petites lampes. x.x : taille
 struct G { @builtin(position) ecran: vec4f, @location(0) q: vec2f }
 const COINS = array<vec2f, 6>(vec2f(-1., -1.), vec2f(1., -1.), vec2f(1., 1.), vec2f(-1., -1.), vec2f(1., 1.), vec2f(-1., 1.));
-@vertex fn vs(e: E, @builtin(vertex_index) i: u32) -> G { let v = V.vue * vec4f(e.position, 1.); let q = COINS[i]; return G(V.proj * vec4f(v.xy + q * .5 * M.lueur.w, v.z + .15, 1.), q); }
+@vertex fn vs(e: E, @builtin(vertex_index) i: u32) -> G { let v = V.vue * vec4f(e.position, 1.); let q = COINS[i]; return G(jeter(vec4f(v.xy + q * .5 * M.lueur.w, v.z + .15, 1.)), q); }
 @fragment fn fs(s: G) -> @location(0) vec4f { let r = length(s.q); let k = exp(-r * r * 9.) * .75 + max(1. - r, 0.) * max(1. - r, 0.) * .25; return vec4f(M.couleur.rgb, k * M.couleur.a * lisse(1., .8, r)); }
 //=== onde
 // Un anneau qui s'élargit. plus : avancée, épaisseur
@@ -274,7 +276,7 @@ fn bosse(q: vec3f) -> f32 { let t = V.oeil.w; return sin(q.x * 5.1 + q.z * 2.3 +
 //=== flamme
 // Une goutte de feu toujours tournée vers nous. plus : force, hasard, penchée
 struct G { @builtin(position) ecran: vec4f, @location(0) v: vec2f, @location(1) @interpolate(flat) q: vec4f }
-@vertex fn vs(e: E) -> G { let o = objets[e.exemplaire]; let s = length(o.place[0].xyz); let c = V.vue * vec4f(o.place[3].xyz, 1.); var p = e.position.xy; p.x += o.plus.z * e.x.y * e.x.y; let h = normalize((V.vue * vec4f(0., 1., 0., 0.)).xyz + vec3f(0., .55, 0.)); return G(V.proj * vec4f(c.xyz + vec3f(1., 0., 0.) * p.x * s + h * p.y * s + vec3f(0., 0., .06), 1.), e.x.xy, o.plus); }
+@vertex fn vs(e: E) -> G { let o = objets[e.exemplaire]; let s = length(o.place[0].xyz); let c = V.vue * vec4f(o.place[3].xyz, 1.); var p = e.position.xy; p.x += o.plus.z * e.x.y * e.x.y; let h = normalize((V.vue * vec4f(0., 1., 0., 0.)).xyz + vec3f(0., .55, 0.)); return G(jeter(vec4f(c.xyz + vec3f(1., 0., 0.) * p.x * s + h * p.y * s + vec3f(0., 0., .06), 1.)), e.x.xy, o.plus); }
 @fragment fn fs(s: G) -> @location(0) vec4f { let T = V.oeil.w; var p = vec2f((s.v.x - .5) * 2., s.v.y * 1.18 - .06); p.x += (bn(vec2f(p.x * 1.6 + s.q.y + 60., p.y * 2.2 - T * 2.6)) - .5) * .55 * p.y + sin(T * 7. + s.q.y + p.y * 4.) * .05 * p.y; let y = p.y; let l = .62 * sqrt(max(y, 0.)) * pow(max(1. - y, 0.), .8) * 1.75; let d = l - abs(p.x); let a = lisse(0., .16, d); let c = lisse(.1, .52, d + .16 * (1. - y)); var q = mix(vec3f(1., .3, .06), vec3f(1., .66, .14), lisse(.02, .26, d)); q = mix(q, vec3f(1., .95, .62), c) + vec3f(.1, .25, .9) * lisse(.2, 0., y) * .35; return vec4f(q * (1.6 + .6 * c), a * step(.02, s.q.x)); }
 //=== voile
 // La lumière sous une arche. plus.x : force
