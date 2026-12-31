@@ -47,7 +47,12 @@ Le décor n'est pas réécrit. On ouvre une dernière fois le jeu Three.js, et o
 - La page dans Chrome : `?test` pose `window.jeu` ; jouer, mettre en pause, reprendre, perdre, rejouer, tourner l'écran ; aucune erreur dans la console.
 - `node outils/chargement.mjs`, `hors-ligne.mjs`, `pages.mjs`, `verifier.mjs`.
 
-**Sans carte graphique (cloud)** : `apt-get install mesa-vulkan-drivers libvulkan1` donne une carte logicielle à wgpu, donc à `photo`. Pour le relevé, Chromium avec WebGPU logiciel : `relever.mjs` met des drapeaux pour Linux, jamais essayés à ce jour. Si WebGPU refuse, livrer tout le reste avec le commit de l'étape 3 : **le relevé, la comparaison des images et la fluidité se font sur le Mac.** Dire dans le bilan ce qui n'a pas pu être vérifié ; ne jamais annoncer un essai qui n'a pas été fait, ni un nombre d'images par seconde mesuré sans vraie carte graphique.
+**Sans carte graphique (cloud)** :
+- le relevé marche, ordinateur et téléphone, en moins de deux minutes : `PW=/opt/node-tools CHROME=/opt/pw-browsers/chromium node outils/scene-test/vivant/relever.mjs <jeu>` ;
+- `apt-get update && apt-get install mesa-vulkan-drivers libvulkan1` donne une carte logicielle à wgpu, donc à `photo` ;
+- **la comparaison finale des images et la fluidité se jugent sur le Mac.** Dire dans le bilan ce qui n'a pas pu être vérifié ; ne jamais annoncer un essai qui n'a pas été fait, ni un nombre d'images par seconde mesuré sans vraie carte graphique.
+
+**Regarder le décor avant d'écrire le jeu** : le relevé marche aussi sans `releve()` (il prend `dbg.sc.S` et `dbg.sc.cam`). Puis, dans `vivant/`, `cargo run --profile rapide --example voir -- ../../../games/<jeu>/rust/complet.bin image.rgba` le photographie. Ce qui manque au socle se voit là, en deux minutes.
 
 ## Corriger le socle
 
@@ -66,17 +71,24 @@ Partir de la dernière `claude/rust-seulement`, travailler sur `claude/rust-<jeu
 - Un **bundle git** depuis la base : `git bundle create rust-<jeu>.bundle claude/rust-seulement..claude/rust-<jeu>`.
 - Un **bilan** court : ce qui est vérifié et comment, ce qui ne l'est pas, les corrections du socle, les différences voulues, les scores du robot avant et après.
 
+## Ce que le socle sait faire de plus
+
+- **Têtes sculptées** (`teteSculptee`) : relevées avec le reste, copiées par `cloner`. `m.sculpte(groupe).unwrap().vivre(dt, humeur, joues, saut, vz)` à chaque image. La tête d'origine revient d'elle-même de très loin. Une foule (`fouleSculptee`) : relever une tête par espèce, copier, rendre avec `oter`.
+- **Animal entier** du moteur : `sculpte(n).bete.anime(dt, &Demande { … })`, puis `bete.tenues` (ses mains) et `bete.tete()`.
+- **Image face à l'œil** (`Sprite`) : relevée, bouge comme un autre objet.
+- **Matière écrite pour le moteur** (`enRust`) : ses nombres se règlent par `regler(mat, "v16", …)` ; ceux de l'objet par `m[n].plus` et `m[n].teinte`.
+- **Rayon** (`Raycaster`) : `cam.rayon(x, y)` donne la direction, `m.rayon(de, vers, &objets, loin)` ce qui est touché.
+- **Dessin dans une image** (`setRenderTarget`) : si elle est peinte une fois au départ, le relevé la relit, rien à faire. Si elle change en route, la nommer dans `cibles` et dans `textures`, et rendre des `Vers` dans `Regles::avant()`.
+- **Photos d'objets pour la page** (vignettes, inventaire) : les faire une fois avec le jeu Three.js et les livrer en WebP dans `games/<jeu>/img/`.
+
 ## Les jeux qui restent
 
 | Jeu | À savoir |
 |---|---|
-| Fonce, Ding, Couic (`tofu`) | rien de particulier repéré : bons premiers jeux |
-| Boing, Chut, But, Scritch, Dodo | regarder s'ils ont des images toujours face à l'œil (`Sprite`) : la pièce manque au socle |
-| Hop, Oups, Tralala, Cling, Miam, Ouf, Vroum, Bim, Toc Toc | têtes sculptées (`tetes:` dans `main.js`) : la pièce manque au socle. Souvent aussi des rendus dans une image et `Raycaster` |
+| Fonce, Ding, Couic (`tofu`) | pris |
+| Boing, Chut, But, Scritch, Dodo, Psst | voir s'ils ont des `Sprite`, un `Raycaster`, des rendus dans une image |
+| Hop, Oups, Tralala, Cling, Miam, Ouf, Vroum, Bim, Toc Toc | têtes sculptées |
 | Dring | têtes sculptées, photos des objets prises en pleine partie, étiquettes de prix |
-| Psst | `Raycaster`, objets à fouiller |
 | Splatch | peinture dans un atlas : plusieurs dessins par image dans une cible |
-| Clac, Pfiou, Ouste | matières écrites pour le moteur (`enRust`), animaux sculptés entiers : les plus longs |
+| Clac, Pfiou, Ouste | matières écrites pour le moteur, animaux entiers, figurines à os (`userData.os`) et feuilles du moteur (`userData.cartes`), ces deux dernières encore à ajouter : les plus longs |
 | Froufrou | code dans `games/froufrou/js/`, sa propre bibliothèque Three.js, démarrage à part |
-
-Les pièces manquantes (images face à l'œil, têtes, animaux, rayons, dessin dans une image) sont en cours dans `claude/rust-seulement` : reprendre la branche avant de commencer un de ces jeux.
