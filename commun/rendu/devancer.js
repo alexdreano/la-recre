@@ -14,17 +14,22 @@ const demander = D?.createRenderPipelineAsync; if (demander) {
 /** le jeu veut dessiner avec ce programme : s'il attendait son tour, il passe devant */
 export const presser = d => { if (d.layout && d.layout !== 'auto') prets.get(cle(d))?.lancer(); };
 
+let inscrire; /** la liste est connue : le jeu peut demander ses programmes sans les faire traduire deux fois */
+export const inscrits = new Promise(r => { inscrire = r; });
 async function devancer(u) {
-  const A = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); if (!A) return null; const liste = u ? fetch(u).then(r => r.ok ? r.json() : null).catch(() => null) : null, a = await ouvrir.call(A); liste?.then(L => L && traduire(a, L)).catch(e => console.warn('Programmes graphiques non devancés.', e)); return a;
+  const A = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); if (!A) { inscrire(); return null; } const liste = u ? fetch(u).then(r => r.ok ? r.json() : null).catch(() => null) : null, a = await ouvrir.call(A); Promise.resolve(liste).then(L => L && traduire(a, L)).catch(e => console.warn('Programmes graphiques non devancés.', e)).finally(inscrire); return a;
 }
 async function traduire(a, L) {
-  const tac = matchMedia('(pointer: coarse)').matches || /[?&]tactile\b/.test(location.search) ? 2 : 1, M = [], G = new Map(), module = i => M[i] ??= a.createShaderModule({ code: L.codes[i].map(k => L.lignes[k]).join('\n') }), tour = () => new Promise(r => setTimeout(r));
-  const plan = t => { let p = G.get(t); if (!p) G.set(t, p = a.createPipelineLayout({ bindGroupLayouts: JSON.parse(t).map(e => { if (!e) return null; let b = G.get(e); if (!b) G.set(e, b = a.createBindGroupLayout({ entries: JSON.parse(e) })); return b; }) })); return p; };
-  const ajouter = t => { const d = JSON.parse(t); d.layout = plan(d.layout); for (const e of ['vertex', 'fragment']) if (d[e]) d[e].module = module(d[e].module); const c = cle(d); if (prets.has(c)) return null; let dire; const x = { p: new Promise(r => { dire = r; }), lancer() { x.lancer = () => { }; dire(demander.call(a, d)); } }; x.p.catch(() => { }); prets.set(c, x); return x; };
-  // par petits lots : la page, elle, continue de vivre
-  a.pushErrorScope('validation'); let n = 0; const rang = async plus => { const l = []; for (const [q, t] of L.programmes) if (q & tac && !(q & 4) === !plus) { const x = ajouter(t); if (x) l.push(x); if (!plus) x?.lancer(); if (++n % 12 === 0) await (n === 12 ? Promise.allSettled(l.map(x => x.p)) : tour()); /* les tout premiers sont ceux du moteur, sans qui la scène ne se construit pas */ } return l; };
-  const devant = await rang(false), derriere = await rang(true); a.popErrorScope().catch(() => { }); await Promise.allSettled(devant.map(x => x.p)); for (let i = 0; i < derriere.length; i += 6) { const l = derriere.slice(i, i + 6); for (const x of l) x.lancer(); await Promise.allSettled(l.map(x => x.p)); }
+  const tac = matchMedia('(pointer: coarse)').matches || /[?&]tactile\b/.test(location.search) ? 2 : 1, G = new Map(), M = [], tour = () => new Promise(r => setTimeout(r)), T = L.codes.map(c => c.map(k => L.lignes[k]).join('\n')), I = T.map(t => { let i = codes.get(t); if (i === undefined) codes.set(t, i = codes.size); return i; });
+  const plan = t => { let p = G.get(t); if (!p) G.set(t, p = a.createPipelineLayout({ bindGroupLayouts: JSON.parse(t).map(e => { if (!e) return null; let b = G.get(e); if (!b) G.set(e, b = a.createBindGroupLayout({ entries: JSON.parse(e) })); return b; }) })); return p; }, etages = (d, f) => { for (const e of ['vertex', 'fragment']) if (d[e]) d[e].module = f(d[e].module); return d; };
+  // tous inscrits d'un coup : le jeu peut les demander très tôt. Chacun n'est préparé qu'au moment de se traduire
+  const ajouter = t => { const c = JSON.stringify(etages(JSON.parse(t), i => I[i])); if (prets.has(c)) return null; let dire; const x = { p: new Promise(r => { dire = r; }), lancer() { x.lancer = () => { }; try { const d = etages(JSON.parse(t), i => M[i] ??= a.createShaderModule({ code: T[i] })); d.layout = plan(d.layout); dire(demander.call(a, d)); } catch (e) { dire(Promise.reject(e)); } } }; x.p.catch(() => { }); prets.set(c, x); return x; };
+  const rang = plus => L.programmes.filter(([q]) => q & tac && !(q & 4) === !plus).map(([, t]) => ajouter(t)).filter(Boolean), devant = rang(false), derriere = rang(true); inscrire();
+  // par petits lots : la page, elle, continue de vivre. Un refus ne se voit pas : le jeu redemandera le sien
+  const lot = l => { a.pushErrorScope('validation'); for (const x of l) x.lancer(); a.popErrorScope().catch(() => { }); };
+  for (let i = 0; i < devant.length; i += 12) { lot(devant.slice(i, i + 12)); await tour(); }
+  await Promise.allSettled(devant.map(x => x.p)); for (let i = 0; i < derriere.length; i += 6) { const l = derriere.slice(i, i + 6); lot(l); await Promise.allSettled(l.map(x => x.p)); }
 }
 /** la carte ouverte d'avance, une seule fois ; null si elle n'a pas été demandée */
 export const prendre = () => { const c = carte; carte = null; return c; };
-{ const u = document.getElementById('avance')?.dataset.programmes; if (u !== undefined && navigator.gpu && demander) carte = devancer(u && new URL(u, location.href)).catch(() => null); }
+{ const u = document.getElementById('avance')?.dataset.programmes; if (u !== undefined && navigator.gpu && demander) carte = devancer(u && new URL(u, location.href)).catch(() => null); else inscrire(); }
