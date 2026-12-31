@@ -89,7 +89,7 @@ Partir de la dernière `claude/rust-seulement`, travailler sur `claude/rust-<jeu
 
 ## Sans WebGPU
 
-`node web/module.mjs` compile deux modules : `moteur` (WebGPU) et `secours` (WebGL 2, pris seulement là où WebGPU manque). Rien à écrire dans le jeu. Essayer avec `?moteur=webgl` : même image, sans les ombres des creux. `SANS_SECOURS=1` devant la commande ne compile que le premier, plus vite, pendant le travail. Pour que cela marche, un programme écrit par le jeu ne lit que des images et des réglages : ni calcul, ni tampon « storage », ni lecture de la profondeur.
+`node web/module.mjs` compile deux modules : `moteur` (WebGPU) et `secours` (WebGL 2, pris seulement là où WebGPU manque). Rien à écrire dans le jeu. Essayer avec `?moteur=webgl` : même image, sans les ombres des creux. `SANS_SECOURS=1` devant la commande ne compile que le premier, plus vite, pendant le travail. Pour que cela marche, un programme écrit par le jeu ne lit que des images et des réglages : ni calcul, ni tampon « storage », ni lecture de la profondeur, ni `sample_mask` (choisir les points couverts d'un pixel). Et un dessin part toujours du début de son tampon de sommets (`base_vertex` à 0) : une forme, un tampon. Une panne du moteur s'écrit en clair dans la console.
 
 ## Les jeux qui restent
 
