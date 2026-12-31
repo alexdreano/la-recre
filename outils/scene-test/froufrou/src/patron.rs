@@ -5,6 +5,7 @@ type P = [f64; 3];
 #[derive(Clone, Debug, Default)] pub struct Coupe { pub pos: Vec<f32>, pub nor: Vec<f32>, pub uv: Vec<f32>, pub tip: Vec<f32>, pub sh: Vec<f32>, pub idx: Vec<u32> }
 impl Coupe { pub fn n(&self) -> usize { self.sh.len() } pub fn p(&self, i: usize) -> P { std::array::from_fn(|k| self.pos[i * 3 + k] as f64) } pub fn nv(&self, i: usize) -> P { std::array::from_fn(|k| self.nor[i * 3 + k] as f64) }
     fn sommet(&mut self, p: P, n: P, uv: [f64; 2], tip: f64, sh: f64) { self.pos.extend(p.map(|v| v as f32)); self.nor.extend(n.map(|v| v as f32)); self.uv.extend(uv.map(|v| v as f32)); self.tip.push(tip as f32); self.sh.push(sh as f32); }
+    fn ajoute(&mut self, c: &Coupe) { let o = self.n() as u32; self.pos.extend(&c.pos); self.nor.extend(&c.nor); self.uv.extend(&c.uv); self.tip.extend(&c.tip); self.sh.extend(&c.sh); self.idx.extend(c.idx.iter().map(|i| i + o)); }
     /// les mêmes sommets, déplacés
     pub fn decale(&self, d: &[i32]) -> Coupe { let mut c = self.clone(); for (v, e) in c.pos.iter_mut().zip(d) { *v += (*e as f64 * PAS_ECART) as f32; } c } }
 const PAS_ECART: f64 = 2e-4; const TAU: f64 = std::f64::consts::TAU; const CAL: [f64; 4] = [0.02e-3, 0.04e-3, 0.08e-3, 0.15e-3];
@@ -13,12 +14,12 @@ fn sub(a: P, b: P) -> P { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] } fn dot(a: P,
 fn uni(a: P) -> P { let l = dot(a, a).sqrt(); let l = if l == 0. { 1. } else { l }; [a[0] / l, a[1] / l, a[2] / l] }
 
 /* ── Le décodeur : bits à probabilité apprise ── */
-pub struct Fil<'a> { o: &'a [u8], i: usize, a: u32, b: u32, x: u32, p: Vec<[u32; 2]>, boule: [i64; 9] }
+pub struct Fil<'a> { o: &'a [u8], i: usize, a: u32, b: u32, x: u32, p: Vec<[u32; 3]>, vite: Vec<[u32; 2]>, boule: [i64; 9], gestes: Vec<(Coupe, P)>, vieux: Vieux }
 impl<'a> Fil<'a> {
-    pub fn de(o: &'a [u8]) -> Fil<'a> { let mut f = Fil { o, i: 0, a: 0, b: u32::MAX, x: 0, p: vec![[32768; 2]; 32 + 320 * 64], boule: [0; 9] }; for _ in 0..4 { f.x = f.x << 8 | f.octet(); } f }
+    pub fn de(o: &'a [u8]) -> Fil<'a> { let mut f = Fil { o, i: 0, a: 0, b: u32::MAX, x: 0, p: vec![[32768, 32768, 0]; 32 + 760 * 64], vite: (2..251).map(|n| [65536 / n.min(30), 65536 / n]).collect(), boule: [0; 9], gestes: vec![], vieux: Vieux::default() }; for _ in 0..4 { f.x = f.x << 8 | f.octet(); } f }
     fn octet(&mut self) -> u32 { let v = self.o.get(self.i).copied().unwrap_or(0); self.i += 1; v as u32 }
-    fn bit(&mut self, c: i32) -> bool { let q = &mut self.p[(c + 32) as usize]; let p = (q[0] + q[1]) >> 1; let r = self.b - self.a; let m = self.a + (r >> 16) * p + (((r & 0xffff) * p) >> 16); let v = self.x <= m;
-        if v { self.b = m; q[0] += (65535 - q[0]) >> 4; q[1] += (65535 - q[1]) >> 7; } else { self.a = m + 1; q[0] -= q[0] >> 4; q[1] -= q[1] >> 7; }
+    fn bit(&mut self, c: i32) -> bool { let q = &mut self.p[(c + 32) as usize]; let p = (q[0] + q[1]) >> 1; let r = self.b - self.a; let m = self.a + (r >> 16) * p + (((r & 0xffff) * p) >> 16); let v = self.x <= m; let [e, l] = self.vite[q[2] as usize]; q[2] = (q[2] + 1).min(248); // un contexte neuf apprend vite, puis de moins en moins
+        if v { self.b = m; q[0] += ((65535 - q[0]) * e) >> 16; q[1] += ((65535 - q[1]) * l) >> 16; } else { self.a = m + 1; q[0] -= (q[0] * e) >> 16; q[1] -= (q[1] * l) >> 16; }
         while (self.a ^ self.b) & 0xff000000 == 0 { self.a <<= 8; self.b = self.b << 8 | 255; self.x = self.x << 8 | self.octet(); } v }
     fn nat(&mut self, c: i32) -> i64 { let mut k = 0; while k < 31 && self.bit(c + 2 + k.min(23)) { k += 1; } let mut n = 1i64; for i in (0..k).rev() { n = n << 1 | self.bit(if i == k - 1 { c + 28 + k } else { 60 + c }) as i64; } n - 1 }
     fn ent(&mut self, c: usize) -> i64 { let c = c as i32 * 64; if !self.bit(c) { return 0; } let s = self.bit(c + 1); let v = self.nat(c) + 1; if s { -v } else { v } }
@@ -28,7 +29,9 @@ impl<'a> Fil<'a> {
 }
 
 /* ── Lire une forme ── */
-pub fn lire(f: &mut Fil) -> Coupe { let mut g = Coupe::default(); let mut der = [0., 1., 0.]; for _ in 0..f.pos(1) { der = match f.pos(4) { 0 => grille(f, &mut g, der, false), 1 => grille(f, &mut g, der, true), 2 => boule(f, &mut g, der), 3 => tube(f, &mut g, der), _ => maille(f, &mut g, der) }; } g }
+pub fn lire(f: &mut Fil) -> Coupe { let mut g = Coupe::default(); let mut der = [0., 1., 0.]; for _ in 0..f.pos(1) {
+    if f.bit(-22) { let k = f.pos(45); if let Some(i) = f.gestes.len().checked_sub(1 + k) { g.ajoute(&f.gestes[i].0); der = f.gestes[i].1; } continue; } // déjà lu dans ce fichier, tel quel
+    let mut q = Coupe::default(); der = match f.pos(4) { 0 => grille(f, &mut q, der, false), 1 => grille(f, &mut q, der, true), 2 => boule(f, &mut q, der), 3 => tube(f, &mut q, der), _ => maille(f, &mut q, der) }; g.ajoute(&q); f.gestes.push((q, der)); } g }
 fn uvs(f: &mut Fil) -> [f64; 4] { std::array::from_fn(|_| f.ent(68) as f64 / 1000.) }
 /// ombre et pointe : une valeur partout, par rangée ou par sommet
 fn plus(f: &mut Fil, nu: usize, nv: usize) -> [Vec<f64>; 2] { [(100., 60), (60., 64)].map(|(pas, c0)| { let mut h = vec![0i64; nu * nv]; match f.pos(c0) { 0 => { let v = f.ent(c0 + 1); h.fill(v); } 1 => { let mut p = pas as i64; for j in 0..nv { p += f.ent(c0 + 2); h[j * nu..(j + 1) * nu].fill(p); } } _ => for j in 0..nv { for i in 0..nu { let o = j * nu + i; let w = if j > 0 && i > 0 { h[o - nu] + h[o - 1] - h[o - nu - 1] } else if j > 0 { h[o - nu] } else if i > 0 { h[o - 1] } else { pas as i64 }; h[o] = w + f.ent(c0 + 3); } } } h.into_iter().map(|v| v as f64 / pas).collect() }) }
@@ -79,21 +82,31 @@ struct Bord { pris: HashSet<u64, Vit>, suiv: HashMap<u32, u32, Vit>, prec: HashM
 impl Bord { fn cle(a: u32, b: u32) -> u64 { (a as u64) << 32 | b as u64 }
     fn ouvre(&mut self, a: u32, b: u32, c: u32) { self.pris.insert(Self::cle(a, b)); if !self.pris.contains(&Self::cle(b, a)) { self.file.push([b, a, c]); self.suiv.insert(b, a); self.prec.insert(a, b); } else { if let Entry::Occupied(e) = self.suiv.entry(a) && *e.get() == b { e.remove(); } if let Entry::Occupied(e) = self.prec.entry(b) && *e.get() == a { e.remove(); } } }
     fn triangle(&mut self, a: u32, b: u32, c: u32) { self.ouvre(a, b, c); self.ouvre(b, c, a); self.ouvre(c, a, b); } }
-struct Mailles { r: Vec<P>, n: Vec<P>, u: Vec<[i64; 2]>, av: [i64; 5], pt: f64, uv: bool }
-impl Mailles { fn sommet(&mut self, f: &mut Fil, p: P, np: P, up: [i64; 2], bases: &[u32]) {
-    let [u, w] = repere(np, None); let oq = octa(np); let av = self.av; let e0 = f.ent(52 + gr(av[3])); let e1 = f.ent(55 + gr(av[4])); let nr = deocta(oq[0] + e0, oq[1] + e1); let a = f.ent(43 + gr(av[0])); let b = f.ent(46 + gr(av[1])); let q: P = std::array::from_fn(|k| p[k] + (u[k] * a as f64 + w[k] * b as f64) * self.pt);
+/// les mailles déjà lues dans ce fichier : un haut rentré, une coiffure sur un pull plus épais y reprennent tout ce qui n'a pas bougé
+#[derive(Default)] struct Vieux { aretes: HashMap<u64, u32, Vit>, r: Vec<P>, n: Vec<P>, u: Vec<[i64; 2]> }
+const NEUF: u32 = u32::MAX;
+struct Mailles { vi: Vec<u32>, d: Vec<usize>, neuf: HashMap<u32, u32, Vit>, r: Vec<P>, n: Vec<P>, u: Vec<[i64; 2]>, av: [i64; 5], pt: f64, uv: bool }
+impl Mailles { fn sommet(&mut self, f: &mut Fil, p: P, np: P, up: [i64; 2], bases: &[u32], ty: usize) {
+    let [u, w] = repere(np, (!bases.is_empty()).then(|| sub(self.r[bases[0] as usize], self.r[bases[1] as usize]))); let oq = octa(np); let av = self.av; let e0 = f.ent(740 + gr(av[3])); let e1 = f.ent(748 + gr(av[4])); let nr = deocta(oq[0] + e0, oq[1] + e1); let a = f.ent(700 + ty * 3 + gr(av[0])); let b = f.ent(720 + ty * 3 + gr(av[1])); let q: P = std::array::from_fn(|k| p[k] + (u[k] * a as f64 + w[k] * b as f64) * self.pt);
     let (mut s, mut c) = (0., 0); for &b in bases { let b = b as usize; let m = std::array::from_fn(|k| self.n[b][k] + nr[k]); let k = dot(m, np); if k > 0.8 { s -= dot(sub(q, self.r[b]), m) / k; c += 1; } } let hp = if c > 0 { s / c as f64 } else { 0. };
-    let h = f.ent(49 + gr(av[2])); let e = hp + h as f64 * HAUT; self.r.push(std::array::from_fn(|k| q[k] + np[k] * e)); self.n.push(nr); self.av = [a, b, h, e0, e1]; let x = if self.uv { [up[0] + f.ent(58), up[1] + f.ent(59)] } else { [0; 2] }; self.u.push(x); } }
+    let h = f.ent(756 + gr(av[2])); let e = hp + h as f64 * HAUT; self.r.push(std::array::from_fn(|k| q[k] + np[k] * e)); self.n.push(nr); self.av = [a, b, h, e0, e1]; let x = if self.uv { [up[0] + f.ent(58), up[1] + f.ent(59)] } else { [0; 2] }; self.u.push(x); self.vi.push(NEUF); self.d.push(0); }
+    fn reprend(&mut self, v: &Vieux, o: u32) -> u32 { let k = self.r.len() as u32; let i = (o as usize).min(v.r.len() - 1); self.neuf.insert(o, k); self.r.push(v.r[i]); self.n.push(v.n[i]); self.u.push(v.u[i]); self.vi.push(o); self.d.push(0); k } }
 fn maille(f: &mut Fil, g: &mut Coupe, der: P) -> P {
-    let nt = f.pos(40); let pt = f.pos(41) as f64 * 2e-5; let uv = f.bit(-18); let sh = f.ent(61) as f64 / 100.; let mut m = Mailles { r: vec![], n: vec![], u: vec![], av: [0; 5], pt, uv }; let mut b = Bord { pris: HashSet::with_capacity_and_hasher(nt * 3, Default::default()), suiv: Default::default(), prec: Default::default(), file: Vec::with_capacity(nt * 2) }; let o = g.n() as u32; let mut tete = 0; let mut ctx = 0; g.idx.reserve(nt * 3);
+    let nt = f.pos(40); let pt = f.pos(41) as f64 * 2e-5; let uv = f.bit(-18); let sh = f.ent(61) as f64 / 100.; let mut m = Mailles { vi: vec![], d: vec![], neuf: Default::default(), r: vec![], n: vec![], u: vec![], av: [0; 5], pt, uv }; let mut b = Bord { pris: HashSet::with_capacity_and_hasher(nt * 3, Default::default()), suiv: Default::default(), prec: Default::default(), file: Vec::with_capacity(nt * 2) }; let o = g.n() as u32; let mut tete = 0; let mut ctx = 0; g.idx.reserve(nt * 3); let vieux = std::mem::take(&mut f.vieux); let (mut avant, mut apres, mut vp) = (!vieux.r.is_empty(), vec![], 1);
+    let mut pose = |b: &mut Bord, m: &mut Mailles, t: [u32; 3]| { for v in t { m.d[v as usize] += 1; } g.idx.extend(t.map(|v| o + v)); b.triangle(t[0], t[1], t[2]); };
     loop {
-        while tete < b.file.len() { let [a, d, c] = b.file[tete]; tete += 1; if b.pris.contains(&Bord::cle(a, d)) { continue; } let s = f.pos(256 + ctx); ctx = (ctx * 5 + s) % 25; let w = match s { 0 => continue,
-            1 => { let (i, j, k) = (a as usize, d as usize, c as usize); let p = std::array::from_fn(|e| m.r[i][e] + m.r[j][e] - m.r[k][e]); let q = uni(std::array::from_fn(|e| (m.n[i][e] + m.n[j][e]) - PN * m.n[k][e])); let u = std::array::from_fn(|e| m.u[i][e] + m.u[j][e] - m.u[k][e]); m.sommet(f, p, q, u, &[a, d]); m.r.len() as u32 - 1 }
+        while tete < b.file.len() { let [a, d, c] = b.file[tete]; tete += 1; if b.pris.contains(&Bord::cle(a, d)) { continue; } 
+            let (x, y) = (m.vi[a as usize], m.vi[d as usize]); if x != NEUF && y != NEUF && let Some(&v) = vieux.aretes.get(&Bord::cle(x, y)) { let oui = f.bit(-26 + vp); vp = oui as i32; if oui { let w = match m.neuf.get(&v) { Some(&w) => w, None => m.reprend(&vieux, v) }; pose(&mut b, &mut m, [a, d, w]); continue; } }
+            if avant { apres.push([a, d, c]); continue; }
+            let s = f.pos(400 + ctx % 5 * 49 + m.d[a as usize].min(6) * 7 + m.d[d as usize].min(6)); ctx = (ctx * 5 + s) % 25; let w = match s { 0 => continue,
+            1 => { let (i, j, k) = (a as usize, d as usize, c as usize); let p = std::array::from_fn(|e| m.r[i][e] + m.r[j][e] - m.r[k][e]); let q = uni(std::array::from_fn(|e| (m.n[i][e] + m.n[j][e]) - PN * m.n[k][e])); let u = std::array::from_fn(|e| m.u[i][e] + m.u[j][e] - m.u[k][e]); let l = |i: usize, j: usize| { let d = sub(m.r[i], m.r[j]); dot(d, d) }; let (x, y, z) = (l(i, j), l(j, k), l(k, i)); let ty = if x >= y && x >= z { 0 } else if y > z { 1 } else { 2 }; m.sommet(f, p, q, u, &[a, d], ty); m.r.len() as u32 - 1 }
             2 => b.suiv.get(&d).copied().unwrap_or(0), 3 => b.prec.get(&a).copied().unwrap_or(0), _ => (m.r.len() as u32).wrapping_sub(1 + f.pos(42) as u32) };
-            g.idx.extend([o + a, o + d, o + w]); b.triangle(a, d, w); }
-        if !f.bit(-19) { break; } let mut t = [0u32; 3]; for k in 0..3 { t[k] = if f.bit(-20) { let d = if k > 0 { Some(t[k - 1] as usize) } else { m.r.len().checked_sub(1) }; let (p, n, u) = d.map_or((der, [0., 1., 0.], [0; 2]), |d| (m.r[d], m.n[d], m.u[d])); m.sommet(f, p, n, u, &[]); m.r.len() as u32 - 1 } else { (m.r.len() as u32).wrapping_sub(1 + f.pos(42) as u32) }; }
-        g.idx.extend(t.map(|v| o + v)); b.triangle(t[0], t[1], t[2]);
+            pose(&mut b, &mut m, [a, d, w]); }
+        if avant { if f.bit(-23) { let p = f.pos(46) as i64; let t = [p, p + f.ent(47), p + f.ent(47)].map(|v| m.reprend(&vieux, v as u32)); pose(&mut b, &mut m, t); } else { avant = false; b.file.append(&mut apres); } continue; }
+        if !f.bit(-19) { break; } let mut t = [0u32; 3]; for k in 0..3 { t[k] = if f.bit(-20) { let d = if k > 0 { Some(t[k - 1] as usize) } else { m.r.len().checked_sub(1) }; let (p, n, u) = d.map_or((der, [0., 1., 0.], [0; 2]), |d| (m.r[d], m.n[d], m.u[d])); m.sommet(f, p, n, u, &[], 3); m.r.len() as u32 - 1 } else { (m.r.len() as u32).wrapping_sub(1 + f.pos(42) as u32) }; }
+        pose(&mut b, &mut m, t);
     }
+    let mut v = vieux; let k = v.r.len() as u32; v.r.extend(&m.r); v.n.extend(&m.n); v.u.extend(&m.u); for t in g.idx.chunks_exact(3) { let t = [t[0] - o + k, t[1] - o + k, t[2] - o + k]; for i in 0..3 { v.aretes.insert(Bord::cle(t[i], t[(i + 1) % 3]), t[(i + 2) % 3]); } } f.vieux = v;
     for i in 0..m.r.len() { g.sommet(m.r[i], m.n[i], m.u[i].map(|v| v as f64 / 200.), 0., sh); } m.r.first().copied().unwrap_or(der)
 }
 
