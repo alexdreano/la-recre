@@ -23,11 +23,6 @@ const POSES = {
     b.nettoyer(); b.vetir('lunes', '#6a4fb0'); b.humeur = 'content'; b.regard.set(.4, 1.6, 6); d.scale.setScalar(.62); d.position.set(.4, .98, .66); d.rotation.z = -.15; b.corps.add(d); cale(dt => { b.clin = 9; b.bras.forEach(o => { o.force = new T.Vector3(o.s * .34 + .16, .82, .66); }); b.tick(dt); }, 60);
     return { o: b.g, az: 14, el: 4, coupe: .8, fond: '#e8704f', rond: '#ffe0c4', haut: .93, larg: .92 };
   },
-  async pfiou(T, R) {
-    const { U, V } = await import('../games/pfiou/formes.js'), { creerBete } = await import('../games/pfiou/betes.js'), { creerLanterne } = await import('../games/pfiou/objets.js'); U.uEveil.value = 1; U.uSol.value.set('#ffe6c0'); U.uHaut.value.set('#cfd4ff'); U.uTerre.value.set('#c89a8a');
-    const b = creerBete('souris', false), l = creerLanterne(); b.porteur = true; b.g.add(l.g); b.regard[0] = .1; cale((dt, t) => { b.S.clin = 9; b.pose(dt, t); }, 60); l.fl.u.uT.value = 1.2; l.fl.taille(1.3); l.g.position.copy(V(.1, -.5, 0)).applyMatrix4(b.B[3].matrixWorld); l.g.scale.setScalar(.92);
-    return { o: b.g, az: -10, el: 4, fond: '#4a3fae', rond: '#ffdf9e', haut: .92, larg: .9 };
-  },
   async plouf(T) {
     const { creerGrenouille } = await import('../games/plouf/perso.js'), g = creerGrenouille(false); g.face('ok'); g.poser({ n: 0 });
     return { o: g.g, az: 16, el: 4, fond: '#3f8f2c', rond: '#e9f9b0', haut: .86 };
