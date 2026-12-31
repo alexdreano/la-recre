@@ -131,7 +131,7 @@ const GRAINS = [['#ff9fd0', '#f0c8ff', .38, 13, .28, 0], ['#ffd27a', '#ffe9b0', 
 export function creerLieux(R, S, leger) {
   const voute = ciel(S), eau = mer(); eau.position.y = -5; S.add(eau); const hemi = new THREE.HemisphereLight(), sol = new THREE.DirectionalLight(), contre = new THREE.DirectionalLight(), chaud = new THREE.PointLight('#ffa85c', 0, 11, 1.6); S.fog = new THREE.Fog('#fff', 30, 110);
   sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -13, right: 13, top: 17, bottom: -13, near: 1, far: 50 }); sol.shadow.bias = -.0005; sol.shadow.normalBias = .035; sol.shadow.radius = 5; S.add(hemi, sol, sol.target, contre, contre.target, chaud);
-  const NP = leger ? 8 : 9, poudre = poussiere(S, leger), pm = new THREE.PMREMGenerator(R), faits = {}, vus = new Map(); let depart = 0, env = null, cle = '', melange = null;
+  const NP = leger ? 8 : 9, poudre = poussiere(S, leger), pm = new THREE.PMREMGenerator(R), faits = {}, vus = new Map(); let depart = 0, env = null, cle = '', melange = null, force = null;
   // sols : un morceau par tronçon, avec sa part de neige dans la couleur des sommets
   const mSol = SOLS.map(f => f()), gSol = Object.fromEntries([['plein', () => 1], ['nu', () => 0], ['monte', u => borne(u * 1.5 - .35)], ['fond', u => borne(.85 - u * 1.5)]].map(([n, f]) => { const g = new THREE.PlaneGeometry(2 * M + .7, TR, 1, 24).rotateX(-PI / 2).translate(0, 0, -TR / 2), p = g.attributes.position, c = []; for (let k = 0; k < p.count; k++) { const v = f(-p.getZ(k) / TR); c.push(v, v, v); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return [n, g]; })), dalles = Array.from({ length: NP }, () => { const m = new THREE.Mesh(gSol.plein, mSol[0]); m.receiveShadow = true; S.add(m); return m; });
   // le reflet du ciel sur les matières est recalculé par petites touches pendant un passage
@@ -139,7 +139,7 @@ export function creerLieux(R, S, leger) {
   const reflets = () => { faces[0].material.color.copy(sol.color).multiplyScalar(4.5 - 2.3 * U.uNuit.value); for (let k = 2; k < 8; k++) faces[k].material.color.set('#ffb060').multiplyScalar(9 * U.uNuit.value + .4); faces[8].material.color.copy(hemi.groundColor); const c = R.getRenderTarget(), n = pm.fromScene(Ev, .02, .1, 900); R.setRenderTarget(c); S.environment = n.texture; env?.dispose(); env = n; };
   const num = (a, b, t) => a + (b - a) * t, teinter = (o, a, b, t) => o.set(a).lerp(ct.set(b), t), ct = new THREE.Color(), image = { eclat: .6, sat: 1.12, ombre: new THREE.Color() };
   function ambiance(z) { // tout glisse de A vers B
-    const q = lieuEn(z, depart), t = q.t, A = AMB[q.a], B = AMB[q.b], c = `${q.a}${q.b}${t.toFixed(4)}`; melange = q; if (c === cle) return; const neuf = !cle || cle.slice(0, 2) !== c.slice(0, 2) && t < 1; cle = c;
+    const q = force || lieuEn(z, depart), t = q.t, A = AMB[q.a], B = AMB[q.b], c = `${q.a}${q.b}${t.toFixed(4)}`; melange = q; if (c === cle) return; const neuf = !cle || cle.slice(0, 2) !== c.slice(0, 2) && t < 1; cle = c;
     [[U.uHaut, 'haut'], [U.uClair, 'clair'], [U.uBas, 'bas'], [U.uSol, 'sol'], [U.uProf, 'eau'], [voute.uMont, 'mont']].forEach(([u, k]) => teinter(u.value, A[k], B[k], t)); U.uNuit.value = num(A.nuit, B.nuit, t); voute.uNeige.value = num(q.a === 2 ? 1 : 0, q.b === 2 ? 1 : 0, t);
     // le soleil se couche derrière les montagnes, puis la lune se lève de l'autre côté
     const change = A.astre[0] * B.astre[0] < 0, s = change ? t < .5 ? A.astre : B.astre : null; U.uAstre.value.set(s ? s[0] : num(A.astre[0], B.astre[0], t), s ? s[1] - .42 * Math.sin(Math.min(1, t < .5 ? t * 2.2 : (1 - t) * 2.2) * PI / 2) : num(A.astre[1], B.astre[1], t), -1).normalize();
@@ -159,6 +159,11 @@ export function creerLieux(R, S, leger) {
       voute.position.copy(cam.position); eau.position.z = z - 60; poudre.u.uO.value.set(cam.position.x, 0, z - 2); chaud.position.set(x + 1.2, 3.2, z + 1.4);
       const d = D.dir; sol.target.position.set(0, 0, z - 4.5); sol.position.set(d[0], d[1] + 3, z - 4.5 + d[2]); contre.target.position.copy(sol.target.position); contre.position.set(-d[0], 5, z + 8);
       for (const t of vus.values()) t.lampes?.forEach((h, i) => { h.material.opacity = .56 + .07 * Math.sin(U.uT.value * 3 + i * 2); }); },
+    releve() { // la lumière du ciel de chaque lieu, et à chaque pas des passages, pour la version Rust
+      for (const l of Object.values(faits)) for (const t of l) { t.visible = false; if (t !== l[0]) t.removeFromParent(); } vus.clear();
+      const pas = 8, airs = [0, 1, 2].map(a => Array.from({ length: pas + 1 }, (_, k) => { force = { a, b: (a + 1) % 3, t: k / pas }; cle = ''; ambiance(0); const r = env.texture.userData.air; return [...['haut', 'milieu', 'bas', 'terre'].map(n => r[n].toArray()), ...r.percee ? [r.percee.couleur, r.percee.vers] : []]; })); force = null; cle = ''; ambiance(0);
+      const sols = [[0, 'plein'], [1, 'plein'], [2, 'plein'], [2, 'nu'], [2, 'monte'], [2, 'fond']].map(([m, g]) => { const q = new THREE.Mesh(gSol[g], mSol[m]); q.receiveShadow = true; q.visible = false; S.add(q); return q; });
+      return { noms: { U, voute, uMont: voute.uMont, uNeige: voute.uNeige, eau, poudre, u: poudre.u, hemi, sol, contre, chaud, dalles, sols, faits: Object.fromEntries(Object.entries(faits).map(([c, l]) => [c, { g: l[0], lampes: l[0].children.filter(h => h.isSprite) }])) }, plus: { airs } }; },
     destroy() { env?.dispose(); pm.dispose(); } };
   return D;
 }

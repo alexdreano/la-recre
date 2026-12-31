@@ -85,7 +85,7 @@ export function creerBete(nom, leger) {
     queue.position.set(0, -1.15, -.72); if (Q) touffu(unir([F(tube(Q[0], Q[1], 22, 14), e.c, [0, 0, 0], { fn: (q, x, y, z) => { if (nom === 'renard' && y > .62) q.set('#fff3e4'); if (nom === 'raton' && Math.sin(y * 9 - z * 4) > .2) q.set('#3a3850'); if (nom === 'chat' && bande(y - z, 13)) q.set('#d9661a'); } }), F(boule(Q[1] * 1.04, 16), nom === 'renard' ? '#fff3e4' : nom === 'raton' ? '#3a3850' : e.c, Q[0].at(-1))]), queue); else touffu(F(boule(.24, 16), nom === 'panda' ? '#ffffff' : e.c, [0, -.1, -.22]), queue); g.add(queue);
   }
   tete.position.y = 1.32; g.add(tete);
-  const b = { nom, g, tete, teinte: C(e.c), bras, pieds, queue, hum: 'attend', mach: 0, saut: 0, bond: 0, t: rnd(0, 9), clin: 2, regard: V(0, 1.9, 1), voix: e.voix, haut: e.o === 'longue' ? 1.0 : e.o === 'grande' ? .8 : .86,
+  const b = { nom, g, tete, teinte: C(e.c), bras, pieds, queue, yeux, joie, sour, bouche, hum: 'attend', mach: 0, saut: 0, bond: 0, t: rnd(0, 9), clin: 2, regard: V(0, 1.9, 1), voix: e.voix, haut: e.o === 'longue' ? 1.0 : e.o === 'grande' ? .8 : .86,
     tick(dt) {
       b.t += dt; b.saut = Math.max(0, b.saut - dt * 1.4); b.bond = Math.abs(Math.sin(b.saut * PI * 3)) * .28 * Math.min(1, b.saut * 2);
       const imp = b.hum === 'presse', fa = b.hum === 'fache' || imp, con = b.hum === 'content' || (b.mach > 0 && b.hum !== 'beurk');

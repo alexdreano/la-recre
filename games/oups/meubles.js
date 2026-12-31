@@ -90,7 +90,7 @@ export function creerMobilier(S, leger) {
       for (const o of G.obst) if (o.k === 'bac') met('b' + o.L + o.v, o.x, o.z, o.x < 0 ? PI : 0);
       for (const [c, l] of M) for (const p of l) p.forEach((m, e) => { m.count = n.get(c + '/' + e) || 0; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }); flammes.count = f; flammes.instanceMatrix.needsUpdate = true; pied.count = p; pied.instanceMatrix.needsUpdate = true; pg.setDrawRange(0, f); a.needsUpdate = true;
     },
-    nuit(k) { pts.material.opacity = .25 + .35 * k; pts.material.size = .8 + .6 * k; } }; return D;
+    nuit(k) { pts.material.opacity = .25 + .35 * k; pts.material.size = .8 + .6 * k; }, noms: () => ({ lots: Object.fromEntries(M), flammes, pts, pied }) }; return D;
 }
 
 // la bulle où le client rêve de son plat
@@ -100,5 +100,5 @@ let mB; export function bulle() { mB ||= new THREE.ShaderMaterial({ transparent:
 export function creerAlertes(S) {
   const g = unir([F(tour([[0, 0], [.05, .02], [.1, .3], [.085, .36], [0, .38]], 18), '#ff5a4a', [0, .16, 0]), F(boule(.065, 14), '#ff5a4a', [0, .06, 0])]), c = unir([F(tour([[0, -.03], [.08, -.02], [.14, .3], [.12, .41], [0, .44]], 18), '#fff6ea', [0, .15, 0]), F(boule(.1, 14), '#fff6ea', [0, .06, 0])]), mc = new THREE.MeshBasicMaterial({ color: '#fff6ea', side: 1 }), mg = new THREE.MeshBasicMaterial({ color: C('#ff5a4a').multiplyScalar(1.25) });
   const L = Array.from({ length: 4 }, () => { const q = new THREE.Group(); q.add(new THREE.Mesh(c, mc), new THREE.Mesh(g, mg)); q.visible = false; S.add(q); return q; });
-  return { vivre(G, T) { let i = 0; for (const g of G.gens) if (g.annonce && i < 4) { const q = L[i++]; q.visible = true; q.position.set(g.x, 2.2 * Math.max(.75, g.t) + Math.abs(Math.sin(T * 8)) * .16, g.z); q.scale.setScalar(1.25 + .12 * Math.sin(T * 16)); q.rotation.z = Math.sin(T * 14) * .14; } for (; i < 4; i++) L[i].visible = false; } };
+  return { L, vivre(G, T) { let i = 0; for (const g of G.gens) if (g.annonce && i < 4) { const q = L[i++]; q.visible = true; q.position.set(g.x, 2.2 * Math.max(.75, g.t) + Math.abs(Math.sin(T * 8)) * .16, g.z); q.scale.setScalar(1.25 + .12 * Math.sin(T * 16)); q.rotation.z = Math.sin(T * 14) * .14; } for (; i < 4; i++) L[i].visible = false; } };
 }

@@ -1,6 +1,6 @@
 // Les convives : des dizaines d'animaux dessinés d'un coup, un seul objet par espèce.
 // Chaque sommet sait à quel membre il appartient (tête, patte, œil…) ; les gestes, calculés ici, sont appliqués par la carte graphique.
-import { fouleSculptee } from '../../commun/rendu/tetes.js';
+import { fouleSculptee, teteSculptee } from '../../commun/rendu/tetes.js';
 import { mergeVertices } from '../../commun/rendu/souder.js';
 import { THREE, PI, C, F, unir, boule, tour, tube, rouleau, tore, nappe, borne, rnd, mergeGeometries } from './formes.js';
 import { ESPECES, CLIENTS, POIL, IRIS, joufflue } from './betes.js';
@@ -129,6 +129,9 @@ export function creerPeuple(S, leger) {
   }
   const naitre = g => { const l = g.table?.L ?? 0; return { a: [0, 0, 0, 0, .3, 0, .3, 0, .3, 1, 0], clin: rnd(0, 4), pas: rnd(0, 6), am: 0, y: g.assis ? .92 : .655 * g.t, main: 0, ch: g.chef ? 8 : PAR_LIEU[l][Math.random() * 8 | 0], te: g.chef ? 0 : g.assis ? [1, 1, 2, 2, l === 2 ? 3 : 0, 0][Math.random() * 6 | 0] : [2, 3, 2][Math.random() * 3 | 0], c: COUL[Math.random() * COUL.length | 0], tour: rnd(-.12, .12) }; };
   return { monter, n: CLIENTS.length, naitre,
+    releve() { // une série par espèce, de près et de loin, et une tête sculptée de chacune ; l'ombre se refait en Rust
+      const tetes = CLIENTS.map(nom => { const g = new THREE.Group(), marche = new THREE.Group(), tete = new THREE.Group(); g.matrixAutoUpdate = false; g.visible = false; tete.rotation.order = 'YXZ'; marche.add(tete); g.add(marche); teteSculptee(tete, nom === 'chat' ? 'minou' : nom, { leger: true }); S.add(g); return { g, marche, tete }; });
+      for (const p of E) p[0].ombre.removeFromParent(); return { noms: { especes: E.map(([pres, loin]) => ({ pres, loin })), tetes }, plus: { poils: CLIENTS.map(n => POIL[n] || .115), couches: NC } }; },
     vivre(G, dt, T, danger, cam) {
       const N = E.map(() => [0, 0]), ctx = { x: G.x, z: G.z, danger };
       for (const g of G.gens) { const D = cam.position.z - g.z; if (D < -3) continue; const d = pose(g, D < 45 || !g.d ? dt : 0, T, ctx), l = D > pres ? 1 : 0, m = E[g.e][l], i = N[g.e][l]; if (i >= MAX) continue; N[g.e][l]++; const s = TAILLE * g.t, q = m.geometry.attributes, a = d.a, w = i * 4;
