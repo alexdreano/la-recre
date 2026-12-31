@@ -7,6 +7,7 @@ import { creerFiche } from './fiche.js';
 import { creerTirage } from './tirage.js';
 import './theme.js';
 import { monterInstaller } from './installer.js';
+import { preparer } from './avance.js';
 
 const H = document.documentElement, racine = H.dataset.racine = new URL(H.dataset.racine || './', document.baseURI).pathname, page = H.dataset.page, P = await lireJeux(racine);
 let C = chiffresGardes(); const { carte, informer } = cartes(P, () => C, racine), fiche = creerFiche({ P, racine, chiffres: () => C }); creerTirage({ P, racine, fiche }); monterInstaller(racine);
@@ -63,4 +64,4 @@ else informer();
 if (page === 'accueil' || page === 'jeux') chiffres().then(c => { if (!c) return; C = c; page === 'accueil' ? accueil() : suite?.(); });
 addEventListener('pageshow', e => { if (e.persisted) page === 'carnet' ? carnet() : informer(); }); if (page === 'accueil') addEventListener('favoris', accueil);
 if (mode() === 'cubes' && page !== 'perdu') versCubes(); else H.dataset.mode = 'simple';
-H.dataset.pret = '1';
+H.dataset.pret = '1'; preparer(racine);

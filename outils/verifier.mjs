@@ -41,6 +41,9 @@ for (const j of [...jeux, ...APART]) if (!projets.some(p => p.lien === j + '/'))
 for (const p of projets.filter(p => !p.bientot)) { for (const [k, ok] of [['mots', p.mots?.split(' ').length > 5], ['tags', p.tags?.length > 1], ['detail', p.detail?.length > 60], ['ajoute', Date.parse(p.ajoute)], ['scenes', p.essai || p.scenes?.length === 3]]) if (!ok) dire(`${p.titre} : « ${k} » absent ou trop court dans projets.json`); (p.scenes || []).forEach((_, i) => { const f = `portail/img/scenes/${p.lien.replace(/^games\/|\/$/g, '')}-${i + 1}.webp`; if (!existsSync(f)) dire(`${p.titre} : ${f} absent`); }); }
 for (const o of [['pages.mjs', '--verifier'], ['chargement.mjs', '--verifier'], ['hors-ligne.mjs', '--verifier'], ['essai-recherche.mjs']]) try { execFileSync(process.execPath, [join('outils', o[0]), ...o.slice(1)], { stdio: 'pipe' }); } catch (e) { dire(String(e.stdout || e.stderr).trim()); }
 
+// le moteur préparé dès l'accueil est bien celui que les jeux demandent
+{ const A = jeux.map(j => /id="avance">(.*?)<\/script>/.exec(readFileSync(join(j, 'index.html'), 'utf8'))?.[1]).filter(Boolean).map(t => JSON.parse(t)).map(D => [...D.tous, ...D.rust]); for (const [, f] of readFileSync('portail/avance.js', 'utf8').matchAll(/'((?:rendu|three-)[^']+)'/g)) if (A.filter(L => L.includes('../../commun/' + f)).length < 20) dire(`portail/avance.js prépare commun/${f}, que peu de jeux demandent`); }
+
 // 5. rien ne vient d'un autre site : bibliothèques et lettres sont dans commun/
 for (const f of [...[...jeux, ...APART, 'app', 'app/animaux'].map(d => d + '/index.html'), 'index.html', '404.html']) if (/https:\/\/(cdn\.|fonts\.g|unpkg)/.test(readFileSync(f, 'utf8'))) dire(`${f} charge un fichier d'un autre site : le mettre dans commun/`);
 
