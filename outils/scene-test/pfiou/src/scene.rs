@@ -38,6 +38,8 @@ pub struct Plateau {
     pub piou: bool,
 }
 fn vide(l: i32, h: i32, o: Vec<u8>) -> Points { Points::Octets { l: l as u32, h: h as u32, srgb: false, o: Arc::new(o) } }
+/// la part des flammes qui revient aux têtes sculptées
+const AUX_TETES: f64 = 0.6;
 fn poser(m: &mut Monde, n: N, k: usize, v: f64) { m[n].plus.get_or_insert([1., 0., 0., 0.])[k] = v; }
 /// le poussin sautille
 fn poussin(m: &mut Monde, d: N, saut: &mut f64, vif: bool, dt: f64, t: f64) { let v = if vif { 11. } else { 4. }; let u = sin(t * v).abs(); *saut += (if vif { 0.17 } else { 0.035 } - *saut) * mou(dt, 8.); let o = &mut m[d]; o.p.1 = u * *saut; o.e = V(1.12 - u * 0.06, 1.06 + u * 0.08, 1.12 - u * 0.06); o.r.2 = sin(t * v) * 0.06; }
@@ -252,10 +254,12 @@ impl Plateau {
         for q in &self.choses { if l.len() >= FEUX { break; } let f = q.force() * q.v.min(1.) * a; if f < 0.02 || !self.m[q.p.g].vu { continue; } let (o, v) = (xz(q.i, c.h), q.feu()); let k = match q.k { Genre::Lampion => 1.35, Genre::Braise => 1.15 * (1. + 0.06 * sin(t * 8. + l.len() as f64)), _ => 1. }; l.push(([o.0 + v.0, v.1, o.2 + v.2 - recul(q.k, c.lune), f * k], teinte(if q.k == Genre::Arche && self.a.nom == "grotte" { "#8ff6f0" } else if q.k == Genre::Braise { "#ff9448" } else { "#ffc074" }))); }
         if let Some(s) = self.filante.as_ref().filter(|_| l.len() < FEUX) { l.push(([s.x, 1., s.z, 1.1 * a], teinte("#ffe08a"))); } if let Some((_, g, _)) = self.gard.filter(|_| l.len() < FEUX) { l.push(([g.0 + 1.2, 3.6, g.2 + 3.4, 1.5 * a], teinte("#ffc890"))); }
         for i in 0..FEUX { let (p, c) = l.get(i).copied().unwrap_or_default(); let k = (2 + i) * 4; for j in 0..4 { self.px[k + j] = p[j] as f32; } if p[3] > 0. { for j in 0..3 { self.px[(11 + i) * 4 + j] = c[j] as f32; } } }
+        // les mêmes flammes pour les têtes sculptées, comme des lampes de Three.js : place et portée, couleur et baisse, sans cône. Force ajustée pour éclairer la tête autant que le corps, entre un demi-mètre et cinq
+        let mut n = 0; for (p, c) in l.iter().take(FEUX).filter(|f| f.0[3] > 0.01) { let k = (33 + n * 3) * 4; for j in 0..3 { self.px[k + j] = p[j] as f32; self.px[k + 4 + j] = (c[j] * p[3] * PI * AUX_TETES) as f32; } self.px[k + 3] = 7.; self.px[k + 7] = 1.; self.px[k + 11] = -2.; n += 1; } self.px[32 * 4] = n as f32;
     }
     /// ce que lisent les programmes du moteur (`P.x` dans outils/scene-test/theatre/src/programmes.wgsl)
     fn nombres(&mut self) {
-        let a = self.a; let mut met = |i: usize, v: &[f64]| for (k, v) in v.iter().enumerate() { self.px[i * 4 + k] = *v as f32; }; met(0, &[10., 1.]); met(20, &self.cadre); met(21, &self.geant); met(22, &teinte(a.nuit)); for (i, c) in a.s.iter().chain(&a.eau).enumerate() { met(23 + i, &teinte(c)); } met(28, &[self.a.monde(), self.coin[0], self.coin[1], 0.]); met(29, &self.h.brume[0]); met(30, &self.h.brume[1]); met(31, &[a.etoiles, a.aurore, self.lune]); met(32, &teinte(a.terre));
+        let a = self.a; let mut met = |i: usize, v: &[f64]| for (k, v) in v.iter().enumerate() { self.px[i * 4 + k] = *v as f32; }; met(0, &[10., 1.]); met(20, &self.cadre); met(21, &self.geant); met(22, &teinte(a.nuit)); for (i, c) in a.s.iter().chain(&a.eau).enumerate() { met(23 + i, &teinte(c)); } met(28, &[self.a.monde(), self.coin[0], self.coin[1], 0.]); met(29, &self.h.brume[0]); met(30, &self.h.brume[1]); met(31, &[a.etoiles, a.aurore, self.lune]); met(63, &teinte(a.terre));
         let s = &mut self.m.scenes[self.scene]; if let Some(p) = &mut s.plus { p.clone_from(&self.px); } if let Some(l) = &mut s.lieu { l.0 = self.t; }
     }
     /// l'ombre se refait une image sur deux
@@ -265,7 +269,7 @@ impl Plateau {
     pub fn portrait(&mut self, nom: Nom) -> (N, Image) {
         let mut b = if let Some(b) = self.betes.remove(nom) { b } else { self.geants.get_mut(nom).unwrap().bete.take().unwrap() }; b.porteur = false; b.geste = Geste::Repos; b.clin = 9.; self.m[self.lant[0]].vu = false; let o = &mut self.m[b.g]; o.p = V(0., 0., 0.); o.r = V(0., 0., 0.); o.taille(b.taille); for k in 0..40 { b.pose(&mut self.m, 0.03, k as f64 * 0.03); }
         let o = &mut self.m[self.lum]; o.p = V(-4., 7., 5.) * 3.; let l = o.lampe.as_mut().unwrap(); l.couleur = teinte("#fff0d8"); l.force = 3.; let l = self.m[self.hemi].lampe.as_mut().unwrap(); l.couleur = teinte("#eef0ff"); l.sol = teinte("#c8a0c0"); l.force = 1.35; for n in self.m[self.racine].enfants.clone() { if n != self.lum && n != self.hemi { self.m[n].vu = false; } }
-        for i in 2..11 { for j in 0..4 { self.px[i * 4 + j] = 0.; } } let s = &mut self.m.scenes[self.scene]; s.brume = None; s.plus = Some(self.px.clone()); s.force = 0.5; s.lieu = Some((0., releve::Lieu { haut: Some(teinte("#eef0ff")), bas: Some(teinte("#ffe8d8")), sol: Some(teinte("#fff0d8")), astre: Some([-0.42, 0.74, 0.53]) })); s.air = None; self.val.fill(1.); self.montrer_vu(); self.px[20 * 4 + 2] = 0.; self.px[20 * 4 + 3] = 0.; self.px[20 * 4] = 0.; self.px[20 * 4 + 1] = 0.; self.m.scenes[self.scene].plus = Some(self.px.clone());
+        for i in 2..11 { for j in 0..4 { self.px[i * 4 + j] = 0.; } } self.px[32 * 4] = 0.; let s = &mut self.m.scenes[self.scene]; s.brume = None; s.plus = Some(self.px.clone()); s.force = 0.5; s.lieu = Some((0., releve::Lieu { haut: Some(teinte("#eef0ff")), bas: Some(teinte("#ffe8d8")), sol: Some(teinte("#fff0d8")), astre: Some([-0.42, 0.74, 0.53]) })); s.air = None; self.val.fill(1.); self.montrer_vu(); self.px[20 * 4 + 2] = 0.; self.px[20 * 4 + 3] = 0.; self.px[20 * 4] = 0.; self.px[20 * 4 + 1] = 0.; self.m.scenes[self.scene].plus = Some(self.px.clone());
         let (az, el) = (0.42, 0.3); let v = V(0., 0.57, 0.); let mut c = self.cam; c.fov = 24.; c.aspect = 1.; c.decale = [0.; 2]; c.p = v + V(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * (0.43 * 1.12 / libm::tan(PI / 15.)); c.vers(v); self.m.donner(b.g, self.racine); self.m[b.g].vu = true; (b.g, Image { passes: vec![Passe { scene: self.scene, camera: c, aussi: vec![], cadre: None }], net: [60., 80., 120.], flou: 0., eclat: 0., sat: 1.05, ombre: teinte("#5a4a7a"), expo: 1., temps: 0. })
     }
 }
