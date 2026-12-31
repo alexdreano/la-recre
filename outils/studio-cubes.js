@@ -91,13 +91,6 @@ const POSES = {
     const { creerKart, PILOTES } = await import('../games/vroum/kart.js'), k = creerKart(PILOTES[0], 1); k.ecoule(1, .8, .1); for (const r of k.roues) if (r.avant) r.pivot.rotation.y = .35; k.tete.rotation.y = .1;
     return { o: k.g, az: 32, el: 13, fond: '#2f8fd6', rond: '#cdeeff', haut: .88 };
   },
-  async ding(T) {
-    const F = await import('../games/ding/formes.js'), { creerAttractions } = await import('../games/ding/attractions.js'), A = creerAttractions(new T.Scene()), bat = A.bat[0].g;
-    const peau = F.toile(1024, 512, (g, w, h) => { const b = (c, a, z) => { g.fillStyle = c; g.fillRect(0, h * a, w, h * (z - a)); }; b('#1d4fe0', 0, 1); b('#fffaf0', .41, .59); b('#ffc94a', .37, .41); b('#ffc94a', .59, .63); b('#fffaf0', 0, .13); b('#fffaf0', .87, 1); }), m = new T.Mesh(new T.SphereGeometry(1, 64, 48), new T.MeshPhysicalMaterial({ map: peau, roughness: .2, clearcoat: 1, clearcoatRoughness: .06 }));
-    m.rotation.set(.75, .3, -.55); m.castShadow = true; m.position.y = .98; const plan = groupe(T, A.bat[0].g, A.bat[1].g); // la bille au-dessus des deux batteurs, comme on les voit en jouant
-    A.bat.forEach(({ g }, i) => { const s = i ? 1 : -1; g.position.set(s * 2.05, 0, 0); g.rotation.set(0, i ? PI + .32 : -.32, 0); g.scale.setScalar(1.12); }); plan.rotation.x = 1.15; plan.position.set(0, -.12, .3);
-    return { o: groupe(T, m, plan), az: 0, el: 4, fond: '#7c49cc', rond: '#ecdcff', haut: .86 };
-  },
   async splatch(T, R) {
     const { Element, V, COUL } = await import('../games/splatch/formes.js'), { elephant } = await import('../games/splatch/objets.js'), { creerPeinture } = await import('../games/splatch/peinture.js'), P = creerPeinture(R), S = new T.Scene(), e = new Element('elephant'); elephant(e); e.finir(P, S); e.eveille = true; e.k = 1; for (const o of e.yeux) o.r *= 1.45; e.habille(); e.anim(1, .35, 0, null); S.updateMatrixWorld(true); P.preparer(S, e.meshes, 3, V(0, 1.2, 0));
     const C = COUL.map(c => new T.Color().setStyle(c, T.LinearSRGBColorSpace)), ray = new T.Raycaster(), tache = (x, y, i, r) => { ray.set(V(x, y, 6), V(0, 0, -1)); const h = ray.intersectObjects(e.meshes)[0]; if (h) P.tache(h.point, h.face.normal.clone().transformDirection(h.object.matrixWorld), r, C[i]); };
