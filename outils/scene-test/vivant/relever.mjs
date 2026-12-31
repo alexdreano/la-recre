@@ -4,12 +4,13 @@
 import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs'; import { join, dirname, extname, resolve } from 'node:path'; import { fileURLToPath } from 'node:url'; import { deflateRawSync } from 'node:zlib';
 // Un jeu à plusieurs lieux : `jeu.dbg.lieux` les nomme, et `releve(lieu)` est appelé une fois sans nom (ce qui est commun), puis une fois par lieu ; chacun a ses fichiers, port-complet.bin et port-leger.bin (voir Monde::joindre).
 // Ou un lieu à la fois, dans une page ouverte exprès : relever.mjs vroum '&circuit=lagon' lagon
+// SEUL=complet ou SEUL=leger n'en fait qu'un : les deux peuvent se faire en même temps. PATIENCE=… : millisecondes laissées au jeu pour s'ouvrir, sans carte graphique
 // Sans `releve`, prend `dbg.sc.S` et `dbg.sc.cam` : de quoi regarder le décor avec ../vivant/examples/voir.rs avant d'écrire le jeu.
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '../../..'), [jeu, plus = '', seul = ''] = process.argv.slice(2), { chromium } = createRequire(resolve(process.env.PW || '.') + '/')('playwright');
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
 const s = createServer((q, r) => { try { let f = join(RACINE, decodeURIComponent(q.url.split('?')[0])); if (statSync(f).isDirectory()) f = join(f, 'index.html'); r.writeHead(200, { 'content-type': T[extname(f)] || 'application/octet-stream' }).end(readFileSync(f)); } catch { r.writeHead(404).end(); } }); await new Promise(o => s.listen(0, '127.0.0.1', o));
 const n = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--mute-audio', '--enable-unsafe-webgpu', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--no-sandbox', '--ignore-gpu-blocklist', '--enable-features=Vulkan', '--use-angle=vulkan', '--enable-gpu', '--disable-vulkan-surface'])] }); const dossier = join(RACINE, 'games', jeu, 'rust'); mkdirSync(dossier, { recursive: true });
-for (const [nom, tactile] of [['complet', false], ['leger', true]]) {
+for (const [nom, tactile] of [['complet', false], ['leger', true]].filter(x => !process.env.SEUL || x[0] === process.env.SEUL)) {
   const p = await n.newPage(tactile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } }); p.on('console', m => { if (/error|théâtre/i.test(m.type() + m.text())) console.log('  ' + m.text().slice(0, 300)); }); p.on('pageerror', e => console.log('  ' + e.message));
   await p.addInitScript(() => { globalThis.EXPLIQUE = 1; let s = 20261231; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; });
   // Sous Linux sans carte graphique, une toile WebGPU relue par drawImage rend des points vides : la lumière tirée du ciel serait noire. On passe par une toile à part, qui, elle, se relit
@@ -23,7 +24,7 @@ for (const [nom, tactile] of [['complet', false], ['leger', true]]) {
     C.configure = function (d) { const r = { ...d, usage: (d.usage ?? GPUTextureUsage.RENDER_ATTACHMENT) | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST }; if (this.canvas instanceof HTMLCanvasElement) reglages.set(this.canvas, [this, r]); return regler.call(this, r); };
     D.drawImage = function (i, ...a) { const q = reglages.get(i); if (!q) return dessiner.call(this, i, ...a); const [x, r] = q, k = new OffscreenCanvas(i.width, i.height), g = k.getContext('webgpu'); regler.call(g, r); const e = r.device.createCommandEncoder(); e.copyTextureToTexture({ texture: prendre.call(x) }, { texture: prendre.call(g) }, [i.width, i.height]); r.device.queue.submit([e.finish()]); const b = k.transferToImageBitmap(); dessiner.call(this, b, ...a); b.close(); };
   });
-  await p.goto(`http://127.0.0.1:${s.address().port}/games/${jeu}/index.html?test&moteur=rust${plus}`); await p.waitForFunction(() => window.jeu && !document.getElementById('attente'), null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await p.goto(`http://127.0.0.1:${s.address().port}/games/${jeu}/index.html?test&moteur=rust${plus}`); await p.waitForFunction(() => window.jeu && !document.getElementById('attente'), null, { timeout: +process.env.PATIENCE || 60000 }); await p.waitForTimeout(1500);
   const lieux = seul ? [seul] : ['', ...await p.evaluate(() => jeu.dbg.lieux || [])];
   for (const lieu of lieux) {
   const fichier = (lieu ? lieu + '-' : '') + nom + '.bin';
