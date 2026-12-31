@@ -107,12 +107,6 @@ const POSES = {
     A.bat.forEach(({ g }, i) => { const s = i ? 1 : -1; g.position.set(s * 2.05, 0, 0); g.rotation.set(0, i ? PI + .32 : -.32, 0); g.scale.setScalar(1.12); }); plan.rotation.x = 1.15; plan.position.set(0, -.12, .3);
     return { o: groupe(T, m, plan), az: 0, el: 4, fond: '#7c49cc', rond: '#ecdcff', haut: .86 };
   },
-  async pop(T) {
-    const { creerDecor } = await import('../games/pop/decor.js'), { creerBulles } = await import('../games/pop/bulles.js'), d = document.createElement('div'); d.style.cssText = 'width:300px;height:200px'; document.body.append(d);
-    const D = await creerDecor(d), c = D.canard; c.removeFromParent(); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.visible = true; d.remove();
-    const B = creerBulles(9); const A = .96, bulle = (x, y, z, ...q) => B.bulle(Math.cos(A) * x + Math.sin(A) * z, y, Math.cos(A) * z - Math.sin(A) * x, ...q); B.debut(); bulle(1.38, .62, .5, .98, 0, .2); bulle(-1.4, 1.08, .3, .8, 4, .5); B.fin(1); c.traverse(q => { if (q.material?.emissiveIntensity !== undefined) q.material.emissiveIntensity = .12; });
-    return { o: groupe(T, c, B.m), boite: c, az: 55, el: 5, fond: '#dc4f88', rond: '#ffe0ec', haut: .84 };
-  },
   async splatch(T, R) {
     const { Element, V, COUL } = await import('../games/splatch/formes.js'), { elephant } = await import('../games/splatch/objets.js'), { creerPeinture } = await import('../games/splatch/peinture.js'), P = creerPeinture(R), S = new T.Scene(), e = new Element('elephant'); elephant(e); e.finir(P, S); e.eveille = true; e.k = 1; for (const o of e.yeux) o.r *= 1.45; e.habille(); e.anim(1, .35, 0, null); S.updateMatrixWorld(true); P.preparer(S, e.meshes, 3, V(0, 1.2, 0));
     const C = COUL.map(c => new T.Color().setStyle(c, T.LinearSRGBColorSpace)), ray = new T.Raycaster(), tache = (x, y, i, r) => { ray.set(V(x, y, 6), V(0, 0, -1)); const h = ray.intersectObjects(e.meshes)[0]; if (h) P.tache(h.point, h.face.normal.clone().transformDirection(h.object.matrixWorld), r, C[i]); };

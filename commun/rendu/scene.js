@@ -1,5 +1,5 @@
 // La page d'un jeu écrit en Rust sur le socle commun (outils/scene-test/vivant) : elle ouvre le moteur, règle la taille de l'image, fait tourner la boucle. Au jeu : ses fiches, ses touches, ses sons.
-//   const { moteur, toile } = await ouvrirScene(root, { module: () => import('./rust/moteur.js'), dossier: new URL('rust/', import.meta.url), tactile })
+//   const { moteur, toile } = await ouvrirScene(root, { module, dossier, tactile })      module : ce qui importe rust/moteur.js ; dossier : l'adresse de rust/
 //   const vue = piloter(root, moteur, toile, { image(dt) {…}, arret: () => en pause, densite: 1.5 })      image : une fois par image, avant le dessin ; elle appelle moteur.avancer
 import { charger, journal, guetter } from './moteur.js';
 import { entre } from './attente.js';

@@ -1,5 +1,5 @@
 // Ouvre un jeu écrit en Rust, ou dit simplement pourquoi il ne peut pas s'ouvrir ici.
-//   const start = await ouvrirJeu(() => import('./jeu.js'), tactile)      jeu.js offre `preparer(racine, tactile)`, qui rend la fonction `start` du jeu une fois sa première image dessinée
+//   const start = await ouvrirJeu(module, tactile)      module : ce qui importe le jeu.js du jeu, qui offre `preparer(racine, tactile)`, qui rend la fonction `start` du jeu une fois sa première image dessinée
 import { journal } from './moteur.js';
 import { annoncer } from './version.js';
 import { partir } from './attente.js';
