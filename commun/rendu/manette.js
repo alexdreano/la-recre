@@ -139,6 +139,6 @@ function tour(t) {
 }
 const voir = () => { if (!va && manettes().length) { va = true; der = performance.now(); requestAnimationFrame(tour); } };
 // la toute première écoute bloque la page plus d'un dixième de seconde dans Chrome : attendre que le jeu soit chargé, ou le site tranquille
-const ecouter = () => { addEventListener('gamepadconnected', voir); setInterval(voir, 1000); voir(); }, patienter = n => { if (nom && etat() === 'load' && n < 150) setTimeout(patienter, 200, n + 1); else (window.requestIdleCallback || (f => setTimeout(f, 200)))(ecouter, { timeout: 1500 }); }; patienter(0); addEventListener('blur', lacher);
+const ecouter = () => { addEventListener('gamepadconnected', voir); setInterval(voir, 1000); voir(); }, patienter = n => { if (nom && etat() === 'load' && n < 150) setTimeout(patienter, 200, n + 1); else (globalThis.requestIdleCallback || (f => setTimeout(f, 200)))(ecouter, { timeout: 1500 }); }; patienter(0); addEventListener('blur', lacher);
 // un doigt ou une souris reprend la main : les boutons du pouce reviennent
 addEventListener('pointerdown', e => { if (e.isTrusted) { document.documentElement.classList.remove('t-manette'); marquer(null); fleche.la = false; } }, true);

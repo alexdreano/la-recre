@@ -16,7 +16,7 @@ const chemin = u => u.pathname.slice(R.length).replace(/(^|\/)index\.html$/, '$1
 async function garde(p, venir) {
   table ||= lire(); if (enCours && !(await table).L.size) await enCours; table ||= lire(); const f = (await table).L.get(p); if (!f) return null; const C = await caches.open(NOM), u = `${R}${p}?v=${f[1]}`, r = await C.match(u); if (r || !venir) return r;
   // demandé deux fois à la fois (l'accueil prépare, le jeu s'ouvre) : un seul téléchargement
-  let v = enRoute.get(u); if (!v) { v = (async () => { try { const n = await fetch(u, { cache: 'no-store' }), b = n.ok && await n.blob(); if (!b || b.size !== f[2]) return null; const type = n.headers.get('content-type') || b.type, faire = () => new Response(b, { headers: { 'content-type': type } }); C.put(u, faire()).catch(() => {}); return faire; } catch { return null; } })().finally(() => enRoute.delete(u)); enRoute.set(u, v); }
+  let v = enRoute.get(u); if (!v) { v = (async () => { try { const n = await fetch(u, { cache: 'no-store' }), b = n.ok && await n.blob(); if (!b || b.size !== f[2]) return null; const type = n.headers.get('content-type') || b.type, faire = () => new Response(b, { headers: { 'content-type': type } }); C.put(u, faire()).catch(() => {}).finally(() => enRoute.delete(u)); /* pas avant : un gros fichier serait redemandé pendant qu'il s'écrit */ return faire; } catch { return null; } })(); enRoute.set(u, v); v.then(x => { if (!x) enRoute.delete(u); }); }
   return (await v)?.() || null;
 }
 // Un morceau de musique demandé par petits bouts, comme le fait Safari
