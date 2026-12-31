@@ -61,5 +61,7 @@ export function creerChat(k = Math.random() * BANDEAUX.length | 0) {
     // les biscuits se balancent sur le dos
     pile.position.set(ond, mel((cy + ey) / 2 + .228, .5, A) + J * .03, mel(-.08, -.24, A)); pile.rotation.x = -A * .3; p.tq += (borne(e.virage || 0, -5, 5) - p.tq) * k(5); bis.forEach((b, i) => { b.t = Math.min(1, b.t + dt * 4); const s = b.t * (1 + .3 * Math.sin(b.t * PI)); b.m.scale.setScalar(s); b.m.position.set(p.tq * .0012 * i * i + Math.sin(T * 5 + i * .6) * .004 * i * (.4 + va), .03 + i * .062, -Math.min(.15, va * .006 * i * i)); b.m.rotation.set(Math.sin(i * 2.1) * .07, i * 1.7, Math.cos(i * 1.7) * .07); });
   }
-  return { g, corps, tete, pose, p, bandeau, cache(v) { fant.forEach(f => f.visible = v); }, biscuits(n, modele) { while (bis.length > n) pile.remove(bis.pop().m); while (bis.length < n) { const m = modele(); m.scale.setScalar(0); m.traverse(o => { if (o.isMesh) o.renderOrder = 2; }); pile.add(m); bis.push({ m, t: 0 }); } } };
+  const poil = m => m.children.find(o => o.userData.poil), corde = t => ({ m: t.m, poil: poil(t.m) }); // pour le relevé
+  return { noeuds: { g, corps, tete, tronc: corde(tronc), queue: corde(queue), pat: pat.map(corde), pans: pans.map(t => ({ m: t.m })), oreilles, yeux: yeux.map(o => ({ o, p: o.userData.p })), pile, fant, bmat }, formes: [tronc, queue, ...pat, ...pans].flatMap(t => [t.g, poil(t.m)?.geometry]).filter(Boolean),
+    g, corps, tete, pose, p, bandeau, cache(v) { fant.forEach(f => f.visible = v); }, biscuits(n, modele) { while (bis.length > n) pile.remove(bis.pop().m); while (bis.length < n) { const m = modele(); m.scale.setScalar(0); m.traverse(o => { if (o.isMesh) o.renderOrder = 2; }); pile.add(m); bis.push({ m, t: 0 }); } } };
 }

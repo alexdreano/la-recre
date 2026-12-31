@@ -35,7 +35,8 @@ export function creerChien() {
     p.lang += ((e.langue || 0) - p.lang) * k(12); langue.visible = p.lang > .1; langue.scale.set(.8, .28, 1.5 * p.lang + Math.sin(T * 18) * .3 * p.lang);
     const b = e.dort && !(e.oeil > .3) ? .06 + (S * .5 + .5) * .17 : 0; const bb = bulle.scale.x + (b - bulle.scale.x) * (b ? k(8) : 1); bulle.scale.setScalar(Math.max(.0001, bb)); bulle.visible = bb > .02; bulle.position.set(-.06 - bb * .35, -.03 + bb * .3, .5 + bb * .9);
   }
-  return { g, pose, tete };
+  const poil = m => m.children.find(o => o.userData.poil), corde = t => ({ m: t.m, poil: poil(t.m) }); // pour le relevé
+  return { noeuds: { g, corps, tete, tronc: corde(tronc), queue: corde(queue), pat: pat.map(corde), oreilles: oreilles.map(corde), bon: { m: bon.m }, pom, yeux: yeux.map(o => ({ o, p: o.userData.p, l: o.userData.l, c: o.userData.c })), langue, bulle }, formes: [tronc, queue, ...pat, ...oreilles, bon].flatMap(t => [t.g, poil(t.m)?.geometry]).filter(Boolean), g, pose, tete };
 }
 
 /* ── Le robot aspirateur : deux gros yeux de lumière et un gyrophare ── */
@@ -46,7 +47,7 @@ export function creerRobot(teinte = 0) {
   const brosses = [-1, 1].map(s => { const b = new Maquette(); for (let i = 0; i < 5; i++) b.boite(.035, .02, .24, Math.sin(i * 1.257) * .11, .02, Math.cos(i * 1.257) * .11, '#fff6c9', { ry: i * 1.257, r: .01 }); const q = b.fini({ mat }); q.position.set(s * .4, 0, .36); g.add(q); return q; });
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); let T = rnd(0, 9), cl = 2;
   function pose(dt, e) { T += dt; brosses.forEach((b, i) => b.rotation.y += dt * (i ? 9 : -9)); cl -= dt; if (cl < 0) cl = rnd(1.5, 4); const f = e.fache; oe.forEach((m, i) => { m.scale.y = cl < .12 ? .15 : f ? .8 : 1.15; m.rotation.z = f ? (i ? .55 : -.55) : 0; m.material.color.set(f ? '#ff5a5a' : e.vu > .15 ? '#ffd23f' : '#9ffcff'); }); const s = Math.sin(T * 14) > 0; gyro.material.color.set(f ? s ? '#ff3b4e' : '#ffd0d0' : e.vu > .15 ? '#ffd23f' : '#8ffff0'); c.position.y = Math.abs(Math.sin(T * 11)) * (f ? .03 : .006); c.rotation.z = f ? Math.sin(T * 21) * .03 : 0; }
-  return { g, pose, coul: COUL };
+  return { noeuds: { g, c, oe, brosses, lueurs: oe.map(m => m.material), gyro: gyro.material }, g, pose, coul: COUL };
 }
 
 /* ── Le perroquet sur son perchoir : il tourne la tête et crie s'il voit le chat ── */
@@ -59,5 +60,5 @@ export function creerPerroquet(k = 0) {
   const yeux = [-1, 1].map(s => { const o = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(.075, 18, 14), new THREE.MeshBasicMaterial({ color: '#ffffff' })), p = new THREE.Mesh(new THREE.SphereGeometry(.036, 12, 10), new THREE.MeshBasicMaterial({ color: '#1c1238' })); b.scale.z = .5; p.position.z = .032; o.add(b, p); o.position.set(s * .125, .05, .165); o.rotation.y = s * .45; tete.add(o); o.userData.p = p; return o; });
   oiseau.position.set(0, 1.12, 0); g.add(oiseau); g.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); let T = rnd(0, 9), cr = 0;
   function pose(dt, e) { T += dt; const k = v => 1 - Math.exp(-dt * v); cr += ((e.crie ? 1 : 0) - cr) * k(14); oiseau.rotation.y = e.a * .55; tete.rotation.set(cr * -.25 + Math.sin(T * 26) * .12 * cr, e.a * .45, Math.sin(T * 1.1) * .1 * (1 - cr)); ailes.forEach((w, i) => { const s = i ? 1 : -1; w.rotation.z = s * (.08 + cr * (1.3 + Math.sin(T * 30) * .7)); }); oiseau.position.y = 1.12 + Math.abs(Math.sin(T * 13)) * .1 * cr + Math.sin(T * 2) * .008; const s = mel(e.vu > .15 ? .8 : 1.1, .55, cr); yeux.forEach(o => { o.scale.setScalar(1 + cr * .35); o.userData.p.scale.setScalar(s); }); }
-  return { g, pose };
+  return { noeuds: { g, oiseau, tete, ailes, yeux: yeux.map(o => ({ o, p: o.userData.p })) }, g, pose };
 }

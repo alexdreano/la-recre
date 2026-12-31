@@ -148,6 +148,16 @@ export async function creerScene(root, leger) {
     const gm = fini(A, { pied: true }), gb = fini(B, { ombre: false }); g.add(gm, gb); g.traverse(o => { if (o.isMesh && o.geometry === plan1 && !o.receiveShadow) o.renderOrder = o.material === omb ? 1 : 2; }); return maison = h;
   }
 
+  // pour le relevé : le ciel, la pelouse, les lumières et un exemplaire de chaque matière ; la maison elle-même se bâtit en Rust, chaque nuit
+  function releve() {
+    batir(vitrine()); const g = maison.g, touffes = g.children.find(o => o.userData.touffes), lucio = g.children.find(o => o.isPoints), verre = maison.bocal.children.find(o => o.material?.isMeshPhysicalMaterial); for (const o of [touffes, lucio, verre]) S.add(o); S.remove(g); maison = null; verre.position.set(0, 0, 0);
+    const mo = new THREE.Group(); mo.visible = false; S.add(mo); const pose = (geo, m, rang = 0, ombre = false) => { const o = new THREE.Mesh(geo, m); o.renderOrder = rang; o.castShadow = ombre; o.receiveShadow = true; mo.add(o); return o; }, cube = (m, ombre) => { const q = M(); q.boite(1, 1, 1, 0, 0, 0, '#ffffff'); const o = q.fini({ mat: m, lum }).children[0]; o.castShadow = ombre; mo.add(o); return o; };
+    const p = { type: 'cuisine', ton: 0, son: 'carreau' }, sol = r => pose(plan1, matiere({ map: texSol(p, 8), color: '#dcd4e6', roughness: r, lisere: .15 })), rays = new THREE.Group(); mo.add(rays); rayon3(rays, 0);
+    const rond = f => pose(new THREE.CylinderGeometry(.5, .5, .045, 56), [matiere({ color: '#fff0dc', roughness: 1 }), matiere({ map: texTapis({ forme: f }), roughness: 1, lisere: .5 }), mat]);
+    return { scenes: { lieu: S }, cameras: { cam }, brutes: [lucio.geometry, poussiere.geometry], noms: { ciel, tCiel: ciel.material.uniforms.t, tLuc: lucioles.uniforms.t, kLuc: lucioles.uniforms.k, tPou: poussiere.material.uniforms.t, oPou: poussiere.material.uniforms.o, kPou: poussiere.material.uniforms.k, lune, cible: lune.target, lampes, touffes, lucio, verre, ondes: ondes.map(o => o.m), grains,
+      mod: { mat: cube(mat, true), lum: cube(lum, false), parquet: sol(.36), carreau: sol(.24), mur: pose(new THREE.PlaneGeometry(LP, 2.8), matiere({ map: texMur(p), roughness: .85, lisere: .1 })), fen: fmat.map(m => pose(new THREE.PlaneGeometry(1.4, 1.36), m)), tableaux: TABLEAUX.map(m => pose(new THREE.PlaneGeometry(.92, .74), m)), rond: rond('rond'), ovale: rond('ovale'), etoile: rond('etoile'), raye: pose(new THREE.BoxGeometry(1, .045, 1), matiere({ map: texTapis({ forme: 'raye' }), roughness: 1, lisere: .5 })), rai: pose(plan1, rai, 2), omb: pose(plan1, omb, 1), lueur: pose(plan1, lueur('#ffffff', .5), 2), rays } } };
+  }
+
   let T = 0;
   function tick(dt, x, z, zoom) {
     T += dt; ciel.material.uniforms.t.value = T; ciel.position.set(x, 0, z); lucioles.uniforms.t.value = T; lucioles.uniforms.k.value = R.getPixelRatio(); poussiere.material.uniforms.t.value = T; poussiere.material.uniforms.o.value.set(x, 0, z); poussiere.material.uniforms.k.value = R.getPixelRatio();
@@ -156,7 +166,7 @@ export async function creerScene(root, leger) {
     for (const o of ondes) if (o.t < 1) { o.t += dt * 1.7; const u = 1 - (1 - o.t) ** 2.4; o.m.scale.setScalar(Math.max(.01, .2 + o.r * u)); o.m.material.opacity = Math.max(0, 1 - o.t) * o.a; if (o.t >= 1) o.m.visible = false; }
     for (let i = 0; i < NG; i++) { const q = G[i]; q.t += dt; const u = q.t / q.d; if (u < 1) { q.vy -= q.g * dt; q.x += q.vx * dt; q.z += q.vz * dt; q.y = Math.max(.04, q.y + q.vy * dt); } m4.compose(v1.set(q.x, q.y, q.z), vq, v2.setScalar(u < 1 ? q.s * (1 - u * u) : 0)); grains.setMatrixAt(i, m4); } grains.instanceMatrix.needsUpdate = true;
   }
-  return { S, cam, R, get halos() { return halos; }, rendre() { halos && (halos.avec.ombres || halos.avec.lueurs) ? halos.rendre() : R.render(S, cam); }, affiner(k, n) { if (halos) { halos.avec.ombres = n < 1; halos.avec.lueurs = n < 2; } R.setPixelRatio(ratio0 * k); taille(); }, batir, tick, eventail, ecoute, onde, eclats, biscuit, lueur, aplat1: plan1, HALO, get maison() { return maison; }, destroy() { removeEventListener('resize', taille); demolir(); halos?.destroy(); R.dispose(); R.domElement.remove(); } };
+  return { releve, S, cam, R, get halos() { return halos; }, rendre() { halos && (halos.avec.ombres || halos.avec.lueurs) ? halos.rendre() : R.render(S, cam); }, affiner(k, n) { if (halos) { halos.avec.ombres = n < 1; halos.avec.lueurs = n < 2; } R.setPixelRatio(ratio0 * k); taille(); }, batir, tick, eventail, ecoute, onde, eclats, biscuit, lueur, aplat1: plan1, HALO, get maison() { return maison; }, destroy() { removeEventListener('resize', taille); demolir(); halos?.destroy(); R.dispose(); R.domElement.remove(); } };
 }
 
 // le décor de l'accueil : la cuisine, la lune, et le bocal tant convoité
