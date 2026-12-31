@@ -82,11 +82,6 @@ const POSES = {
     b.hum = 'surpris'; b.regard.set(-.4, 2.6, 1); cale(b.tick, 60); for (const x of [g, m]) x.halo.visible = false; for (const q of b.bras) q.scale.y = .92; b.tete.scale.setScalar(1.12); p.scale.set(3, 3, 3); p.position.set(0, 2.52, 0); p.rotation.z = -.12; g.position.set(-.28, .01, 0); g.scale.set(1.15, .62, 1.15); m.position.set(.4, .02, .05); m.scale.setScalar(1.35); p.add(g, m);
     return { o: groupe(T, b.g, p), az: 10, el: 3, coupe: .64, fond: '#e58432', rond: '#ffe6cd', haut: .93, larg: .9 };
   },
-  async hop(T) {
-    const { creerGerboise } = await import('../games/hop/perso.js'), F = await import('../games/hop/formes.js'), p = creerGerboise(), g = new T.Group(); p.monter(g);
-    cale((dt, t) => p.anime(dt, t, { x: 0, y: 0, vx: 1, vy: 3, sol: false, dir: 1, face: .35, inv: 0 }), 60); p.E.clin = 2; p.anime(.03, 2, { x: 0, y: 0, vx: 1, vy: 3, sol: false, dir: 1, face: .35, inv: 0 }); p.g.traverse(o => { if (o.material?.color?.getHexString() === '8f2f4f') o.scale.set(.06, .045, .03); }); { const e = [.7, 1, -.15, .46, -.2]; const m = new T.Mesh(F.etoile(.62, .26), new T.MeshPhysicalMaterial({ color: '#ffc21f', roughness: .3, clearcoat: .8 })); m.castShadow = true; m.position.set(e[0], e[1], e[2]); m.scale.setScalar(e[3]); m.rotation.z = e[4]; g.add(m); }
-    return { o: g, az: 0, el: 3, coupe: .8, fond: '#36a046', rond: '#d3f5c4', haut: .93 };
-  },
   async vroum(T) {
     const { creerKart, PILOTES } = await import('../games/vroum/kart.js'), k = creerKart(PILOTES[0], 1); k.ecoule(1, .8, .1); for (const r of k.roues) if (r.avant) r.pivot.rotation.y = .35; k.tete.rotation.y = .1;
     return { o: k.g, az: 32, el: 13, fond: '#2f8fd6', rond: '#cdeeff', haut: .88 };
