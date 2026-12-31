@@ -119,7 +119,7 @@ export function creerScene(root, tactile) {
   };
   ambiance(0); dir.c.copy(dir.cb); taille();
   // pour la version Rust : ce que le relevé nomme ; tapis et papier en deux couleurs franches, à teinter ensuite
-  sc.releve = () => ({ scenes: { lieu: S }, cameras: { cam }, textures: { tapis: [tapisT({ tapis: '#000000', fil: '#ffffff' })], papier: [papier({ mur: '#000000', motif: '#ffffff' })] },
+  sc.releve = () => ({ scenes: { lieu: S }, cameras: { cam }, textures: { tapis: [tapisT({ tapis: '#ff0000', fil: '#00ff00' })], papier: [papier({ mur: '#ff0000', motif: '#00ff00' })] },
     noms: { tapis, secrets: { plante: secrets.filter(s => s.nom === 'plante').map(s => s.o), bonbons: secrets.find(s => s.nom === 'bonbons').o, globe: secrets.find(s => s.nom === 'globe').o }, flammes: flammes.map(q => ({ f: q.f, g: q.g })), amp, souris, bras, tete, abat, halL, cle, cleBut: cle.target, hemi, lune, chaud, mats: { tapis: mTapis, mur: mMur, rideau: mRid, ampoule: abat.children[1].material, halL: halL.material, flammes: flammes.map(q => q.g.material), amp: amp.map(m => m.material) }, U: { VENT, LUNE, t: uc.t, a: uc.a, b: uc.b, n: uc.n, q: uc.q, jour: uc.jour, pt: pous.material.uniforms.t, pk: pous.material.uniforms.k, ph: pous.material.uniforms.h } },
     plus: { airs: AMBIANCES.map((_, i) => { ambiance(i); const a = S.environment.userData.air; return [a.haut, a.milieu, a.bas, a.terre].map(c => c.toArray()); }), amp: amp.map(m => m.userData.c.toArray()) } });
   return sc;
