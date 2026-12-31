@@ -53,7 +53,7 @@ export async function lancer(racine, { versAccueil } = {}) {
     let img, saut = 0; if (j) {
       const g = Math.max(0, C.gestes.findIndex(x => x[0] === p.g)), [rx, ry] = regard(p), loin = boite / 2 / PENTE, tirer = dt => j.montrer(dt, g, p.a, p.b, loin, VISE, rx, ry, lum), cote = n => { if (scene.width !== n) { scene.width = scene.height = n; j.tailler(n, n); } };
       // le geste est rejoué depuis son début, en tout petit, jusqu'à l'instant choisi : toujours la même pose, quelle que soit la taille
-      cote(64); j.exposer(Math.max(0, C.especes.indexOf(p.e)), Math.max(0, C.camps.indexOf(p.tenue.camp || C.camps[monde(p.e).camp])), !!p.tenue.visiere); j.habiller?.(habit(p.tenue)); for (let r = p.t; r > 1e-6; r -= 1 / 24) tirer(Math.min(r, 1 / 24)); cote(T); tirer(0); saut = j.saut(); img = scene;
+      cote(64); j.exposer(Math.max(0, C.especes.indexOf(p.e)), Math.max(0, C.camps.indexOf(p.tenue.camp || C.camps[monde(p.e).camp])), false); j.habiller?.(habit(p.tenue)); for (let r = p.t; r > 1e-6; r -= 1 / 24) tirer(Math.min(r, 1 / 24)); cote(T); tirer(0); saut = j.saut(); img = scene;
     } else img = photos[p.e]; const c = toile(T, T), x = c.getContext('2d'), poser = () => img && x.drawImage(img, 0, 0, T, T); poser();
     if (p.con) { const f = toile(T, T), y = f.getContext('2d'), e = Math.max(1.5, .034 * T / boite); for (let i = 0; i < 28; i++) y.drawImage(c, Math.cos(i / 28 * 6.283) * e, Math.sin(i / 28 * 6.283) * e); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#fffaf0'; y.fillRect(0, 0, T, T); y.globalCompositeOperation = 'source-over'; y.drawImage(c, 0, 0); x.clearRect(0, 0, T, T); x.drawImage(f, 0, 0); }
     // ce que le personnage occupe vraiment dans son carré, pour le cadre de sélection : lu sur une copie de 48 points
