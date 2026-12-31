@@ -182,7 +182,7 @@ const COINS = array<vec2f, 6>(vec2f(-1., -1.), vec2f(1., -1.), vec2f(1., 1.), ve
 @vertex fn vs(e: E, @builtin(vertex_index) i: u32) -> G { let q = COINS[i] * .5; let v = V.vue * vec4f(e.position, 1.); let pf = M.suite[0].x > .5; return G(jeter(vec4f(v.xy + q * e.x.x, v.zw)), vec4f(couleurS(e.couleur.rgb) * (1. + e.normale.w * 127. / 63.), select(e.x.y, e.couleur.a, pf)), q, select(e.x.zw, e.x.yz, pf)); }
 @fragment fn fs(s: G) -> @location(0) vec4f {
   let a = s.f.y; let ca = cos(a); let sa = sin(a); let q = s.q; var p = vec2f(ca * q.x + sa * q.y, -sa * q.x + ca * q.y); var k = s.c.rgb; var al = 0.; var f = i32(s.f.x + .5);
-  if (M.suite[0].x > .5) { f = array<i32, 8>(0, 5, 6, 2, 7, 8, 9, 3)[clamp(f, 0, 7)]; }
+  if (M.suite[0].x > .5) { f = array<i32, 8>(0, 5, 6, 10, 7, 8, 9, 11)[clamp(f, 0, 7)]; }
   let r = length(p); let an = atan2(p.x, p.y); switch (f) {
     case 0: { al = lisse(.5, .05, r) * (.8 + .4 * bn(p * 5. + a * 3. + 60.)); k *= 1. - p.y * .3; }
     case 1: { let e = abs(sin(a * 1.7)); p.y /= .35 + .65 * e; al = lisse(.3, .26, abs(p.x)) * lisse(.2, .16, abs(p.y)); k *= .8 + .4 * e; }
@@ -193,6 +193,8 @@ const COINS = array<vec2f, 6>(vec2f(-1., -1.), vec2f(1., -1.), vec2f(1., 1.), ve
     case 6: { let u = p * 2.3 + vec2f(0., -.1); let d = u.x * u.x + u.y * u.y - .55; al = lisse(.05, -.05, d * d * d - u.x * u.x * u.y * u.y * u.y * 1.6); }
     case 7: { al = max(lisse(.13, .1, length((p - vec2f(-.1, -.25)) * vec2f(.8, 1.))), max(lisse(.035, .02, abs(p.x - .02)) * step(-.25, p.y) * step(p.y, .33), lisse(.05, .03, abs(p.y - .28 + (p.x - .02) * .5)) * step(.0, p.x) * step(p.x, .25))); }
     case 8: { al = max(max(lisse(.06, .04, abs(p.y - .25)), lisse(.06, .04, abs(p.y + .25))) * step(abs(p.x), .24), lisse(.07, .045, abs(p.x - p.y * .85)) * step(abs(p.y), .25)); }
+    case 10: { let u = abs(fract(an / 1.25664 + .5) - .5) * 1.25664; al = lisse(.02, -.02, dot(vec2f(cos(u), sin(u)) * r - vec2f(.4375, 0.), vec2f(.4, .9165)) - .035); } // l'étoile de la planche, cinq branches aux pointes rondes
+    case 11: { let h = clamp((p.y + .12) / .53, 0., 1.); al = lisse(.02, -.02, select(length(p - vec2f(0., -.156)) - .227, abs(p.x) - .23 * (1. - h) * (1. - .35 * h), p.y > -.12)); } // sa goutte
     default: { al = lisse(.46, .4, length(p * vec2f(1., 1.7)) + .08 * p.x); k *= .85 + .4 * p.y; }
   } al *= s.c.a; if (al < .01) { discard; } return vec4f(k, min(al, 1.));
 }
