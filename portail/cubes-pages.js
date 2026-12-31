@@ -46,7 +46,7 @@ export function creerPages({ projets, blocs, lettres, K, ajoute, chiffres, et, B
       for (let c = 3; c <= 9; c++) V.push([...couper(B, c).map(L => ({ L, d: BP + (petit ? .17 : .24), g: petit ? .2 : .3 })), ...couper(R, portrait || c < 5 ? 6 : 12).map(L => ({ L, d: 1.06, g: .16 }))]); return V;
     },
     // un animal par plaque ; le toucher l'ouvre en trois dimensions, dans la page complète
-    galerie() { const C = ['#ffb98a', '#8fd3ee', '#f7a6c4', '#a5df9c', '#c9b8ff', '#ffd25e']; animaux ||= Object.entries(ANIMAUX).map(([k, titre], i) => { const o = ajoute(K.plaque({ titre, coul: C[(i + (i / 3 | 0)) % 6], l: 2.5, p: 1.35, ton: i - 4 })); o.aide = `Regarder ${titre} de tous les côtés`; o.agir = () => { location.href = document.querySelector('#cubes .onglets [data-page=galerie]').href.split(/[?#]/)[0] + '?mode=simple#' + k; }; return o; }); return [3, 2, 5].map(c => couper(animaux, c).map(L => ({ L, d: 1.62 }))); },
+    galerie() { const C = ['#ffb98a', '#8fd3ee', '#f7a6c4', '#a5df9c', '#c9b8ff', '#ffd25e']; animaux ||= [...Object.entries(ANIMAUX), ['image', 'Créer une image']].map(([k, titre], i) => { const o = ajoute(K.plaque({ titre, coul: C[(i + (i / 3 | 0)) % 6], l: 2.5, p: 1.35, ton: i - 4 })); o.aide = k === 'image' ? 'Un fond d\'écran avec tes personnages' : `Regarder ${titre} de tous les côtés`; o.agir = () => { location.href = document.querySelector('#cubes .onglets [data-page=galerie]').href.split(/[?#]/)[0] + '?mode=simple#' + k; }; return o; }); return [3, 2, 5].map(c => couper(animaux, c).map(L => ({ L, d: 1.62 }))); },
   };
   return pages;
 }

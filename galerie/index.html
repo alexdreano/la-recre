@@ -7,13 +7,13 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff">
 <title>La galerie · La Récré</title>
-<meta name="description" content="Les personnages des jeux, à regarder de tous les côtés.">
+<meta name="description" content="Les personnages de La Récré : leur allure, leurs gestes, et des images à emporter.">
 <link rel="canonical" href="https://alexdreano.github.io/la-recre/galerie/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="La Récré">
 <meta property="og:title" content="La galerie · La Récré">
-<meta property="og:description" content="Les personnages des jeux, à regarder de tous les côtés.">
+<meta property="og:description" content="Les personnages de La Récré : leur allure, leurs gestes, et des images à emporter.">
 <meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/accueil.jpg">
 <meta property="og:url" content="https://alexdreano.github.io/la-recre/galerie/">
 <meta name="twitter:card" content="summary_large_image">
@@ -46,12 +46,12 @@
   <button type="button" class="outil ouvre-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></header>
 <!-- /commun:haut -->
-<link rel="stylesheet" href="../app/animaux/galerie.css">
+<link rel="stylesheet" href="../app/animaux/galerie.css"><link rel="stylesheet" href="../app/animaux/images.css">
 <main id="contenu"><div id="galerie" style="--g-haut: 77px"></div><noscript><p>Active JavaScript pour voir les personnages.</p></noscript></main>
 <script type="module">
 // en version cubes, la page est cachée : la galerie n'arrive que si on revient au site simple
 const h = document.documentElement; let parti = false;
-async function partir() { if (parti || h.dataset.mode === 'cubes') return; parti = true; const c = document.querySelector('#galerie'); try { await (await import('../app/animaux/galerie.js')).lancer(c); } catch (e) { console.warn(e); c.textContent = 'Impossible d\'afficher la galerie sur cet appareil.'; } h.dataset.pret = '1'; }
+async function partir() { if (parti || h.dataset.mode === 'cubes') return; parti = true; const c = document.querySelector('#galerie'); try { await (await import('../app/animaux/accueil.js')).lancer(c); } catch (e) { console.warn(e); c.textContent = 'Impossible d\'afficher la galerie sur cet appareil.'; } h.dataset.pret = '1'; }
 new MutationObserver(partir).observe(h, { attributes: true, attributeFilter: ['data-mode'] }); partir();
 </script>
 <!-- commun:bas -->

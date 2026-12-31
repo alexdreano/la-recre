@@ -12,7 +12,7 @@ const PAGES = [ // fichier, clé, titre, description
   ['concept/index.html', 'concept', 'Le concept · La Récré', 'Comment marche La Récré, et comment ses jeux sont pensés.'],
   ['chiffres/index.html', 'chiffres', 'Les chiffres · La Récré', 'Tout ce qui se joue à La Récré.'],
   ['carnet/index.html', 'carnet', 'Mon carnet · La Récré', 'Tes jeux explorés, tes records et les secrets que tu as trouvés.'],
-  ['galerie/index.html', 'galerie', 'La galerie · La Récré', 'Les personnages des jeux, à regarder de tous les côtés.'],
+  ['galerie/index.html', 'galerie', 'La galerie · La Récré', 'Les personnages de La Récré : leur allure, leurs gestes, et des images à emporter.'],
   ['aide/index.html', 'aide', 'Aide · La Récré', 'Les touches, le son, le téléphone : les réponses aux petits soucis.'],
   ['installer/index.html', 'installer', 'Installer La Récré', 'Mettre La Récré dans son téléphone ou son ordinateur, et jouer sans réseau.'],
   ['vie-privee/index.html', 'vie-privee', 'Vie privée · La Récré', 'Ce que le site garde, et ce qu\'il compte.'],
