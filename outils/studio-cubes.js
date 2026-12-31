@@ -121,10 +121,6 @@ const POSES = {
     b.humeur('suit'); cale((dt, t) => b.vivre(dt, t, .5, 1.1), 40); m.position.set(-.86, .36, .5); r.position.copy(m.position); r.rotation.set(.9, .5, 0);
     return { o: groupe(T, b.g, m, r), az: 8, el: 7, fond: '#2480ae', rond: '#d6f3ff', haut: .94, larg: .84 };
   },
-  async psst(T, R) {
-    const { preparer } = await import('../games/psst/formes.js'); preparer(R, false); const { creerCoffre } = await import('../games/psst/objets.js'), c = creerCoffre(); c.remplir(5, true); cale((dt, t) => c.tick(dt, t, new T.Vector3(2, 3, 9)), 40);
-    return { o: c.g, az: 20, el: 14, fond: '#6a45c4', rond: '#e9dcff', haut: .9, larg: .8, R: true };
-  },
   async froufrou() {
     const T = await import('../games/froufrou/vendor/three.min.js'), { Doll } = await import('../games/froufrou/js/doll.js'), { byKey } = await import('../games/froufrou/js/catalog.js'), d = new Doll('f'), O = {};
     d.setLook({ skin: '#f0bf9c', eyes: '#3f9a6b', lips: '#d9486a', hair: 'ondule', fringe: 'sans', hairColor: '#7e4a28', hairTip: '#c8945a', height: .5, girth: .25 });
