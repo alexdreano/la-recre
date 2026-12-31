@@ -7,7 +7,7 @@ export function creerEffets(S, leger) {
   const jet = (p, v, q) => { const e = P[tete = (tete + 1) % N]; Object.assign(e, { p: [...p], v, t: q.t, T: q.t, g: q.g ?? 9, f: q.f ?? .6, s: q.s, r: [rnd(0, 6), rnd(0, 6), rnd(0, 6)], w: [rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)], sol: 1 }); m.setColorAt(tete, c.set(q.c)); m.instanceColor.needsUpdate = true; };
   /* rafales : longs traits clairs portés par le vent */
   const NV = 16, gv = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying vec2 q; void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 q; void main(){ gl_FragColor=vec4(1.,1.,1.,smoothstep(0.,.5,q.x)*smoothstep(1.,.6,q.x)*smoothstep(0.,.5,q.y)*smoothstep(1.,.5,q.y)*.5); }` }), NV); gv.frustumCulled = false; gv.visible = false; gv.renderOrder = 7; S.add(gv); const V0 = Array.from({ length: NV }, () => ({ x: rnd(-7, 7), y: rnd(.4, 3.2), z: rnd(-1, 9), l: rnd(1, 2.4), v: rnd(.8, 1.3), a: rnd(0, 6) })); let vent = 0;
-  return {
+  return { releve: () => ({ noms: { mottes: m, et, gv }, brutes: [ge] }),
     // gerbe du sol : au tir et au rebond
     gerbe(p, f, cols, dir = [0, 0]) { const n = Math.round((leger ? 8 : 16) * borne(f, .2, 1.6)); for (let i = 0; i < n; i++) { const a = rnd(0, 2 * PI), k = rnd(.3, 1.5) * f; jet([p[0] + Math.cos(a) * .1, .04, p[2] + Math.sin(a) * .1], [Math.cos(a) * k + dir[0] * f, rnd(1, 3.2) * Math.sqrt(f), Math.sin(a) * k + dir[1] * f], { t: rnd(.5, 1), s: [rnd(.02, .045), rnd(.04, .11)], c: tire(cols), f: 1.4 }); } },
     // éclat : le ballon a touché quelqu'un

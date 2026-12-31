@@ -64,5 +64,10 @@ export function creerScene(root, leger = false) {
     affiner(k) { q = k; size(); },
     anime(T, dt, d, saut) { U.uT.value = T; net += (d - net) * (1 - Math.exp(-dt * 3)); if (dt > .3 || saut) net = d; anime?.(T, dt); },
     rendre() { if (leger && tic++ % 2 === 0) R.shadowMap.needsUpdate = true; miroir?.voir(); img.rendre(S, cam, net, D?.image); },
+    // pour la version Rust (outils/scene-test/vivant/relever.mjs) : un lieu monté seul dans sa scène ; sans nom, tout ce qui n'en dépend pas
+    async releve(n) {
+      if (G) { jeter(G); G.removeFromParent(); miroir?.jeter(); } G = nom = miroir = null; if (!n) return { noms: { lampes: { hemi, sol, contre, face } } };
+      const c = v => v.toArray(), air = a => ({ haut: c(a.haut), milieu: c(a.milieu), bas: c(a.bas), terre: c(a.terre) }), D = await this.lieu(n), { noms = {}, plus = {} } = anime, seul = new THREE.Scene(); seul.fog = S.fog; seul.environment = S.environment; seul.environmentIntensity = S.environmentIntensity; seul.add(G);
+      return { scene: seul, cibles: miroir ? [miroir.uni.tMir.value] : [], noms: { g: G, arriere, ...noms, ...(miroir ? { mMir: miroir.uni.mMir } : {}) }, plus: { ...plus, air: air(S.environment.userData.air), force: S.environmentIntensity, expo: D.expo ?? 1, brume: [...c(C(D.brume[0])), D.brume[1], D.brume[2]], haut: c(C(D.haut)), bas: c(C(D.bas)), terre: c(C(D.terre)), ciel: D.ciel, astre: D.astre, trans: D.trans ?? 1, sol: [...c(C(D.sol[0])), D.sol[1], ...D.sol[2]], contre: [...c(C(D.contre[0])), D.contre[1]], face: [...c(C(D.face[0])), D.face[1], ...(D.face[2] || [5, 9, 22])], image: { ...D.image, ombre: c(C(D.image.ombre)) }, acc: c(C(D.acc)), poudre: D.poudre.map(q => c(C(q))) } }; },
     destroy() { removeEventListener('resize', size); jeter(S); S.environment?.dispose?.(); img.destroy(); miroir?.jeter(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); } };
 }

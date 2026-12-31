@@ -41,5 +41,5 @@ export function monter({ S, arriere, mk, env, dome, loin, leger, lueur }) {
   /* air du matin : rayons, brume dans les creux, pollen, papillons */
   const ra = rayons(arriere, [[-15, -9, 4.5, 15], [-11, -12, 3.4, 17], [-6, -11, 4, 16], [2, -14, 3.4, 17], [9, -13, 4, 16]], '#ffe6ae', .2, .5), br = brumes(arriere, lueur, [[-14, 1.2, -16, 16], [10, 1, -19, 18], [0, .9, -24, 22], [22, 1.6, -28, 20], [-26, 1.6, -30, 22]], '#fff6dc', .2), pa = papillons(S, leger ? 5 : 9, [7, 10, .6, 1.8, -5, 9], ['#ffb03a', '#ffffff', '#7fb6ff', '#ff8fb8']);
   S.add(air(leger ? 60 : 130, [-13, 13, .2, 6, -12, 15], ['#fff6d0', '#ffffff'], { taille: .06, v: [.22, .05, .05], ond: .7, lueur: .4, alpha: .8 }), air(leger ? 16 : 34, [-12, 12, .2, 5, -9, 14], ['#ffffff', '#ffe6f0'], { taille: .12, v: [.5, -.16, .2], ond: .6, forme: 1, alpha: .9 }));
-  return (T, dt) => { ailes.rotation.z = -T * .38; br(T); pa(T); };
+  return Object.assign((T, dt) => { ailes.rotation.z = -T * .38; br(T); pa(T); }, { noms: { ailes, brumes: br.noms, papillons: pa.noms }, plus: { papillons: pa.plus } });
 }

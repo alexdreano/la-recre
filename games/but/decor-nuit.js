@@ -47,5 +47,5 @@ export function monter({ S, arriere, mk, env, dome, loin, leger, lueur, eau }) {
   /* collines boisées tout autour */
   const K = new Jardin(leger); for (let i = 0; i < (leger ? 40 : 76); i++) { const a = i * 2.4, r = rnd(30, 62), x = Math.sin(a) * r, z = Math.cos(a) * r + 2; K.arbre(x, y(x, z) - .4, z, rnd(1.6, 2.6), { fin: .1, ton: br[i % 4] }); } S.add(K.planter({ mk, loin }, true));
   S.add(air(leger ? 46 : 110, [-12, 12, .2, 3.4, -10, 18], ['#c8ff7a', '#fff08a'], { taille: .13, v: [.08, .02, .06], ond: 1.1, lueur: 1.2, alpha: .95 }), air(leger ? 14 : 30, [-12, 12, .2, 5, -9, 16], ['#ffb0e0', '#d0b0ff'], { taille: .11, v: [.3, -.2, .12], ond: .6, forme: 1, alpha: .8 }));
-  return T => { hp.forEach((h, i) => { h.material.opacity = .38 + .07 * Math.sin(T * 2.2 + i * 1.7) * Math.sin(T * 1.3 + i); }); hh.material.opacity = .55 + .1 * Math.sin(T * 5) * Math.sin(T * 3.3); };
+  return Object.assign(T => { hp.forEach((h, i) => { h.material.opacity = .38 + .07 * Math.sin(T * 2.2 + i * 1.7) * Math.sin(T * 1.3 + i); }); hh.material.opacity = .55 + .1 * Math.sin(T * 5) * Math.sin(T * 3.3); }, { noms: { hp: hp.map(h => h.material), hh: hh.material } });
 }

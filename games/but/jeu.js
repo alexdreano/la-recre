@@ -8,7 +8,7 @@ import { LIEUX, coupe, TOURS, verdict, defi, placeCible, corpsMur, reussi } from
 import { creerScene } from './terrain.js';
 import { creerCage } from './cage.js';
 import { creerBallon } from './ballon.js';
-import { creerBete, jeterBetes } from './betes.js';
+import { creerBete, jeterBetes, releverBete } from './betes.js';
 import { creerObjets } from './objets.js';
 import { creerEffets } from './effets.js';
 import { elan, etatTireur } from './tireurs.js';
@@ -208,7 +208,11 @@ export function start(scene, { best, garder, tactile: leger, done }) {
   return {
     etat: () => st, bilan: () => ({ choix: mode, score: mode === 'defis' && F ? F.score : undefined, gagne: mode === 'coupe' ? fini : undefined }), pause, reprendre, sonNeuf: () => mus.neuf(),
     destroy() { cancelAnimationFrame(req); removeEventListener('keydown', auClavier); removeEventListener('keyup', leveTouche); mus.destroy(); for (const m of etable.values()) m.jeter(); jeterBetes(); obj.destroy(); sc.destroy(); ui.remove(); },
-    dbg: { vis, sc, pret, ui, cage, ba, fx, obj, mus, ecran, tire: tireMoi, get ph() { return ph; }, get u() { return o2?.u || Math.max(0, tp / (o2?.elan || 1)); }, get D() { return D; }, get F() { return F; }, get C() { return C; }, get b() { return b; }, get G() { return G; }, get gants() { return gants; }, get bete() { return bete; }, set joie(v) { joie = v; }, get T() { return T; },
+    dbg: { lieux: LIEUX, async releve(lieu) { // pour la version Rust (outils/scene-test/vivant/relever.mjs) : ce qui est commun, puis un lieu à la fois
+        await pret; cancelAnimationFrame(req); prendre(null); for (const m of etable.values()) m.jeter(); etable.clear(); obj.poser(null); const l = await sc.releve(lieu); if (lieu) return { scenes: { lieu: l.scene }, noms: { U, ...l.noms }, textures: { miroir: l.cibles }, cibles: l.cibles, plus: l.plus, serre: .003 };
+        const k = { ballon: ba.releve(), fx: fx.releve(), cage: cage.releve(), objets: obj.releve() }, betes = {}, brutes = Object.values(k).flatMap(q => q.brutes); for (const n of NOMS) { const m = creerBete(n, leger), r = releverBete(m); S.add(m.g); betes[n] = r.noms; brutes.push(...r.brutes); }
+        return { scenes: { lieu: S }, cameras: { cam }, noms: { U, ...l.noms, ballon: k.ballon.noms, fx: k.fx.noms, cage: k.cage.noms, objets: k.objets.noms, betes }, brutes, plus: { cage: k.cage.plus } }; },
+      vis, sc, pret, ui, cage, ba, fx, obj, mus, ecran, tire: tireMoi, get ph() { return ph; }, get u() { return o2?.u || Math.max(0, tp / (o2?.elan || 1)); }, get D() { return D; }, get F() { return F; }, get C() { return C; }, get b() { return b; }, get G() { return G; }, get gants() { return gants; }, get bete() { return bete; }, set joie(v) { joie = v; }, get T() { return T; },
       // begin('coupe' ou 'defis', { tour, lieu, gardien, n }) ; sim(secondes, adresse de 0 à 1) avance sans attendre
       async begin(m = 'coupe', o = {}) { vis.vite = true; if (o.lieu) Q.set('lieu', o.lieu); if (o.gardien) Q.set('gardien', o.gardien); if (o.n != null) Q.set('defi', o.n); neuf(m === 'coupe' ? () => { debutCoupe(); } : debutDefis); while (occupe) await attente(); if (m === 'coupe' && o.tour) { C.i = o.tour; rencontre(); while (occupe) await attente(); } },
       garde() { affiche.replaceChildren(); leurTour(); },

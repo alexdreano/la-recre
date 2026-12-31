@@ -27,6 +27,11 @@ export function creerObjets(S, leger) {
   const tro = new THREE.Group(), or = new THREE.MeshPhysicalMaterial({ color: '#ffc04a', metalness: .55, roughness: .22, clearcoat: 1, emissive: '#c26a00', emissiveIntensity: .38 }); mesh(tour([[0, .3], [.09, .3], [.06, .36], [.055, .5], [.12, .58], [.3, .72], [.38, .95], [.4, 1.16], [.44, 1.19], [.42, 1.22], [.36, 1.19], [.34, .98], [.26, .78], [0, .7]], 48), or, tro); for (const s of P2) mesh(tuyau([[s * .37, 1.1, 0], [s * .6, 1.12, 0], [s * .62, .88, 0], [s * .44, .76, 0], [s * .28, .76, 0]], .034, 30, 10), or, tro); mesh(fusion([peint(tour([[0, 0], [.32, 0], [.32, .1], [.26, .13], [.24, .26], [.18, .3], [0, .3]], 36), '#6a3f9a'), pose(peint(new THREE.ExtrudeGeometry(etoile(.17), { depth: .04, bevelSize: .015, bevelThickness: .015 }), '#fff6da'), 0, .98, .37, 0, 1, -.12)]), L, tro); tro.visible = false; S.add(tro);
 
   return { gants, bal, tro, man,
+    releve() { // un exemplaire de chaque objet et de chaque couleur ; ce qui change de taille, à deux tailles
+      vider(cib); vider(sea); vider(mur); const r = { cibles: {}, quilles: {}, seaux: [0, 1, 2, 3, 4, 5].map(i => unSeau(i).g) }, brutes = [], cache = o => { o.g.visible = false; return o; }; for (const q of r.seaux) q.visible = false;
+      for (const n in COULEURS) { lieu = n; const o = cache(cible(.3)), p = cache(cible(.5)), d = o.d.children[0], e = p.d.children[0]; brutes.push(d.geometry, e.geometry); r.cibles[n] = { g: o.g, d: o.d, m: d, grand: e, fil: o.fil };
+        r.quilles[n] = [0, 1].map(i => { const q = cache(quille(1, i)), w = cache(quille(2, i)).T.children[1]; brutes.push(q.T.children[1].geometry, w.geometry); return { g: q.g, T: q.T, corps: q.T.children[0], plus: q.T.children[1], grand: w, v: q.v.noms() }; }); }
+      return { noms: { objets: g, ...r, gants, mains: G2.map(o => ({ o, t: o.t })), bal, tro, man, so }, brutes }; },
     lieu(n) { lieu = n; }, vent(v) { vent = v; man.visible = !!v; man.position.x = v > 0 ? 3.55 : -3.55; vb = v; },
     poser(D) { vider(cib); vider(sea); vider(mur); if (!D) return; if (D.cibles) cib = D.cibles.map(c => Object.assign(cible(c.r), { c, e: 0 })); if (D.seaux) sea = D.seaux.map((s, i) => Object.assign(unSeau(i), { s })); if (D.mur) mur = D.mur.map((m, i) => Object.assign(quille(m.h, i), { m, e: 0 })); },
     maj(dt, T, D, b, joie = 0) {
