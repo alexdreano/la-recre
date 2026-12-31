@@ -35,3 +35,5 @@ fn ouvrir_bloc(b: &Bloc, o: &[u8], vers: &mut [u8]) -> Result<(), String> {
 fn sommets(vers: &mut [u8], pas: usize, o: &[u8]) -> Result<(), String> {
     macro_rules! tailles { ($($n:literal)*) => { match pas { $($n => meshopt_rs::vertex::buffer::decode_vertex_buffer(bytemuck::cast_slice_mut::<u8, [u8; $n]>(vers), o).map_err(|e| format!("sommets : {e:?}")),)* _ => Err(format!("sommets de {pas} octets")) } } } tailles!(4 8 12 16)
 }
+/// une image WebP, en quatre octets par point
+pub fn webp(o: &[u8]) -> Option<Vec<u8>> { let mut d = image_webp::WebPDecoder::new(std::io::Cursor::new(o)).ok()?; let mut v = vec![0; d.output_buffer_size()?]; d.read_image(&mut v).ok()?; if d.has_alpha() { return Some(v); } Some(v.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect()) }

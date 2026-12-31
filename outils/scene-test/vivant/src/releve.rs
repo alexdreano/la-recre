@@ -5,7 +5,8 @@ use serde::Deserialize; use std::collections::HashMap;
 #[derive(Deserialize, Clone, Debug)] pub struct Entiers { pub n: usize, pub bloc: usize }
 #[derive(Deserialize, Clone, Debug)] pub struct Forme { pub attributs: HashMap<String, Nombres>, pub indices: Option<Entiers>, pub sphere: Option<[f64; 4]>, pub tire: [i64; 2], pub exemplaires: i64, /// des feuilles du moteur, telles que « plante » les lit
     #[serde(default)] pub cartes: Option<usize> }
-#[derive(Deserialize, Clone, Debug)] pub struct Image { #[serde(default)] pub cible: Option<[u32; 2]>, #[serde(default)] pub l: u32, #[serde(default)] pub h: u32, #[serde(default)] pub srgb: bool, #[serde(default)] pub demis: bool, #[serde(default)] pub mips: bool, pub bords: usize, #[serde(default)] pub canaux: Vec<usize>, #[serde(default)] pub un: Vec<u8>, #[serde(default)] pub bloc: usize }
+#[derive(Deserialize, Clone, Debug)] pub struct Image { #[serde(default)] pub cible: Option<[u32; 2]>, #[serde(default)] pub l: u32, #[serde(default)] pub h: u32, #[serde(default)] pub srgb: bool, #[serde(default)] pub demis: bool, /// le bloc est une image WebP, sans transparence
+    #[serde(default)] pub webp: bool, #[serde(default)] pub mips: bool, pub bords: usize, #[serde(default)] pub canaux: Vec<usize>, #[serde(default)] pub un: Vec<u8>, #[serde(default)] pub bloc: usize }
 #[derive(Deserialize, Clone, Debug)] pub struct Entree { pub n: String, pub t: usize, #[serde(default)] pub o: usize }
 #[derive(Deserialize, Clone, Debug)] pub struct Reglage { pub n: String, #[serde(rename = "type")] pub genre: String, pub k: usize, pub o: usize, pub c: usize, pub t: usize }
 #[derive(Deserialize, Clone, Debug)] pub struct Programme { pub nom: String, pub vs: Vec<usize>, pub fs: Vec<usize>, pub trous: Vec<usize>, pub attributs: Vec<Entree>, pub ex: Vec<Entree>, pub pe: usize, pub images: Vec<String>, pub plan: Vec<Reglage>, pub total: usize, pub rang: bool, pub serie: bool, pub fixe: bool, pub grains: bool }
@@ -45,7 +46,7 @@ impl Releve {
     pub fn entiers(&self, a: &Entiers) -> Vec<u32> { let b = self.bloc(a.bloc); let n = a.n; let mut v = 0u32; (0..n).map(|i| { let z = u32::from_le_bytes(std::array::from_fn(|o| b[o * n + i])); v = v.wrapping_add((z >> 1) ^ (z & 1).wrapping_neg()); v }).collect() }
     /// une image, quatre octets par point
     pub fn points(&self, m: &Image) -> Vec<u8> {
-        let b = self.bloc(m.bloc); let n = (m.l * m.h) as usize; if m.demis { let mut r = vec![0u8; n * 8]; for k in 0..8 { for i in 0..n { r[i * 8 + k] = b[k * n + i]; } } return r; }
+        let b = self.bloc(m.bloc); let n = (m.l * m.h) as usize; if m.webp { return scene_paf::paquet::webp(b).filter(|v| v.len() == n * 4).unwrap_or_else(|| vec![255; n * 4]); } if m.demis { let mut r = vec![0u8; n * 8]; for k in 0..8 { for i in 0..n { r[i * 8 + k] = b[k * n + i]; } } return r; }
         let mut r = vec![0u8; n * 4]; for k in 0..4 { if !m.canaux.contains(&k) { for i in 0..n { r[i * 4 + k] = m.un[k]; } } } let l = m.l as usize * 4; for (j, &k) in m.canaux.iter().enumerate() { let s = &b[j * n..j * n + n]; for i in 0..n { let o = i * 4 + k; let (x, y) = (i % m.l as usize, i / m.l as usize); let a = if x > 0 { r[o - 4] as i32 } else { 0 }; let h = if y > 0 { r[o - l] as i32 } else { 0 }; let c = if x > 0 && y > 0 { r[o - l - 4] as i32 } else { 0 }; let (pa, pb, pc) = ((h - c).abs(), (a - c).abs(), (a + h - 2 * c).abs()); r[o] = s[i].wrapping_add(if pa <= pb && pa <= pc { a } else if pb <= pc { h } else { c } as u8); } } r
     }
     pub fn texte(&self, l: &[usize]) -> String { l.iter().map(|i| self.t.lignes[*i].as_str()).collect::<Vec<_>>().join("\n") }
