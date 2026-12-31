@@ -77,6 +77,7 @@ Partir de la dernière `claude/rust-seulement`, travailler sur `claude/rust-<jeu
 - **Animal entier** du moteur : `sculpte(n).bete.anime(dt, &Demande { … })`, puis `bete.tenues` (ses mains) et `bete.tete()`.
 - **Image face à l'œil** (`Sprite`) : relevée, bouge comme un autre objet.
 - **Matière écrite pour le moteur** (`enRust`) : ses nombres se règlent par `regler(mat, "v16", …)` ; ceux de l'objet par `m[n].plus` et `m[n].teinte`.
+- **Figurine à os** (`userData.os`) : `m.palettes[m[n].palette.unwrap()]`, douze matrices déjà dans le monde. **Feuilles du moteur** (`userData.cartes`), **ciel d'après `userData.air`**, **lumière du lieu** (`userData.U`, `plus`) : relevés ; `m.scenes[i].lieu`, `.plus` et `.air` les changent.
 - **Rayon** (`Raycaster`) : `cam.rayon(x, y)` donne la direction, `m.rayon(de, vers, &objets, loin)` ce qui est touché.
 - **Dessin dans une image** (`setRenderTarget`) : si elle est peinte une fois au départ, le relevé la relit, rien à faire. Si elle change en route, la nommer dans `cibles` et dans `textures`, et rendre des `Vers` dans `Regles::avant()`.
 - **Photos d'objets pour la page** (vignettes, inventaire) : les faire une fois avec le jeu Three.js et les livrer en WebP dans `games/<jeu>/img/`.
@@ -90,5 +91,5 @@ Partir de la dernière `claude/rust-seulement`, travailler sur `claude/rust-<jeu
 | Hop, Oups, Tralala, Cling, Miam, Ouf, Vroum, Bim, Toc Toc | têtes sculptées |
 | Dring | têtes sculptées, photos des objets prises en pleine partie, étiquettes de prix |
 | Splatch | peinture dans un atlas : plusieurs dessins par image dans une cible |
-| Clac, Pfiou, Ouste | matières écrites pour le moteur, animaux entiers, figurines à os (`userData.os`) et feuilles du moteur (`userData.cartes`), ces deux dernières encore à ajouter : les plus longs |
+| Clac, Pfiou, Ouste | matières écrites pour le moteur (`enRust`), dont les fonctions `objet` et `maj` sont à refaire en Rust, animaux entiers, figurines à os : les plus longs. Leur décor d'accueil passe déjà |
 | Froufrou | code dans `games/froufrou/js/`, sa propre bibliothèque Three.js, démarrage à part |
