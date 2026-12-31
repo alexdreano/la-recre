@@ -16,7 +16,7 @@ function visage() {
   for (const s of [-1, 1]) g.add(M(b, m.joue, s * .44, -.15, -.004, [.088, .056, .03]));
   const bouche = M(b, m.bouche, 0, -.17, .005, [.07, .03, .03]), langue = M(b, m.langue, 0, -.2, .02, [.04, .02, .02]), sourire = M(arc(.065, PI), m.trait, 0, -.125, .02); sourire.rotation.z = PI; const goutte = M(new THREE.LatheGeometry([[0, -.07], [.045, -.045], [.052, -.01], [.028, .04], [0, .1]].map(p => new THREE.Vector2(...p)), 16), m.goutte, .5, .2, .03); g.add(bouche, langue, sourire, goutte);
   let e = 'ok', clin = 1.5, la = 0;
-  return { g, dire(x) { e = x; }, get humeur() { return e; }, tick(dt, T, regard = 0, haut = 0) {
+  return { g, noeuds: { g, yeux: yeux.map(({ o, n, w, a, c }) => ({ o, n, w, a, c })), plis, ouch, bouche, langue, sourire, goutte }, dire(x) { e = x; }, get humeur() { return e; }, tick(dt, T, regard = 0, haut = 0) {
     clin -= dt; if (clin < 0) clin = 1.4 + Math.random() * 3; const k = mou(dt, 26), rire = e === 'cool' || e === 'joie', aie = e === 'aie', peur = e === 'peur';
     yeux.forEach(y => { y.o.visible = !rire && !aie; y.w.visible = peur; const sy = clin < .11 && !peur ? .1 : 1, r = peur ? .52 : 1; y.o.scale.y += (sy - y.o.scale.y) * mou(dt, 45); y.n.scale.set(.108 * (peur ? .6 : 1), .13 * (peur ? .56 : 1), .06); y.o.position.y = Math.sin(peur ? T * 40 : 0) * .006; y.n.position.set(regard * .03, haut * .03, 0); y.a.position.set(.034 * r + regard * .03, .05 * r + haut * .03, .05); y.c.position.set(-.034 * r + regard * .03, -.045 * r + haut * .03, .053); y.a.scale.set(.038 * r, .042 * r, .02); });
     plis.forEach(p => p.visible = rire); ouch.forEach(p => p.visible = aie); const ouvert = aie ? .095 : peur ? .05 : e === 'joie' ? .075 : 0; la += (ouvert - la) * k; bouche.visible = la > .012; bouche.scale.set(peur ? .085 : .068, la, .03); bouche.position.y = -.17 - (peur ? Math.sin(T * 34) * .008 : 0); langue.visible = la > .055; langue.position.y = -.17 - la * .5; sourire.visible = !bouche.visible; goutte.visible = peur; goutte.position.y = .2 - (T * .9 % 1) * .22; goutte.scale.setScalar(1 - (T * .9 % 1) * .5);
@@ -37,7 +37,10 @@ export function creerTofu() {
   }
   build(); const pas = { v: 0 };
   return {
-    g, F, H, D, face: e => F.dire(e), get w() { return R - L; }, reset() { L = -.8; R = .8; build(); },
+    g, F, H, D, U3, cibo: cibo.map(c => c[0]),
+    // pour le relevé : les rondelles d'oignon une par une, que la coupe montre ou cache
+    noeuds() { corps.remove(dessus); const ronds = cibo.map(([x, z, a]) => { const m = maille(peint(pose(new THREE.TorusGeometry(.075, .032, 8, 16), 0, H + .02, z, 0, 1, PI / 2 + .1 * Math.sin(a * 9), a), '#7ecb4f', (q, a2, b) => q.lerp(C('#d8f59a'), .4)), vert); corps.add(m); return m; }); return { g, corps, F: F.noeuds, bloc, ronds, membres, pieds, pousse, mat }; },
+    face: e => F.dire(e), get w() { return R - L; }, reset() { L = -.8; R = .8; build(); },
     // Coupe à l'abscisse locale lx. Renvoie le morceau tombé { w, cx } (positions relatives à l'ancien centre).
     cut(lx) { const c = (L + R) / 2, w = R - L; let x = Math.max(-w / 2 + .14, Math.min(w / 2 - .14, lx)); const keepLeft = x > 0; const off = keepLeft ? { w: w / 2 - x, cx: (x + w / 2) / 2 } : { w: x + w / 2, cx: (x - w / 2) / 2 }; if (keepLeft) R = c + x; else L = c + x; const shift = (L + R) / 2 - c; build(); return { ...off, shift, dir: keepLeft ? 1 : -1 }; },
     // e : { v vitesse, choc 0..1, regard, danger }
@@ -52,7 +55,7 @@ export function creerTofu() {
     // une tranche tombée : elle a déjà son propre visage et se sauve en trottinant
     tranche(w) {
       w = Math.max(.24, w); const o = new THREE.Group(), c = new THREE.Group(), u = { value: V(0, .02, 0) }, m = mollir(chair(), u), b = maille(new RoundedBoxGeometry(w, H, D, 5, Math.min(.14, w * .33)), m); c.add(b); const f = visage(), k = Math.min(1, w * .9 / 1.12); f.g.scale.set(Math.max(.26, k), Math.max(.42, k), Math.max(.42, k)); f.g.position.set(0, H * .1, D / 2 + .005); f.dire('aie'); c.add(f.g); const p = [-1, 1].map(s => { const q = maille(pied(), m); q.position.set(s * Math.min(.3, Math.max(.08, w * .28)), -H / 2, D / 2 - .16); q.scale.setScalar(Math.min(1, .5 + w)); c.add(q); return q; }); o.add(c);
-      return { m: o, c, f, p, u, w, jeter() { o.traverse(q => q.geometry?.dispose()); m.dispose(); } };
+      return { m: o, c, f, p, u, w, b, mat: m, jeter() { o.traverse(q => q.geometry?.dispose()); m.dispose(); } };
     },
   };
 }

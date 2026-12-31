@@ -85,5 +85,5 @@ export function creerCuisinier() {
     for (const m of arms) { ep.copy(m.a.position).applyMatrix4(body.matrixWorld); const voulu = m.phi + pen, th = Math.min(voulu, -Math.acos(borne((ep.y - PAUME) / BRAS, -1, 1))), y = ep.y - BRAS * Math.cos(th); // hauteur du poignet
       const lame = Math.min(voulu + m.wr, Math.asin(borne((y - .04) / E1 / 3.25, -1, 1)) - .136); m.a.rotation.x = th - pen; m.k.rotation.x = lame - th; }
   }
-  return { g, body, head, arms, vivre, poser };
+  return { g, body, head, arms, vivre, poser, queue: queue.g, noeuds: { g, body, head, arms: arms.map(({ a, k, bl }) => ({ a, k, bl })), eyes: eyes.map(({ w, p, li }) => ({ w, p, li })), brows, joues, joueM: joues.map(j => j.material), oreilles: oreilles.map(o => o.o), toque, nuage, mouth, langue, queue: queue.m, poils: queue.m.children[0] } };
 }

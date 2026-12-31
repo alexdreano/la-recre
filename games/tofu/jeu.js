@@ -172,7 +172,7 @@ export function start(root, { best = 0, garder, tactile, done }) {
   return {
     bilan: () => ({ score: G.t }), etat: () => st, pause, reprendre: resume, sonNeuf() { },
     destroy() { dead = true; cancelAnimationFrame(raf); mus.arreter(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); sc?.destroy(); },
-    dbg: { vis, get G() { return G; }, get st() { return st; }, held, begin, sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; for (let i = 0; i < s * 60 && st === 'play'; i++) { bot?.(G, slashes, tofu); step(1 / 60); } audio.ctx = cx; sc.rendre(); return { st, t: G.t, w: tofu.w, near: G.near, cuts: G.cuts }; }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }, get slashes() { return slashes; }, get tofu() { return tofu; }, get sc() { return sc; } },
+    dbg: { stop() { cancelAnimationFrame(raf); }, releve: () => sc.releve(), vis, get G() { return G; }, get st() { return st; }, held, begin, sim(s, bot) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; for (let i = 0; i < s * 60 && st === 'play'; i++) { bot?.(G, slashes, tofu); step(1 / 60); } audio.ctx = cx; sc.rendre(); return { st, t: G.t, w: tofu.w, near: G.near, cuts: G.cuts }; }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }, get slashes() { return slashes; }, get tofu() { return tofu; }, get sc() { return sc; } },
   };
 }
 const clamp2 = (x, a, b) => Math.max(a, Math.min(b, x)), clamp = x => Math.max(-EDGE + .35, Math.min(EDGE - .35, x)), rnd = (a, b) => a + Math.random() * (b - a);

@@ -110,7 +110,7 @@ export function monterCuisine(S, leger) {
 
   const u = x => (x / 13.4 + .5) * N, v = z => ((z + .2) / 13.2 + .5) * N;
   return {
-    G, planche,
+    G, planche, bois: ct, noeuds: { lampes, gobo, branche: gobo.userData.b },
     entaille(x0, z0, x1, z1) { cg.fillStyle = '#00000030'; cg.fillRect(0, 0, N, N); cg.lineCap = 'round'; for (const [c, w] of [['#666', 5], ['#fff', 2.2]]) { cg.strokeStyle = c; cg.lineWidth = w; cg.beginPath(); cg.moveTo(u(x0), v(z0)); cg.lineTo(u(x1), v(z1)); cg.stroke(); } ct.needsUpdate = true; },
     neuve() { cg.fillStyle = '#000'; cg.fillRect(0, 0, N, N); ct.needsUpdate = true; },
     tick(T, cle) { lampes.forEach((s, i) => { s.material.opacity = U.uLampe.value ** 1.5 * (.4 + .05 * Math.sin(T * 2.1 + i * 1.9)); }); gobo.position.copy(cle.position).sub(cle.target.position).multiplyScalar(.82).add(cle.target.position); gobo.lookAt(cle.target.position); gobo.userData.b.rotation.z = Math.sin(T * .5) * .035; },

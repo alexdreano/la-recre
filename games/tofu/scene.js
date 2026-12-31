@@ -1,7 +1,7 @@
 // « Couic » : rendu, caméra, ambiance ; réunit la cuisine, le paysage, le cuisinier et le tofu.
 import { brancherBruit } from '../../commun/rendu/bruit.js';
 import { THREE, PI, C, U, POIL, rnd, bloc, maille, LISERE, greffe } from './formes.js';
-import { eclairer, ORDRE } from './ambiances.js';
+import { eclairer, ORDRE, P } from './ambiances.js';
 import { monterPaysage } from './paysage.js';
 import { monterCuisine } from './cuisine.js';
 import { creerCuisinier } from './cuisinier.js';
@@ -25,6 +25,12 @@ export async function creerScene(root, leger) {
 
   let qualite = 1; const taille = () => { const w = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.35e6 : 2.4e6) / (w * H))) * qualite; R.setPixelRatio(r); R.setSize(w, H, false); img.taille(Math.floor(w * r), Math.floor(H * r)); U.uH.value = fx.u.uH.value = H * r; cam.aspect = w / H; cam.fov = cam.aspect < 1.2 ? 60 : 46; cam.updateProjectionMatrix(); }; taille(); addEventListener('resize', taille);
   let T = 0; const api = {
+    // pour la version Rust (outils/scene-test/vivant/relever.mjs) : ce qu'elle retrouve par son nom
+    async releve() {
+      for (const t of [...S.children]) if (t.renderOrder === 3 || t.renderOrder === 4) S.remove(t); // une ligne de couteau en cours
+      const cache = g => { g.visible = false; S.add(g); return g; }, tr = tofu.tranche(.6); cache(tr.m); const s = new Slash(S, 0, -.5, 0, .5); cache(s.m); cache(s.b); const lignes = { m: s.m, b: s.b, mat: s.m.material };
+      return { scenes: { lieu: S }, cameras: { cam }, textures: { bois: [cui.bois] }, brutes: [chef.queue, chef.noeuds.poils.geometry], noms: { U, P, ...lum.noeuds, ...pay.noeuds, ...cui.noeuds, lampeM: cui.noeuds.lampes.map(l => l.material), chef: chef.noeuds, tofu: tofu.noeuds(), mou: tofu.U3, tranche: { g: tr.m, c: tr.c, F: tr.f.noeuds, b: tr.b, p: tr.p, mat: tr.mat }, ligne: lignes, pied, piedM: pied.material, mie, eclats: fx.points, eclatsH: fx.u.uH }, plus: { airs: lum.airs(), cibo: tofu.cibo, flottants: pay.flottants } };
+    },
     R, S, cam, chef, tofu, burst, fx, lum, cui, affiner(k) { qualite = k; taille(); },
     ambiance(n, tout) { lum.aller(n, tout); }, entaille: cui.entaille, neuve: cui.neuve,
     ombre(x, w, vu) { pied.visible = vu; pied.position.x = x; pied.position.z = 4; const a = w + 1, b = 2.15; pied.scale.set(a, 1, b); pied.material.uniforms.t.value.set(a, b); },

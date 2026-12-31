@@ -39,6 +39,6 @@ export function eclairer(S, R, leger) {
     image.eclat = n(A.image.eclat, B.image.eclat); image.sat = n(A.image.sat, B.image.sat); c(image.ombre, A.image.ombre, B.image.ombre);
   };
   regler();
-  return { image, cle, get nom() { return vers; }, aller(n, tout) { if (n === vers && k >= 1 && !tout) return; if (tout) { de = vers = n; k = 1; } else { de = vers; vers = n; k = 0; } regler(); },
+  return { image, cle, noeuds: { hemi, cle, contre, feux }, airs: () => ORDRE.map(n => { const a = env[n].userData.air; return [...[a.haut, a.milieu, a.bas, a.terre].map(c => c.toArray()), a.percee ? [...a.percee.couleur, ...a.percee.vers] : null]; }), get nom() { return vers; }, aller(n, tout) { if (n === vers && k >= 1 && !tout) return; if (tout) { de = vers = n; k = 1; } else { de = vers; vers = n; k = 0; } regler(); },
     tick(dt) { if (k < 1) { k = Math.min(1, k + dt / 2.6); if (k >= 1) de = vers; regler(); } }, destroy() { for (const n in env) env[n].dispose(); cle.shadow.map?.dispose(); } };
 }
