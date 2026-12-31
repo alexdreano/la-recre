@@ -78,10 +78,6 @@ const POSES = {
     b.hum = 'surpris'; b.regard.set(-.4, 2.6, 1); cale(b.tick, 60); for (const x of [g, m]) x.halo.visible = false; for (const q of b.bras) q.scale.y = .92; b.tete.scale.setScalar(1.12); p.scale.set(3, 3, 3); p.position.set(0, 2.52, 0); p.rotation.z = -.12; g.position.set(-.28, .01, 0); g.scale.set(1.15, .62, 1.15); m.position.set(.4, .02, .05); m.scale.setScalar(1.35); p.add(g, m);
     return { o: groupe(T, b.g, p), az: 10, el: 3, coupe: .64, fond: '#e58432', rond: '#ffe6cd', haut: .93, larg: .9 };
   },
-  async vroum(T) {
-    const { creerKart, PILOTES } = await import('../games/vroum/kart.js'), k = creerKart(PILOTES[0], 1); k.ecoule(1, .8, .1); for (const r of k.roues) if (r.avant) r.pivot.rotation.y = .35; k.tete.rotation.y = .1;
-    return { o: k.g, az: 32, el: 13, fond: '#2f8fd6', rond: '#cdeeff', haut: .88 };
-  },
   async splatch(T, R) {
     const { Element, V, COUL } = await import('../games/splatch/formes.js'), { elephant } = await import('../games/splatch/objets.js'), { creerPeinture } = await import('../games/splatch/peinture.js'), P = creerPeinture(R), S = new T.Scene(), e = new Element('elephant'); elephant(e); e.finir(P, S); e.eveille = true; e.k = 1; for (const o of e.yeux) o.r *= 1.45; e.habille(); e.anim(1, .35, 0, null); S.updateMatrixWorld(true); P.preparer(S, e.meshes, 3, V(0, 1.2, 0));
     const C = COUL.map(c => new T.Color().setStyle(c, T.LinearSRGBColorSpace)), ray = new T.Raycaster(), tache = (x, y, i, r) => { ray.set(V(x, y, 6), V(0, 0, -1)); const h = ray.intersectObjects(e.meshes)[0]; if (h) P.tache(h.point, h.face.normal.clone().transformDirection(h.object.matrixWorld), r, C[i]); };
