@@ -87,10 +87,6 @@ const POSES = {
     cale((dt, t) => p.anime(dt, t, { x: 0, y: 0, vx: 1, vy: 3, sol: false, dir: 1, face: .35, inv: 0 }), 60); p.E.clin = 2; p.anime(.03, 2, { x: 0, y: 0, vx: 1, vy: 3, sol: false, dir: 1, face: .35, inv: 0 }); p.g.traverse(o => { if (o.material?.color?.getHexString() === '8f2f4f') o.scale.set(.06, .045, .03); }); { const e = [.7, 1, -.15, .46, -.2]; const m = new T.Mesh(F.etoile(.62, .26), new T.MeshPhysicalMaterial({ color: '#ffc21f', roughness: .3, clearcoat: .8 })); m.castShadow = true; m.position.set(e[0], e[1], e[2]); m.scale.setScalar(e[3]); m.rotation.z = e[4]; g.add(m); }
     return { o: g, az: 0, el: 3, coupe: .8, fond: '#36a046', rond: '#d3f5c4', haut: .93 };
   },
-  async vroum(T) {
-    const { creerKart, PILOTES } = await import('../games/vroum/kart.js'), k = creerKart(PILOTES[0], 1); k.ecoule(1, .8, .1); for (const r of k.roues) if (r.avant) r.pivot.rotation.y = .35; k.tete.rotation.y = .1;
-    return { o: k.g, az: 32, el: 13, fond: '#2f8fd6', rond: '#cdeeff', haut: .88 };
-  },
   async splatch(T, R) {
     const { Element, V, COUL } = await import('../games/splatch/formes.js'), { elephant } = await import('../games/splatch/objets.js'), { creerPeinture } = await import('../games/splatch/peinture.js'), P = creerPeinture(R), S = new T.Scene(), e = new Element('elephant'); elephant(e); e.finir(P, S); e.eveille = true; e.k = 1; for (const o of e.yeux) o.r *= 1.45; e.habille(); e.anim(1, .35, 0, null); S.updateMatrixWorld(true); P.preparer(S, e.meshes, 3, V(0, 1.2, 0));
     const C = COUL.map(c => new T.Color().setStyle(c, T.LinearSRGBColorSpace)), ray = new T.Raycaster(), tache = (x, y, i, r) => { ray.set(V(x, y, 6), V(0, 0, -1)); const h = ray.intersectObjects(e.meshes)[0]; if (h) P.tache(h.point, h.face.normal.clone().transformDirection(h.object.matrixWorld), r, C[i]); };
