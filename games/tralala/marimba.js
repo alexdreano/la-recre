@@ -18,7 +18,7 @@ export function creerMarimba(large = 7.6) {
   for (const [z, y, r] of [[-1.25, .52, .11], [1.22, -.5, .13]]) { const P = []; for (let i = -1; i <= 8; i++) P.push([xs(i) + (i < 0 ? .35 : i > 7 ? -.35 : 0), HAUT + y - .12, z - arc(Math.max(-.6, Math.min(7.6, i))) * 1]); g.add(maille(tube(P, r, 40, 12), noyer)); }
   for (const s of [-1, 1]) { const x = s * (large / 2 + .18), z0 = -arc(0) - .02; g.add(maille(tube([[x, HAUT + .42, z0 - 1.3], [x + s * .02, HAUT + .02, z0], [x, HAUT - .66, z0 + 1.3]], .12, 16, 12), noyer)); for (const [z, h] of [[-.85, HAUT + .2], [.95, HAUT - .5]]) { const m = maille(tour([[.05, 0], [.17, .02], [.17, .12], [.09, .2], [.08, h * .45], [.15, h * .5], [.08, h * .55], [.1, h - .1], [.05, h]], 20), noyer); m.position.set(x, 0, z0 + z); g.add(m); } }
   const M = V(); return {
-    g, L, HAUT, INCL,
+    g, L, HAUT, INCL, plan,
     // point frappé (repère du marimba) sur la lame i ; k : décalage le long de la lame
     point(i, k = 0, o = M) { const l = L[i]; o.set(0, .28, k); o.applyEuler(l.q.rotation).add(l.q.position).applyEuler(plan.rotation).add(plan.position).multiplyScalar(g.scale.x); return o; },
     frappe(i, f = 1) { const l = L[i]; l.vit -= 2.6 * f; l.ec = Math.max(l.ec, f); },

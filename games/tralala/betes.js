@@ -95,5 +95,5 @@ export function creerBete(nom, leger) {
       B.subVectors(m.h, m.ep); const l = Math.max(.35, B.length()); m.bras.position.copy(m.ep); O.position.copy(m.ep); O.lookAt(m.h); m.bras.quaternion.copy(O.quaternion); m.bras.scale.set(1, 1, l);
     });
   }
-  return { nom, g, corps, tete, mains, anime, E, couleurs: bout, rire(s = .7) { E.rire = Math.max(E.rire, s); E.oups = 0; }, oups() { E.oups = .75; E.rire = 0; E.vs -= 1.2; }, chante(v = 1) { E.chant = v; }, frappe(v = 1) { E.vs -= v; }, sauter() { E.saut = 1; E.rire = 1.1; }, jeter() { g.removeFromParent(); g.traverse(o => o.geometry?.dispose()); four.dispose(); ras.dispose(); } };
+  return { nom, g, corps, tete, queue, mains, anime, E, couleurs: bout, rire(s = .7) { E.rire = Math.max(E.rire, s); E.oups = 0; }, oups() { E.oups = .75; E.rire = 0; E.vs -= 1.2; }, chante(v = 1) { E.chant = v; }, frappe(v = 1) { E.vs -= v; }, sauter() { E.saut = 1; E.rire = 1.1; }, jeter() { g.removeFromParent(); g.traverse(o => o.geometry?.dispose()); four.dispose(); ras.dispose(); } };
 }

@@ -105,5 +105,11 @@ export function creerScene(root, leger) {
       for (let i = 0; i < NR; i++) { const j = i >> 1, on = ((j + nb) % 4 + 4) % 4 === 0; qc.set(on ? '#fff0c8' : '#ffd08a').multiplyScalar(on ? 1.7 + en * 1.3 : .55 + en * .75); rail.setColorAt(i, qc); } rail.instanceColor.needsUpdate = true; rampe.intensity = 11 + ener * 17 + coup * 4 * (.4 + en);
     },
     destroy() { removeEventListener('resize', taille); nuages.destroy(); image.destroy(); R.dispose(); R.domElement.remove(); } };
+  // pour la version Rust (outils/scene-test/vivant/relever.mjs) : tout ce qui bouge, les cinq décors et leurs lumières dans une même scène
+  api.releve = async () => {
+    await nuages.pret; const airs = {}, D = {}, plus = {}; for (const id in AMBIANCES) { ambiance(id, true); const a = envs[id].userData.air; airs[id] = Object.fromEntries(['haut', 'milieu', 'bas', 'terre'].map(k => [k, a[k].toArray()])); if (a.percee) airs[id].percee = [[...a.percee.couleur], [...a.percee.vers]]; }
+    for (const id in decs) { const d = decs[id]; d.visible = false; S.add(d); D[id] = { g: d, ...d.noms }; plus[id] = d.plus; } ondes.forEach((m, i) => { m.geometry = gO[i % 4]; });
+    return { scenes: { lieu: S }, cameras: { cam }, plus: { airs, ...plus }, noms: { U, uH: uE.h, ciel, mer: nuages.mer, hemi, cle, dos, rampe, faisceaux, jupe: jupe.material, amp, rail, notes: [0, 1, 2, 3].map(v => { const n = note(v); n.g.visible = false; return { g: n.g, t: n.t }; }), cibles: cibles.map(g => ({ g, m: g.userData.m, mc: g.userData.mc, mt: g.userData.mt, lu: g.userData.lu })), ondes, cols, pts, conf, marimba: { g: marimba.g, plan: marimba.plan, L: marimba.L.map(l => ({ q: l.q, m: l.m, lu: l.lu })) }, D } };
+  };
   return api;
 }
