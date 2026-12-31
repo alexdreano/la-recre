@@ -3,7 +3,7 @@
 // Ce que le jeu veut retrouver par son nom vient de `jeu.dbg.releve()`, qui rend { scenes, noms, cameras }. À refaire si le moteur du théâtre change de programmes : les anciens restent dans l'historique du dépôt.
 import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs'; import { join, dirname, extname, resolve } from 'node:path'; import { fileURLToPath } from 'node:url'; import { deflateRawSync } from 'node:zlib';
 // Un jeu à plusieurs lieux : `jeu.dbg.lieux` les nomme, et `releve(lieu)` est appelé une fois sans nom (ce qui est commun), puis une fois par lieu ; chacun a ses fichiers, port-complet.bin et port-leger.bin (voir Monde::joindre).
-// Ou un lieu à la fois, dans une page ouverte exprès : relever.mjs vroum '&circuit=lagon' lagon
+// Ou un lieu à la fois, dans une page ouverte exprès : relever.mjs vroum '&circuit=lagon' lagon ; « commun » pour ce qui sert à tous
 // Sans `releve`, prend `dbg.sc.S` et `dbg.sc.cam` : de quoi regarder le décor avec ../vivant/examples/voir.rs avant d'écrire le jeu.
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '../../..'), [jeu, plus = '', seul = ''] = process.argv.slice(2), { chromium } = createRequire(resolve(process.env.PW || '.') + '/')('playwright');
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
@@ -24,7 +24,7 @@ for (const [nom, tactile] of [['complet', false], ['leger', true]]) {
     D.drawImage = function (i, ...a) { const q = reglages.get(i); if (!q) return dessiner.call(this, i, ...a); const [x, r] = q, k = new OffscreenCanvas(i.width, i.height), g = k.getContext('webgpu'); regler.call(g, r); const e = r.device.createCommandEncoder(); e.copyTextureToTexture({ texture: prendre.call(x) }, { texture: prendre.call(g) }, [i.width, i.height]); r.device.queue.submit([e.finish()]); const b = k.transferToImageBitmap(); dessiner.call(this, b, ...a); b.close(); };
   });
   await p.goto(`http://127.0.0.1:${s.address().port}/games/${jeu}/index.html?test&moteur=rust${plus}`); await p.waitForFunction(() => window.jeu && !document.getElementById('attente'), null, { timeout: 60000 }); await p.waitForTimeout(1500);
-  const lieux = seul ? [seul] : ['', ...await p.evaluate(() => jeu.dbg.lieux || [])];
+  const lieux = seul === 'commun' ? [''] : seul ? [seul] : ['', ...await p.evaluate(() => jeu.dbg.lieux || [])];
   for (const lieu of lieux) {
   const fichier = (lieu ? lieu + '-' : '') + nom + '.bin';
   const t = await p.evaluate(async lieu => { const { relever } = await import('/outils/scene-test/vivant/relever.js'), d = jeu.dbg; if (!window.arrete) { window.arrete = 1; d.stop?.(); } await document.fonts.ready; const quoi = d.releve ? await d.releve(lieu) : { scenes: { lieu: (d.sc || d.M || { S: d.stage.scene }).S }, cameras: { cam: (d.sc || d.M || d).cam } }; for (const p of Object.values(quoi.polices || {})) await document.fonts.load(p.css, p.signes); const { tete, blocs } = await relever({ ...quoi, lieu }); globalThis.BLOCS = blocs; return { tete, n: blocs.length }; }, lieu);
