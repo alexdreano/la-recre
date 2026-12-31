@@ -1,0 +1,3 @@
+//! Photographie le jeu sans navigateur : MONDE=2 cargo run --profile rapide -- photo dossier [secondes] [largeur hauteur] [jeu]      MONDE : de 1 à 5 ; X et Y posent la gerboise, sinon elle joue toute seule
+use hop::*; use vivant::*;
+fn main() { let v = |n: &str| std::env::var(n).ok().and_then(|v| v.parse::<f64>().ok()); let i = v("MONDE").unwrap_or(1.) as usize - 1; photographier("hop", "complet", |f, a, joue| { let mut o = f.to_vec(); o.extend(std::fs::read(format!("{}/../../../games/hop/rust/{}-complet.bin", env!("CARGO_MANIFEST_DIR"), mondes::MONDES[i].0)).expect("relevé absent")); let mut p = ouvrir(&o, 7, false, a).unwrap(); if joue { match (v("X"), v("Y")) { (Some(x), Some(y)) => { p.commencer(); p.va(x, y); } _ => p.robot() } } p }); }
