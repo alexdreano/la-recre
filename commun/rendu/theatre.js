@@ -3,23 +3,25 @@
 // Une scène peut porter `userData.air` (couleurs du ciel pour la lumière : haut, milieu, bas, terre, halo, force, nuit) et `userData.plus` (64 × 4 nombres, voir `P.x` dans programmes.wgsl).
 import * as THREE from 'three';
 import { peintre } from './peintre.js';
-import { charger, avance, journal, guetter } from './moteur.js';
+import { charger, journal, guetter } from './moteur.js';
+import { tirer, entre } from './attente.js';
+import { presser } from './devancer.js';
 import { preparer, ranger, texture, propre } from './glsl.js';
 const ICI = f => new URL(`./theatre/${f}`, import.meta.url), PAR = 32, BETES = 1 << 20, dits = new Set(), dire = t => { if (!dits.has(t)) { dits.add(t); console.warn('théâtre : ' + t); } };
 const borne = v => v < -1 ? -1 : v > 1 ? 1 : v, V3 = THREE.Vector3, _b = new V3(), _m = new THREE.Matrix4(), _v = new V3(), BLANC = new THREE.Color('#fff'), NOIR = new THREE.Color(0);
 
-/** Charge le moteur et le branche. `betes` : { espèce: fichier } des animaux sculptés du jeu ; `attente(fait, tous)` : les programmes de la première visite */
-export async function brancher(racine, { betes = {}, attente, tactile = false, jeu = '' } = {}) {
-  const toile = document.createElement('canvas'); toile.width = Math.max(4, racine.clientWidth || innerWidth); toile.height = Math.max(4, racine.clientHeight || innerHeight); let tic;
+/** Charge le moteur et le branche. `betes` : { espèce: fichier } des animaux sculptés du jeu */
+export async function brancher(racine, { betes = {}, tactile = false, jeu = '' } = {}) {
+  const toile = document.createElement('canvas'); toile.width = Math.max(4, racine.clientWidth || innerWidth); toile.height = Math.max(4, racine.clientHeight || innerHeight);
   try {
-    const ecran = new Ecran(toile); if (attente) tic = setInterval(() => { const { faits, tous } = avance(); attente(faits, tous); }, 400); const noms = [...new Set(Object.values(betes))], perte = new Promise((_, non) => guetter(non)); perte.catch(() => { });
-    const [M, ...L] = await Promise.race([Promise.all([charger(toile, { moteur: async () => { const [M, l] = await Promise.all([import('./theatre/moteur.js'), Object.keys(betes).some(b => !b.startsWith('tete-')) ? fetch(ICI(`programmes-${jeu}.txt`)).then(r => r.ok ? r.text() : '').catch(() => '') : '']); return { Jeu: M.Jeu, async default() { await M.default(); M.prevoir(l); } }; }, fichier: ICI('feuilles.bin') }), ...noms.map(n => fetch(ICI(n + '.bin')).then(r => { if (!r.ok) throw new Error(`${n} : ${r.status}`); return r.arrayBuffer(); }))]), perte]);
+    entre(.125, .5); const ecran = new Ecran(toile), noms = [...new Set(Object.values(betes))], perte = new Promise((_, non) => guetter(non)); perte.catch(() => { });
+    const [M, ...L] = await Promise.race([Promise.all([charger(toile, { moteur: async () => { const [M, l] = await Promise.all([import('./theatre/moteur.js'), Object.keys(betes).some(b => !b.startsWith('tete-')) ? fetch(ICI(`programmes-${jeu}.txt`)).then(r => r.ok ? r.text() : '').catch(() => '') : '']); return { Jeu: M.Jeu, async default() { await M.default(); M.prevoir(l); } }; }, fichier: ICI('feuilles.bin') }), ...noms.map(n => tirer(ICI(n + '.bin')))]), perte]);
     peintre.rust = new Pont(M, toile, betes, new Map(noms.map((n, i) => [n, new Uint8Array(L[i])])), tactile, ecran); return peintre.rust;
-  } catch (e) { peintre.rust = null; throw new Error(`${e?.message || e} ${journal()}`, { cause: e }); } finally { clearInterval(tic); guetter(null); }
+  } catch (e) { peintre.rust = null; throw new Error(`${e?.message || e} ${journal()}`, { cause: e }); } finally { guetter(null); }
 }
 
 // Un programme demandé en cours de route se traduit à côté ; en l'attendant, ce qui s'en sert n'est pas dessiné, au lieu d'arrêter l'image. Ce qui ne se peint qu'une fois (portraits, motifs) attend, lui
-const programmes = { sauter: false, faits: new WeakMap(), trous: 0, enRoute: 0 };
+const programmes = { demandes: 0, sauter: false, faits: new WeakMap(), trous: 0, enRoute: 0 };
 // L'iPhone met un tiers de seconde à traduire un programme, la toute première fois : ceux des ombres portées, un tiers du total, passent après les autres. L'image arrive d'abord, ses ombres la suivent
 const ombres = { file: [], enCours: 0, suivre() { while (this.file.length && !programmes.enRoute && this.enCours < 4) { this.enCours++; this.file.shift()().finally(() => { this.enCours--; this.suivre(); }); } } };
 // Tant que des programmes sont en route, l'image se peint à part et n'arrive à l'écran qu'entière ; sinon, elle va droit à l'écran. Il lui manque des objets (programmes encore en route) : l'écran garde la précédente, `RETENUE` au plus en pleine partie, davantage pour la toute première. Et une toile qui change un instant de taille, pour relire un petit dessin, retrouve ce qu'elle montrait
@@ -37,10 +39,10 @@ class Ecran {
 }
 function assouplir() {
   const A = GPUDevice.prototype, P = GPURenderPassEncoder.prototype; if (A.souple || !A.createRenderPipelineAsync) return; A.souple = true; const un = A.createRenderPipeline, prendre = P.setPipeline, J = programmes.faits;
-  A.createRenderPipeline = function (d) { if (d.layout === 'auto') return un.call(this, d); const v = { vrai: null, nom: d.label, faire: () => un.call(this, d) }, jeton = {}; J.set(jeton, v);
+  A.createRenderPipeline = function (d) { if (d.layout === 'auto') return un.call(this, d); const v = { vrai: null, nom: d.label, faire: () => un.call(this, d), presser() { v.presser = null; presser(d); } }, jeton = {}; J.set(jeton, v);
     if (d.vertex.entryPoint === 'vsOmbre') { v.ombre = true; ombres.file.push(() => this.createRenderPipelineAsync(d).then(t => { v.vrai = t; programmes.arrive?.(); }, () => { })); setTimeout(() => ombres.suivre(), 0); return jeton; }
-    programmes.enRoute++; const fini = () => { programmes.enRoute--; programmes.arrive?.(); ombres.suivre(); }; this.createRenderPipelineAsync(d).then(t => { v.vrai ||= t; fini(); }, fini); return jeton; };
-  P.setPipeline = function (t) { const v = J.get(t); if (v && !v.vrai && !v.ombre && (!programmes.sauter || programmes.droit)) v.vrai = v.faire(); this.attend = !!v && !v.vrai; this.ombre = v?.ombre; this.nomme = v?.nom; if (!this.attend) prendre.call(this, v ? v.vrai : t); };
+    programmes.enRoute++; programmes.demandes++; const fini = () => { programmes.enRoute--; programmes.arrive?.(); ombres.suivre(); }; this.createRenderPipelineAsync(d).then(t => { v.vrai ||= t; fini(); }, fini); return jeton; };
+  P.setPipeline = function (t) { const v = J.get(t); if (v && !v.vrai && !v.ombre && (!programmes.sauter || programmes.droit)) v.vrai = v.faire(); this.attend = !!v && !v.vrai; if (this.attend) v.presser?.(); this.ombre = v?.ombre; this.nomme = v?.nom; if (!this.attend) prendre.call(this, v ? v.vrai : t); };
   // il arrive qu'un navigateur refuse de donner une image dessinée à l'instant : on la relit, comme avant
   const Q = GPUQueue.prototype, coller = Q.copyExternalImageToTexture;
   Q.copyExternalImageToTexture = function (s, d, t) {
@@ -55,6 +57,8 @@ function assouplir() {
 class Pont {
   Bete = BeteRust;
   constructor(M, toile, betes, octets, tactile, ecran) { Object.assign(this, { M, toile, betes, octets, tactile, ecran }); this.formes = new Map(); this.mats = new Map(); this.images = new Map(); this.libres = new Map(); this.pretes = new WeakSet(); this.net = 0; this.traduites = new Map(); this.toiles = new Map(); this.lit = false; this.reflet = null; this.n = 1; this.nm = 1; this.O = new Float32Array(PAR * 1024); this.k = 0; this.lum = new Float32Array(272); this.c = new Float32Array(153); this.vide = new Float32Array(256); this.vide[2] = 1; this.finale = null; this.compteur = 0; }
+  // part des programmes de la première image déjà traduits, pour l'écran de chargement
+  avance() { return programmes.demandes ? 1 - programmes.enRoute / programmes.demandes : 0; }
   // ce que le jeu prend pour un WebGLRenderer
   rendu(libre, o = {}) {
     if (libre) {

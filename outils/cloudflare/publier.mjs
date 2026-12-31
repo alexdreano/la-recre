@@ -49,6 +49,8 @@ function copier(base) {
   // les jeux étaient à la racine avant d'aller dans games/ : ici, une vraie redirection remplace celle de la page 404
   const demenages = JSON.parse(/<script>\(\(r, J\)[^\n]*?, (\{[^\n]*?\})\);<\/script>/.exec(readFileSync('404.html', 'utf8'))?.[1] || arreter('404.html n\'a plus la liste des anciennes adresses'));
   writeFileSync(SITE + '/_redirects', Object.entries(demenages).map(([avant, apres]) => `/${avant} /${apres} 301\n/${avant}/* /${apres}:splat 301\n`).join(''));
+  // ce qui porte sa version dans son nom ne change jamais ; les images et les lettres rarement. Tout le reste est revérifié à chaque fois, d'origine
+  writeFileSync(SITE + '/_headers', [...['three-0.170.0', 'rapier-0.14.0'].map(d => [`/commun/${d}/*`, 'public, max-age=31536000, immutable']), ...['/commun/polices/*', '/portail/img/*'].map(d => [d, 'public, max-age=86400, stale-while-revalidate=2592000'])].map(([d, v]) => `${d}\n  Cache-Control: ${v}\n`).join(''));
   // les fichiers changés n'ont plus la même empreinte : la liste de l'application se refait dans la copie
   mkdirSync(SITE + '/outils'); cpSync('outils/hors-ligne.mjs', SITE + '/outils/hors-ligne.mjs');
   execFileSync(process.execPath, [SITE + '/outils/hors-ligne.mjs'], { stdio: 'inherit' }); rmSync(SITE + '/outils', { recursive: true });

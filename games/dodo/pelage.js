@@ -1,6 +1,6 @@
 // « Dodo » : la fourrure et la mousse. Chaque sommet se souvient de ce qui lui arrive : boue, mousse, eau, poil gonflé, purée, sens du poil.
 import { THREE, C, V, PI, borne, LUNE } from './formes.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../commun/rendu/souder.js';
 import { couches as hauteurs } from '../../commun/rendu/couches.js';
 
 /* ── Modelage : une surface sans couture autour d'ellipsoïdes fondus ensemble ── */

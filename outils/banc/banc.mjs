@@ -7,6 +7,7 @@
 //   node outils/banc/banc.mjs accrocs <site> [jeux] [format]              en temps réel : durée du chargement, puis images de plus de 50 ms pendant les 12 premières secondes de partie
 //   node outils/banc/banc.mjs bride <site> [jeux] [format]                sur un appareil limité à 30 images par seconde (économie d'énergie) : part des pixels gardée, seconde après seconde
 // ESSAI=… avec `temps` (deuxième site seulement) : oublie (bords lissés rendus aussitôt à la mémoire), sansprof (profondeur non recopiée), brut (sans lissage), vide, sanseffets, sansombres ou rien (scène, effets, ombres ou tout, non dessinés), lampes ou couches (sans cette optimisation)
+// MOTEUR=js : le jeu en JavaScript ; `photos` ne sait pas lire l'image du moteur Rust
 // <site> est un dossier du dépôt : « git worktree add ../avant dev » donne l'avant. [jeux] : hop,gloups ou tout. [format] : pc, couche, debout, ou petit (rapide, sans carte graphique).
 // Demande playwright-core et Google Chrome (CHROME=canal ou chemin, PW=chemin du module). FILS=3 photographie trois jeux à la fois. Les temps ne valent que sur une vraie carte graphique, ordinateur au repos.
 import { createRequire } from 'node:module'; import { createServer } from 'node:http';
@@ -31,7 +32,7 @@ const jeuxDe = (site, l) => !l || l === 'tout' ? readdirSync(join(site, 'games')
 // Ouvre un jeu, le mène jusqu'à l'accueil. `densite` : la photo n'a pas besoin de la finesse d'un vrai écran, la mesure si.
 async function ouvre(port, jeu, format, densite, n = nav, essai = '', fige = '&finesse=1') {
   const F = FORMATS[format], page = await n.newPage({ ...F, deviceScaleFactor: densite || F.deviceScaleFactor }), dits = []; page.on('pageerror', e => dits.push('' + e)); page.on('console', m => m.type() === 'error' && dits.push(m.text().slice(0, 300)));
-  await page.addInitScript({ path: join(ici, 'horloge.js') }); await page.goto(`http://127.0.0.1:${port}/games/${jeu}/index.html?test${fige}${F.isMobile ? '&tactile' : ''}${essai && '&essai=' + essai}`);
+  await page.addInitScript({ path: join(ici, 'horloge.js') }); await page.goto(`http://127.0.0.1:${port}/games/${jeu}/index.html?test${process.env.MOTEUR ? '&moteur=' + process.env.MOTEUR : ''}${fige}${F.isMobile ? '&tactile' : ''}${essai && '&essai=' + essai}`);
   for (let i = 0; ; i++) { if (i > 1500 || i > 200 && dits.length) throw new Error('ne se charge pas ' + (dits[0] || '')); if (await page.evaluate(() => { if (banc.pret()) { banc.depart(777); return true; } banc.pas(0); return false; })) break; await dors(30); } return { page, dits };
 }
 const pas = (page, n, dt) => page.evaluate(([n, dt]) => { for (let i = 0; i < n; i++) banc.pas(dt); }, [n, dt]);

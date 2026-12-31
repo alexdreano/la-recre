@@ -9,7 +9,8 @@ export const E = (t, c, ...d) => { const e = document.createElement(t); if (c) e
 // natif : l'application des magasins, où tout est embarqué (attribut posé par outils/embarquer.mjs). Une adresse de dossier n'y mène nulle part : il faut nommer la page.
 export const natif = 'natif' in document.documentElement.dataset, page = lien => natif ? lien + 'index.html' : lien;
 export const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = t => (t || '').replace(/ ([!?:;…])/g, '\u00a0$1');
-export const mini = (p, racine = document.documentElement.dataset.racine) => racine + p.image.replace(/\/img\/(\w+)\.jpg$/, '/img/mini/$1.webp');
+// les images d'un jeu (outils/minis.mjs) : mini pour une carte, petit en dessous de 240 px de large, grand pour la fiche
+export const mini = (p, racine = document.documentElement.dataset.racine, d = 'mini') => racine + p.image.replace(/\/img\/(\w+)\.jpg$/, `/img/${d}/$1.webp`), petit = p => mini(p, undefined, 'petit');
 export async function lireJeux(racine) { return (await fetch(racine + 'projets.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => [])).filter(p => !p.bientot); }
 export const COEUR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500C5.500 16 3 12.700 3 9.200A4.900 4.900 0 0 1 12 6.500a4.900 4.900 0 0 1 9 2.700c0 3.500-2.500 6.800-9 11.300z"/></svg>';
 export function coeur(p) { // le bouton des favoris, tenu à jour partout à la fois
@@ -20,7 +21,7 @@ addEventListener('favoris', () => $$('.coeur').forEach(b => b.dire?.()));
 
 export function cartes(P, chiffres, racine) {
   function carte(p, rang) {
-    const a = E('a', '', p.titre), im = E('img'), v = E('div', 'vue', im); a.href = racine + p.lien; im.src = mini(p, racine); im.alt = ''; im.width = 760; im.height = 475; im.loading = 'lazy'; if (rang) v.append(E('b', 'rang', String(rang)));
+    const a = E('a', '', p.titre), im = E('img'), v = E('div', 'vue', im); a.href = racine + p.lien; im.alt = ''; im.width = 760; im.height = 475; im.loading = 'lazy'; im.sizes = 'auto, (max-width: 480px) 90vw, 400px'; im.srcset = `${mini(p, racine, 'petit')} 480w, ${mini(p, racine)} 760w`; im.src = mini(p, racine); if (rang) v.append(E('b', 'rang', String(rang)));
     const c = E('li', 'carte', v, E('h3', '', a), E('p', '', fine(p.texte)), E('div', 'infos')); c.dataset.id = idDe(p); c.style.setProperty('--c', p.couleur); return c;
   }
   function informer(d = document) {
