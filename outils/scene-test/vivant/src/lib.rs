@@ -76,6 +76,8 @@ pub use scene_paf::instance;
         /// `echelle` : part de la largeur où la scène se calcule ; `sobre` : un téléphone, sans les ombres des creux
         pub fn soigner(&mut self, echelle: f32, sobre: bool) { self.0.toile.echelle = echelle; self.0.toile.sobre = sobre; }
         pub fn avancer(&mut self, dt: f64, touches: u32) { self.0.avancer(dt, touches); }
+        /// tous les programmes sont là : une ombre qui ne se redessine jamais seule l'est une dernière fois
+        pub fn refaire_ombres(&mut self) { self.0.toile.refaire_ombres(); }
         pub fn dessiner(&mut self) -> bool { self.0.dessiner() }
         /// un lieu relevé à part ; le rendre quand on le quitte
         pub async fn joindre(&mut self, fichier: Vec<u8>) -> Result<(), JsError> { self.0.joindre(&fichier).await.map_err(non) } pub fn oublier(&mut self, nom: &str) { self.0.oublier(nom); }

@@ -11,7 +11,7 @@ export async function ouvrirScene(root, { module, dossier, tactile, densite = 1.
   const fichier = n => new URL(`${n ? n + '-' : ''}${tactile ? 'leger' : 'complet'}.bin`, dossier);
   const ouvrir = async webgl => {
     const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = mesure(root, densite); entre(.125, .6);
-    try { const perte = new Promise((_, non) => guetter(non)); perte.catch(() => { }); const moteur = await Promise.race([charger(toile, { moteur: module, secours: () => import(new URL('secours.js', dossier)), fichier: lieu ? [fichier(''), fichier(lieu)] : fichier(''), classe, plus: [!!tactile], webgl }), perte]);
+    try { const perte = new Promise((_, non) => guetter(non)); perte.catch(() => { }); const moteur = await Promise.race([charger(toile, { moteur: module, secours: () => import(new URL('secours.js', dossier)), fichier: lieu ? [fichier(''), fichier(lieu)] : fichier(''), classe, plus: [!!tactile], webgl, presse: true }), perte]);
       const changerScene = async n => { if (n === lieu) return; const r = await fetch(fichier(n)); if (!r.ok) throw new Error(`${n} : ${r.status}`); const o = new Uint8Array(await r.arrayBuffer()); await traduire(async () => { if (lieu) moteur.oublier(lieu); lieu = ''; await moteur.joindre(o); lieu = n; }); };
       return { moteur, toile, changerScene }; } catch (e) { toile.remove(); throw new Error(`${e?.message || e} ${journal()}`, { cause: e }); } finally { guetter(null); }
   };
