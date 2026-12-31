@@ -12,7 +12,7 @@ pub struct Salon { m: Monde, scene: usize, cam: Camera, loin: f64, pub partie: P
     photo: bool, faits: Faits, vitrine: Option<(Allure, Tenue)> }
 /// `fichier` : la poupée, puis un premier décor
 pub fn ouvrir(fichier: &[u8], graine: u64, doigt: bool, aspect: f64) -> Result<Salon, String> {
-    let mut m = Monde::ouvrir(fichier)?; let scene = m.scene("scene"); let cam = m.camera("cam"); let mut poupee = Poupee::nouvelle(&mut m, graine as u32 | 1); let partie = Partie::nouvelles("", graine as u32); poupee.choisir(&mut m, &partie.s.m); let lieu = m.lieux.first().map(|l| l.nom.clone());
+    let mut m = Monde::ouvrir(fichier)?; let scene = m.scene("scene"); let cam = m.camera("cam"); let mut poupee = Poupee::nouvelle(&mut m, graine as u32 | 1, doigt); let partie = Partie::nouvelles("", graine as u32); poupee.choisir(&mut m, &partie.s.m); let lieu = m.lieux.first().map(|l| l.nom.clone());
     let mut s = Salon { m, scene, cam, loin: 5., partie, poupee, decor: None, vue: Vue::nouvelle(aspect), ecran: Ecran::Accueil, t: 0., doigt, fin: (0., 0), photo: false, faits: Faits::default(), vitrine: None }; if let Some(l) = lieu { s.installer(&l); } s.accueillir(); s.avancer(0., 0, aspect); Ok(s)
 }
 impl Salon {
@@ -22,7 +22,7 @@ impl Salon {
     /// tout ce que la page affiche et garde
     pub fn etat(&self) -> String { json!({ "s": self.partie.s, "annulable": self.partie.annulable(), "note": self.partie.noter() }).to_string() }
     /// pose le décor qui vient d'être joint ; le précédent doit déjà être rendu
-    pub fn installer(&mut self, nom: &str) { let d = Decor::ouvrir(&mut self.m, nom); d.eclairer(&mut self.m, self.scene); let r = self.poupee.racine; self.m[r].p.1 = d.h; self.decor = Some(d); if self.partie.s.cur.is_none() { self.montrer(); } }
+    pub fn installer(&mut self, nom: &str) { let d = Decor::ouvrir(&mut self.m, nom, self.doigt); d.eclairer(&mut self.m, self.scene); let r = self.poupee.racine; self.m[r].p.1 = d.h; self.decor = Some(d); if self.partie.s.cur.is_none() { self.montrer(); } }
     pub fn decor(&self) -> Option<&str> { self.decor.as_ref().map(|d| &*d.nom) }
     /// habille la poupée : la tenue du niveau, ou celle de l'accueil
     pub fn montrer(&mut self) { let (l, o) = match (&self.partie.s.cur, &self.vitrine) { (Some(c), _) => (c.look.clone(), c.outfit.clone()), (_, Some(v)) => v.clone(), _ => self.accueil() }; self.poupee.porter(&mut self.m, &l, &o); }

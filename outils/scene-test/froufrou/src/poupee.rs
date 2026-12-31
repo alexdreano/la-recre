@@ -33,11 +33,12 @@ pub struct Poupee {
     ressorts: [Ressort; 15], leve: f64, pied: f64, bras: f64, t: f64, cil: f64, fv: Visage, vsaut: f64, bond: f64, tasse: f64, nr: f64, er: [f64; 2], bal: [[f64; 2]; 3], bal_r: f64, bal_p: f64, pub ry: f64
 }
 impl Poupee {
-    pub fn nouvelle(m: &mut Monde, graine: u32) -> Poupee {
+    /// `peu` : une fourrure de six couches au lieu de onze, pour les petits appareils
+    pub fn nouvelle(m: &mut Monde, graine: u32, peu: bool) -> Poupee {
         let nom = |v: &serde_json::Value| v.as_str().unwrap_or("").to_string(); let noms: Vec<String> = m.plus["motifs"].as_array().unwrap().iter().map(nom).collect(); let ech: Vec<f64> = m.plus["echelles"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect(); let im = m.textures["motifs"].clone(); let motifs = MOTIFS.iter().map(|n| { let i = noms.iter().position(|x| x == n).unwrap(); (im[i], ech[i]) }).collect();
         let mats = TISSUS.iter().map(|k| (k.to_string(), m.mats(&format!("tissu.{k}"))[0])).collect();
         let os = m.liste("os"); let peau = m.liste("corps"); for n in &peau { m.maille(*n).tire = (0, None); m[*n].toujours = true; }
-        Poupee { m: String::new(), corps: corps("f"), racine: m.n("racine"), tour: m.n("tour"), os, peau, mats, poils: m.liste_mats("poil").into_iter().map(|v| v[0]).collect(), cheveux: m.mats("cheveux")[0], visage: m.mats("visage")[0], motifs, image: m.textures["visage"][0], patrons: vec![], manque: HashSet::new(), reserve: Reserve::default(), places: HashMap::new(), coiffe: Place::default(), barbe: Place::default(), corps_mis: false, look: None, tenue: Tenue::new(), voulu: None, pose: Pose::Douce, content: false, regard: None, envie: None, h: Hasard(graine), ressorts: [Ressort::default(); 15], leve: 0., pied: 0., bras: 0., t: 0., cil: 2., fv: Visage { ouv: 1., sou: 0.35, ..Default::default() }, vsaut: 0., bond: 0., tasse: 0., nr: 0., er: [0.; 2], bal: [[0.; 2]; 3], bal_r: 0., bal_p: 0., ry: 0. }
+        Poupee { m: String::new(), corps: corps("f"), racine: m.n("racine"), tour: m.n("tour"), os, peau, mats, poils: m.liste_mats(if peu { "poilPeu" } else { "poil" }).into_iter().map(|v| v[0]).collect(), cheveux: m.mats("cheveux")[0], visage: m.mats("visage")[0], motifs, image: m.textures["visage"][0], patrons: vec![], manque: HashSet::new(), reserve: Reserve::default(), places: HashMap::new(), coiffe: Place::default(), barbe: Place::default(), corps_mis: false, look: None, tenue: Tenue::new(), voulu: None, pose: Pose::Douce, content: false, regard: None, envie: None, h: Hasard(graine), ressorts: [Ressort::default(); 15], leve: 0., pied: 0., bras: 0., t: 0., cil: 2., fv: Visage { ouv: 1., sou: 0.35, ..Default::default() }, vsaut: 0., bond: 0., tasse: 0., nr: 0., er: [0.; 2], bal: [[0.; 2]; 3], bal_r: 0., bal_p: 0., ry: 0. }
     }
     fn homme(&self) -> bool { self.m == "h" }
     /* ── Ce qu'il faut aller chercher ── */
