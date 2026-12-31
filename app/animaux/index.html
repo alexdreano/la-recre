@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr" data-page="animaux"><head><meta charset="utf-8"><style>@view-transition { navigation: auto }</style><title>La galerie · La Récré</title>
-<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#14626e"><meta name="description" content="Les personnages des jeux, à regarder de tous les côtés.">
+<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#14626e"><meta name="description" content="Les personnages de La Récré : leur allure, leurs gestes, et des images à emporter.">
 <link rel="icon" href="../../portail/img/icone.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="../../commun/polices/site.css"><link rel="stylesheet" href="galerie.css">
+<link rel="stylesheet" href="../../commun/polices/site.css"><link rel="stylesheet" href="galerie.css"><link rel="stylesheet" href="images.css">
 <script>(h => { let t; try { t = localStorage.getItem('recre:theme'); } catch { /* stockage indisponible */ } h.dataset.theme = t === 'sombre' || t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'; })(document.documentElement); if (/[?&]atelier/.test(location.search)) location.replace('atelier.html' + location.search);</script>
 <style>
-:root { color-scheme: light; --encre: #15323a; background: #fff } [data-theme=sombre] { color-scheme: dark; --encre: #eef6f3; background: #10262d } * { box-sizing: border-box } body { margin: 0 } #galerie .g-titre { left: calc(max(18px, env(safe-area-inset-left)) + 60px) }
+:root { color-scheme: light; --encre: #15323a; background: #fff } [data-theme=sombre] { color-scheme: dark; --encre: #eef6f3; background: #10262d } * { box-sizing: border-box } body { margin: 0 } #galerie :is(.g-retour, .i-retour) { left: calc(max(18px, env(safe-area-inset-left)) + 60px) }
 .maison { position: absolute; z-index: 3; left: max(18px, env(safe-area-inset-left)); top: calc(18px + env(safe-area-inset-top, 0px)); width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; background: #fff8ea; color: #1b2338; box-shadow: 0 2px 0 #0b103038, 0 5px 12px #0b103026 } .maison svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.500; stroke-linecap: round; stroke-linejoin: round } .maison:focus-visible { outline: 3px solid #1b2338; outline-offset: 3px }
 </style></head><body><a class="maison" href="../index.html" aria-label="Retour à La Récré"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 11.500 12 4l8.500 7.500M6 10v9.500h12V10"/></svg></a><main id="galerie"></main>
 <script type="module">
-import('./galerie.js').then(g => g.lancer(document.querySelector('#galerie'))).catch(e => { console.warn(e); document.querySelector('#galerie').textContent = 'Impossible d\'afficher la galerie sur cet appareil.'; }).then(() => { document.documentElement.dataset.pret = '1'; });
+import('./accueil.js').then(g => g.lancer(document.querySelector('#galerie'))).catch(e => { console.warn(e); document.querySelector('#galerie').textContent = 'Impossible d\'afficher la galerie sur cet appareil.'; }).then(() => { document.documentElement.dataset.pret = '1'; });
 </script></body></html>
