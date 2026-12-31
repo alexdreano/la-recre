@@ -91,11 +91,6 @@ const POSES = {
     const { creerKart, PILOTES } = await import('../games/vroum/kart.js'), k = creerKart(PILOTES[0], 1); k.ecoule(1, .8, .1); for (const r of k.roues) if (r.avant) r.pivot.rotation.y = .35; k.tete.rotation.y = .1;
     return { o: k.g, az: 32, el: 13, fond: '#2f8fd6', rond: '#cdeeff', haut: .88 };
   },
-  async gloups(T) {
-    const { creerChenille, PALETTES } = await import('../games/gloups/chenille.js'), c = creerChenille(); c.peint(PALETTES[0]); c.tete.face('ok');
-    const P = s => [-Math.sin(s * .75) * 1.15 * Math.min(1, s), -s * .62]; cale((dt, t) => c.maj(dt, 1.8 + t * .001, { P, L: 3.6, dist: .4, bosses: [], dec: [0, 0], cap: .35, vers: .1, bouche: .7 }), 30);
-    return { o: c.g, az: 14, el: 14, fond: '#7fae1e', rond: '#f0f8b8', haut: .86 };
-  },
   async badaboum(T) {
     const { fabriquer } = await import('../games/badaboum/objets.js'), v = fabriquer('vache'), g = fabriquer('gateau'); g.g.position.y = 1.68; g.g.scale.set(.6, .5, .6); v.tete.scale.setScalar(1.55);
     return { o: groupe(T, v.g, g.g), az: 24, el: 8, fond: '#c0793c', rond: '#ffecd0', haut: .92 };

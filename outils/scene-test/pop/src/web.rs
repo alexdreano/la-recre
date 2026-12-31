@@ -1,20 +1,8 @@
 //! Pop dans une page.
 use crate::*; use wasm_bindgen::prelude::*;
-#[wasm_bindgen] pub struct Jeu(vivant::Jeu<Partie>);
-fn non(e: impl std::fmt::Display) -> JsError { JsError::new(&e.to_string()) }
+vivant::page!(Partie, |f, g, l, a| crate::ouvrir(f, g));
 #[wasm_bindgen]
 impl Jeu {
-    pub async fn ouvrir(toile: web_sys::HtmlCanvasElement, fichier: Vec<u8>) -> Result<Jeu, JsError> { let t = (toile.width(), toile.height()); let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let f = i.create_surface(wgpu::SurfaceTarget::Canvas(toile)).map_err(non)?; let p = crate::ouvrir(&fichier, (js_sys::Math::random() * 1e9) as u64).map_err(non)?; let s = p.scenes.1; let mut j = vivant::Jeu::ouvrir(&i, f, t, p).await.map_err(non)?; j.toile.ombres_vives = false; j.toile.preparer_dessus(&j.regles.m, s); Ok(Jeu(j)) }
-    #[wasm_bindgen(getter)] pub fn perdue(&self) -> String { self.0.toile.perdue() }
-    #[wasm_bindgen(getter)] pub fn carte(&self) -> String { self.0.toile.carte.clone() }
-    pub fn tailler(&mut self, l: u32, h: u32) { self.0.toile.tailler(l, h); }
-    /// `echelle` : part de la largeur où la scène se calcule ; `sobre` : un téléphone, sans les ombres des creux
-    pub fn soigner(&mut self, echelle: f32, sobre: bool) { self.0.toile.echelle = echelle; self.0.toile.sobre = sobre; }
-    pub fn avancer(&mut self, dt: f64, touches: u32) { self.0.avancer(dt, touches); if self.0.regles.ombres_changees() { self.0.toile.refaire_ombres(); } }
-    pub fn dessiner(&mut self) -> bool { self.0.dessiner() }
-    pub fn faits(&self) -> String { self.0.regles.faits() }
-    pub fn tableau(&self) -> Vec<f64> { self.0.regles.tableau() }
-    pub fn compte(&self) -> Vec<u32> { self.0.toile.compte.to_vec() }
     pub fn commencer(&mut self) { self.0.regles.commencer(); }
     pub fn pause(&mut self, oui: bool) { self.0.regles.pause(oui); }
     pub fn tirer(&mut self) { self.0.regles.tirer(); }

@@ -17,13 +17,13 @@ function ensemble() {
   P.setPipeline = function (t) { const v = jetons.get(t); return prendre.call(this, v ? v.vrai ||= v.faire() : t); };
 }
 /** `moteur` : fonction qui importe le module écrit par wasm-bindgen ; `fichier` : adresse des données du jeu, ou plusieurs, mises bout à bout ; `classe` : ce que le module exporte */
-export async function charger(toile, { moteur, fichier, classe = 'Jeu' }) {
+export async function charger(toile, { moteur, fichier, classe = 'Jeu', plus = [] }) {
   if (!navigator.gpu) throw new Error('pas de WebGPU'); etape(.125); debut = performance.now(); etapes = []; programmes = [];
   const donnees = Promise.all([fichier].flat().map(tirer)).then(l => { jalon('données'); return l.length > 1 ? new Blob(l).arrayBuffer() : l[0]; });
   const [b, M] = await Promise.all([donnees, moteur().then(async M => { sansReclamer(); ensemble(); await M.default(); jalon('moteur'); return M; })]);
   // une panne dans le moteur ne revient pas à celui qui l'appelle : sans cette écoute, on attendrait pour rien
   let entendre; const panne = new Promise((_, non) => { alerte = non; entendre = e => { const x = e.reason ?? e.error; if (/moteur|wasm/.test((e.filename || '') + x?.stack)) non(new Error('panne du moteur : ' + (x?.message || e.message))); }; }); panne.catch(() => { }); for (const n of ['error', 'unhandledrejection']) addEventListener(n, entendre);
-  const miens = attendus = [], ouvrir = async () => { await Promise.race([inscrits, new Promise(r => setTimeout(r, 1500))]); const j = await M[classe].ouvrir(toile, new Uint8Array(b)); attendus = null; jalon('ouvert'); etape(.62); let k = 0; for (const p of miens) p.then(() => etape(.62 + .3 * ++k / miens.length), () => { }); await Promise.all(miens); jalon('programmes'); return j; };
+  const miens = attendus = [], ouvrir = async () => { await Promise.race([inscrits, new Promise(r => setTimeout(r, 1500))]); const j = await M[classe].ouvrir(toile, new Uint8Array(b), ...plus); attendus = null; jalon('ouvert'); etape(.62); let k = 0; for (const p of miens) p.then(() => etape(.62 + .3 * ++k / miens.length), () => { }); await Promise.all(miens); jalon('programmes'); return j; };
   try { return await Promise.race([ouvrir(), panne]); } finally { attendus = alerte = null; for (const n of ['error', 'unhandledrejection']) removeEventListener(n, entendre); }
 }
 /** Essaie Rust, puis JavaScript. `rust()` donne un module avec `preparer()`, qui rend la fonction `start` du jeu une fois sa première image dessinée ; `js()` un module avec `start`. `patience` : en millisecondes. La raison d'un refus est gardée dans `data-panne`, sur la page */

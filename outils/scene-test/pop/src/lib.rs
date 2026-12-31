@@ -150,15 +150,15 @@ impl Partie {
     /// un joueur automatique, pour les essais : part de bons tirs (négative : plus de robot), secondes entre deux tirs
     pub fn robot(&mut self, part: f64, rythme: f64) { self.robot = (part >= 0.).then_some((part, rythme, 0.)); }
     pub fn ciel(&mut self, n: usize) { self.ambiance(n, true); }
-    /// les ombres sont-elles à refaire ? Rien de ce qui en porte ne bouge pendant la partie
-    pub fn ombres_changees(&mut self) -> bool { std::mem::take(&mut self.ombres) }
 }
 impl Lieu { fn onde(&mut self, x: f64, z: f64, c: [f64; 3], f: f64, t: f64) { self.rond = (self.rond + 1) % 10; self.ronds[self.rond] = [x, z, t]; self.couls[self.rond] = [c[0], c[1], c[2], f]; } }
 impl Regles for Partie {
-    fn avancer(&mut self, dt: f64, touches: u32, aspect: f64) { self.faits.vider(); if (aspect < 1.) != (self.aspect < 1.) { self.aspect = aspect; if self.ecran == Ecran::Accueil { self.remettre(); for _ in 0..260 { if self.g.g.plus_bas() <= self.haut - 4.2 * H { break; } self.descendre(0.05, 0.6); } } self.q = None; } self.aspect = aspect; let dt = if dt.is_finite() { dt.clamp(0., 0.04) } else { 0. }; if self.ecran == Ecran::Pause { self.cadrer(dt); return; } if self.ecran == Ecran::Jeu { self.regles(dt, touches); } self.animer(dt); }
+    fn avancer(&mut self, dt: f64, touches: u32, aspect: f64) { if (aspect < 1.) != (self.aspect < 1.) { self.aspect = aspect; if self.ecran == Ecran::Accueil { self.remettre(); for _ in 0..260 { if self.g.g.plus_bas() <= self.haut - 4.2 * H { break; } self.descendre(0.05, 0.6); } } self.q = None; } self.aspect = aspect; let dt = if dt.is_finite() { dt.clamp(0., 0.04) } else { 0. }; if self.ecran == Ecran::Pause { self.cadrer(dt); return; } if self.ecran == Ecran::Jeu { self.regles(dt, touches); } self.animer(dt); }
     fn monde(&mut self) -> &mut Monde { &mut self.m }
     fn image(&self) -> Image { let d = self.cam.p.2; let n = self.l.a.n[2]; Image::simple(self.scenes.0, self.cam, [d + 7., d + 34., d + 190.], 2.6, (0.62 + n * 0.3) * 0.8, 1.14 * 0.95, 1.04).dessus(self.scenes.1) }
-    fn faits(&self) -> String { self.faits.json() }
+    /// rien de ce qui porte une ombre ne bouge pendant la partie
+    fn ombres(&mut self) -> bool { std::mem::take(&mut self.ombres) } fn dessus(&self) -> Vec<usize> { vec![self.scenes.1] }
+    fn faits(&mut self) -> String { self.faits.json() }
     /// score montré, score, bulles, niveau, danger, alerte, angle, nuit, temps, tirs, meilleur coup, bulles dans la grappe
     fn tableau(&self) -> Vec<f64> { let g = &self.g; vec![g.vu.round(), g.score, g.n as f64, g.niveau as f64, g.danger, g.alerte, g.a, self.l.a.n[2], self.t, g.tirs as f64, g.meilleur as f64, g.g.m.len() as f64] }
 }
