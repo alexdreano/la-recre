@@ -1,0 +1,3 @@
+//! Photographie le jeu sans navigateur : cargo run --profile rapide -- photo dossier [secondes] [largeur hauteur] [jeu]. MOMENT=2 : la nuit ; ADRESSE=0.5 : celle du robot
+use tofu::*; use vivant::*;
+fn main() { let lu = |n: &str, d: f64| std::env::var(n).ok().and_then(|v| v.parse().ok()).unwrap_or(d); let h = std::env::args().nth(5).and_then(|v| v.parse().ok()).unwrap_or(840.); photographier("tofu", "complet", |f, a, joue| { let mut j = ouvrir(f, 7, false, a).unwrap(); j.haute(h, 1.); let n = lu("MOMENT", 0.) as usize; j.ciel(n); if joue { j.commencer(n); j.auto = Some(lu("ADRESSE", 1.)); } j }); }

@@ -92,11 +92,6 @@ const POSES = {
     const { creerGrenouille } = await import('../games/plouf/perso.js'), g = creerGrenouille(false); g.face('ok'); g.poser({ n: 0 });
     return { o: g.g, az: 16, el: 4, fond: '#3f8f2c', rond: '#e9f9b0', haut: .86 };
   },
-  async tofu(T) {
-    const { creerTofu } = await import('../games/tofu/tofu.js'), { creerCuisinier } = await import('../games/tofu/cuisinier.js'), t = creerTofu(), k = creerCuisinier().arms[0].bl.parent; t.F.g.scale.setScalar(1.3); t.face('ok'); cale((dt, x) => t.vivre(dt, x * .1, { v: 0, choc: 0, regard: .5 }), 40);
-    k.removeFromParent(); k.visible = true; k.position.set(1.22, 1.62, -.8); k.rotation.set(1.25, .0, .0); k.rotation.order = 'YXZ'; k.scale.setScalar(.66); k.rotation.set(PI / 2 - .35, -PI / 2, 0);
-    return { o: groupe(T, t.g, k), az: 16, el: 8, fond: '#d2403f', rond: '#ffb5a1', haut: .88 };
-  },
   async paf(T) {
     const { Joueur } = await import('../games/paf/perso.js'), j = new Joueur({ espece: 'panda', accent: '#ff9f1c', tenue: 'bandeau' }), b = (await import('./vignettes.js')).balle(); cale(dt => j.anime(dt, { vx: 0, vz: 0, arme: 0, coup: 0, joie: 0, pose: 1, regard: [0, 1.15, 3] }), 70); j.cl = 2; j.bouche.scale.set(1.1, 1, 1); j.tete.scale.multiplyScalar(1.15);
     b.scale.setScalar(.2); b.position.set(.68, 1.35, .15); return { o: groupe(T, j.g, b), az: -4, el: 3, coupe: .72, fond: '#465ed6', rond: '#dbe2ff', haut: .9 };
