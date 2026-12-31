@@ -41,11 +41,6 @@ const POSES = {
     b.nettoyer(); b.vetir('lunes', '#6a4fb0'); b.humeur = 'content'; b.regard.set(.4, 1.6, 6); d.scale.setScalar(.62); d.position.set(.4, .98, .66); d.rotation.z = -.15; b.corps.add(d); cale(dt => { b.clin = 9; b.bras.forEach(o => { o.force = new T.Vector3(o.s * .34 + .16, .82, .66); }); b.tick(dt); }, 60);
     return { o: b.g, az: 14, el: 4, coupe: .8, fond: '#e8704f', rond: '#ffe0c4', haut: .93, larg: .92 };
   },
-  async ouf(T) {
-    const { creerBete } = await import('../games/ouf/betes.js'), b = creerBete('dalmatien', { tenue: 'pompier' }), c = creerBete('chat', { petit: true });
-    b.hum = 'attend'; b.bras2 = 0; b.regard.set(-.2, 2.2, 1); b.clin = 9; cale(b.tick, 60); for (const q of b.bras) q.scale.y = 1.2; b.tete.scale.setScalar(1.14); c.hum = 'content'; c.bras2 = 0; cale(c.tick, 60); c.g.scale.setScalar(.6); c.g.position.set(0, 3.5, -.05); c.g.rotation.z = -.07;
-    return { o: groupe(T, b.g, c.g), az: 14, el: 3, coupe: .72, fond: '#2f7fd0', rond: '#d3ecff', haut: .94, larg: .9 };
-  },
   async clac(T) {
     const { Bete } = await import('../games/clac/joueurs.js'), { dos } = await import('../games/clac/dessins.js'), b = new Bete('souris', '#ff5f7a', false), g = groupe(T, b.g), f = new T.Shape(), w = .3, h = .34, r = .08;
     f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h);
