@@ -121,11 +121,6 @@ const POSES = {
     cale(dt => c.vivre(dt, { vise: V(1.2, 1, 5), camPos: V(1.8, 1.4, 6), actif: true }), 70);
     return { o: c.mesh, az: 26, el: 12, fond: '#e58a12', rond: '#fff0bd', haut: .94, larg: .82 };
   },
-  async cling(T) {
-    const { creerBete } = await import('../games/cling/bete.js'), b = creerBete('ecureuil', false), m = new T.Mesh(new T.SphereGeometry(.36, 48, 36), new T.MeshPhysicalMaterial({ color: '#2f8fe8', roughness: .05, clearcoat: 1, emissive: '#0a4aa0', emissiveIntensity: .35 })), r = new T.Mesh(new T.TorusGeometry(.345, .035, 14, 60), new T.MeshPhysicalMaterial({ color: '#fff6dc', roughness: .1, clearcoat: 1 }));
-    b.humeur('suit'); cale((dt, t) => b.vivre(dt, t, .5, 1.1), 40); m.position.set(-.86, .36, .5); r.position.copy(m.position); r.rotation.set(.9, .5, 0);
-    return { o: groupe(T, b.g, m, r), az: 8, el: 7, fond: '#2480ae', rond: '#d6f3ff', haut: .94, larg: .84 };
-  },
   async psst(T, R) {
     const { preparer } = await import('../games/psst/formes.js'); preparer(R, false); const { creerCoffre } = await import('../games/psst/objets.js'), c = creerCoffre(); c.remplir(5, true); cale((dt, t) => c.tick(dt, t, new T.Vector3(2, 3, 9)), 40);
     return { o: c.g, az: 20, el: 14, fond: '#6a45c4', rond: '#e9dcff', haut: .9, larg: .8, R: true };
