@@ -28,6 +28,8 @@ codegen-units = 1
 panic = "abort"
 [profile.rapide]
 inherits = "release"
+# comme les essais : sinon theatre et moteur seraient compilés deux fois sous le même nom, et se mélangeraient
+panic = "unwind"
 lto = "off"
 codegen-units = 64
 incremental = true
