@@ -138,6 +138,7 @@ export function creerBete(nom, { leger = false, tenue = '', robe = null, petit =
       tete.position.y = 1.32 + Math.sin(b.t * 2.2) * .02; sculptee?.anime(dt, { humeur: con ? 'joie' : HUMEURS[b.hum], saut: b.saut > 0 ? .4 : 0 });
       const P = POSE[b.bras2]; bras.forEach(q => { const z = q.s * P[0] + (b.hum === 'content' && b.bras2 === 0 ? Math.sin(b.t * 11) * .22 : 0); q.rotation.z = vers(q.rotation.z, z, 10, dt); q.rotation.x = vers(q.rotation.x, P[1] + Math.sin(b.t * 2.2 + q.s) * .03, 10, dt); }); queue.rotation.y = Math.sin(b.t * (b.hum === 'content' ? 9 : 2.4)) * .35;
     } };
+  b.nm = { g, tete, yeux, joie, sour, bouche, bras, pieds, queue, oy: yeux.children, sr: sour.children }; // pour le relevé
   b.jeter = () => { sculptee?.libere(); g.removeFromParent(); g.traverse(o => { o.geometry?.dispose(); }); };
   return b;
 }

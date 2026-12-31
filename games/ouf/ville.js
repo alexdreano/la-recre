@@ -112,7 +112,7 @@ export function creerVille(R, S, leger) {
     image.eclat = num(a.image.eclat, b.image.eclat); image.sat = num(a.image.sat, b.image.sat); mel(image.ombre, a.image.ombre, b.image.ombre); for (let i = 0; i < 3; i++) dir[i] = num(a.lampe[2][i], b.lampe[2][i]); chaud.intensity = 26 * borne(U.uNuit.value * 1.3 - .3); if (Math.abs(tE - t) > .2 || t === 1) { tE = t; reflets(); }
   }
   return {
-    n: 3, image, poudre, monter(i) { const g = new THREE.Group(); troncon(g, i, leger); g.visible = false; S.add(g); const h = [g]; faits.push(h); }, get heure() { return B; },
+    n: 3, image, poudre, nm: { voute, hemi, sol, solv: sol.target, contre, contrev: contre.target, chaud, terre, bord, rives, poudre, faits, uMont: voute.uMont, uO: poudre.u.uO, uEch: poudre.u.uEch }, monter(i) { const g = new THREE.Group(); troncon(g, i, leger); g.visible = false; S.add(g); const h = [g]; faits.push(h); }, get heure() { return B; },
     vers(h, sec) { if (h === B && t >= 1) return; if (sec) { A = t > .5 ? B : A; B = h; t = 0; tE = -1; this.vit = 1 / sec; } else { A = B = h; t = 1; tE = -1; } dirt = true; },
     vie(x, cam, dt) {
       if (t < 1) { t = Math.min(1, t + dt * this.vit); dirt = true; } if (dirt) { regler(); dirt = false; }
