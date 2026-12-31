@@ -13,6 +13,8 @@ const demander = D?.createRenderPipelineAsync; if (demander) {
   if (N) { N.tuyaux = new Map(); N.vus = new Set(); const R = GPURenderPassEncoder.prototype, f = R.setPipeline; R.setPipeline = function (t) { const c = N.tuyaux.get(t); if (c) N.vus.add(c); return f.call(this, t); }; }
 }
 /** le jeu veut dessiner avec ce programme : s'il attendait son tour, il passe devant */
+/** faut-il l'avoir pour la première image ? Oui aussi pour un programme absent de la liste */
+export const urgent = d => prets.get(cle(d))?.devant ?? true;
 export const presser = d => { if (d.layout && d.layout !== 'auto') prets.get(cle(d))?.lancer(); };
 
 let inscrire, traduits = Promise.resolve(); /** un jeu qui dessine dès sa construction (cadeaux de Pfiou, vignettes de Froufrou : `attendre` dans sa liste) attend ici ses programmes, 6 s au plus : chacun de ceux qui manquent arrêterait la page */
@@ -35,7 +37,7 @@ async function traduire(a, L) {
   const A = atelier(a, L), tour = () => new Promise(r => setTimeout(r));
   // tous inscrits d'un coup : le jeu peut les demander très tôt. Chacun n'est préparé qu'au moment de se traduire
   const ajouter = t => { const c = A.cle(t); if (prets.has(c)) return null; let dire; const x = { p: new Promise(r => { dire = r; }), lancer() { x.lancer = () => { }; try { dire(demander.call(a, A.lire(t))); } catch (e) { dire(Promise.reject(e)); } } }; x.p.catch(() => { }); prets.set(c, x); return x; };
-  const [devant, derriere] = ranger(L, doigts()).map(l => l.map(ajouter).filter(Boolean)); const prets1 = Promise.allSettled(devant.map(x => x.p)); if (L.attendre) traduits = prets1; inscrire();
+  const [devant, derriere] = ranger(L, doigts()).map(l => l.map(ajouter).filter(Boolean)); for (const x of derriere) x.devant = false; const prets1 = Promise.allSettled(devant.map(x => x.p)); if (L.attendre) traduits = prets1; inscrire();
   // par petits lots : la page, elle, continue de vivre. Un refus ne se voit pas : le jeu redemandera le sien
   const lot = l => { a.pushErrorScope('validation'); for (const x of l) x.lancer(); a.popErrorScope().catch(() => { }); };
   for (let i = 0; i < devant.length; i += 12) { lot(devant.slice(i, i + 12)); await tour(); }
