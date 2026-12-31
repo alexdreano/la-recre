@@ -75,7 +75,7 @@ async function construire(root, leger, nom, { reglages: D, monter }, cuit = null
   const anime = await monter({ S, R, cam, mk, env, dome, loin, leger, lueur, metal, sols, cuit: !!cuit, eau(y) { return (miroir = creerMiroir(R, S, cam, y, leger)).uni; } });
   let q = 1, net = 26; const size = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.2e6 : 3.1e6) / (w * h))) * q, a = Math.floor(w * r), c = Math.floor(h * r); R.setPixelRatio(r); R.setSize(w, h, false); img.taille(a, c); miroir?.taille(a, c); U.uH.value = c; cam.aspect = w / h; cam.updateProjectionMatrix(); }; essai.size = size; size(); addEventListener('resize', size);
   // le décor cuit, puis une image d'essai : une carte graphique qui le refuse se voit ici, avant la partie
-  if (cuit) { cuit.poserDecor(S, cuit, planche()); cuit.ombrer(sols, cuit.ombre, cuit.zone); const g = R.getContext(); while (g.getError()); cam.position.set(0, 5.7, 16.6); cam.lookAt(0, 1.1, .4); R.shadowMap.needsUpdate = true; miroir?.voir(); img.rendre(S, cam, net, D.image); if (casse || g.getError()) throw new Error('image refusée'); }
+  if (cuit) { cuit.poserDecor(S, cuit, planche()); cuit.ombrer(sols, cuit.ombre, cuit.zone); const g = R.getContext(); while (g.getError()); cam.position.set(0, 5.7, 16.6); cam.lookAt(0, 1.1, .4); await traduireAvant(R, S, cam, img.A); R.shadowMap.needsUpdate = true; miroir?.voir(); img.rendre(S, cam, net, D.image); if (casse || g.getError()) throw new Error('image refusée'); }
   const vue = V(1e3);
   return { R, S, cam, nom, reglages: D, lueur, sols, cuit: !!cuit, get casse() { return casse; },
     // choc : 'sol' ou 'mur' ; la vitre ondule, le sol poudroie
