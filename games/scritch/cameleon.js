@@ -41,7 +41,7 @@ export function creerCameleon() {
   const pts = []; for (const [x, y, z] of [[.6, .02, .4], [.6, .02, -.75], [.45, .9, -.1], [.45, 1.25, .1], [.3, .9, .55], [.3, .3, .5], [.35, .4, -.8]]) pts.push(x, y - .5, z, -x, y - .5, z); pts.push(-1.05, -.45, -.9, -1.05, -.3, -.4);
   corps.position.y = -.5;
 
-  const o = { id: 'cameleon', type: 'cameleon', mesh: g, corps, tete, yeux, langue: lg, bouche, teinte, dim: [1.4, 1.1, 1.5], forme: P => P.ColliderDesc.convexHull(new Float32Array(pts.map(v => v * (o.ech || 1)))), dens: .6, frot: .7, reb: .25, amA: 1.4, son: 'mou', ton: 4, sommeil: 0, cache: 0, peur: 0, joie: 0, ecr: 0, vEcr: 0 };
+  const o = { id: 'cameleon', type: 'cameleon', mesh: g, corps, tete, yeux, langue: lg, bouche, teinte, reglages: { teinte, autre, onde, neuve }, dim: [1.4, 1.1, 1.5], forme: P => P.ColliderDesc.convexHull(new Float32Array(pts.map(v => v * (o.ech || 1)))), dens: .6, frot: .7, reb: .25, amA: 1.4, son: 'mou', ton: 4, sommeil: 0, cache: 0, peur: 0, joie: 0, ecr: 0, vEcr: 0 };
   let clin = 2, tL = null, T = 0, couleur = '#2fae62', bille = 0, dansT = 0; const tmp = V(), q2 = new THREE.Quaternion();
   o.colorer = (c, force) => { if (c === couleur && !force) return; if (onde.value < 1.8) teinte.value.copy(neuve.value); couleur = c; neuve.value.set(c); { const h = {}; neuve.value.getHSL(h); if (h.l < .05) neuve.value.setHSL(h.h, .3, .055); } onde.value = 0; o.vEcr = -3; };
   o.tirer = (but, fin) => { if (tL) return false; tL = { t: 0, but: but.clone(), fin }; return true; }; o.danser = (d = 1.4) => { dansT = d; }; o.bondir = f => { o.vEcr = f; };

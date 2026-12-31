@@ -96,5 +96,5 @@ export function creerScene(canvas, tactile) {
     par.x += (px - par.x) * Math.min(1, dt * 3); par.y += (py - par.y) * Math.min(1, dt * 3); cam.position.set(base.x + par.x * .16, base.y, base.z - par.y * .16); cible.set(par.x * .1, 0, -par.y * .05); cam.lookAt(cible);
     if (bouge) R.shadowMap.needsUpdate = true; R.render(S, cam);
   }
-  return { R, S, cam, cadrer, sur, dedans, heure, rendre, sol, ray, table, get dpr() { return dpr; }, affiner(k) { dpr = dpr0 * k; R.setPixelRatio(dpr); }, bas: Math.min(1, 1 / dpr0) };
+  return { releve: () => ({ rebord, lune, hemi, fenetre: masque.texture }), R, S, cam, cadrer, sur, dedans, heure, rendre, sol, ray, table, get dpr() { return dpr; }, affiner(k) { dpr = dpr0 * k; R.setPixelRatio(dpr); }, bas: Math.min(1, 1 / dpr0) };
 }
