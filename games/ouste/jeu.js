@@ -2,14 +2,14 @@
 import { creerFinesse } from '../../commun/rendu/finesse.js';
 import { E, bouton } from './cadre.js';
 import { audio } from './son.js';
-import { PI, rnd, mel, doux, borne } from './formes.js';
+import { THREE, PI, rnd, mel, doux, borne } from './formes.js';
 import { creerMonde } from './monde.js';
 import { creerEffets } from './effets.js';
 import { creerAccessoires } from './accessoires.js';
 import { creerMusique } from './musique.js';
 import { Bete as Pantin, coiffer } from './betes.js';
 import { peintre } from '../../commun/rendu/peintre.js';
-import { Ronchon } from './ronchons.js';
+import { Ronchon, ESPECES } from './ronchons.js';
 import { PAS, chemin } from './terrain.js';
 import { HEROIQUES, RONCHONNEURS, MANIES } from './gestes.js';
 import { GESTES, HEROS, RONCHONS, BESOINS, ETATS, MAX, BIEN, PLACES, juger } from './regles.js';
@@ -363,7 +363,16 @@ export function start(root, { best, garder, tactile, done }) {
     etat: st, bilan: () => ({ score: P?.calmes || 0, choix: ['tranquille', 'normal', 'corse'][P?.durete ?? 1], gagne: st() === 'end' }), pause, reprendre, sonNeuf() { musique?.neuf(); },
     destroy() { fini = true; cancelAnimationFrame(raf); removeEventListener('keydown', clavier); removeEventListener('resize', tourne); musique?.arret(); M?.destroy(); ui.remove(); },
     // essais : sim(secondes, adresse) joue tout seul ; vis.fige arrête l'affichage, image() en dessine une ; aller(pays, étape) ouvre une partie toute prête
-    dbg: { vis, pretA, begin, A, get M() { return M; }, get G() { return G; }, get R() { return R; }, get P() { return P; }, get combat() { return combat; }, get phase() { return ui.dataset.ph; }, vue: c.vue, c, soleil(v) { soleil = soleilBut = v; },
+    dbg: { lieux: Object.keys(PAYS),
+      // pour la version Rust : ce qui est commun, puis chaque pays (outils/scene-test/vivant/relever.mjs)
+      async releve(lieu) {
+        await pretA; vis.fige = true; const c = v => new THREE.Color(v).toArray(); if (lieu) { M.ouvrir(await PAYS[lieu]()); const S = new THREE.Scene(), p = M.pays, A = M.lieu.noms; M.voute.removeFromParent(); S.add(M.g); return { feuilles: false, scenes: { lieu: S }, noms: { decor: M.g, ...A }, plus: { temps: Object.fromEntries(Object.entries(p.TEMPS).map(([k, l]) => [k, l.map(c)])), force: M.F, astre: p.ASTRE || [.55, .34, -1], air: [M.airs()[0], ...M.airs().slice(1).map(c)], fumees: M.lieu.fumees.map(f => [f.x, f.y, f.z]) } }; }
+        M.voute.removeFromParent(); M.g.removeFromParent(); for (const h of Object.values(corps)) h.b.g.removeFromParent(); for (const b of bornes) b.removeFromParent(); const cache = g => { g.visible = false; M.S.add(g); return g; }, amis = {}, eux = {}, objets = {};
+        for (const [id, H] of Object.entries(HEROS)) { const b = new Bete(H.espece, H.coul, leger); b.anime(.1, {}); cache(b.g); amis[id] = { g: b.g, corps: b.corps, tete: b.tete }; } for (const id of ESPECES) { const r = new Ronchon(id, leger); r.anime(.1, {}); cache(r.g); eux[id] = r.noms; }
+        for (const n of acc.sortes) { const o = acc.lot(n)[0]; objets[n] = { g: o, ...o.userData.noms }; } const coffre = acc.coffre(), etal = acc.etal(), borne = acc.borne(); for (const o of [coffre, etal, borne]) cache(o);
+        return { feuilles: true, scenes: { jeu: M.S }, cameras: { cam: M.cam }, textures: { notes: ['#e84f9a', '#7a5cf0', '#ff9a2a'].map(q => fx.mot('♪', q)) }, noms: { lampes: M.noms, amis, eux, objets, coffre: { g: coffre, couvercle: coffre.children[1], lueur: coffre.children[2] }, etal, borne: { g: borne, avant: borne.children[1], apres: borne.children[2] }, bulles: acc.bulles, fx: fx.noms }, plus: { mesures: Object.fromEntries(ESPECES.map(id => { const D = new Ronchon(id, true).D; return [id, { haut: D.haut, r: D.r || .55, chef: !!D.chef, vis: D.vis, fl: D.fl?.[3] || 1, fume: D.fume || null, pierre: !!D.pierre }]; })) } };
+      },
+      vis, pretA, begin, A, get M() { return M; }, get G() { return G; }, get R() { return R; }, get P() { return P; }, get combat() { return combat; }, get phase() { return ui.dataset.ph; }, vue: c.vue, c, soleil(v) { soleil = soleilBut = v; },
       // une partie au début de cette étape, avec le niveau, les amis, les pouvoirs et les objets qu'on aurait
       partie(ch = 0, n = 0, durete = 1) { const p = A.partieNeuve(durete); for (let k = 0; k < ch * N + n; k++) { const e = etape(k / N | 0, k % N); if (e.arrive) A.rejoindre(p, e.arrive); if (e.combat) for (const id of A.gagner(p, e).eleves) { const L = A.proposer(p, id); if (L[0]) A.apprendre(p, id, L[0]); } if (e.butin || e.genre === 'coffre') { const o = A.butin(p, e.c)[0]; if (o) { p.sac.push(o); A.porter(p, OBJETS[o].pour || p.equipe[k % p.equipe.length], o); } } p.fait = p.ici = k + 1; p.vu[k] = 1; } return p; }, aller(ch, n, dur) { return begin(this.partie(ch, n, dur)); },
       sim(s, adresse) { vis.auto = adresse; for (let t = 0; t < s && st() === 'play'; t += 1 / 30) tick(1 / 30); vis.auto = undefined; return { st: st(), ph: ui.dataset.ph, fait: P.fait, niveau: P.niveau, calmes: P.calmes, pv: G.map(h => h.d.pv) }; }, avance(s) { for (let t = 0; t < s; t += 1 / 30) tick(1 / 30); }, image() { M.rendre(T, 1, px); },

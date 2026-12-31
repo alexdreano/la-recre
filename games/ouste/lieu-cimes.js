@@ -38,5 +38,5 @@ export function monter(o) {
   for (const x of [8, 18, 42, 54, 72, 80, 92, 106]) { const z = chemin(x) - 3.3, y = sol(x, z) - .05; L.push(pose(peint(tour([[0, 0], [.2, 0], [.18, .1], [.075, .2], [.06, 1.35], [.17, 1.42], [.17, 1.48], [0, 1.5]], 18), '#6a4656'), x, y, z), pose(peint(boule(.2, 14), '#ffffff'), x, y + 2.02, z, 0, [1, .45, 1])); const [m, l] = lanterne(x, y + 1.48, z, .62, '#4a3450', '#ffcf80'); L.push(m); D.push(l); H.push(V(x, y + 1.68, z)); }
   const E = [], K = []; hameau(E, K, 20, 5.4, -58, 1.9, 7, '#fff6ff', '#b8705a'); hameau(E, K, 96, 5.6, -60, 2, 7, '#fff6ff', '#a8645a'); A.loin(E, K);
   A.finir({ halo: '#ffb060', th: 1.8 }); const vent = flotte(leger, 260, ['#ffffff', '#e4ecff'], { taille: .09, v: [-2.2, -1.5, .2], ond: .5, forme: 0, alpha: .95 }, 1, 0), doux1 = flotte(leger, 150, ['#ffffff', '#ffe4ee'], { taille: .1, v: [.15, -.45, .1], ond: .6, forme: 0, alpha: .95 }, .2, 1); g.add(vent, doux1);
-  return { fumees, anime(T, x, gai) { vent.suivre(x, gai); doux1.suivre(x, gai); A.eclairer(gai); } };
+  return { fumees, noms: { suit: [vent, doux1], lampes: A.lampes, lum: A.lampes?.material, feux: A.feux }, anime(T, x, gai) { vent.suivre(x, gai); doux1.suivre(x, gai); A.eclairer(gai); } };
 }

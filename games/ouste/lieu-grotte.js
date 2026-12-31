@@ -40,5 +40,5 @@ export function monter(o) {
   // les cristaux : lisses, éclairés de l'intérieur
   const mx = enRust(greffe(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .12, clearcoat: 1, envMapIntensity: 1.5, flatShading: true }), { uni: { uGai: U.uGai }, entete: 'uniform float uGai;', sortie: 'float fx=1.-max(dot(normalize(cameraPosition-vM),normal),0.); outgoingLight+=diffuseColor.rgb*(.22+.55*uGai+.12*sin(uT*1.3+vM.x*.7))*(.6+.8*fx);' }), 'ordinaire', { motif: 6, r1: [.22, .55, .12] }); A.par(X, q => { q.computeVertexNormals(); mk(q, mx); });
   A.finir({ chapeau: matChapeau, halo: '#9fd8ff', th: 2 }); const poudre = flotte(leger, 150, ['#8ff4ff', '#ffb0f0', '#fff0c0'], { taille: .07, v: [.08, .12, .05], ond: .8, lueur: .9, alpha: .95 }, .35), gouttes = flotte(leger, 40, ['#bfe4ff'], { taille: .05, v: [0, -2.4, 0], ond: .05, lueur: .4, alpha: .8 }, 1, .3); g.add(poudre, gouttes);
-  return { fumees: [], anime(T, x, gai) { poudre.suivre(x, gai); gouttes.suivre(x, gai); A.eclairer(gai); } };
+  return { fumees: [], noms: { suit: [poudre, gouttes], lampes: A.lampes, lum: A.lampes?.material, feux: A.feux }, anime(T, x, gai) { poudre.suivre(x, gai); gouttes.suivre(x, gai); A.eclairer(gai); } };
 }

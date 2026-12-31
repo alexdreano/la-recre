@@ -33,5 +33,5 @@ export function monter(o) {
   const E = [], K = []; montgolfiere(E, K, 8, 9.5, -46, 3.2, '#ff6a7a', '#fff0dc'); montgolfiere(E, K, 44, 12, -60, 3.6, '#ffb52e', '#ff7a5a'); montgolfiere(E, K, 74, 8.6, -44, 2.8, '#5a9af0', '#fff0dc'); montgolfiere(E, K, 104, 12, -64, 3.8, '#a86af0', '#ffd0e4'); A.loin(E, K);
   const mn = matiere({ roughness: 1, envMapIntensity: .75 }, { normale: 'normal=normalize(normal+.35*vec3(bn(vM.xy*5.+vM.z)-.5,bn(vM.yz*5.+vM.x)-.5,bn(vM.zx*5.)-.5));', sortie: 'vec3 vv=normalize(vM-cameraPosition); outgoingLight+=uSol*pow(max(dot(vv,uAstre),0.),3.)*.22+diffuseColor.rgb*uBas*.10;' }); A.par(N, q => mk(q, mn, 0, 0, 0, false));
   A.finir({ halo: '#ffd070' }); const pluie = bruine(leger), pet = flotte(leger, 90, ['#ffd0e8', '#ffffff', '#ffe4a8'], { taille: .11, v: [.5, -.3, .1], ond: .7, forme: 1 }, 0), or = flotte(leger, 100, ['#fff0b0', '#ffffff'], { taille: .07, v: [.2, .15, .05], ond: .6, lueur: .7, alpha: .9 }, .15); g.add(pluie, pet, or);
-  return { fumees: [], anime(T, x, gai) { for (const q of [pluie, pet, or]) q.suivre(x, gai); A.eclairer(gai); } };
+  return { fumees: [], noms: { suit: [pluie, pet, or], lampes: A.lampes, lum: A.lampes?.material, feux: A.feux }, anime(T, x, gai) { for (const q of [pluie, pet, or]) q.suivre(x, gai); A.eclairer(gai); } };
 }

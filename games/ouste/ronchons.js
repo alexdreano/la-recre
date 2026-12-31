@@ -56,6 +56,7 @@ export class Ronchon {
     /* petits bras */
     this.bras = []; if (D.bras) { const [co, x, y, r] = D.bras; for (const s of [-1, 1]) { const b = new THREE.Group(); b.position.set(s * x, y, .06); maille(fusion([F(tige([[0, 0, 0], [s * r * 1.8, -r * .9, r * .5], [s * r * 2.6, -r * 2.8, r * 1.4]], r, r * .8, 12, 12, 1.05), co), F(boule(r * 1.25, 16), co, [s * r * 2.7, -r * 3.1, r * 1.6])]), D.pierre ? enRust(greffe(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 }), { couleur: 'diffuseColor.rgb*=.84+.3*bf(vM.xy*5.+vM.z*4.);' }), 'ordinaire', { motif: 5 }) : cire(), b); b.userData.s = s; c.add(b); this.bras.push(b); } }
     this.fleur = maille(eclose(D.fl?.[0] || '#ff9fc0'), mat(), c); this.fleur.position.set(D.fl?.[1] || 0, D.haut - (D.fl?.[2] ?? .08), 0); this.fleur.scale.setScalar(.001); this.tf = D.fl?.[3] || 1;
+    this.lum = lum; this.noms = { g, corps: c, visage: v, yeux: this.yeux, oeils: this.yeux.children, joie: this.joie, sour: this.sour.children, moue: this.moue, bouche: bo, bras: this.bras, fleur: this.fleur, mou: D.mou, joues: this.joue, ...D.noms && { corps_: D.noms } };
     this.T = rnd(0, 9); this.cl = 2; this.p = { sq: 1, f: 0, bo: .1, rx: 0, rz: 0, br: 0, y: 0, ti: 0, ch: 0 };
   }
   // d : { humeur : 'grogne', 'joie', 'chatouille', 'etonne', 'touche', 'prepare' ; vite : il se déplace ; saut ; sq }
