@@ -18,10 +18,6 @@ const POSES = {
     const { Ronchon } = await import('../games/ouste/ronchons.js'), r = new Ronchon('bougonnet'); cale(dt => r.anime(dt, { humeur: 'grogne' }), 24);
     return { o: r.g, az: 12, el: 5, fond: '#f08a24', rond: '#ffe6b8', haut: .9, larg: .92 };
   },
-  async chut(T, R) {
-    const { creerChat } = await import('../games/chut/chat.js'), c = creerChat(0); c.cache(false); cale(dt => c.pose(dt, { v: 0, saut: -1, assis: 1, regard: .2, haut: .1, peur: .35 }));
-    return { o: c.g, az: 14, el: 5, coupe: .68, fond: '#3a69c2', rond: '#cfe4ff', larg: .9, haut: .88, dx: .04 };
-  },
   async zou(T) {
     const { creerAvion } = await import('../games/zou/avion.js'), a = creerAvion(['#f0509a', '#ffcfe4']); a.tick(0, .5, 0); a.g.rotation.set(.1, 0, .3);
     return { o: a.g, az: 52, el: 38, fond: '#1fa583', rond: '#a9ecd2', ombre: .35, larg: .84 };
