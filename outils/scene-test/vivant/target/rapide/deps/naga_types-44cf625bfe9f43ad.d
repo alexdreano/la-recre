@@ -1,0 +1,10 @@
+/Users/vincent/GIT/Appmoi/la-recre.worktrees/trois-jeux-rust/outils/scene-test/vivant/target/rapide/deps/naga_types-44cf625bfe9f43ad.d: /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/lib.rs /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/glsl.rs /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/hlsl.rs /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/msl.rs /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/spv.rs /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/wgsl.rs
+
+/Users/vincent/GIT/Appmoi/la-recre.worktrees/trois-jeux-rust/outils/scene-test/vivant/target/rapide/deps/libnaga_types-44cf625bfe9f43ad.rmeta: /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/lib.rs /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/glsl.rs /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/hlsl.rs /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/msl.rs /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/spv.rs /Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/wgsl.rs
+
+/Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/lib.rs:
+/Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/glsl.rs:
+/Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/hlsl.rs:
+/Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/msl.rs:
+/Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/spv.rs:
+/Users/vincent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/naga-types-31.0.1/src/wgsl.rs:

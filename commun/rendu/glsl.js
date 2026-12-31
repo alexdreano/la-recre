@@ -76,13 +76,13 @@ const MATRICES = [['mat4', 'modelMatrix'], ['mat4', 'modelViewMatrix'], ['mat4',
 const sources = new WeakMap(), faits = new Map(); let numero = 0;
 
 /** le GLSL d'une matière, retouches comprises, et ses réglages vivants */
-function source(m) {
+export function source(m) {
   let s = sources.get(m); if (s && s.version === m.version) return s; const type = m.isShaderMaterial ? null : m.isMeshPhysicalMaterial || m.isMeshStandardMaterial ? 'physical' : m.isMeshBasicMaterial ? 'basic' : m.isMeshLambertMaterial ? 'lambert' : m.isMeshPhongMaterial ? 'phong' : m.isMeshToonMaterial ? 'toon' : m.isPointsMaterial ? 'points' : m.isSpriteMaterial ? 'sprite' : m.isShadowMaterial ? 'shadow' : m.isMeshNormalMaterial ? 'normal' : 'basic';
   const sh = m.isShaderMaterial ? { uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader } : { uniforms: {}, vertexShader: THREE.ShaderLib[type].vertexShader, fragmentShader: THREE.ShaderLib[type].fragmentShader };
   m.onBeforeCompile?.(sh, { rust: true, capabilities: { isWebGL2: true } }); s = { version: m.version, type, sh, U: { ...sh.uniforms } }; sources.set(m, s); return s;
 }
 const val = (m, k) => { const v = m[k]; return v?.isTexture ? v.image ? v : null : v; };
-function reglage(m, s, n) { // la valeur d'un réglage : celui du programme, sinon celui de la matière
+export function reglage(m, s, n) { // la valeur d'un réglage : celui du programme, sinon celui de la matière
   const u = s.U[n]; if (u && 'value' in u) return u.value; if (n === 'diffuse') return m.color; if (n === 'zMapUv') { const t = m.map || m.normalMap || m.roughnessMap || m.emissiveMap || m.bumpMap || m.alphaMap; if (!t) return IDENTITE; if (t.matrixAutoUpdate) t.updateMatrix(); return t.matrix; }
   if (n === 'emissive') return m.emissive && _c.copy(m.emissive).multiplyScalar(m.emissiveIntensity ?? 1); if (n === 'zVernis') return _v2.set(m.clearcoat || 0, m.clearcoatRoughness || .06); if (n === 'zLisere') return m.userData.lisere ?? .3; if (n === 'envMapIntensity') return m.transparent ? Math.min(1, m.envMapIntensity ?? 1) : Math.min(2, m.envMapIntensity ?? 1); /* le ciel du moteur est lisse : poussé comme un studio plein de lampes, il blanchirait un verre */ if (n === 'size') return m.size; if (n === 'scale') return (document.querySelector('#scene canvas')?.height || innerHeight) / 2; return val(m, n);
 }
