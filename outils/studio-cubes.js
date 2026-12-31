@@ -34,11 +34,6 @@ const POSES = {
     b.cl = 9; cale(dt => b.anime(dt, { mains: [[-.62, 1.5, .5], [.3, .5, .62]], calme: 1 }), 60); for (let i = 0; i < 3; i++) { const o = new T.Mesh(c, m), a = (i - 1) * .3; o.position.set(.34 + a * .66, .66 - Math.abs(a) * .1, .7 - i * .035); o.rotation.z = -a; o.scale.setScalar(.66); g.add(o); }
     return { o: g, az: 8, el: 4, coupe: .82, fond: '#5a62d8', rond: '#dcdcff', haut: .92, larg: .9 };
   },
-  async bim(T) {
-    const { Bete, Oiseau } = await import('../games/bim/betes.js'), b = new Bete('panda', 0), o = new Oiseau(0); cale(dt => o.anime(dt, {}), 60); o.ailes.forEach(w => { w.rotation.z = w.userData.s * 1.25; });
-    cale(dt => b.anime(dt, { h: .16, pieds: [[-.36, -.16, .2, .2], [.36, -.16, .2, .2]], mains: [[-.42, 1.0, .1], [.42, 1.0, .1]], humeur: 'joie', calme: 1, tete: [0, 0, 0], vite: 22 }), 60); b.g.position.set(0, .98, -.02);
-    return { o: groupe(T, o.g, b.g), az: 12, el: 4, fond: '#1a9fb4', rond: '#c9f4f6', haut: .93, larg: .9 };
-  },
   async dring(T) {
     const { creerPeuple } = await import('../games/dring/peuple.js'), { CLIENTS } = await import('../games/dring/betes.js'), { modele } = await import('../games/dring/biens.js'), g = new T.Group(), p = creerPeuple(g, false, 0), i = CLIENTS.indexOf('koala'), cam = new T.PerspectiveCamera(); p.monter(i); cam.position.set(0, 1, 4); cam.updateMatrixWorld();
     const k = { espece: 'koala', x: 0, z: 0, cap: 0, va: 0, t: 1.2, chapeau: 8, tenue: 4, teinte: '#e8604c', geste: 'porte', joie: 1 }; cale((dt, t) => p.vivre([k], dt, t, cam), 60); let y = .5; for (const [b, h, r] of [['pain', .17, .2], ['fromage', .2, 0], ['tomate', .2, .1]]) { const m = modele(b); m.position.set(.0, y, .6); m.rotation.y = r; g.add(m); y += h; }
