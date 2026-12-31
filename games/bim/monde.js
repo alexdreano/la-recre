@@ -31,7 +31,7 @@ export function creerMonde(root, leger) {
   const size = () => { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, r = Math.min(devicePixelRatio, leger ? 1.75 : 2, Math.sqrt((leger ? 1.15e6 : 3.6e6) / (w * h))) * q; W = w; H = h; R.setPixelRatio(r); R.setSize(w, h, false); img.taille(Math.floor(w * r), Math.floor(h * r)); }; size(); addEventListener('resize', size);
   const v1 = V(), u1 = V();
   return {
-    R, S, cams, lueur, leger, U, eau: (l, ...a) => outils(l, l.g).eau(...a),
+    lampes: { hemi, sol, contre, face }, lieux, R, S, cams, lueur, leger, U, eau: (l, ...a) => outils(l, l.g).eau(...a),
     get lieu() { return L; }, get w() { return W; }, get h() { return H; },
     // va dans un lieu ; coin : une partie du lieu montée à la demande (la piste, la pente…)
     aller(nom, coin) {

@@ -83,7 +83,7 @@ export class Tube {
     this.n = n; this.k = k; this.ref = ref; const N = (n + 1) * (k + 1), g = this.g = new THREE.BufferGeometry(), ix = []; for (const a of ['position', 'normal', 'color']) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.attributes.position.setUsage(THREE.DynamicDrawUsage); g.attributes.normal.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = i * (k + 1) + j, b = a + k + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); } g.setIndex(ix);
     const q = C(0), c = g.attributes.color, r = new Float32Array(N * 4); for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) { const f = j / k * 2 * PI, e = i * (k + 1) + j; couleur(q, i / n, Math.cos(f), Math.sin(f)); c.setXYZ(e, q.r, q.g, q.b); r.set([Math.cos(f) * gros, Math.sin(f) * gros, i / n * long, doux(0, .05, i / n)], e * 4); } g.setAttribute('grain', new THREE.BufferAttribute(r, 4)); // place des poils
-    this.m = new THREE.Mesh(g, mat); this.m.castShadow = this.m.receiveShadow = true; this.m.frustumCulled = false; this.c = new Float32Array((n + 1) * 4);
+    g.userData.tube = true; this.m = new THREE.Mesh(g, mat); this.m.castShadow = this.m.receiveShadow = true; this.m.frustumCulled = false; this.c = new Float32Array((n + 1) * 4);
   }
   forme(P) {
     const { n, k, c } = this, p = this.g.attributes.position.array, no = this.g.attributes.normal.array, m = P.length - 1, [rx, ry, rz] = this.ref;
@@ -100,7 +100,7 @@ export class Tube {
 /* ── Fourrure : la forme est redessinée en couches de plus en plus larges, trouées comme des poils (un seul dessin par morceau) ── */
 export function fourrure(mesh, { long = .045, dens = 90, couches = 14, peigne = [0, -.4, 0] } = {}) {
   const src = mesh.geometry, g = new THREE.InstancedBufferGeometry(); g.index = src.index; for (const k of ['position', 'normal', 'color', 'grain']) g.setAttribute(k, src.attributes[k]);
-  g.setAttribute('couche', new THREE.InstancedBufferAttribute(hauteurs(couches), 1)); g.instanceCount = couches;
+  g.setAttribute('couche', new THREE.InstancedBufferAttribute(hauteurs(couches), 1)); g.instanceCount = couches; if (src.userData.tube) g.userData.tube = true;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, envMapIntensity: .7, alphaToCoverage: true });
   greffe(m, { sortie: LISERE, uni: { uP: { value: new THREE.Vector2(long, dens) }, uG: { value: V(...peigne) } }, enteteV: 'attribute float couche; attribute vec4 grain; varying float vC; varying vec4 vG; uniform vec2 uP; uniform vec3 uG;', sommet: 'vC=couche; vG=grain; vec3 po=(normalize(normal+1e-5)+uG*couche*couche)*couche*uP.x*grain.w; transformed+=po; mo.xyz+=po;',
     entete: 'varying float vC; varying vec4 vG; uniform vec2 uP; vec3 hp(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453); }',

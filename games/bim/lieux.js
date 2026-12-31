@@ -38,7 +38,7 @@ const fete = {
     // montgolfières
     const bal = [[-17, 14, -62, 3.2, '#ff6a5a'], [15, 19, -84, 4, '#22b8b0'], [34, 11, -70, 2.6, '#ffc24a'], [-38, 22, -110, 4.4, '#b06adf']].map(([x, y, z, s, c]) => { const o = mk(fusion([peint(tour([[0, -1.25], [.24, -1.2], [.52, -.75], [.9, -.1], [1, .38], [.86, .86], [.5, 1.2], [0, 1.32]], 40), c, (q, a, b, d) => { if (Math.sin(Math.atan2(a, d) * 8) > 0) q.lerp(C('#fff0dc'), .85); }), pose(peint(tour([[0, -.16], [.17, -.16], [.2, .13], [.17, .13], [0, .1]], 14), '#9a5f3c'), 0, -1.72, 0), ...[0, 1, 2, 3].map(i => peint(tuyau([[Math.cos(i * 1.57) * .17, -1.6, Math.sin(i * 1.57) * .17], [Math.cos(i * 1.57) * .25, -1.18, Math.sin(i * 1.57) * .25]], .012, 2, 4), '#7a4a3a'))]), matiere({ roughness: .7 }), x, y, z, false); o.scale.setScalar(s); o.receiveShadow = false; o.userData.y = y; return o; });
     g.add(air(leger ? 60 : 130, [-11, 11, .1, 6, -13, 6], ['#ffd0e0', '#ff9fc0', '#fff0f4'], { taille: .1, v: [.35, -.3, .1], ond: .5, forme: 1 }), air(leger ? 30 : 70, [-10, 10, .2, 5, -12, 5], ['#ffe0a0'], { taille: .07, v: [.05, .08, .03], ond: .7, lueur: 1, alpha: .8 }));
-    return T => { bal.forEach((o, i) => { o.position.y = o.userData.y + Math.sin(T * .3 + i * 2) * .6; o.rotation.y = T * .06 + i; }); };
+    g.userData.noms = { bal }; g.userData.y = bal.map(o => o.userData.y); return T => { bal.forEach((o, i) => { o.position.y = o.userData.y + Math.sin(T * .3 + i * 2) * .6; o.rotation.y = T * .06 + i; }); };
   },
   coins: { place({ g, mk, leger, lueur }) {
     // dallage en éventail
@@ -60,7 +60,7 @@ const fete = {
     g.add(J.planter({ mk })); mk(fusion(L), matiere({ roughness: .75, side: THREE.DoubleSide })); mk(fusion(D), lumiere(1.35), 0, 0, 0, false); g.add(halos(H, lueur, '#ffb070', 1.15, .34));
     // ballons attachés aux étals
     const ba = []; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const o = new THREE.Group(), c = ['#ff5a6e', '#ffc83a', '#2ec4b6', '#c77dff'][(i + (s > 0 ? 2 : 0)) % 4]; const b = new THREE.Mesh(peint(tour([[0, -.4], [.03, -.38], [.02, -.34], [.16, -.2], [.27, .02], [.27, .16], [.2, .3], [0, .37]], 28), c), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .18, clearcoat: .9 })); b.castShadow = true; o.add(b, new THREE.Mesh(peint(tuyau([[0, -.38, 0], [.03, -.9, 0], [-(i - 1.5) * .22 * 0, -1.5, 0]], .008, 8, 4), '#fff'), matiere())); o.position.set(s * 6.9 + (i - 1.5) * .34, 3.1 + (i % 2) * .4, -4.7 - (i % 3) * .2); o.userData = { x: o.position.x, y: o.position.y, i }; g.add(o); ba.push(o); }
-    return T => { for (const o of ba) { const u = o.userData; o.rotation.z = Math.sin(T * 1.1 + u.i * 1.7 + u.x) * .13; o.position.y = u.y + Math.sin(T * 1.4 + u.i + u.x) * .05; } };
+    g.userData.noms = { ba }; g.userData.y = ba.map(o => [o.userData.x, o.userData.y, o.userData.i]); return T => { for (const o of ba) { const u = o.userData; o.rotation.z = Math.sin(T * 1.1 + u.i * 1.7 + u.x) * .13; o.position.y = u.y + Math.sin(T * 1.4 + u.i + u.x) * .05; } };
   } },
 };
 
@@ -91,7 +91,7 @@ const pre = {
       g.add(J.planter({ mk })); mk(fusion(L), matiere({ roughness: .85, side: THREE.DoubleSide })); return ailes(g, 14, -.1 + 3.35 * 1.9, -20 + 1.05 * 1.9, 1.9); },
   },
 };
-const ailes = (g, x, y, z, s) => { const o = new THREE.Mesh(fusion([0, 1, 2, 3].flatMap(i => [pose(peint(pave(.09, 2.3, .06, .02), '#9a6a48'), 0, 0, 0, 0, 1, 0, i * PI / 2), pose(peint(nappe((u, v) => [.06 + v * .55, .4 + u * 1.85, .05 + v * .1], 8, 3), '#fff6e6', (q, a, b) => { if (Math.sin(b * 14) > .85 || Math.sin(a * 24) > .9) q.set('#c99a70'); }), 0, 0, 0, 0, 1, 0, i * PI / 2)]).concat(pose(peint(boule(.14, 14), '#e0604a'), 0, 0, .06))), matiere({ side: THREE.DoubleSide })); o.position.set(x, y, z); o.scale.setScalar(s); o.castShadow = true; g.add(o); return T => { o.rotation.z = -T * .35; }; };
+const ailes = (g, x, y, z, s) => { const o = new THREE.Mesh(fusion([0, 1, 2, 3].flatMap(i => [pose(peint(pave(.09, 2.3, .06, .02), '#9a6a48'), 0, 0, 0, 0, 1, 0, i * PI / 2), pose(peint(nappe((u, v) => [.06 + v * .55, .4 + u * 1.85, .05 + v * .1], 8, 3), '#fff6e6', (q, a, b) => { if (Math.sin(b * 14) > .85 || Math.sin(a * 24) > .9) q.set('#c99a70'); }), 0, 0, 0, 0, 1, 0, i * PI / 2)]).concat(pose(peint(boule(.14, 14), '#e0604a'), 0, 0, .06))), matiere({ side: THREE.DoubleSide })); o.position.set(x, y, z); o.scale.setScalar(s); o.castShadow = true; g.add(o); g.userData.noms = { ailes: o }; return T => { o.rotation.z = -T * .35; }; };
 
 /* ════════ Le jardin, la nuit ════════ */
 const TN = { bleu: ['#0f4a72', '#4fc0c8'], nuit: ['#1a3a7a', '#6fa0f0'], prune: ['#4a2a86', '#b48cff'], menthe: ['#0f5a68', '#7fe8c0'], rosee: ['#7a2f8a', '#ff9fdc'] };
