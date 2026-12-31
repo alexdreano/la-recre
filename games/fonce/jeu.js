@@ -86,10 +86,10 @@ export function start(scene, { best, garder, tactile, done }) {
   function loop(t) { raf = requestAnimationFrame(loop); const raw = min(.05, max(0, (t - last) / 1000)); last = t; if (vis.auto && st === 'play' && !G.tombe && --auto < 0) { auto = 5; const a = conseil(P, J, 1); if (a) ordre(J, a); } step(raw); mus.vivre(st, J, G.tombe > 0, sc.lieu); sc.rendre();
     finesse.image(t, st !== 'load' && st !== 'pause'); }
 
-  let gp, bul;
+  let gp, bul, CHAPEAUX;
   (async () => {
-    const jauge = ui.querySelector('.f-jauge i'), [{ creerScene }, { creerCoureur, ANIMAUX }, { objets }] = await Promise.all([import('./scene.js'), import('./coureurs.js'), import('./hautsfaits.js')]);
-    const av = k => { jauge.style.width = k * 100 + '%'; return new Promise(ok => setTimeout(ok, 0)); }; sc = await creerScene(scene, tactile, av); if (dead) return sc.destroy(); ({ gp, bul, arche } = objets(sc, tactile));
+    const jauge = ui.querySelector('.f-jauge i'), [{ creerScene }, coureurs, { objets }] = await Promise.all([import('./scene.js'), import('./coureurs.js'), import('./hautsfaits.js')]);
+    const { creerCoureur, ANIMAUX } = coureurs; CHAPEAUX = coureurs.CHAPEAUX; const av = k => { jauge.style.width = k * 100 + '%'; return new Promise(ok => setTimeout(ok, 0)); }; sc = await creerScene(scene, tactile, av); if (dead) return sc.destroy(); ({ gp, bul, arche } = objets(sc, tactile));
     for (const n of ANIMAUX) { tous[n] = creerCoureur(sc.S, n); tous[n].G.visible = false; tous[n].tick(1 / 60, { ...S0, mode: 'court' }); await av(.82 + .03 * Object.keys(tous).length); }
     choisir(opt.get('coureur')); preparer(dest); for (const n of ANIMAUX) tous[n].G.visible = true; gp.visible = bul.visible = arche.visible = true; sc.tick(0, 1 / 60, J, 0, { mode: 'accueil', a: 2.6, r: 5, h: 1.3, y: 1 }); await sc.chauffer(); gp.visible = bul.visible = arche.visible = false; for (const n of ANIMAUX) tous[n].G.visible = tous[n] === cr; sc.course(P, depart); if (dead) return;
     ui.querySelector('.charge').remove(); ui.append(tab, pop); accueil(); last = performance.now(); if (!vis.stop) raf = requestAnimationFrame(loop);
@@ -106,6 +106,11 @@ export function start(scene, { best, garder, tactile, done }) {
     bilan: () => ({ score: Math.floor(J.S), choix: LIEU[LIEUX[depart]] }), etat: () => st, pause, reprendre, sonNeuf() { },
     destroy() { dead = true; mus.arreter(); cancelAnimationFrame(raf); removeEventListener('keydown', kd); for (const n in tous) tous[n].destroy(); sc?.destroy(); },
     dbg: {
+      releve() { // pour la version Rust (outils/scene-test/vivant/relever.mjs)
+        const r = sc.releve(), A = {}, brutes = [], F = {}, poil = m => { const p = m.children[0]; brutes.push(m.geometry); if (p) brutes.push(p.geometry); return p; };
+        for (const n in tous) { const c = tous[n], chapeaux = {}; for (const k in CHAPEAUX) { c.chapeau(k); const m = c.chap.children.at(-1); m.geometry = F[k] ||= m.geometry; chapeaux[k] = m; } for (const k in chapeaux) chapeaux[k].visible = false; const [cou, p0, p1, q] = c.souples.map(t => poil(t.m)); A[n] = { ...c.noeuds, chapeaux, poilCou: cou, poilPattes: [p0, p1], poilQueue: q }; }
+        return { ...r, serre: .002, brutes, noms: { ...r.noms, A, gp, bul, arche } };
+      },
       vis, begin, choisir, evenement, get st() { return st; }, get sc() { return sc; }, get J() { return J; }, get P() { return P; }, get G() { return G; }, get cr() { return cr; }, get fps() { return 1000 / finesse.ms; }, stop() { cancelAnimationFrame(raf); vis.stop = 1; }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }, step, rendre: () => sc.rendre(),
       // joue tout seul ; robot = false laisse le coureur tout droit
       sim(s, robot = true) { cancelAnimationFrame(raf); const cx = audio.ctx; audio.ctx = null; let q = 0; for (let i = 0; i < s * 60 && st !== 'end'; i++) { if (robot && st === 'play' && !G.tombe && --q < 0) { q = 5; const a = conseil(P, J, 1); if (a) ordre(J, a); } step(1 / 60); } audio.ctx = cx; sc.rendre(); return { st, m: +J.S.toFixed(1), fruits: J.n, lieu: P.lieu(J.S), v: +vitesse(J.S).toFixed(1), airs: G.airs, fin: J.fin }; },

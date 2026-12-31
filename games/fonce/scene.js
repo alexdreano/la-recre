@@ -25,6 +25,8 @@ export async function creerScene(root, leger, avance) {
   // un point du parcours (distance s, écart x, hauteur y) dans le repère du coureur
   const monde = (s, x, y, r) => { P.point(s, B); const dx = B[0] - A[0], dz = B[2] - A[2], c = Math.cos(A[3]), q = Math.sin(A[3]), a = B[3] - A[3]; return r.set(dx * c - dz * q + x * Math.cos(a), B[1] - A[1] + y, -(dx * q + dz * c) + x * Math.sin(a)); };
   return {
+    // ce que la version Rust retrouve par son nom (outils/scene-test/vivant/relever.mjs)
+    releve() { const T = {}; for (const l in lieux.T) { const E = lieux.T[l], un = g => ({ g, portent: g.portent }); T[l] = { t: E.t.map(un), porte: un(E.porte) }; } const { uH, ...lus } = U; return { scenes: { lieu: S }, cameras: { cam }, noms: { hemi, sol, vise: sol.target, contre, lampe, ciel, omb, ombre: omb.material.uniforms.o, T, obst: Object.fromEntries(obst.G), verre: obst.verre, eclats: fx.M, air: fx.A, w: fx.U.w, U: lus }, plus: { airs: Object.fromEntries(Object.entries(envs).map(([k, t]) => { const a = t.userData.air; return [k, [a.haut, a.milieu, a.bas, a.terre].map(c => c.toArray())]; })) } }; },
     R, S, cam, fx, obst, lieux, img, im, U, monde, L, get lieu() { return lieu; },
     course(p, depart) { P = p; dep = depart; neuf = true; }, choc(k) { secousse = Math.max(secousse, k); }, coup(k) { zoom = k; },
     affiner(k) { echelle = k; taille(); },

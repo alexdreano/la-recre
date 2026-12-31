@@ -34,7 +34,7 @@ export function creerEffets(S) {
     fragmentShader: `varying vec2 v; varying vec3 c; varying float ge,f,ha; uniform vec3 uSol; uniform float uNuit; void main(){ float r=length(v)*2.,a,ad=0.; vec3 k=c; if(ge<.5) a=smoothstep(1.,.3,r)*.92; else if(ge<1.5){ a=smoothstep(.5,.42,abs(v.y)*(1.+5.*v.x*v.x))*step(abs(v.x),.48); k*=.85+.4*v.y; k*=mix(1.1,.9,uNuit); } else { float b=max(0.,1.-r); a=b*b+pow(b,6.)*2.; ad=1.; } a*=f; gl_FragColor=vec4(k*a,a*(1.-ad)); }` })); A.frustumCulled = false; A.renderOrder = 8; S.add(A);
   let feu = 1, feux = 0;
   return {
-    un, U: ua,
+    un, U: ua, M, A,
     pas(x, z, c) { for (let i = 0; i < 2; i++) un(0, x + rnd(-.12, .12), .06, z + .2, rnd(-.4, .4), rnd(.4, 1), rnd(.5, 2), rnd(.35, .6), rnd(.22, .36), c, 0, 2); },
     pose(x, y, k, c) { for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; un(0, x + Math.cos(a) * .2, y + .08, Math.sin(a) * .2, Math.cos(a) * 2.6 * k, rnd(.3, 1), Math.sin(a) * 2.6 * k, .5, .42, c, 0, 4); } un(4, x, y + .05, 0, 0, 0, 0, .35, 1.5 * k, '#fff4dc'); },
     glisse(x, y, c) { un(0, x + rnd(-.3, .3), y + .08, .3, rnd(-1.2, 1.2), rnd(.6, 1.6), rnd(1, 4), .5, .4, c, 0, 2.5); if (Math.random() < .5) un(2, x + rnd(-.25, .25), y + .06, .2, rnd(-2, 2), rnd(1, 3.4), rnd(2, 7), .35, .12, '#ffd27a', 9); },

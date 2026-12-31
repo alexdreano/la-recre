@@ -92,6 +92,7 @@ export function creerCoureur(S, nom) {
   const vers = (k_, b, dt, w) => { k[k_] += ((b ? 1 : 0) - k[k_]) * mou(dt, w); return k[k_]; }, pt = p => v.set(...p).applyQuaternion(q).add(corps.position), M = (a, b, u) => a + (b - a) * u;
   const o = {
     nom, G, R, e, tete, corps, chap,
+    noeuds: { g: G, r: R, corps, tete, queue, cou: cou.m, pattes: pattes.map(p => p.m), pieds, bras, qt: qt?.m, roule, par, tourni, etoiles: [...tourni.children], chap, yeux: yeux.map(y => ({ g: y, p: y.children[1] })), oreilles: oreilles.map(x => x[0]) }, souples: [cou, ...pattes, qt].filter(Boolean),
     chapeau(c) { if (porte) porte.visible = false; porte = null; if (!c || !CHAPEAUX[c]) return; porte = chaps[c] ||= (m => (chap.add(m), m))(solide(CHAPEAUX[c][1])); porte.visible = true; },
     pose(vy) { bosse = min(.24, .05 + vy * .013); }, sursaut() { sec = .5; },
     /* s : { x, y, vy, v, sol, gl, vol, melon, mode: 'pret' | 'court' | 'tombe' | 'fier', f: secondes depuis la chute, dur: tombé contre un mur, regard } */
