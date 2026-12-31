@@ -1,0 +1,33 @@
+//! Des robots jouent des milliers de matchs. À lancer après tout changement de cartes.rs, dorees.rs ou regles.rs : cargo run --profile rapide --example equilibre [parties]
+//! Contrôle : chaque chamaillerie finit, aucune carte n'écrase les autres, les joueurs sont de plus en plus coriaces, et tout le jeu se termine.
+use clac::{cartes::*, regles::*};
+struct Essai { r: Sort, durees: Vec<f64>, manches: usize, tout_va: bool }
+fn pc(v: f64) -> String { format!("{:.0} %", v * 100.) }
+fn tirer(r: &mut Sort, l: Vec<usize>, n: usize) -> Vec<usize> { let mut l = r.melange(l); l.truncate(n); l }
+impl Essai {
+    #[allow(clippy::too_many_arguments)] fn jouer(&mut self, paquet: &[usize], adv: &[usize], malin: f64, m: f64, ruse: f64, graine: u32, table: Table, or: [usize; 24]) -> bool {
+        let mut q = Match::nouveau(paquet, adv, malin, m, graine, table, or); let mut ra = Sort::nouveau(graine.wrapping_add(1));
+        while q.gagnant().is_none() { q.ouvrir(); while q.reste() > 0 { let id = conseil(&q.eq[0], &q.main, ruse, &mut ra); let i = q.main.iter().position(|c| c.is_some() && *c == id).unwrap(); q.prendre(i, None); } if ruse > 0.4 && q.surprise != Table::Confiture { ranger(&mut q.eq[0]); } let mut c = q.combat(Some(ruse)); let mut n = 0; while !c.fini { c.pas(); c.ev.clear(); n += 1; assert!((n as f64) * PAS < 60., "chamaillerie sans fin : {:?}", q.eq); } for u in &c.u { assert!(u.pv.is_finite() && u.pv <= u.max + 0.01); } self.durees.push(c.t); q.finir(c.gagnant); self.manches += 1; } q.gagnant() == Some(0)
+    }
+    fn chez(&mut self, p: &[usize], j: usize, m: f64, ruse: f64) -> bool { let g = (self.r.un() * 1e9) as u32; let q = &JOUEURS[j]; self.jouer(p, &q.paquet, q.ruse, m, ruse, g, q.table, [0; 24]) }
+    fn avoir(j: usize) -> Vec<usize> { DEPART.iter().copied().chain(JOUEURS[..j].iter().enumerate().map(|(i, q)| q.prix[i % 2])).collect() }
+    fn taux(&mut self, n: usize, j: usize, ruse: f64, b: u32) -> f64 { let mut w = 0; for _ in 0..n { let p = if ruse > 0.3 { composer(&Self::avoir(j), &mut self.r) } else if j == 0 { DEPART.to_vec() } else { tirer(&mut self.r, Self::avoir(j), PAQUET) }; w += self.chez(&p, j, muscle(j, b, 0), ruse) as usize; } w as f64 / n as f64 }
+    fn essais(&mut self, n: usize, ruse: f64) -> f64 { let mut s = 0; for _ in 0..n { for j in 0..9 { let mut p = 0; loop { let q = composer(&Self::avoir(j), &mut self.r); if self.chez(&q, j, muscle(j, 0, p), ruse) { break; } p += 1; } s += p + 1; } } s as f64 / n as f64 }
+    fn coupe(&mut self, n: usize, k: usize, ruse: f64, g: u32) -> String { let mut w = 0; for _ in 0..n { let l = tirer_coupe(&(0..k).collect::<Vec<_>>(), &mut self.r); w += l.into_iter().enumerate().all(|(i, j)| { let p = composer(&Self::avoir(k), &mut self.r); self.chez(&p, j, muscle_coupe(i, g, 0), ruse) }) as usize; } pc(w as f64 / n as f64) }
+    fn non(&mut self, m: String) { eprintln!("✗ {m}"); self.tout_va = false; }
+}
+fn main() {
+    let n: usize = std::env::args().nth(1).and_then(|v| v.parse().ok()).unwrap_or(400); let mut e = Essai { r: Sort::nouveau(7), durees: vec![], manches: 0, tout_va: true }; let toutes: Vec<usize> = (0..24).collect(); let hasard = |e: &mut Essai| (e.r.un() * 1e9) as u32;
+    { let mut l: Vec<usize> = DEPART.iter().copied().chain(JOUEURS.iter().flat_map(|j| j.prix)).collect(); l.sort_unstable(); assert_eq!(l, toutes, "chaque carte se gagne une fois"); }
+    // l'écureuil est à 41 % depuis toujours : l'ancien contrôle, en JavaScript, mélangeait mal et lui donnait 46 %
+    // 1. chaque carte, dans des paquets tirés au hasard des deux côtés
+    let (mut g, mut k) = ([0.; 24], [0.; 24]); for _ in 0..n * 20 { let (a, b) = (tirer(&mut e.r, toutes.clone(), PAQUET), tirer(&mut e.r, toutes.clone(), PAQUET)); let s = hasard(&mut e); let w = e.jouer(&a, &b, 0.9, 1., 0.9, s, Table::Rien, [0; 24]); for (l, w) in [(a, w), (b, !w)] { for id in l { k[id] += 1.; g[id] += w as i32 as f64; } } }
+    let mut l: Vec<(usize, f64)> = (0..24).map(|i| (i, g[i] / k[i])).collect(); l.sort_by(|a, b| b.1.total_cmp(&a.1)); println!("Cartes : {}", l.iter().map(|(i, v)| format!("{} {}", CARTES[*i].id, pc(*v))).collect::<Vec<_>>().join(", ")); for (i, v) in l { if !(0.4..=0.585).contains(&v) { e.non(format!("{} déséquilibre le jeu ({})", CARTES[i].id, pc(v))); } }
+    // chaque carte dorée : un vrai plus, sans que ses deux pouvoirs soient trop différents
+    let mut gains = vec![]; for id in 0..24 { let mut d = [0.; 3]; for (o, d) in d.iter_mut().enumerate() { let mut q = Sort::nouveau(977 + id as u32 * 97); let mut w = 0; for _ in 0..n * 4 { let mut a = vec![id]; a.extend(tirer(&mut q, toutes.iter().copied().filter(|x| *x != id).collect(), PAQUET - 1)); let b = tirer(&mut q, toutes.clone(), PAQUET); let s = (q.un() * 1e9) as u32; let mut or = [0; 24]; or[id] = o; w += e.jouer(&a, &b, 0.9, 1., 0.9, s, Table::Rien, or) as usize; } *d = w as f64 / (n * 4) as f64; } let (a, b) = (d[1] - d[0], d[2] - d[0]); gains.push(format!("{} {:.0}/{:.0}", CARTES[id].id, a * 100., b * 100.)); if a < -0.005 || b < -0.005 || a > 0.16 || b > 0.16 || (a - b).abs() > 0.11 { e.non(format!("carte dorée à revoir : {}", CARTES[id].id)); } } println!("Dorées, gain de chacun des deux pouvoirs : {}", gains.join(", "));
+    // 2. chaque joueur, avec les cartes qu'on possède en arrivant chez lui ; un petit qui choisit presque au hasard, puis un malin
+    println!("Joueur       petit   malin   malin, 3e revanche"); let mut mal = vec![]; for j in 0..9 { let (p, m, r) = (e.taux(n, j, 0.15, 0), e.taux(n, j, 0.95, 0), e.taux(n, j, 0.95, 3)); println!("{:<12} {:<7} {:<7} {}", JOUEURS[j].id, pc(p), pc(m), pc(r)); if j == 0 && p < 0.75 { e.non("le premier joueur est trop dur pour un débutant".into()); } if m < 0.3 { e.non(format!("{} est presque imbattable", JOUEURS[j].id)); } mal.push(m); } if mal[8] > mal[0] { e.non("le dernier joueur est plus facile que le premier".into()); }
+    // 3. la Grande Coupe, à différents moments du jeu ; combien de matchs pour battre les neuf
+    println!("Gagner la coupe : {} au début pour un joueur moyen, {} avec toutes les cartes ; {} pour un malin, {} après dix coupes.", e.coupe(n, 4, 0.4, 0), e.coupe(n, 9, 0.4, 0), e.coupe(n, 9, 0.95, 0), e.coupe(n, 9, 0.95, 10)); println!("Battre les neuf : {:.1} matchs pour un malin, {:.1} pour un joueur moyen.", e.essais(n / 8, 0.95), e.essais(n / 8, 0.4));
+    e.durees.sort_by(f64::total_cmp); let d = &e.durees; println!("Chamailleries : {:.1} s d'ordinaire, {:.1} s au plus long (1 sur 100), sur {} manches.", d[d.len() / 2], d[d.len() * 99 / 100], e.manches); if !e.tout_va { std::process::exit(1); } println!("✓ tout est équilibré");
+}

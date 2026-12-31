@@ -27,13 +27,6 @@ const POSES = {
     b.nettoyer(); b.vetir('lunes', '#6a4fb0'); b.humeur = 'content'; b.regard.set(.4, 1.6, 6); d.scale.setScalar(.62); d.position.set(.4, .98, .66); d.rotation.z = -.15; b.corps.add(d); cale(dt => { b.clin = 9; b.bras.forEach(o => { o.force = new T.Vector3(o.s * .34 + .16, .82, .66); }); b.tick(dt); }, 60);
     return { o: b.g, az: 14, el: 4, coupe: .8, fond: '#e8704f', rond: '#ffe0c4', haut: .93, larg: .92 };
   },
-  async clac(T) {
-    const { Bete } = await import('../games/clac/joueurs.js'), { dos } = await import('../games/clac/dessins.js'), b = new Bete('souris', '#ff5f7a', false), g = groupe(T, b.g), f = new T.Shape(), w = .3, h = .34, r = .08;
-    f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h);
-    const c = new T.ExtrudeGeometry(f, { depth: .03, bevelEnabled: false }), uv = c.attributes.uv, q = c.attributes.position; for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i) / w / 2 + .5, q.getY(i) / h / 2 + .5); const m = [new T.MeshStandardMaterial({ map: dos(), roughness: .55 }), new T.MeshStandardMaterial({ color: '#f6e6cc' })];
-    b.cl = 9; cale(dt => b.anime(dt, { mains: [[-.62, 1.5, .5], [.3, .5, .62]], calme: 1 }), 60); for (let i = 0; i < 3; i++) { const o = new T.Mesh(c, m), a = (i - 1) * .3; o.position.set(.34 + a * .66, .66 - Math.abs(a) * .1, .7 - i * .035); o.rotation.z = -a; o.scale.setScalar(.66); g.add(o); }
-    return { o: g, az: 8, el: 4, coupe: .82, fond: '#5a62d8', rond: '#dcdcff', haut: .92, larg: .9 };
-  },
   async dring(T) {
     const { creerPeuple } = await import('../games/dring/peuple.js'), { CLIENTS } = await import('../games/dring/betes.js'), { modele } = await import('../games/dring/biens.js'), g = new T.Group(), p = creerPeuple(g, false, 0), i = CLIENTS.indexOf('koala'), cam = new T.PerspectiveCamera(); p.monter(i); cam.position.set(0, 1, 4); cam.updateMatrixWorld();
     const k = { espece: 'koala', x: 0, z: 0, cap: 0, va: 0, t: 1.2, chapeau: 8, tenue: 4, teinte: '#e8604c', geste: 'porte', joie: 1 }; cale((dt, t) => p.vivre([k], dt, t, cam), 60); let y = .5; for (const [b, h, r] of [['pain', .17, .2], ['fromage', .2, 0], ['tomate', .2, .1]]) { const m = modele(b); m.position.set(.0, y, .6); m.rotation.y = r; g.add(m); y += h; }
