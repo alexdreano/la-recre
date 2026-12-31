@@ -74,6 +74,7 @@ void main(){ vec3 n=normalize(d); float e=n.y+.36; vec3 c=mix(uBas*1.06,uHaut,sm
   }
   let T = 0, im = 0;
   return {
+    noms: { sol, hemi, contre, ciel, mer, faisceau: faisceau.material, U, UC, EAU }, phare() { const g = new THREE.Group(); g.add(faisceau.clone(), faisceau.clone()); g.children[1].rotation.y = PI; return g; }, sansLoin() { if (loin) S.remove(loin); for (const g of faisceaux) S.remove(g); },
     R, S, cam, vue, ile, fx, img, ecran, viser, taille, heure, lointains, poser, get K() { return K; }, bougeOmbres() { ombres = 1; },
     tick(dt) { T += dt; U.uT.value = T; if (mel_ < 1) { mel_ = min(1, mel_ + dt / 2.6); appliquer(doux(0, 1, mel_)); } const k = mou(dt, 7); let da = vue.ca - vue.a; vue.a += da * k; vue.e += (vue.ce - vue.e) * k; vue.d += (vue.cd - vue.d) * k; vue.x += (vue.cx - vue.x) * k; vue.z += (vue.cz - vue.z) * k; vue.dx += (vue.cdx - vue.dx) * k; vue.dy += (vue.cdy - vue.dy) * k; if (abs(vue.cdx - vue.dx) + abs(vue.cdy - vue.dy) < .001) { vue.dx = vue.cdx; vue.dy = vue.cdy; } poser(); if (ile.tick(dt, T)) ombres = 1; vivre(dt, T); fx.tick(dt); },
     rendre(o = {}) { if (ombres > 0 || im % 2 === 0) { R.shadowMap.needsUpdate = true; ombres--; } im++; img.rendre(S, cam, vue.d, { net: 13, pres: 13, flou: 3.4, eclat: K.eclat, sat: K.sat, ombre: '#' + K.ombre.getHexString(), ...o }); },
