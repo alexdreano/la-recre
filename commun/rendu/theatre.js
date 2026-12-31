@@ -99,7 +99,7 @@ class Pont {
   // ce qu'on voit d'un point, des quatre côtés, en haut et en bas : six petites vues côte à côte sur la même toile, lues d'un coup. Une lecture par vue arrêtait l'image six fois
   reflets(R, S, ou = OEIL.position) {
     const n = 8, V = [[1, 0, 0, 60], [-1, 0, 0, 60], [0, 0, 1, 60], [0, 0, -1, 60], [0, 1, 0, 110], [0, -1, 0, 110]].map(([x, y, z, f]) => { const c = new THREE.PerspectiveCamera(f, 1, .1, 1000); c.up.set(0, y ? 0 : 1, y ? 1 : 0); c.position.copy(ou); c.lookAt(ou.x + x, ou.y + y, ou.z + z); c.updateMatrixWorld(); return c; }), d = this.petite(() => this.pixels_(R, S, V, n)), l = n * V.length;
-    const [a, b, c, e, haut, terre] = V.map((_, i) => { const q = [0, 0, 0]; for (let y = 0; y < n; y++) for (let x = i * n; x < i * n + n; x++) for (let j = 0; j < 3; j++) q[j] += d[(y * l + x) * 4 + j]; return new THREE.Color().setRGB(...q.map(v => v / (n * n * 255)), THREE.SRGBColorSpace); }), milieu = new THREE.Color(0); for (const k of [a, b, c, e]) milieu.add(k.multiplyScalar(.25)); const texture = new THREE.Texture(); texture.userData.air = { haut, milieu, bas: milieu.clone(), terre }; return { texture, dispose() { }, width: 1, height: 1 };
+    const [a, b, c, e, haut, terre] = V.map((_, i) => { const q = [0, 0, 0]; for (let y = 0; y < n; y++) for (let x = i * n; x < i * n + n; x++) for (let j = 0; j < 3; j++) q[j] += d[(y * l + x) * 4 + j]; return new THREE.Color().setRGB(...q.map(v => v / (n * n * 255)), THREE.SRGBColorSpace); }), milieu = new THREE.Color(0); for (const k of [a, b, c, e]) milieu.add(k.multiplyScalar(.25)); const texture = new THREE.Texture(); texture.userData.air = { haut, milieu, bas: milieu.clone(), terre }; if (globalThis.EXPLIQUE) texture.userData.air.percee = percee(S, ou); return { texture, dispose() { }, width: 1, height: 1 };
   }
   pixels_(R, S, V, n) {
     const t = this.toile, w = t.width, h = t.height, l = n * V.length, k = document.createElement('canvas'), su = this.suite; k.width = l; k.height = n; const x = k.getContext('2d', { willReadFrequently: true }); t.width = l; t.height = n; this.M.tailler(l, n);
@@ -261,4 +261,10 @@ export class BeteRust {
     const r = this.pont.M.animer(this.i, dt, a); this.mains[0].set(r[0], r[1], r[2]); this.mains[1].set(r[3], r[4], r[5]); this.tete.position.set(r[6], r[7], r[8]); this.tete.quaternion.setFromRotationMatrix(_m.set(r[9], r[12], r[15], 0, r[10], r[13], r[16], 0, r[11], r[14], r[17], 0, 0, 0, 0, 1));
   }
   libere() { if (this.i < 0) return; this.pont.rendre(this.nom, this.i); this.i = -1; this.tete.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); this.g.removeFromParent(); }
+}
+// Au relevé seulement : ces vues sont lues sur huit bits, une fenêtre ou une lampe plus claire que le blanc y perd ce qui la rend éclairante. Ce surplus, sa couleur et d'où il vient ; null si rien ne dépasse
+function percee(S, ou, n = 20000) {
+  const objets = [], clairs = new Map(); S.updateMatrixWorld(true); S.traverseVisible(o => { if (!o.isMesh || Array.isArray(o.material)) return; objets.push(o); const c = o.material.isMeshBasicMaterial && !o.material.map && o.material.color; if (c && Math.max(c.r, c.g, c.b) > 1) clairs.set(o, c); }); if (!clairs.size) return null;
+  const rayon = new THREE.Raycaster(), d = new THREE.Vector3(), E = [0, 1, 2].map(() => new THREE.Vector3()), L = new THREE.Vector3(); for (let i = 0; i < n; i++) { const y = 1 - (2 * i + 1) / n, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653; d.set(Math.cos(a) * r, y, Math.sin(a) * r); rayon.set(ou, d); const c = clairs.get(rayon.intersectObjects(objets, false)[0]?.object); if (c) [c.r, c.g, c.b].forEach((v, k) => { if (v > 1) E[k].addScaledVector(d, (v - 1) * 4 * Math.PI / n); }); }
+  for (const e of E) L.add(e); if (L.length() < .03) return null; L.normalize(); return { couleur: E.map(e => Math.max(0, e.dot(L))), vers: L.toArray() };
 }
