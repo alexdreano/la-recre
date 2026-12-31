@@ -16,7 +16,7 @@ export function bande(a, b, pas, profil, coul, { net = false, garde } = {}) {
 }
 
 export async function monter(S, R, leger) {
-  const anim = [], D = {}; // anim : fonctions appelées à chaque image
+  const anim = [], D = { noms: {}, plus: {} }; // anim : fonctions appelées à chaque image
   const terre = i => P.lire(P.PONT, i) < .5, w = i => P.lire(P.LARG, i), lg = i => P.lire(P.GAUCHE, i), ld = i => P.lire(P.DROITE, i);
   const mt = mat({ roughness: .9 }), q = leger ? .55 : 1;
 
@@ -34,7 +34,7 @@ export async function monter(S, R, leger) {
       }` })); ciel.frustumCulled = false; auFond(ciel); S.add(ciel);
     { // reflets : le ciel et un sol vert, vus une seule fois
       const e = new THREE.Scene(), c2 = ciel.clone(), mc = c2.material = ciel.material.clone(); mc.uniforms.a.value.set(o.env[0]); mc.uniforms.b.value.set(o.env[1]); mc.uniforms.c.value.set(o.env[2]); const sol = new THREE.Mesh(new THREE.CircleGeometry(500, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: o.env[3] })), soleil = new THREE.Mesh(boule(70), new THREE.MeshBasicMaterial({ color: C(o.env[4] || '#fff6dd').multiplyScalar(o.env[5] ?? 9) })); sol.position.y = -12; soleil.position.copy(U.uAstre.value).multiplyScalar(700); e.add(c2, sol, soleil); const g = new THREE.PMREMGenerator(R); S.environment = g.fromScene(e, .02, 1, 2000).texture; S.environmentIntensity = o.reflets ?? .75; g.dispose(); }
-    const hemi = new THREE.HemisphereLight(...o.hemi), sol = new THREE.DirectionalLight(...o.soleil); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); const E = leger ? 34 : 46; Object.assign(sol.shadow.camera, { left: -E, right: E, top: E, bottom: -E, near: 1, far: 190 }); sol.shadow.normalBias = .06; sol.shadow.bias = -.0005; sol.shadow.radius = 3; S.add(hemi, sol, sol.target);
+    const hemi = new THREE.HemisphereLight(...o.hemi), sol = new THREE.DirectionalLight(...o.soleil); sol.castShadow = true; sol.shadow.mapSize.setScalar(leger ? 1024 : 2048); const E = leger ? 34 : 46; Object.assign(sol.shadow.camera, { left: -E, right: E, top: E, bottom: -E, near: 1, far: 190 }); sol.shadow.normalBias = .06; sol.shadow.bias = -.0005; sol.shadow.radius = 3; S.add(hemi, sol, sol.target); D.noms.soleil = sol;
     const ax = V(), ay = V(), az = U.uAstre.value; ax.crossVectors(V(0, 1, 0), az).normalize(); ay.crossVectors(az, ax);
     D.eclairer = (x, y, z) => { // l'ombre suit le joueur, par pas d'un texel pour ne pas scintiller
       const t = 2 * E / sol.shadow.mapSize.x, v = V(x, y, z), u = Math.round(v.dot(ax) / t) * t, w = Math.round(v.dot(ay) / t) * t, k = v.dot(az); v.copy(ax).multiplyScalar(u).addScaledVector(ay, w).addScaledVector(az, k); sol.target.position.copy(v); sol.position.copy(v).addScaledVector(az, 95); };
@@ -43,7 +43,7 @@ export async function monter(S, R, leger) {
   function nuages(ombre = 'vec3(.66,.76,.97)', clair = 'vec3(1.)') {
     { const L = [0, 1, 2].map(() => { const g = []; for (let i = 0, n = 9; i < n; i++) { const u = i / (n - 1) * 2 - 1, r = (1 - u * u * .72) * rnd(6.5, 9); g.push(pose(new THREE.IcosahedronGeometry(1, 4), u * 21, r * .55 + rnd(-1, 1), rnd(-5, 5), 0, [r * 1.12, r, r])); } return peint(mergeGeometries(g), '#fff'); });
       const m = new THREE.ShaderMaterial({ fog: false, uniforms: U, vertexShader: 'varying vec3 n; varying float h; void main(){ n=normalize(mat3(instanceMatrix)*normal); h=position.y; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 n; varying float h; uniform vec3 uAstre; void main(){ float l=dot(normalize(n),uAstre)*.5+.5, b=smoothstep(-7.,8.,h); vec3 c=mix(${ombre},${clair},clamp(l*.75+b*.45,0.,1.)); gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}` });
-      const n = L.map((g, k) => { const o = new THREE.InstancedMesh(g, m, 6), O = new THREE.Object3D(); for (let i = 0; i < 6; i++) { const a = (i * 3 + k) / 18 * 2 * PI + rnd(-.1, .1), r = rnd(330, 560); O.position.set(Math.cos(a) * r, rnd(95, 190), Math.sin(a) * r); O.rotation.y = -a + PI / 2 + rnd(-.4, .4); O.scale.setScalar(rnd(1, 2.1)); O.updateMatrix(); o.setMatrixAt(i, O.matrix); } o.frustumCulled = false; S.add(o); return o; }); anim.push(dt => n.forEach((o, i) => { o.rotation.y += dt * (.0022 + i * .0008); })); }
+      const n = L.map((g, k) => { const o = new THREE.InstancedMesh(g, m, 6), O = new THREE.Object3D(); for (let i = 0; i < 6; i++) { const a = (i * 3 + k) / 18 * 2 * PI + rnd(-.1, .1), r = rnd(330, 560); O.position.set(Math.cos(a) * r, rnd(95, 190), Math.sin(a) * r); O.rotation.y = -a + PI / 2 + rnd(-.4, .4); O.scale.setScalar(rnd(1, 2.1)); O.updateMatrix(); o.setMatrixAt(i, O.matrix); } o.frustumCulled = false; S.add(o); return o; }); D.noms.nuages = n; anim.push(dt => n.forEach((o, i) => { o.rotation.y += dt * (.0022 + i * .0008); })); }
   }
 
   /* ── Terrain et route ── */
