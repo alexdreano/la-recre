@@ -77,7 +77,7 @@ export function creerBete(nom, leger) {
   tete.position.y = 1.32; g.add(tete);
   // crème sur le nez, suie sur la tête
   const pate = mesh(unir([F(boule(.2, 16), '#fffaf2', [0, 0, 0], { s: [1.2, .7, .8] }), F(boule(.13, 14), '#fffaf2', [.12, .1, .02]), F(boule(.12, 14), '#fffaf2', [-.1, .1, .0]), F(boule(.09, 12), '#fffaf2', [.02, .2, 0])]), lisse, tete); pate.position.set(0, .02, 1.1); pate.scale.setScalar(.001);
-  const b = { nom, g, tete, teinte: C(e.c), x: 0, y: -3.2, but: -3.2, hum: 'attend', mach: 0, creme: 0, suie: 0, saut: 0, t: rnd(0, 9), clin: 2, regard: V(0, .3, 1), chapeau: null, voix: e.voix, haut: e.o === 'longue' ? 1.0 : e.o === 'grande' ? .8 : .86,
+  const b = { noeuds: { g, tete, bouche, yeux: yeux.children, vyeux: yeux, joie, sour, sourcils: sour.children, pattes, pate }, four, nom, g, tete, teinte: C(e.c), x: 0, y: -3.2, but: -3.2, hum: 'attend', mach: 0, creme: 0, suie: 0, saut: 0, t: rnd(0, 9), clin: 2, regard: V(0, .3, 1), chapeau: null, voix: e.voix, haut: e.o === 'longue' ? 1.0 : e.o === 'grande' ? .8 : .86,
     tick(dt) {
       b.t += dt; b.y = vers(b.y, b.but, 9, dt); b.saut = Math.max(0, b.saut - dt * 1.4); const bond = Math.abs(Math.sin(b.saut * PI * 3)) * .28 * Math.min(1, b.saut * 2);
       g.position.set(b.x, b.y + bond, -3.95); const imp = b.hum === 'presse', fa = b.hum === 'fache' || imp, con = b.hum === 'content' || (b.mach > 0 && b.hum !== 'beurk');

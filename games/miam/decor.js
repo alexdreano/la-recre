@@ -16,6 +16,7 @@ export function monterDecor(S, Rr, uT, tactile, PLAFOND) {
   const cuivre = new THREE.MeshStandardMaterial({ color: '#ffa878', metalness: .92, roughness: .3, envMapIntensity: 1.9, emissive: '#5a2210', emissiveIntensity: .35 });
 
   /* ── Paysage : ciel, îles et rivage sont peints une fois ; la mer, elle, vit et reflète le ciel ── */
+  const peints = {}; // ce qui est peint une fois : le jeu en Rust le repeint à l'ouverture, plutôt que de porter l'image
   const rt = new THREE.WebGLRenderTarget(2048, 1024, { type: THREE.HalfFloatType, colorSpace: THREE.NoColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   { const sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 v; ${BRUIT}${COTE}
       vec3 h(float r,float g,float b){return pow(vec3(r,g,b)/255.,vec3(2.2));}
@@ -41,7 +42,7 @@ export function monterDecor(S, Rr, uT, tactile, PLAFOND) {
         if(p.y<riv){ mer=0.; float n=bf(p*1.3); k=mix(h(246.,190.,150.),h(255.,226.,186.),n+.15*smoothstep(-2.5,0.,p.y-riv)); k*=1.-.10*smoothstep(.55,.7,bn(p*vec2(1.2,5.)));
           float he=riv-1.7-1.2*bn(vec2(p.x*.3,4.))+.5*(1.-touffe(vec2(p.x*.8,9.)).x); if(p.y<he){ float g=1.6-.05*(p.y+22.); k=feuillage(p*vec2(1.,1.25)*g*.7,h(22.,92.,84.),h(168.,216.,88.),mix(h(255.,130.,160.),h(190.,150.,240.),step(.5,bn(p*.25))),.32); k=mix(k,h(236.,160.,170.),.2); } }
         return vec4(k,mer); }
-      void main(){ vec2 p=vec2((v.x-.5)*104.,v.y*52.-28.); vec4 s=vec4(0.); for(int i=0;i<4;i++)s+=min(paysage(p+(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)*.026),vec4(2.)); gl_FragColor=s/4.; }` })); sc.add(q); q.material.blending = THREE.NoBlending; Rr.setRenderTarget(rt); Rr.render(sc, new THREE.Camera()); Rr.setRenderTarget(null); q.geometry.dispose(); q.material.dispose(); }
+      void main(){ vec2 p=vec2((v.x-.5)*104.,v.y*52.-28.); vec4 s=vec4(0.); for(int i=0;i<4;i++)s+=min(paysage(p+(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)*.026),vec4(2.)); gl_FragColor=s/4.; }` })); sc.add(q); q.material.blending = THREE.NoBlending; q.frustumCulled = false; peints.paysage = [sc, rt]; Rr.setRenderTarget(rt); Rr.render(sc, new THREE.Camera()); Rr.setRenderTarget(null); }
   { const m = new THREE.ShaderMaterial({ uniforms: { uT, uF: { value: rt.texture } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 v; uniform sampler2D uF; uniform float uT; ${BRUIT}${COTE}
       vec3 h(float r,float g,float b){return pow(vec3(r,g,b)/255.,vec3(2.2));} vec2 uvp(vec2 p){return vec2(p.x/104.+.5,(p.y+28.)/52.);}
       void main(){ vec2 p=vec2((v.x-.5)*104.,v.y*52.-28.); vec4 f=texture2D(uF,v); vec3 k=f.rgb;
@@ -74,7 +75,7 @@ export function monterDecor(S, Rr, uT, tactile, PLAFOND) {
       // éclats de pierre : bord net, présence tirée au hasard
       vec4 eclats(vec2 p,float part){vec2 i=floor(p),f=fract(p),id=i;float a=9.,b=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 g=vec2(x,y),o=vec2(b1(i+g),b1(i+g+31.7));float d=length(g+o-f);if(d<a){b=a;a=d;id=i+g;}else if(d<b)b=d;}float w=fwidth(p.x)+fwidth(p.y)+.012;float r=b1(id+3.3);return vec4(eclat(b1(id+8.1)),step(r,part)*smoothstep(.16+.14*r/part,.16+.14*r/part+w,b-a));}
       void main(){ vec2 tq=vec2(-9.,-3.1)+v*vec2(22.,8.5); vec3 ba=mix(vec3(.012,.085,.115),vec3(.022,.165,.19),bf(tq*1.1+bf(tq*.7)*2.)); ba*=.85+.3*bn(tq*38.);
-          vec4 e1=eclats(tq*4.4+bn(tq*4.)*.3,.20),e2=eclats(tq*11.+9.,.20); ba=mix(ba,mix(e2.rgb,ba,.45),e2.a*.8); ba=mix(ba,mix(e1.rgb,ba,.30)*(.85+.3*bn(tq*21.)),e1.a); gl_FragColor=vec4(sqrt(ba),1.); }` })); sc.add(q); Rr.setRenderTarget(sol); Rr.render(sc, new THREE.Camera()); Rr.setRenderTarget(null); q.geometry.dispose(); q.material.dispose(); }
+          vec4 e1=eclats(tq*4.4+bn(tq*4.)*.3,.20),e2=eclats(tq*11.+9.,.20); ba=mix(ba,mix(e2.rgb,ba,.45),e2.a*.8); ba=mix(ba,mix(e1.rgb,ba,.30)*(.85+.3*bn(tq*21.)),e1.a); gl_FragColor=vec4(sqrt(ba),1.); }` })); sc.add(q); q.frustumCulled = false; peints.dalle = [sc, sol]; Rr.setRenderTarget(sol); Rr.render(sc, new THREE.Camera()); Rr.setRenderTarget(null); }
   const uR = { uSol: { value: sol.texture }, uF: { value: rt.texture }, uBp: { value: V(0, -9, -3.95) }, uBc: { value: C('#fff') }, uPose: { value: V(0, 0, 1) } };
   const pierre = new THREE.MeshStandardMaterial({ roughness: .26, envMapIntensity: .8 }); pierre.onBeforeCompile = s => { MONDE(s); Object.assign(s.uniforms, uR); s.fragmentShader = `varying vec3 vB; uniform sampler2D uF,uSol; uniform vec3 uBp,uBc,uPose;\n${BRUIT}\n` + s.fragmentShader
         .replace('#include <color_fragment>', `vec3 ba=texture2D(uSol,(vB.xz-vec2(-9.,-3.1))/vec2(22.,8.5)).rgb; ba*=ba;
@@ -121,7 +122,7 @@ export function monterDecor(S, Rr, uT, tactile, PLAFOND) {
   for (const [x, z, w] of [[-2.4, -1.4, 3.4], [.4, -2.1, 2.6]]) { const g = new THREE.PlaneGeometry(w, 8.6), m = new THREE.Mesh(g, rayMat); m.position.set(x, 2.7, z); m.rotation.z = .62; S.add(m); }
   const NM = tactile ? 40 : 80, mo = new THREE.Points((() => { const g = new THREE.BufferGeometry(), a = []; for (let i = 0; i < NM; i++) a.push(rnd(-5, 5), rnd(.3, 4.6), rnd(-3, 2.6)); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); return g; })(), new THREE.ShaderMaterial({ uniforms: { uT }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'uniform float uT;varying float a;void main(){vec3 p=position;float k=p.x*7.+p.z*3.;p+=vec3(sin(uT*.23+k),sin(uT*.31+k*1.7)*.6,cos(uT*.19+k))*.45;a=.35+.65*pow(.5+.5*sin(uT*.9+k*5.),3.);vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=' + (tactile ? '26.' : '40.') + '/-q.z;}', fragmentShader: 'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.8,.5)*pow(max(0.,1.-d),2.)*a*.6,1.);}' })); mo.frustumCulled = false; S.add(mo);
 
-  return { pose, peint, mat, bois, chene, clair, noyer, cuivre, jeter() { rt.dispose(); sol.dispose(); },
+  return { peints, voiliers, ballon, uR, pose, peint, mat, bois, chene, clair, noyer, cuivre, jeter() { rt.dispose(); sol.dispose(); },
     // ce que le comptoir reflète : l'animal, et l'ombre douce du plat
     reflet(b, k) { uR.uBp.value.set(b ? b.x : 0, b ? b.y : -9, -3.95); if (b) uR.uBc.value.copy(b.teinte); uR.uPose.value.z = k; },
     tick() { const t = uT.value; for (const v of voiliers) { const u = v.userData; v.position.x = u.x + 9 * Math.sin(t * u.v * .12); v.position.y = u.y + .05 * Math.sin(t * 1.3 + u.x); v.rotation.z = .035 * Math.sin(t * 1.1 + u.x); } ballon.position.set(5.2 + 3 * Math.sin(t * .03), 4.8 + .5 * Math.sin(t * .22), -40); ballon.rotation.y = t * .08; } };

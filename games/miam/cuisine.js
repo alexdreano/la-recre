@@ -102,6 +102,6 @@ export async function creerCuisine(root, tactile) {
     else { Rr.info.render.frame++; /* sans cela, Three.js peut réutiliser la forme de l'image précédente */ Rr.setClearAlpha(0); Rr.setViewport(0, 0, px / pr, px / pr); Rr.setScissor(0, 0, px / pr, px / pr); Rr.setScissorTest(true); Rr.render(ps, pc); c.getContext('2d').drawImage(cv, 0, cv.height - px, px, px, 0, 0, px, px); Rr.setScissorTest(false); Rr.setViewport(0, 0, W, H); Rr.setClearAlpha(1); }
     obj.position.copy(p0); obj.quaternion.copy(q0); obj.visible = v0; par ? par.add(obj) : ps.remove(obj); return c; }
 
-  return { affiner(k) { Rr.setPixelRatio(dpr0 * k); W = 0; taille(); }, reflet: D.reflet, S, cam, R: Rr, uT, vue, tick, tickFils, filament, videFils, fil, vapeur, fumee, etincelles, gouttes, souffle, poele, planche, assiette, rechaud, bols, outils, four, photo, peint,
+  return { affiner(k) { Rr.setPixelRatio(dpr0 * k); W = 0; taille(); }, reflet: D.reflet, releve: { D, uH, braise, gaz, fum, gou, ps, pc }, S, cam, R: Rr, uT, vue, tick, tickFils, filament, videFils, fil, vapeur, fumee, etincelles, gouttes, souffle, poele, planche, assiette, rechaud, bols, outils, four, photo, peint,
     destroy() { removeEventListener('resize', taille); obs.disconnect(); D.jeter(); S.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); }); Rr.dispose(); Rr.domElement.remove(); } };
 }
