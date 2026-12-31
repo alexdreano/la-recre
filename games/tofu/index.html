@@ -13,18 +13,25 @@
 <meta property="og:description" content="Glisse sur la planche et échappe au couteau du panda cuisinier.">
 <meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/tofu.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23ff9d9d'/><rect x='6.5' y='9' width='19' height='15' rx='4.5' fill='%23fff6e2'/><circle cx='12.5' cy='16' r='1.9' fill='%235a2430'/><circle cx='19.5' cy='16' r='1.9' fill='%235a2430'/></svg>">
-<link rel="stylesheet" href="../../commun/polices/jeux.css">
-<link rel="stylesheet" href="cadre.css">
-<link rel="stylesheet" href="style.css">
 <script type="importmap">
 { "imports": {
   "three": "../../commun/rendu/three.js",
   "three/addons/": "../../commun/three-0.170.0/jsm/"
 } }
 </script>
-<link rel="modulepreload" href="../../commun/three-0.170.0/build/three.module.min.js">
+<!-- chargement:avance -->
+<script type="application/json" id="avance">{"moteur":"rust","tous":["main.js","cadre.js","son.js","mesure.js","../../commun/rendu/doigt.js","../../commun/rendu/manette.js","../../commun/rendu/attente.js","../../commun/rendu/branche.js","../../commun/rendu/version.js","../../commun/rendu/choix.js"],"rust":["jeu.js","scene.js","../../commun/rendu/bruit.js","../../commun/rendu/three.js","../../commun/three-0.170.0/build/three.module.min.js","formes.js","../../commun/three-0.170.0/jsm/utils/BufferGeometryUtils.js","../../commun/three-0.170.0/jsm/geometries/RoundedBoxGeometry.js","../../commun/rendu/couches.js","ambiances.js","paysage.js","../../commun/rendu/ciel.js","cuisine.js","cuisinier.js","tofu.js","effets.js","image.js","../../commun/rendu/image.js","musique.js","../../commun/rendu/finesse.js","../../commun/rendu/theatre.js","../../commun/rendu/peintre.js","../../commun/rendu/moteur.js","../../commun/rendu/devancer.js","../../commun/rendu/glsl.js","../../commun/rendu/theatre/moteur.js","../../commun/rendu/theatre/moteur_bg.wasm","../../commun/rendu/theatre/feuilles.bin","programmes.json"],"js":["jeu.js","scene.js","../../commun/rendu/bruit.js","../../commun/rendu/three.js","../../commun/three-0.170.0/build/three.module.min.js","formes.js","../../commun/three-0.170.0/jsm/utils/BufferGeometryUtils.js","../../commun/three-0.170.0/jsm/geometries/RoundedBoxGeometry.js","../../commun/rendu/couches.js","ambiances.js","paysage.js","../../commun/rendu/ciel.js","cuisine.js","cuisinier.js","tofu.js","effets.js","image.js","../../commun/rendu/image.js","musique.js","../../commun/rendu/finesse.js"],"programmes":"programmes.json","avance":"../../commun/rendu/devancer.js"}</script>
+<script>(D=>{let g;try{g=localStorage.getItem('recre:moteur')}catch{}const v=document.documentElement.dataset.version,m=/[?&]moteur=(js|rust)\b/.exec(location.search)?.[1]||(v==='rust'||v==='leger'?v:g==='js'||g==='rust'?g:D.moteur);const doigt=matchMedia('(pointer: coarse)').matches||/[?&]tactile\b/.test(location.search);for(const f of D.tous.concat(D[m==='rust'&&navigator.gpu?'rust':'js'])){if((doigt?/complet\.bin$/:/leger\.bin$/).test(f))continue;const l=document.createElement('link'),b=/\.(bin|wasm|txt|json)$/.test(f);l.rel=b?'preload':'modulepreload';if(b){l.as='fetch';l.crossOrigin='';if(f===D.programmes)l.fetchPriority='high'}l.href=f;document.head.append(l)}if(m==='rust'&&navigator.gpu&&D.avance){const s=document.createElement('script');document.getElementById('avance').dataset.programmes=D.programmes||'';s.type='module';s.async=true;s.src=D.avance;document.head.append(s)}})(JSON.parse(document.getElementById('avance').textContent))</script>
+<link rel="stylesheet" href="../../commun/attente.css">
+<!-- /chargement:avance -->
+<link rel="stylesheet" href="../../commun/polices/jeux.css">
+<link rel="stylesheet" href="cadre.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- chargement:ecran -->
+<div id="attente" class="at-esquive" style="--ciel:linear-gradient(#8fd0f5,#ffe3c4 52%,#ffb79a);--encre:#5a2430;--sol:#d98a5c;--j:#6cc65a;--d:1.9s" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Le jeu se prépare"><div class="at-monde"><i class="at-halo"></i><i class="at-loin"></i><i class="at-terre"></i><i class="at-sol"></i><i class="at-trou"></i><i class="at-ombre"></i><div class="at-place"><div class="at-geste"><img src="../../portail/img/heros/tofu.webp" alt="" fetchpriority="high"></div></div><div class="at-pas"><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i></div><div class="at-air"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><p class="at-mot">Le tofu garde son calme. Le couteau aussi.</p><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jeton" viewBox="0 0 32 32"><g fill="#fffaf0" stroke="#fffaf0" stroke-width="4.500" stroke-linejoin="round"><path d="M16 29C6 24 6 11 16 3c10 8 10 21 0 26z"/></g><g fill="var(--j)"><path d="M16 29C6 24 6 11 16 3c10 8 10 21 0 26z"/></g><g stroke-linecap="round" stroke-linejoin="round"><path d="M16 29V9M16 16l4-3.500M16 21l-4.500-4" stroke="color-mix(in srgb,var(--j) 68%,#4a1440)" stroke-width="1.600" fill="none" opacity=".7"/><path d="M11 13c.5-2 1.500-3.800 2.800-5.200" stroke="#ffffffb8" stroke-width="1.700" fill="none"/></g></symbol></svg></div>
+<!-- /chargement:ecran -->
 <main id="scene"></main>
 <script type="module" src="main.js"></script>
 <!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->

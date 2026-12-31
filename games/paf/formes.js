@@ -1,7 +1,8 @@
 // Outils communs au court, aux décors et aux animaux de « Paf » : lumière partagée, formes peintes, feuillages, fourrure, tubes souples.
 import { BN_289 } from '../../commun/rendu/bruit.js';
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../commun/rendu/souder.js';
 import { couches as hauteurs } from '../../commun/rendu/couches.js';
 export { THREE, mergeGeometries, mergeVertices };
 export const PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), tire = l => l[Math.random() * l.length | 0], C = c => new THREE.Color(c), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

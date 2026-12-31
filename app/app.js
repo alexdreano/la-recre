@@ -9,6 +9,7 @@ import '../portail/theme.js';
 import { creerReserve } from './hors-ligne.js';
 const racine = document.documentElement.dataset.racine = new URL('../', location.href).pathname, P = await lireJeux(racine); let C = chiffresGardes();
 const { carte, informer } = cartes(P, () => C, racine), fiche = creerFiche({ P, racine, chiffres: () => C }); 
+import('../portail/avance.js').then(m => m.preparerJeux(P, racine)); // les jeux se préparent pendant qu'on choisit
 const suite = monterListe({ P, chiffres: () => C, racine, carte, informer }); if (!natif) chiffres().then(c => { if (c) { C = c; suite(); } });
 addEventListener('pageshow', e => { if (e.persisted) informer(); });
 

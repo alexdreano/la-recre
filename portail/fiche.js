@@ -19,8 +19,9 @@ export function creerFiche({ P, racine, chiffres = () => null }) {
     const id = idDe(p), C = chiffres(), g = C?.jeux?.[id], r = record(id); d.style.setProperty('--c', p.couleur); $('h2', d).textContent = p.titre; $('.f-texte', d).textContent = fine(p.detail || p.texte);
     $('.f-tags', d).replaceChildren(...[...(p.tags || []), moteurDe(p) === 'rust' && 'Moteur Rust'].filter(Boolean).map(t => E('li', '', t)));
     $('.f-infos', d).replaceChildren(...[r && ['Ton record', direScore(id, r)], g?.duree && g.parties >= 10 && ['Une partie', 'environ ' + temps(g.duree / g.parties)], nombre(C, p) && ['Déjà', nombre(C, p)], !r && !joues().has(id) && ['Pour toi', 'à découvrir']].filter(Boolean).slice(0, 3).map(([a, b]) => E('li', '', E('span', '', a), E('b', '', b))));
-    const V = [racine + p.image, ...(p.scenes || []).map((_, i) => `${racine}portail/img/scenes/${id}-${i + 1}.webp`)];
-    bande.replaceChildren(...V.map((u, i) => { const im = E('img'); im.alt = i ? p.scenes[i - 1] : `${p.titre}, l'image du jeu`; im.width = 1100; im.height = 688; im.decoding = 'async'; if (i) im.loading = 'lazy'; im.src = u; if (!i) im.style.backgroundImage = `url("${mini(p, racine)}")`; let essais = 0; im.onerror = () => { if (navigator.onLine && essais < 3) setTimeout(() => { im.src = u; }, 600 * ++essais); else { im.remove(); compter(); } }; return im; })); bande.scrollLeft = 0; compter();
+    const petite = depuis && (depuis.matches('img') ? depuis : $('img', depuis))?.currentSrc || mini(p, racine); // déjà à l'écran : rien à télécharger
+    const V = [mini(p, racine, 'grand'), ...(p.scenes || []).map((_, i) => `${racine}portail/img/scenes/${id}-${i + 1}.webp`)];
+    bande.replaceChildren(...V.map((u, i) => { const im = E('img'); im.alt = i ? p.scenes[i - 1] : `${p.titre}, l'image du jeu`; im.width = 1100; im.height = 688; im.decoding = 'async'; if (i) im.loading = 'lazy'; im.src = u; if (!i) im.style.backgroundImage = `url("${petite}")`; let essais = 0; im.onerror = () => { if (navigator.onLine && essais < 3) setTimeout(() => { im.src = u; }, 600 * ++essais); else { im.remove(); compter(); } }; return im; })); bande.scrollLeft = 0; compter();
     const j = $('.f-jouer', d); j.href = racine + page(p.lien); j.setAttribute('aria-label', 'Jouer à ' + p.titre); $('.coeur', d)?.remove(); d.append(coeur(p)); $('.f-retour', d).innerHTML = suites.relancer ? DE + 'Relancer' : 'Retour';
   }
   const rang = () => Math.round(bande.scrollLeft / Math.max(1, bande.clientWidth));
@@ -34,11 +35,16 @@ export function creerFiche({ P, racine, chiffres = () => null }) {
     const noms = (a, b) => { a.style.viewTransitionName = 'jeu-vu'; b.style.viewTransitionName = ''; }, F = $('.f-vues', d); vers ? noms(v, F) : noms(F, v);
     const t = document.startViewTransition(() => { f(); vers ? noms(F, v) : noms(v, F); }); t.ready.catch(() => { }); t.updateCallbackDone.catch(() => { }); return t.finished.catch(() => { }).then(() => { v.style.viewTransitionName = F.style.viewTransitionName = ''; });
   }
-  function precharger() { // pendant qu'on lit, le jeu arrive déjà
-    if (natif) return; coupe?.abort(); coupe = new AbortController(); const s = coupe.signal, id = idDe(p);
-    setTimeout(async () => { if (s.aborted || navigator.connection?.saveData) return; try { listeH ||= await fetch(racine + 'hors-ligne.json').then(r => r.json()); for (const f of [...listeH.commun, ...listeH.jeux[id] || []].filter(f => /\.(js|css)$|\/$/.test(f[0]))) { if (s.aborted) return; await fetch(/^https/.test(f[0]) ? f[0] : racine + f[0], { signal: s, priority: 'low' }).then(r => r.blob()); } } catch { /* rien de grave : le jeu chargera au lancement */ } }, 350);
+  // pendant qu'on lit, le jeu arrive déjà : sa page dit elle-même ce qu'il lui faut (outils/chargement.mjs), selon le moteur choisi. Rien si l'on économise ses données ou si le réseau est trop lent
+  function precharger() {
+    if (natif) return; coupe?.abort(); coupe = new AbortController(); const s = coupe.signal, q = p, C = navigator.connection; if (C?.saveData || /2g/.test(C?.effectiveType || '')) return;
+    setTimeout(async () => {
+      try {
+        if (s.aborted) return; const prendre = u => fetch(u, { signal: s, priority: 'low' }), u = new URL(racine + page(q.lien), location.href), D = new DOMParser().parseFromString(await (await prendre(u)).text(), 'text/html'), F = JSON.parse(D.getElementById('avance').textContent), heros = D.querySelector('#attente img')?.getAttribute('src');
+        const L = [heros, ...[...D.querySelectorAll('link[rel=stylesheet]')].map(l => l.getAttribute('href')), ...F.tous, ...F[moteurDe(q) === 'rust' && navigator.gpu ? 'rust' : 'js']].filter(Boolean); await Promise.all(Array.from({ length: 4 }, async () => { while (L.length && !s.aborted) await prendre(new URL(L.shift(), u)).then(r => r.arrayBuffer()); }));
+      } catch { /* rien de grave : le jeu chargera au lancement */ }
+    }, 350);
   }
-  let listeH = null;
   function montrer(q, o = {}) { p = q; suites = o; depuis = o.depuis || null; lance = false; d.classList.remove('part'); remplir(); passer(true, () => { suites.avant?.(); if (!d.open) d.showModal(); d.scrollTop = 0; $('.f-jouer', d).focus({ preventScroll: true, focusVisible: false }); }); document.documentElement.classList.add('fige'); precharger(); dispatchEvent(new CustomEvent('fiche', { detail: idDe(q) })); }
   function cacher() { if (!d.open) return; coupe?.abort(); const s = suites; passer(false, () => d.close()); document.documentElement.classList.remove('fige'); s.ferme?.(); if (apres) { const f = apres; apres = null; setTimeout(f, 180); } }
   function ouvrir(q, o = {}) { if (d.open || !q) return; pousse = true; history.pushState({ ...history.state, fiche: idDe(q) }, '', adresse(idDe(q))); montrer(q, o); }
@@ -47,7 +53,7 @@ export function creerFiche({ P, racine, chiffres = () => null }) {
   d.addEventListener('cancel', e => { e.preventDefault(); fermer(); }); d.addEventListener('click', e => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fermer(); } }); $('.f-croix', d).onclick = fermer; $('.f-retour', d).onclick = () => { if (lance) return; apres = suites.relancer || null; fermer(); };
   d.addEventListener('keydown', e => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (s) { e.preventDefault(); defiler(s); } e.stopPropagation(); });
   // Jouer : on note d'où l'on part, pour que « La Récré » y ramène
-  $('.f-jouer', d).onclick = e => { vu(idDe(p)); try { sessionStorage.setItem('recre:retour', JSON.stringify({ url: adresse(), y: scrollY })); } catch { /* stockage indisponible */ } if (e.metaKey || e.ctrlKey || e.shiftKey) return; if (calme) return; e.preventDefault(); if (lance) return; lance = true; coupe?.abort(); d.classList.add('part'); suites.joue?.(); setTimeout(() => { location.href = racine + page(p.lien); }, 330); };
+  $('.f-jouer', d).onclick = e => { vu(idDe(p)); try { sessionStorage.setItem('recre:retour', JSON.stringify({ url: adresse(), y: scrollY })); } catch { /* stockage indisponible */ } if (e.metaKey || e.ctrlKey || e.shiftKey) return; if (calme) return; e.preventDefault(); if (lance) return; lance = true; coupe?.abort(); d.classList.add('part'); suites.joue?.(); setTimeout(() => { location.href = racine + page(p.lien); }, 120); /* la fiche finit de s'envoler pendant que la page du jeu répond */ };
   addEventListener('pageshow', e => { if (e.persisted) { lance = false; d.classList.remove('part'); if (d.open) remplir(); } });
   // Tout lien vers un jeu passe par sa fiche
   document.addEventListener('click', e => { const a = e.target.closest?.('a[href]'); if (!a || d.contains(a) || e.metaKey || e.ctrlKey || e.shiftKey || a.origin !== location.origin) return; const q = jeuDe(a.pathname.split('/').filter(Boolean).at(-1)); if (!q) return; e.preventDefault(); const r = a.closest('dialog'); r?.close(); const c = a.closest('.carte, li'); ouvrir(q, { depuis: r ? null : $('.vue, img', c || a) }); });

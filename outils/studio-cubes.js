@@ -91,11 +91,6 @@ const POSES = {
     const { creerKart, PILOTES } = await import('../games/vroum/kart.js'), k = creerKart(PILOTES[0], 1); k.ecoule(1, .8, .1); for (const r of k.roues) if (r.avant) r.pivot.rotation.y = .35; k.tete.rotation.y = .1;
     return { o: k.g, az: 32, el: 13, fond: '#2f8fd6', rond: '#cdeeff', haut: .88 };
   },
-  async gloups(T) {
-    const { creerChenille, PALETTES } = await import('../games/gloups/chenille.js'), c = creerChenille(); c.peint(PALETTES[0]); c.tete.face('ok');
-    const P = s => [-Math.sin(s * .75) * 1.15 * Math.min(1, s), -s * .62]; cale((dt, t) => c.maj(dt, 1.8 + t * .001, { P, L: 3.6, dist: .4, bosses: [], dec: [0, 0], cap: .35, vers: .1, bouche: .7 }), 30);
-    return { o: c.g, az: 14, el: 14, fond: '#7fae1e', rond: '#f0f8b8', haut: .86 };
-  },
   async badaboum(T) {
     const { fabriquer } = await import('../games/badaboum/objets.js'), v = fabriquer('vache'), g = fabriquer('gateau'); g.g.position.y = 1.68; g.g.scale.set(.6, .5, .6); v.tete.scale.setScalar(1.55);
     return { o: groupe(T, v.g, g.g), az: 24, el: 8, fond: '#c0793c', rond: '#ffecd0', haut: .92 };
@@ -106,12 +101,6 @@ const POSES = {
     m.rotation.set(.75, .3, -.55); m.castShadow = true; m.position.y = .98; const plan = groupe(T, A.bat[0].g, A.bat[1].g); // la bille au-dessus des deux batteurs, comme on les voit en jouant
     A.bat.forEach(({ g }, i) => { const s = i ? 1 : -1; g.position.set(s * 2.05, 0, 0); g.rotation.set(0, i ? PI + .32 : -.32, 0); g.scale.setScalar(1.12); }); plan.rotation.x = 1.15; plan.position.set(0, -.12, .3);
     return { o: groupe(T, m, plan), az: 0, el: 4, fond: '#7c49cc', rond: '#ecdcff', haut: .86 };
-  },
-  async pop(T) {
-    const { creerDecor } = await import('../games/pop/decor.js'), { creerBulles } = await import('../games/pop/bulles.js'), d = document.createElement('div'); d.style.cssText = 'width:300px;height:200px'; document.body.append(d);
-    const D = await creerDecor(d), c = D.canard; c.removeFromParent(); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.visible = true; d.remove();
-    const B = creerBulles(9); const A = .96, bulle = (x, y, z, ...q) => B.bulle(Math.cos(A) * x + Math.sin(A) * z, y, Math.cos(A) * z - Math.sin(A) * x, ...q); B.debut(); bulle(1.38, .62, .5, .98, 0, .2); bulle(-1.4, 1.08, .3, .8, 4, .5); B.fin(1); c.traverse(q => { if (q.material?.emissiveIntensity !== undefined) q.material.emissiveIntensity = .12; });
-    return { o: groupe(T, c, B.m), boite: c, az: 55, el: 5, fond: '#dc4f88', rond: '#ffe0ec', haut: .84 };
   },
   async splatch(T, R) {
     const { Element, V, COUL } = await import('../games/splatch/formes.js'), { elephant } = await import('../games/splatch/objets.js'), { creerPeinture } = await import('../games/splatch/peinture.js'), P = creerPeinture(R), S = new T.Scene(), e = new Element('elephant'); elephant(e); e.finir(P, S); e.eveille = true; e.k = 1; for (const o of e.yeux) o.r *= 1.45; e.habille(); e.anim(1, .35, 0, null); S.updateMatrixWorld(true); P.preparer(S, e.meshes, 3, V(0, 1.2, 0));
@@ -202,5 +191,8 @@ export async function photo(jeu, reglage = {}) {
   const blanc = toile(n, m), w = blanc.getContext('2d'); w.drawImage(heros, 0, 0); w.globalCompositeOperation = 'source-in'; w.fillStyle = '#fffaf0'; w.fillRect(0, 0, n, m);
   for (let i = 0; i < 40; i++) { const q = i / 40 * 2 * PI; x.drawImage(blanc, Math.cos(q) * u * 1.7, Math.sin(q) * u * 1.7); } x.drawImage(heros, 0, 0);
   const s = toile(L, H), y = s.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(t, 0, 0, L, H); R.dispose(); R.forceContextLoss?.();
-  return { png: s.toDataURL('image/png'), cadre: [f.x / n, f.y / m, f.l / n, f.h / m].map(v => +v.toFixed(3)) };
+  // le héros seul, détouré, avec son liseré : pour l'écran de chargement (commun/attente.css). Cadré au plus juste ; en bas, un héros sans pieds est coupé net, il sortira d'un trou
+  const z = Math.round(u * 1.7) + 2, seul = toile(f.l + z * 2, Math.min(f.h + z * 2, m - f.y + z)), v = seul.getContext('2d'); for (let i = 0; i < 40; i++) { const q = i / 40 * 2 * PI; v.drawImage(blanc, z - f.x + Math.cos(q) * u * 1.7, z - f.y + Math.sin(q) * u * 1.7); } v.drawImage(heros, z - f.x, z - f.y);
+  const k = Math.min(1, 620 / Math.max(seul.width, seul.height)), petit = toile(Math.round(seul.width * k), Math.round(seul.height * k)), w2 = petit.getContext('2d'); w2.imageSmoothingQuality = 'high'; w2.drawImage(seul, 0, 0, petit.width, petit.height);
+  return { png: s.toDataURL('image/png'), heros: petit.toDataURL('image/png'), cadre: [f.x / n, f.y / m, f.l / n, f.h / m].map(v => +v.toFixed(3)) };
 }

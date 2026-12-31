@@ -13,18 +13,25 @@
 <meta property="og:description" content="Un mini-golf où la balle est un animal : flans qui rebondissent, grille-pain, soucoupe volante et dix-huit trous farfelus.">
 <meta property="og:image" content="https://alexdreano.github.io/la-recre/portail/img/boing.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2338b48a'/><circle cx='16' cy='16' r='8.5' fill='%23ffffff'/></svg>">
-<link rel="stylesheet" href="../../commun/polices/jeux.css">
-<link rel="stylesheet" href="cadre.css">
-<link rel="stylesheet" href="style.css">
 <script type="importmap">
 { "imports": {
   "three": "../../commun/rendu/three.js",
   "three/addons/": "../../commun/three-0.170.0/jsm/"
 } }
 </script>
-<link rel="modulepreload" href="../../commun/three-0.170.0/build/three.module.min.js">
+<!-- chargement:avance -->
+<script type="application/json" id="avance">{"moteur":"rust","tous":["main.js","cadre.js","son.js","mesure.js","../../commun/rendu/doigt.js","../../commun/rendu/manette.js","../../commun/rendu/attente.js","../../commun/rendu/branche.js","../../commun/rendu/version.js","../../commun/rendu/choix.js"],"rust":["jeu.js","formes.js","../../commun/rendu/bruit.js","../../commun/rendu/three.js","../../commun/three-0.170.0/build/three.module.min.js","../../commun/three-0.170.0/jsm/utils/BufferGeometryUtils.js","../../commun/rendu/souder.js","../../commun/rendu/couches.js","scene.js","../../commun/rendu/ciel.js","image.js","../../commun/rendu/image.js","piste.js","outils.js","physique.js","engins.js","trous.js","decor-potager.js","flore.js","../../commun/rendu/zones.js","boules.js","effets.js","musique.js","robot.js","../../commun/rendu/finesse.js","../../commun/rendu/preparer.js","../../commun/rendu/theatre.js","../../commun/rendu/peintre.js","../../commun/rendu/moteur.js","../../commun/rendu/devancer.js","../../commun/rendu/glsl.js","../../commun/rendu/theatre/moteur.js","../../commun/rendu/theatre/moteur_bg.wasm","../../commun/rendu/theatre/feuilles.bin","programmes.json"],"js":["jeu.js","formes.js","../../commun/rendu/bruit.js","../../commun/rendu/three.js","../../commun/three-0.170.0/build/three.module.min.js","../../commun/three-0.170.0/jsm/utils/BufferGeometryUtils.js","../../commun/rendu/souder.js","../../commun/rendu/couches.js","scene.js","../../commun/rendu/ciel.js","image.js","../../commun/rendu/image.js","piste.js","outils.js","physique.js","engins.js","trous.js","decor-potager.js","flore.js","../../commun/rendu/zones.js","boules.js","effets.js","musique.js","robot.js","../../commun/rendu/finesse.js","../../commun/rendu/preparer.js"],"programmes":"programmes.json","avance":"../../commun/rendu/devancer.js"}</script>
+<script>(D=>{let g;try{g=localStorage.getItem('recre:moteur')}catch{}const v=document.documentElement.dataset.version,m=/[?&]moteur=(js|rust)\b/.exec(location.search)?.[1]||(v==='rust'||v==='leger'?v:g==='js'||g==='rust'?g:D.moteur);const doigt=matchMedia('(pointer: coarse)').matches||/[?&]tactile\b/.test(location.search);for(const f of D.tous.concat(D[m==='rust'&&navigator.gpu?'rust':'js'])){if((doigt?/complet\.bin$/:/leger\.bin$/).test(f))continue;const l=document.createElement('link'),b=/\.(bin|wasm|txt|json)$/.test(f);l.rel=b?'preload':'modulepreload';if(b){l.as='fetch';l.crossOrigin='';if(f===D.programmes)l.fetchPriority='high'}l.href=f;document.head.append(l)}if(m==='rust'&&navigator.gpu&&D.avance){const s=document.createElement('script');document.getElementById('avance').dataset.programmes=D.programmes||'';s.type='module';s.async=true;s.src=D.avance;document.head.append(s)}})(JSON.parse(document.getElementById('avance').textContent))</script>
+<link rel="stylesheet" href="../../commun/attente.css">
+<!-- /chargement:avance -->
+<link rel="stylesheet" href="../../commun/polices/jeux.css">
+<link rel="stylesheet" href="cadre.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- chargement:ecran -->
+<div id="attente" class="at-roule" style="--ciel:radial-gradient(circle at 50% 40%,#fff3c4,#a8e8a0 45%,#4fb0a8);--encre:#2b2a5e;--sol:#54b56a;--j:#ff6a5c;--d:2.2s" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Le jeu se prépare"><div class="at-monde"><i class="at-halo"></i><i class="at-loin"></i><i class="at-terre"></i><i class="at-sol"></i><i class="at-trou"></i><i class="at-ombre"></i><div class="at-place"><div class="at-geste"><img src="../../portail/img/heros/boing.webp" alt="" fetchpriority="high"></div></div><div class="at-pas"><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i><i><svg><use href="#jeton"/></svg></i></div><div class="at-air"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><p class="at-mot">Il rentre le ventre pour être bien rond.</p><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jeton" viewBox="0 0 32 32"><g fill="#fffaf0" stroke="#fffaf0" stroke-width="4.500" stroke-linejoin="round"><path d="M11 4l14 6-14 6z"/></g><g fill="var(--j)"><path d="M11 4l14 6-14 6z"/></g><g stroke-linecap="round" stroke-linejoin="round"><path d="M11 3v26" stroke="#fff6da" stroke-width="2.600"/><path d="M12.500 13.500L23 10l-10.500 5z" fill="color-mix(in srgb,var(--j) 68%,#4a1440)" opacity=".5"/></g></symbol></svg></div>
+<!-- /chargement:ecran -->
 <main id="scene"></main>
 <script type="module" src="main.js"></script>
 <!-- Mesure d'audience sans cookie (Cloudflare Web Analytics), seulement sur le site publié -->

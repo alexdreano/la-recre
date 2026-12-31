@@ -8,10 +8,15 @@ publish = false
 crate-type = ["rlib", "cdylib"]
 
 # le moteur seul : rien de Paf ici
+# `glsl` : traduire les programmes de Three.js. Un jeu écrit en Rust reçoit les siens déjà traduits (../vivant)
+[features]
+default = ["glsl"]
+glsl = ["dep:naga"]
+
 [dependencies]
 scene-paf = { path = "../moteur", default-features = false }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
-naga = { version = "31", default-features = false, features = ["glsl-in", "wgsl-out"] }
+naga = { version = "31", default-features = false, features = ["glsl-in", "wgsl-out"], optional = true }
 serde_json = "1"
 libm = "0.2"
 bytemuck = "1"

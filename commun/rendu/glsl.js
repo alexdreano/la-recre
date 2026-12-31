@@ -49,6 +49,8 @@ const POINTS = {
 const MATS = ['lambert', 'phong', 'toon'].reduce((o, k) => { o[`lights_${k}_pars_fragment`] = POINTS.lights_physical_pars_fragment + ' varying vec3 vViewPosition; const float roughnessFactor=.95; const float metalnessFactor=0.;'; o[`lights_${k}_fragment`] = 'vec3 clearcoatNormal=normal;'; return o; }, {}); Object.assign(POINTS, MATS);
 
 const BRUIT = /uniform\s+(?:highp\s+)?usampler2D uBruit;\s*float bn\(vec2 p\)\{[\s\S]*?mix\(h\.z,h\.w,f\.x\),f\.y\);\}/g, SON_BRUIT = 'fn zz_bn(p: vec2f) -> f32 { return bn(p); }'; // la table du bruit : celle du moteur
+// quatre ou cinq finesses de bruit ajoutées : l'image déjà peinte du moteur, lue d'un coup (voir NUAGES dans peintre.rs)
+const NUAGES = /float bf\(vec2 p\)\s*\{float a=\.5,r=0\.;for\(int i=0;i<([345]);i\+\+\)\{r\+=a\*bn\(p\);p=p\*2\.03\+7\.1;a\*=\.5;\}return r;\}/g, SES_NUAGES = 'fn zz_bf(p: vec2f) -> f32 { return bf(p); }';
 // les jeux donnent volontiers leurs bornes à l'envers : WebGL l'accepte, WebGPU non
 const LISSE = [['float', 'float'], ['float', 'vec2'], ['float', 'vec3'], ['float', 'vec4'], ['vec2', 'vec2'], ['vec3', 'vec3'], ['vec4', 'vec4']].map(([b, x]) => `${x} zLisse(${b} a,${b} b,${x} x){ ${x} t=clamp((x-a)/(b-a),0.,1.); return t*t*(3.-2.*t); }`).join('\n');
 const inclure = (t, L) => { for (let i = 0; i < 3 && /#include/.test(t); i++) t = t.replace(/^[ \t]*#include +<([\w\d./]+)>|#include\s*<([\w\d./]+)>/gm, (_, a, b) => `\n${L[a || b] ?? ''}\n`); return t; };
@@ -74,13 +76,13 @@ const MATRICES = [['mat4', 'modelMatrix'], ['mat4', 'modelViewMatrix'], ['mat4',
 const sources = new WeakMap(), faits = new Map(); let numero = 0;
 
 /** le GLSL d'une matière, retouches comprises, et ses réglages vivants */
-function source(m) {
+export function source(m) {
   let s = sources.get(m); if (s && s.version === m.version) return s; const type = m.isShaderMaterial ? null : m.isMeshPhysicalMaterial || m.isMeshStandardMaterial ? 'physical' : m.isMeshBasicMaterial ? 'basic' : m.isMeshLambertMaterial ? 'lambert' : m.isMeshPhongMaterial ? 'phong' : m.isMeshToonMaterial ? 'toon' : m.isPointsMaterial ? 'points' : m.isSpriteMaterial ? 'sprite' : m.isShadowMaterial ? 'shadow' : m.isMeshNormalMaterial ? 'normal' : 'basic';
   const sh = m.isShaderMaterial ? { uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader } : { uniforms: {}, vertexShader: THREE.ShaderLib[type].vertexShader, fragmentShader: THREE.ShaderLib[type].fragmentShader };
   m.onBeforeCompile?.(sh, { rust: true, capabilities: { isWebGL2: true } }); s = { version: m.version, type, sh, U: { ...sh.uniforms } }; sources.set(m, s); return s;
 }
 const val = (m, k) => { const v = m[k]; return v?.isTexture ? v.image ? v : null : v; };
-function reglage(m, s, n) { // la valeur d'un réglage : celui du programme, sinon celui de la matière
+export function reglage(m, s, n) { // la valeur d'un réglage : celui du programme, sinon celui de la matière
   const u = s.U[n]; if (u && 'value' in u) return u.value; if (n === 'diffuse') return m.color; if (n === 'zMapUv') { const t = m.map || m.normalMap || m.roughnessMap || m.emissiveMap || m.bumpMap || m.alphaMap; if (!t) return IDENTITE; if (t.matrixAutoUpdate) t.updateMatrix(); return t.matrix; }
   if (n === 'emissive') return m.emissive && _c.copy(m.emissive).multiplyScalar(m.emissiveIntensity ?? 1); if (n === 'zVernis') return _v2.set(m.clearcoat || 0, m.clearcoatRoughness || .06); if (n === 'zLisere') return m.userData.lisere ?? .3; if (n === 'envMapIntensity') return m.transparent ? Math.min(1, m.envMapIntensity ?? 1) : Math.min(2, m.envMapIntensity ?? 1); /* le ciel du moteur est lisse : poussé comme un studio plein de lampes, il blanchirait un verre */ if (n === 'size') return m.size; if (n === 'scale') return (document.querySelector('#scene canvas')?.height || innerHeight) / 2; return val(m, n);
 }
@@ -95,7 +97,7 @@ function definir(m, s, g, serie) {
 
 /** prépare un côté du programme : un texte que le traducteur accepte */
 function adapter(t, L, D0, extra) {
-  const D = { ...D0 }; let x = conditions(sansNotes(inclure(t, L)), D); x = x.replace(/\bprecision\s+\w+\s+\w+\s*;/g, '').replace(/\b(highp|mediump|lowp)\b/g, '').replace(/\binvariant\s+[^;]+;/g, '').replace(/\bconst\s+in\b/g, 'in').replace(/\bsmoothstep\b/g, 'zLisse').replace(/\bdFdy\b/g, 'zDy').replace(BRUIT, 'float zz_bn(vec2 p){return p.x+p.y;} float bn(vec2 p){return zz_bn(p);}'); let U, A, V; [x, U] = sortir(x, 'uniform', D); [x, A] = sortir(x, 'attribute', D); [x, V] = sortir(x, 'varying', D); if (!V.length) { let W; [x, W] = sortir(x, '(?:in|out)', D); V = W; }
+  const D = { ...D0 }; let x = conditions(sansNotes(inclure(t, L)), D); x = x.replace(/\bprecision\s+\w+\s+\w+\s*;/g, '').replace(/\b(highp|mediump|lowp)\b/g, '').replace(/\binvariant\s+[^;]+;/g, '').replace(/\bconst\s+in\b/g, 'in').replace(/\bsmoothstep\b/g, 'zLisse').replace(/\bdFdy\b/g, 'zDy').replace(BRUIT, 'float zz_bn(vec2 p){return p.x+p.y;} float bn(vec2 p){return zz_bn(p);}').replace(NUAGES, (_, n) => `float zz_bf(vec2 p){return p.x*p.y;} float bf(vec2 p){return zz_bf(p)${n === '5' ? '+.0156' : ''};}`); let U, A, V; [x, U] = sortir(x, 'uniform', D); [x, A] = sortir(x, 'attribute', D); [x, V] = sortir(x, 'varying', D); if (!V.length) { let W; [x, W] = sortir(x, '(?:in|out)', D); V = W; }
   return { x, U, A, V, D };
 }
 // une fonction qui reçoit une image : recopiée pour chaque image qu'on lui donne, le traducteur ne sait pas la passer
@@ -147,7 +149,7 @@ export function preparer(M, m, g, serie) {
   const A = [...vs.A]; for (const n of BASE) if (!A.some(a => a[1] === n) && sert(vs.x, n)) A.push([n === 'color' && g.attributes.color?.itemSize === 4 ? 'vec4' : T_BASE[n], n]); const V = vs.V.filter(v => sert(fs.x, v[1]) || true), VF = V.filter(v => fs.V.some(f => f[1] === v[1]) && sert(fs.x, v[1])); for (const f of fs.V) if (!V.some(v => v[1] === f[1])) V.push(f), VF.push(f);
   const ev = ecrire(vs, true, U, S, V, A), ef = ecrire(fs, false, U, S, fs.V, []); let wv, wf; try { wv = M.traduire(ev.texte, true); } catch (e) { throw new Error(`sommets : ${e.message}\n${ev.texte.slice(0, globalThis.EXPLIQUE || 0)}`); } try { wf = M.traduire(ef.texte, false); } catch (e) { throw new Error(`points : ${e.message}\n${ef.texte.slice(0, globalThis.EXPLIQUE || 0)}`); }
   [wv, wf] = [wv, wf].map(t => { for (const [, n, a] of [...t.matchAll(/var<private> ((zz_\w+)_\d+):/g)]) t = t.replace(new RegExp(`\\b${a}\\b`, 'g'), a + '_p').replace(new RegExp(`\\b${n}\\b`, 'g'), a); return t; }); // une variable locale lui avait pris son nom
-  wv = corps(wv, 'zz_bn', SON_BRUIT); wv = corps(wv, 'zz_os', 'fn zz_os(i: i32) -> mat4x4f { return os[i]; }'); wf = corps(wf, 'zz_bn', SON_BRUIT);
+  wv = corps(wv, 'zz_bn', SON_BRUIT); wv = corps(wv, 'zz_os', 'fn zz_os(i: i32) -> mat4x4f { return os[i]; }'); wf = corps(wf, 'zz_bn', SON_BRUIT); wv = corps(wv, 'zz_bf', SES_NUAGES); wf = corps(wf, 'zz_bf', SES_NUAGES);
   // les attributs : par sommet, ou par exemplaire
   const attributs = [], ex = []; for (const [type, n] of A) { if (!sert(vs.x, n)) continue; const b = g.attributes[n], t = TAILLES[type], e = { n, t }; if (!wv.includes(`zz_a_${n}q`)) continue; if (serie.grains || b?.isInstancedBufferAttribute || b?.data?.isInstancedInterleavedBuffer) ex.push(e); else attributs.push(e); } if (serie.fixe) { if (serie.couleur) ex.unshift({ n: '#c', t: 3 }); ex.unshift({ n: '#m', t: 16 }); } let pe = 0; for (const e of ex) { e.o = pe; pe += e.t; }
   const pas = [], sorties = []; let lo = 0; for (const [type, n, k] of VF) { const c = /^mat(\d)/.exec(type)?.[1]; if (c || k) { const t = c ? +c : TAILLES[type]; for (let i = 0; i < (c || k); i++) sorties.push({ n, i, t, lo: lo++ }); } else sorties.push({ n, t: TAILLES[type], plat: type === 'int', lo: lo++ }); }

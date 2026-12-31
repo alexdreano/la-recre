@@ -19,7 +19,7 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), EU = new THREE.Euler(
 export function F(g, c, p = [0, 0, 0], { r = [0, 0, 0], s = 1, fn } = {}) {
   g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
   const a = g.attributes.position, t = new Float32Array(a.count * 3), b = C(c), q = C(c);
-  for (let i = 0; i < a.count; i++) { q.copy(b); fn?.(q, a.getX(i), a.getY(i), a.getZ(i)); q.toArray(t, i * 3); }
+  for (let i = 0; i < a.count; i++) { q.copy(b); fn?.(q, a.getX(i), a.getY(i), a.getZ(i)); const o = i * 3; t[o] = q.r; t[o + 1] = q.g; t[o + 2] = q.b; }
   g.setAttribute('color', new THREE.BufferAttribute(t, 3));
   g.applyMatrix4(M.compose(V(...p), Q.setFromEuler(EU.set(...r)), typeof s === 'number' ? V(s, s, s) : V(...s))); return g;
 }
