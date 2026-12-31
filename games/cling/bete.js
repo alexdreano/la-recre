@@ -33,7 +33,7 @@ export function creerBete(nom, leger) {
   g.scale.setScalar(.82);
   const E = { rx: 0, ry: 0, clin: 1.5, lid: 0, hu: 'attend', t: 0, y: 0, vy: 0, bo: .02, br: 0 };
   return {
-    g, nom, humeur(h) { E.hu = h; E.t = 0; if (h === 'joie') E.vy = 4.6; },
+    noeuds: { g, corps, tete, bouche, yeux, bras: bras.map(b => b.b), oreilles: oreilles.map(o => o.o), queue }, g, nom, humeur(h) { E.hu = h; E.t = 0; if (h === 'joie') E.vy = 4.6; },
     vivre(dt, t, cx, cy) { // cx, cy : ce qu'il regarde, dans le monde
       E.t += dt; const h = E.hu, dx = cx - g.position.x, dy = cy - g.position.y - 1, k = mou(dt, 9), l = Math.hypot(dx, dy, 2.6), triste = h === 'triste', joie = h === 'joie', peur = h === 'peur';
       const vx = triste ? Math.sin(E.t * 2.2) * .12 : borne(dx / l, -.85, .85), vy = triste ? -.45 : borne(dy / l, -.6, .9); E.ry += (vx * .75 - E.ry) * k; E.rx += (-vy * .5 - E.rx) * k; tete.rotation.set(E.rx, E.ry, joie ? Math.sin(E.t * 11) * .12 : Math.sin(t * .9) * .03);

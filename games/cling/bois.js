@@ -35,7 +35,7 @@ export function bois(R, { px, py, dim, lames = 0, clair, moyen, fonce, seed = 0,
       ${relief ? `float h=.62-.22*w-.2*pore+.12*fib; h*=mix(.35,1.,joint); h-=bord*.12; float r=.40+.22*w+.16*pore+.12*tache; gl_FragColor=vec4(h,clamp(r,0.,1.),0.,1.);`
         : `vec3 col=mix(a,b,clamp(w*.62+tache*.42-.1,0.,1.)); col=mix(col,c,clamp(pore*.5+inf*.8*smoothstep(.55,.0,rn)+(fib-.5)*.2,0.,.9)); col*=.86+.3*g+.12*(fib-.5); col*=mix(.22,1.,joint)*(1.-bord*.2); gl_FragColor=vec4(col,1.);`}
     }` });
-  passe(R, m, rt); m.dispose(); return t;
+  passe(R, m, rt); t.userData.peintre = m; return t;
 }
 
 export function toile(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.x = c.getContext('2d'); return c; }

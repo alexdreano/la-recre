@@ -147,6 +147,7 @@ export function start(scene, { garder, tactile, done }) {
     etat: () => st, bilan: () => ({ score: total(), choix: st === 'intro' || libre ? (libre ? 'Bac libre' : undefined) : `${LIEUX.find(l => l.id === N?.lieu)?.nom}, ${MODES[mode][0]}`, gagne: st === 'end', libre: libre || undefined }), pause, reprendre, sonNeuf() { son.air(N?.lieu || 'chambre'); },
     destroy() { dead = true; cancelAnimationFrame(raf); son.arreter(); at?.destroy(); removeEventListener('keydown', kd); removeEventListener('resize', taille); sc?.destroy(); },
     dbg: {
+      releve: () => { J.M.billes.length = 0; sc.synchro(); return sc.releve(NIVEAUX); }, // pour la version Rust (outils/scene-test/vivant/relever.mjs)
       vis, begin, bac, accueil, lancer, get st() { return st; }, get ph() { return ph; }, get sc() { return sc; }, get at() { return at; }, get N() { return N; }, get J() { return J; }, get poses() { return poses; }, get essais() { return essais; }, set essais(v) { essais = v; dessinCoins(); }, get dpr() { return sc.R.getPixelRatio(); }, get ms() { return finesse.ms; }, NIVEAUX,
       stop() { cancelAnimationFrame(raf); }, go() { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       // pose le montage enregistré numéro j ; sim(secondes) avance sans attendre
