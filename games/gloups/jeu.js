@@ -48,7 +48,7 @@ function start(root, { best = 0, garder, tactile, done }, { moteur, toile }) {
   return {
     bilan: () => ({ score: T[0] }), etat: () => st, pause: () => pause(), reprendre, sonNeuf() { musique.arreter(); if (st === 'play') musique.jouer(); },
     destroy() { musique.arreter(); vue.detruire(); removeEventListener('keydown', kd); ui.remove(); },
-    dbg: { vis, begin, moteur, toile, image, get T() { return T; }, get st() { return st; }, stop: vue.arreter, go: vue.partir, robot: (oui = true) => moteur.robot(oui) },
+    dbg: { vis, begin, moteur, toile, image, get T() { return T; }, get st() { return st; }, stop: vue.arreter, go: vue.partir, sim(s) { moteur.robot(!!vis.auto); for (let i = 0; i < s * 60; i++) image(1 / 60); moteur.dessiner(); }, robot: (oui = true) => moteur.robot(oui) },
   };
 }
 const ICO = {

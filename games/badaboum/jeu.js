@@ -42,6 +42,6 @@ function start(root, { best = 0, garder, tactile, done }, { moteur, toile }) {
   return {
     bilan: () => ({ score: T[0] }), etat: () => st, pause, reprendre, sonNeuf() { bruit.musique(false); if (st === 'play') bruit.musique(true); },
     destroy() { vue.detruire(); removeEventListener('keydown', kd); bruit.musique(false); ui.remove(); },
-    dbg: { vis, begin, moteur, toile, image, get T() { return T; }, get st() { return st; }, stop: vue.arreter, go: vue.partir, robot: (ecart = .1) => moteur.robot(ecart) },
+    dbg: { vis, begin, moteur, toile, image, get T() { return T; }, get st() { return st; }, stop: vue.arreter, go: vue.partir, sim(s, ecart = .1) { moteur.robot(ecart); for (let i = 0; i < s * 60; i++) image(1 / 60); moteur.dessiner(); }, robot: (ecart = .1) => moteur.robot(ecart) },
   };
 }
