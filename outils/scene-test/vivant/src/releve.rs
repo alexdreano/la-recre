@@ -1,7 +1,11 @@
 //! Lit un relevé (`relever.js`) : une tête en JSON, puis des suites de nombres et des images serrées.
 use serde::Deserialize; use std::collections::HashMap;
 #[derive(Deserialize, Clone, Debug)] pub struct Nombres { pub n: usize, pub pas: usize, #[serde(default)] pub mi: Vec<f64>, #[serde(default)] pub ma: Vec<f64>, /// valeurs différentes possibles, moins une
-    #[serde(default)] pub crans: Vec<f64>, pub bloc: usize, #[serde(default)] pub ex: bool }
+    #[serde(default)] pub crans: Vec<f64>, pub bloc: usize, #[serde(default)] pub ex: bool, /// une valeur pour tant de sommets de suite
+    #[serde(default)] pub fois: usize, /// un feuillage en cartes : milieu, rotation, largeur, hauteur moins largeur, au lieu de quatre coins
+    #[serde(default)] pub cartes: bool }
+impl Nombres { /// combien de nombres par sommet, une fois lus
+    pub fn large(&self) -> usize { if self.cartes { 3 } else { self.pas } } }
 #[derive(Deserialize, Clone, Debug)] pub struct Entiers { pub n: usize, pub bloc: usize }
 #[derive(Deserialize, Clone, Debug)] pub struct Forme { pub attributs: HashMap<String, Nombres>, pub indices: Option<Entiers>, pub sphere: Option<[f64; 4]>, pub tire: [i64; 2], pub exemplaires: i64, /// des feuilles du moteur, telles que « plante » les lit
     #[serde(default)] pub cartes: Option<usize> }
@@ -29,6 +33,11 @@ fn un() -> u32 { 1 }
 #[derive(Deserialize, Clone, Debug)] pub struct Lettres { pub taille: f64, pub l: usize, pub h: usize, pub signes: HashMap<char, (usize, usize, f64)>, pub bloc: usize }
 /// pour un jeu sans image finale à lui : où le flou commence, s'installe et finit
 #[derive(Deserialize, Clone, Copy, Debug)] pub struct Lointains { pub net: f64, pub vite: f64, pub fond: f64, pub flou: f64 }
+/// les quatre coins d'une carte, dans l'ordre de `PlaneGeometry` dépliée : bas gauche, bas droite, haut droite, haut gauche
+fn coins(c: &[f32]) -> [f32; 12] {
+    use crate::calcul::{qaxe, qtourne}; use scene_paf::geo::V; let v = |i: usize| V(c[i] as f64, c[i + 1] as f64, c[i + 2] as f64); let (o, r) = (v(0), v(3)); let t = r.long(); let q = if t > 1e-9 { qaxe(r * (1. / t), t) } else { [0., 0., 0., 1.] }; let (l, h) = (c[6] as f64, (c[6] + c[7]) as f64); let (a, b) = (qtourne(q, V(l / 2., 0., 0.)), qtourne(q, V(0., h / 2., 0.)));
+    let mut s = [0.; 12]; for (i, p) in [o - a - b, o + a - b, o + a + b, o - a + b].into_iter().enumerate() { s[i * 3..i * 3 + 3].copy_from_slice(&[p.0 as f32, p.1 as f32, p.2 as f32]); } s
+}
 pub struct Releve { pub t: Tete, octets: Vec<u8>, debut: usize }
 /// défait les octets serrés ; rend aussi combien il en a lus
 fn ouvrir(fichier: &[u8]) -> Result<(Vec<u8>, usize), String> {
@@ -40,6 +49,9 @@ impl Releve {
     pub fn lire(fichier: &[u8]) -> Result<(Releve, &[u8]), String> { let (octets, lus) = ouvrir(fichier)?; let n = u32::from_le_bytes(octets.get(..4).ok_or("relevé vide")?.try_into().unwrap()) as usize; let t: Tete = serde_json::from_slice(octets.get(4..4 + n).ok_or("relevé trop court")?).map_err(|e| format!("relevé : {e}"))?; if t.blocs.iter().any(|(o, l)| 4 + n + o + l > octets.len()) { return Err("relevé trop court".into()); } Ok((Releve { t, octets, debut: 4 + n }, &fichier[lus..])) }
     pub fn bloc(&self, i: usize) -> &[u8] { let (o, l) = self.t.blocs[i]; &self.octets[self.debut + o..self.debut + o + l] }
     pub fn nombres(&self, a: &Nombres) -> Vec<f32> {
+        let v = self.suite(a); if a.cartes { return v.chunks_exact(8).flat_map(coins).collect(); } if a.fois > 1 { return v.chunks_exact(a.pas).flat_map(|x| std::iter::repeat_n(x, a.fois).flatten().copied()).collect(); } v
+    }
+    fn suite(&self, a: &Nombres) -> Vec<f32> {
         let b = self.bloc(a.bloc); let (n, pas) = (a.n, a.pas); let mut r = vec![0f32; n * pas]; if a.mi.is_empty() { for i in 0..n { for k in 0..pas { r[i * pas + k] = f32::from_le_bytes(std::array::from_fn(|o| b[(k * 4 + o) * n + i])); } } return r; }
         for k in 0..pas { let (mi, e) = (a.mi[k], (a.ma[k] - a.mi[k]) / a.crans.get(k).copied().unwrap_or(65535.)); let mut v = 0u16; for i in 0..n { v = v.wrapping_add(u16::from_le_bytes([b[k * 2 * n + i], b[(k * 2 + 1) * n + i]])); r[i * pas + k] = (mi + e * v as f64) as f32; } } r
     }
@@ -50,4 +62,8 @@ impl Releve {
         let mut r = vec![0u8; n * 4]; for k in 0..4 { if !m.canaux.contains(&k) { for i in 0..n { r[i * 4 + k] = m.un[k]; } } } let l = m.l as usize * 4; for (j, &k) in m.canaux.iter().enumerate() { let s = &b[j * n..j * n + n]; for i in 0..n { let o = i * 4 + k; let (x, y) = (i % m.l as usize, i / m.l as usize); let a = if x > 0 { r[o - 4] as i32 } else { 0 }; let h = if y > 0 { r[o - l] as i32 } else { 0 }; let c = if x > 0 && y > 0 { r[o - l - 4] as i32 } else { 0 }; let (pa, pb, pc) = ((h - c).abs(), (a - c).abs(), (a + h - 2 * c).abs()); r[o] = s[i].wrapping_add(if pa <= pb && pa <= pc { a } else if pb <= pc { h } else { c } as u8); } } r
     }
     pub fn texte(&self, l: &[usize]) -> String { l.iter().map(|i| self.t.lignes[*i].as_str()).collect::<Vec<_>>().join("\n") }
+}
+#[cfg(test)] mod essais { use super::*;
+    /// une carte de 2 × 1, tournée d'un quart de tour autour de y puis posée en (1, 2, 3)
+    #[test] fn une_carte_retrouve_ses_coins() { let r = coins(&[1., 2., 3., 0., std::f32::consts::FRAC_PI_2, 0., 2., -1.]); for (a, b) in r.iter().zip([1., 1.5, 4., 1., 1.5, 2., 1., 2.5, 2., 1., 2.5, 4.]) { assert!((a - b).abs() < 1e-6, "{r:?}"); } }
 }
