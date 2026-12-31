@@ -1,14 +1,23 @@
-//! paf.bin : la scène exportée, puis le décor bâti et les animaux sculptés.
+//! paf.bin : la scène exportée, puis le décor bâti et les animaux sculptés. Un autre lieu (serre.bin, aurore.bin, ocean.bin) : sa scène seule, au décor cuit, puis animaux.bin.
 use crate::{paquet, scene::{Description, Scene}};
 #[cfg(not(target_arch = "wasm32"))] use crate::paquet::{Tete, degonfler};
 /// une scène de Paf, avec ses programmes et la liste de ce qu'il réécrit en route
-pub fn monter(d: Description, bin: Vec<u8>) -> Result<Scene, String> { let changent = super::partie::changeants(&d); Scene::monter(d, bin, super::programmes::PAF, changent) }
+/// « verre » est, pour le moteur, le nom de ses propres petites formes (semis.rs) : les vitres d'un lieu, exportées sous ce nom, en prennent un autre
+pub fn monter(mut d: Description, bin: Vec<u8>) -> Result<Scene, String> { if d.jeu["lieu"].is_string() { for m in d.matieres.iter_mut().filter(|m| m.nom == "verre") { m.nom = "vitrage".into(); } } let changent = super::partie::changeants(&d); let p = super::programmes::du_lieu(d.jeu["lieu"].as_str())?; Scene::monter(d, bin, p, changent) }
 pub fn ouvrir(o: &[u8]) -> Result<Scene, String> {
     let (mut scene, bin, mut a) = paquet::ouvrir(o)?;
     // la balle a déjà son ombre ronde, juste dessous, qui dit où elle est : celle du soleil, plus loin, en ferait deux
      if let Some(b) = scene.jeu["roles"]["balle"].as_u64() { scene.objets[b as usize].jette = false; }
-    let mut s = monter(scene, bin)?; if let Some((d, n)) = super::decor::Decor::lire(&o[a..])? { super::decor::ranger(&mut s, &d); a += n; } if a < o.len() { for m in super::bete::deballer(&o[a..])? { let b = super::bete::ranger(&mut s, &m); s.betes.push(b); } } Ok(s)
+    let mut s = monter(scene, bin)?; if let Some((d, n)) = super::decor::Decor::lire(&o[a..])? { super::decor::ranger(&mut s, &d); a += n; }
+    // un lieu est livré sans les animaux : la page met à sa suite le fichier de la galerie (animaux.bin), dont seule la fin sert ici
+    if o[a..].starts_with(b"PAF1") { a += paquet::longueur(&o[a..])?; } if a < o.len() { for m in super::bete::deballer(&o[a..])? { let b = super::bete::ranger(&mut s, &m); s.betes.push(b); } } Ok(s)
 }
+/// ce que la page ouvre pour ce lieu, lu dans games/paf/rust ; `LIEU=serre` (aurore, ocean) pour les outils de contrôle
+#[cfg(not(target_arch = "wasm32"))]
+pub fn livre() -> std::io::Result<Vec<u8>> { let f = |n: &str| std::fs::read(format!("../../../games/paf/rust/{n}.bin")); match std::env::var("LIEU") { Ok(l) if l != "mer" => Ok([f(&l)?, f("animaux")?].concat()), _ => f("paf") } }
+/// un lieu exporté, prêt à livrer : sans les anciens dessins des espèces sculptées, que la page prend dans animaux.bin
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lieu(o: &[u8], animaux: &[u8]) -> Result<Vec<u8>, String> { let betes = &animaux[paquet::longueur(animaux)?..]; let mut l = reunir(o, &[], betes)?; l.truncate(l.len() - betes.len()); Ok(l) }
 /// un fichier de jeu, avec ce décor et ces animaux à la place des siens ; l'ancien décor, que plus rien ne dessine, est retiré
 #[cfg(not(target_arch = "wasm32"))]
 pub fn reunir(o: &[u8], decor: &[u8], betes: &[u8]) -> Result<Vec<u8>, String> {

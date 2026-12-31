@@ -2,10 +2,11 @@
 //   scene.json, scene.bin : la scène, sans image enregistrée ; temoin.json, temoin.bin : durées, touches et hasard de chaque image, et l'état complet une image sur seize ; temoin-N.png : trois photos de Three.js
 import { writeFileSync } from 'node:fs'; import { join } from 'node:path';
 const PHOTOS = [6, 40, 90];
-export async function temoin({ page, SORTIE, dits }) {
+export async function temoin({ page, SORTIE, dits, sans = false }) {
   const rapatrier = async (nom, taille) => { const M = [], P = 6e6; for (let i = 0; i < taille; i += P) M.push(Buffer.from(await page.evaluate(([a, b]) => { let r = ''; for (let i = a; i < b; i += 32768) r += String.fromCharCode(...BIN.subarray(i, Math.min(b, i + 32768))); return btoa(r); }, [i, Math.min(taille, i + P)]), 'base64')); writeFileSync(join(SORTIE, nom), Buffer.concat(M)); };
   const scene = await page.evaluate(async () => { const { legende } = await import('/outils/scene-test/troupe.js'), { L, blocs, objets, seul, tete } = EX, json = { ...tete, ...L, jeu: legende(objets, { squelette: s => seul.get(s) }) }, b = new Uint8Array(blocs.reduce((s, x) => s + x.length, 0)); let o = 0; for (const x of blocs) { b.set(x, o); o += x.length; } window.BIN = b; return { json, taille: b.length }; });
   await rapatrier('scene.bin', scene.taille); writeFileSync(join(SORTIE, 'scene.json'), JSON.stringify(scene.json)); { const j = scene.json; console.log(`scène : ${j.objets.length} objets, ${j.geometries.length} formes, ${j.matieres.length} matières, ${j.textures.length} textures, ${(scene.taille / 1e6).toFixed(1)} Mo brut`); }
+  if (sans) { if (dits.length) { process.exitCode = 1; console.log('✗', dits.slice(0, 3)); } return; } // sans : la scène seule
 
   // le match : mêmes touches qu'un robot distrait, durées variées
   await page.evaluate(async j => {

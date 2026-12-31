@@ -4,12 +4,12 @@ fn trait_(d: f32, h: f32) -> f32 { let w = fwidth(d) * .8 + .002; return lisse(h
 fn gazonCommun(b: vec3f, cp: vec2f, net: f32, g2: f32) -> vec3f { let c = b * (.9 + .2 * bf(cp * .45 + 3.) + (.2 * (g2 - .5) + .16 * (bn(cp * vec2f(120., 90.)) - .5)) * net); return mix(c, V.sol.rgb * .75 + .2, lisse(.56, .8, bf(cp * 1.3 + 9.)) * .035); }
 fn peindre_gazon_lignes(b: vec4f, p: Point) -> vec4f {
   let cp = p.m.xz; let net = lisse(.035, .006, fwidth(cp.x)); let g2 = bn(cp * vec2f(46., 30.)); var c = gazonCommun(b.rgb, cp, net, g2); let bord = M.reglages[0].xyz;
-  let bl = max(max(trait_(abs(abs(cp.y) - 7.), .034), trait_(abs(cp.x), .03) * step(abs(cp.y), 7.03)), 0.); c = mix(c, vec3f(1., .985, .95) * (.93 + .09 * g2 * net), bl * .96); let mu = min(5. - abs(cp.x), 10. - abs(cp.y)); c *= mix(bord, vec3f(1.), lisse(-.05, .75, mu)) * mix(bord, vec3f(1.), .45 + .55 * lisse(0., .5, abs(cp.y))); return vec4f(c, 1.);
+  let bl = max(max(trait_(abs(abs(cp.y) - 7.), .034), trait_(abs(cp.x), .03) * step(abs(cp.y), 7.03)), 0.); c = mix(c, vec3f(1., .985, .95) * (.93 + .09 * g2 * net), bl * .96); let mu = min(5. - abs(cp.x), 10. - abs(cp.y)); c *= mix(bord, vec3f(1.), lisse(-.05, .75, mu)) * mix(bord, vec3f(1.), .45 + .55 * lisse(0., .5, abs(cp.y))); return vec4f(lieu_du_court(c, p.m), 1.);
 }
 fn peindre_gazon_bande(b: vec4f, p: Point) -> vec4f {
   let cp = p.m.xz; let net = lisse(.035, .006, fwidth(cp.x)); var c = gazonCommun(b.rgb, cp, net, bn(cp * vec2f(46., 30.))); var ca = cp * 2.4; ca = vec2f(ca.x + ca.y, ca.x - ca.y) * .7; let fa = abs(fract(ca) - .5); let wa = fwidth(ca);
   let jo = max(lisse(.47 - wa.x, .47 + wa.x * .3, fa.x), lisse(.47 - wa.y, .47 + wa.y * .3, fa.y)) * lisse(.6, .2, max(wa.x, wa.y)); c *= .9 + .2 * b1(floor(ca)); c = mix(c, M.reglages[0].xyz, jo * .3);
-  let li = max(trait_(abs(abs(cp.x) - 6.45) + step(11.45, abs(cp.y)) * 9., .035), trait_(abs(abs(cp.y) - 11.45) + step(6.45, abs(cp.x)) * 9., .035)); return vec4f(mix(c, vec3f(1., .97, .92), li * .75), 1.);
+  let li = max(trait_(abs(abs(cp.x) - 6.45) + step(11.45, abs(cp.y)) * 9., .035), trait_(abs(abs(cp.y) - 11.45) + step(6.45, abs(cp.x)) * 9., .035)); return vec4f(lieu_du_court(mix(c, vec3f(1., .97, .92), li * .75), p.m), 1.);
 }
 fn relief_gazon(n: vec3f, m: vec3f) -> vec3f { return normalize(n + vec3f(bn(m.xz * 60.) - .5, 0., bn(m.xz * 60. + 40.) - .5) * .22 * lisse(.03, .006, fwidth(m.x))); }
 fn peindre_dalle(b: vec4f, p: Point) -> vec4f { return vec4f(b.rgb * (.84 + .3 * bf(p.m.xz * .3)) * mix(.72, 1., lisse(6.4, 7.3, max(abs(p.m.x), abs(p.m.z) - 5.))), 1.); }
