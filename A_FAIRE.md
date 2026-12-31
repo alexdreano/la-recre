@@ -32,6 +32,6 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 - L'atelier d'images sur un vrai téléphone : pincer, enregistrer, partager, et la mémoire sur un ancien iPhone.
 
 **En fond, dans le cloud**
-- Scènes construites plus vite : Fonce, Dodo, Toc Toc, Vroum, Ouste, Oups, Dring.
+- Scènes construites plus vite : Fonce, Dodo, Toc Toc, Vroum, Ouste, Dring.
 - La galerie : émotions, accessoires et pelages dans le moteur ; la page les affichera dès qu'il les annonce.
 - Le moteur Rust pour Chut, Scritch, Badaboum et Boing, et le fonds commun de décors et d'animaux : `node outils/fond/file.mjs` dit où ça en est.

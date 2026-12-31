@@ -77,11 +77,6 @@ const POSES = {
     s.B.forEach((b, i) => { const k = A[i < 4 ? i : 7 - i]; b.x = k[0] * (i < 4 ? .86 : -.86); b.y = k[1]; }); cale((dt, t) => m.maj(s, dt, t, { b: { p: [.2, 1.1, 5] }, joie: 0 }), 60);
     const b = creerBallon(new T.Scene(), null, false); b.choisir('ballon'); b.couleur('#e8503a'); b.corps.removeFromParent(); b.corps.position.set(-.5, .3, 1.15); b.corps.scale.setScalar(1.15); return { o: groupe(T, m.g, b.corps), az: -6, el: 4, fond: '#4f9a2c', rond: '#e6f8c4', haut: .93, larg: .92 };
   },
-  async oups(T) {
-    const { creerBete } = await import('../games/oups/betes.js'), { creerPlateau3D, creerPlat } = await import('../games/oups/plats.js'), b = creerBete('pingouin', false, true), p = creerPlateau3D(), g = creerPlat('gateau'), m = creerPlat('melon');
-    b.hum = 'surpris'; b.regard.set(-.4, 2.6, 1); cale(b.tick, 60); for (const x of [g, m]) x.halo.visible = false; for (const q of b.bras) q.scale.y = .92; b.tete.scale.setScalar(1.12); p.scale.set(3, 3, 3); p.position.set(0, 2.52, 0); p.rotation.z = -.12; g.position.set(-.28, .01, 0); g.scale.set(1.15, .62, 1.15); m.position.set(.4, .02, .05); m.scale.setScalar(1.35); p.add(g, m);
-    return { o: groupe(T, b.g, p), az: 10, el: 3, coupe: .64, fond: '#e58432', rond: '#ffe6cd', haut: .93, larg: .9 };
-  },
   async vroum(T) {
     const { creerKart, PILOTES } = await import('../games/vroum/kart.js'), k = creerKart(PILOTES[0], 1); k.ecoule(1, .8, .1); for (const r of k.roues) if (r.avant) r.pivot.rotation.y = .35; k.tete.rotation.y = .1;
     return { o: k.g, az: 32, el: 13, fond: '#2f8fd6', rond: '#cdeeff', haut: .88 };
