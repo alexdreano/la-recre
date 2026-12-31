@@ -1,0 +1,3 @@
+//! Les maisons sont celles de l'ancien jeu : `nuits.json` vient de lui, pour les mêmes graines (somme pondérée de tout ce qui les compose).
+use chut::nuits::*;
+#[test] fn memes_maisons() { let ref_: Vec<(usize, i64, usize, f64)> = serde_json::from_str(include_str!("nuits.json")).unwrap(); let mut faux = 0; for (n, g, e, s) in &ref_ { let m = nuit(*n, *g); let t: f64 = m.empreinte().iter().enumerate().map(|(i, v)| v * (1. + (i % 17) as f64)).sum(); if m.essais != *e || (t - s).abs() > 1e-6 { println!("nuit {n}, graine {g} : essais {} {e}, somme {t} {s}", m.essais); faux += 1; } } assert_eq!(faux, 0); }
