@@ -33,11 +33,6 @@ const POSES = {
     const b = creerBete('souris', false), l = creerLanterne(); b.porteur = true; b.g.add(l.g); b.regard[0] = .1; cale((dt, t) => { b.S.clin = 9; b.pose(dt, t); }, 60); l.fl.u.uT.value = 1.2; l.fl.taille(1.3); l.g.position.copy(V(.1, -.5, 0)).applyMatrix4(b.B[3].matrixWorld); l.g.scale.setScalar(.92);
     return { o: b.g, az: -10, el: 4, fond: '#4a3fae', rond: '#ffdf9e', haut: .92, larg: .9 };
   },
-  async oups(T) {
-    const { creerBete } = await import('../games/oups/betes.js'), { creerPlateau3D, creerPlat } = await import('../games/oups/plats.js'), b = creerBete('pingouin', false, true), p = creerPlateau3D(), g = creerPlat('gateau'), m = creerPlat('melon');
-    b.hum = 'surpris'; b.regard.set(-.4, 2.6, 1); cale(b.tick, 60); for (const x of [g, m]) x.halo.visible = false; for (const q of b.bras) q.scale.y = .92; b.tete.scale.setScalar(1.12); p.scale.set(3, 3, 3); p.position.set(0, 2.52, 0); p.rotation.z = -.12; g.position.set(-.28, .01, 0); g.scale.set(1.15, .62, 1.15); m.position.set(.4, .02, .05); m.scale.setScalar(1.35); p.add(g, m);
-    return { o: groupe(T, b.g, p), az: 10, el: 3, coupe: .64, fond: '#e58432', rond: '#ffe6cd', haut: .93, larg: .9 };
-  },
   async plouf(T) {
     const { creerGrenouille } = await import('../games/plouf/perso.js'), g = creerGrenouille(false); g.face('ok'); g.poser({ n: 0 });
     return { o: g.g, az: 16, el: 4, fond: '#3f8f2c', rond: '#e9f9b0', haut: .86 };
