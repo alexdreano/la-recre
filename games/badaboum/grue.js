@@ -22,6 +22,7 @@ export function creerGrue(S) {
   // les pointillés qui montrent où l'objet va tomber
   const tir = new THREE.Mesh(new THREE.PlaneGeometry(.13, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { l: { value: 1 }, o: { value: 1 }, t: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u; uniform float l,o,t; void main(){ vec2 p=vec2((u.x-.5)*.13,mod(u.y*l+t*.5,.36)-.18); float d=length(vec2(p.x,max(0.,abs(p.y)-.07)))-.05; gl_FragColor=vec4(1.,1.,1.,smoothstep(.012,-.012,d)*o*smoothstep(0.,.12,u.y)); }' })); tir.renderOrder = 5; S.add(tir);
   return {
+    noeuds: { mats, fleche, chariot, crochet, cable, sangles, tir },
     // Y : hauteur de la flèche ; (x, y) le point d'accroche, t l'angle ; prise : largeur et hauteur de l'objet tenu
     maj(Y, xc, x, y, t, prise, yCam) {
       fleche.position.y = Y; chariot.position.set(xc, Y, Z); crochet.position.set(x, y, 0); crochet.rotation.z = t; a.set(xc, Y - .4, 0); b.set(x, y + .4, 0); tendre(cable, .035);
