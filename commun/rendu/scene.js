@@ -1,14 +1,15 @@
 // La page d'un jeu écrit en Rust sur le socle commun (outils/scene-test/vivant) : elle ouvre le moteur, règle la taille de l'image, fait tourner la boucle. Au jeu : ses fiches, ses touches, ses sons.
 //   const { moteur, toile } = await ouvrirScene(root, { module, dossier, tactile })      module : ce qui importe rust/moteur.js ; dossier : l'adresse de rust/
 //   avec `lieu: 'port'`, un second relevé est joint au premier (rust/port-complet.bin) ; `changerScene('neige')`, rendu avec le moteur, le remplace par un autre : l'attendre avant de dessiner de nouveau (vue.arreter() avant, vue.partir() après)
+//   avec `unique: true`, les mêmes fichiers servent au téléphone et à l'ordinateur : rust/commun.bin et rust/port.bin
 //   const vue = piloter(root, moteur, toile, { image(dt) {…}, arret: () => en pause, densite: 1.5 })      image : une fois par image, avant le dessin ; elle appelle moteur.avancer
 import { charger, journal, guetter, sansWebGPU, traduire } from './moteur.js';
 import { entre } from './attente.js';
 import { creerFinesse } from './finesse.js';
 const ECHELLE = +(/[?&]echelle=([\d.]+)/.exec(location.search)?.[1] || 0), mesure = (root, densite, k = 1) => { const r = Math.min(devicePixelRatio || 1, densite) * k; return [Math.max(1, Math.floor((root.clientWidth || innerWidth) * r)), Math.max(1, Math.floor((root.clientHeight || innerHeight) * r)), r]; };
 // WebGPU, sinon WebGL 2 ; et WebGL 2 encore si WebGPU échoue en route
-export async function ouvrirScene(root, { module, dossier, tactile, densite = 1.5, classe = 'Jeu', lieu = '' }) {
-  const fichier = n => new URL(`${n ? n + '-' : ''}${tactile ? 'leger' : 'complet'}.bin`, dossier);
+export async function ouvrirScene(root, { module, dossier, tactile, densite = 1.5, classe = 'Jeu', lieu = '', unique = false }) {
+  const fichier = n => new URL(unique ? `${n || 'commun'}.bin` : `${n ? n + '-' : ''}${tactile ? 'leger' : 'complet'}.bin`, dossier);
   const ouvrir = async webgl => {
     const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = mesure(root, densite); entre(.125, .6);
     try { const perte = new Promise((_, non) => guetter(non)); perte.catch(() => { }); const moteur = await Promise.race([charger(toile, { moteur: module, secours: () => import(new URL('secours.js', dossier)), fichier: lieu ? [fichier(''), fichier(lieu)] : fichier(''), classe, plus: [!!tactile], webgl }), perte]);
