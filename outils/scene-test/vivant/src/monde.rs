@@ -19,7 +19,7 @@ impl Maille {
 #[derive(Clone, Debug)] pub struct Noeud { pub parent: Option<N>, pub enfants: Vec<N>, pub p: V, /// angles d'Euler, sauf si `q` est donné
     pub r: V, pub ordre: [u8; 3], pub q: Option<Q>, pub e: V, pub matrice: Option<M>, pub vu: bool, pub rang: f64, pub ombre: bool, pub toujours: bool, pub calques: u32, /// sa place dans le monde, à la dernière image ou après `Monde::placer`
     pub monde: M, pub maille: Option<Maille>, pub lampe: Option<Lampe>, /// un animal du moteur, ou sa tête seule : son rang dans `Monde::sculptes`
-    pub sculpte: Option<usize>, /// douze os donnés par le jeu : leur rang dans `Monde::palettes`
+    pub sculpte: Option<usize>, /// les os donnés par le jeu, 64 au plus : leur rang dans `Monde::palettes`
     pub palette: Option<usize>, /// quatre nombres et une couleur propres à l'objet, lus par les matières du moteur
     pub plus: Option<[f64; 4]>, pub teinte: Option<[f64; 3]> }
 impl Noeud { pub fn taille(&mut self, k: f64) { self.e = V(k, k, k); } pub fn rotation(&self) -> Q { self.q.unwrap_or_else(|| euler(self.r, self.ordre)) } pub fn ici(&self) -> M { self.matrice.unwrap_or_else(|| composer(self.p, self.rotation(), self.e)) } }
@@ -75,7 +75,7 @@ pub struct Monde { pub noeuds: Vec<Noeud>, pub formes: Vec<Forme>, pub matieres:
     pub lieux: Vec<Lieu>, partages: Vec<Vec<(usize, usize)>>, noms: HashMap<String, i64>, mats: HashMap<String, Vec<usize>>, noms_scenes: HashMap<String, usize>, pub cameras: HashMap<String, Camera>, pub plus: serde_json::Value, /// des images rangées par nom : à donner à `montrer`
     pub textures: HashMap<String, Vec<usize>>, pub polices: HashMap<String, crate::peinture::Police>, pub lointains: Option<releve::Lointains>, /// des réglages partagés qui suivent la hauteur de l'image, en points : chacun reçoit hauteur × nombre
     pub hauteurs: Vec<(R, f64)>, /// des grains de lumière, à cette distance de l'œil
-    pub poussieres: Option<f64>, points: Vec<Mat>, pub sculptes: Vec<Sculpte>, /// les os des figurines, douze matrices chacune, déjà dans le monde
+    pub poussieres: Option<f64>, points: Vec<Mat>, pub sculptes: Vec<Sculpte>, /// les os des figurines, 64 matrices au plus chacune, déjà dans le monde
     pub palettes: Vec<Vec<M>>, pub(crate) feuilles: Option<Vec<u8>>, sculptes_libres: Vec<usize>, pub(crate) especes: Vec<Modele>, noms_especes: Vec<String>, libres: Vec<N> }
 impl Index<N> for Monde { type Output = Noeud; fn index(&self, n: N) -> &Noeud { &self.noeuds[n.0 as usize] } }
 impl IndexMut<N> for Monde { fn index_mut(&mut self, n: N) -> &mut Noeud { &mut self.noeuds[n.0 as usize] } }
