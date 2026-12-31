@@ -26,13 +26,6 @@ const POSES = {
     const { Joueur } = await import('../games/paf/perso.js'), j = new Joueur({ espece: 'panda', accent: '#ff9f1c', tenue: 'bandeau' }), b = (await import('./vignettes.js')).balle(); cale(dt => j.anime(dt, { vx: 0, vz: 0, arme: 0, coup: 0, joie: 0, pose: 1, regard: [0, 1.15, 3] }), 70); j.cl = 2; j.bouche.scale.set(1.1, 1, 1); j.tete.scale.multiplyScalar(1.15);
     b.scale.setScalar(.2); b.position.set(.68, 1.35, .15); return { o: groupe(T, j.g, b), az: -4, el: 3, coupe: .72, fond: '#465ed6', rond: '#dbe2ff', haut: .9 };
   },
-  async froufrou() {
-    const T = await import('../games/froufrou/vendor/three.min.js'), { Doll } = await import('../games/froufrou/js/doll.js'), { byKey } = await import('../games/froufrou/js/catalog.js'), d = new Doll('f'), O = {};
-    d.setLook({ skin: '#f0bf9c', eyes: '#3f9a6b', lips: '#d9486a', hair: 'ondule', fringe: 'sans', hairColor: '#7e4a28', hairTip: '#c8945a', height: .5, girth: .25 });
-    for (const [c, id, c1, c2] of [['ensemble', 'bal', '#2fb5e8', '#ffffff'], ['tete', 'couronne', '#ffc93a', '#ff5f9a']]) { const it = byKey[c + ':' + id]; if (!it) { console.warn('absent', c, id); continue; } O[c] = { id, c1, c2, pat: it.pat }; } d.setOutfit(O);
-    d.pose = 'douce'; d.setMood('joie'); d.envie = null; cale(dt => { d.blink = 2; d.update(dt); }, 64, .05);
-    return { T, o: d.root, az: 10, el: 3, coupe: .3, fond: '#d63c96', rond: '#ffe3f4', haut: .94, larg: 9 };
-  },
 };
 
 /* ── La prise de vue ── */
@@ -45,16 +38,16 @@ function eclairage(T, R, S) { // une boîte à lumière maison : ciel clair, sol
 }
 
 export async function photo(jeu, reglage = {}) {
-  let T = TROIS; const froufrou = jeu === 'froufrou'; if (froufrou) T = await import('../games/froufrou/vendor/three.min.js');
+  const T = TROIS;
   const cv = toile(16, 16), R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(L * FIN, H * FIN, false); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NeutralToneMapping ?? T.NoToneMapping;
-  if (!froufrou) { const s = await (await fetch(new URL(`../games/${jeu}/formes.js`, import.meta.url))).text(); if (/\bBN(_289)?\b/.test(s)) brancherBruit(R, s.includes('BN_289')); }
+  { const s = await (await fetch(new URL(`../games/${jeu}/formes.js`, import.meta.url))).text(); if (/\bBN(_289)?\b/.test(s)) brancherBruit(R, s.includes('BN_289')); }
   const p = { haut: .86, larg: .86, coupe: 1, dx: 0, dy: 0, ombre: 1, focale: 22, expo: 1, ...await POSES[jeu](T, R), ...reglage }, S = new T.Scene(); S.add(p.o); R.toneMappingExposure = p.expo; eclairage(T, R, S);
 
   // caméra : loin et serrée, pour que le héros reste bien dessiné
   S.updateMatrixWorld(true); const bo = new T.Box3().setFromObject(p.boite || p.o), c = bo.getCenter(new T.Vector3()), r = bo.getSize(new T.Vector3()).length() / 2, a = p.az * PI / 180, el = p.el * PI / 180, d = r / Math.sin(p.focale * PI / 360) * 1.25, dir = new T.Vector3(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)), cam = new T.PerspectiveCamera(p.focale, L / H, d * .2, d * 3); cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld();
   const vers = (x, y, z) => new T.Vector3(x, y, z).applyQuaternion(cam.quaternion).multiplyScalar(r * 4).add(c);
   const cle = new T.DirectionalLight('#fff0dc', 2.9), contre = new T.DirectionalLight('#fff6e8', 2.2); cle.position.copy(vers(-.62, .75, .72)); cle.target.position.copy(c); contre.position.copy(vers(.75, .5, -.8)); contre.target.position.copy(c); cle.castShadow = true; cle.shadow.mapSize.set(4096, 4096); Object.assign(cle.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: r, far: r * 8 }); cle.shadow.bias = -.0004; cle.shadow.normalBias = r * .008; cle.shadow.radius = 5;
-  S.add(cle, cle.target, contre, contre.target, new T.HemisphereLight('#ffffff', '#ffdcc4', .95)); R.shadowMap.needsUpdate = true; if (froufrou) for (const l of [cle, contre]) l.layers.enableAll?.();
+  S.add(cle, cle.target, contre, contre.target, new T.HemisphereLight('#ffffff', '#ffdcc4', .95)); R.shadowMap.needsUpdate = true;
 
   // sur fond noir puis blanc : la différence donne une transparence exacte, même pour la fourrure et les bulles
   const n = L * FIN, m = H * FIN, tire = fond => { R.setClearColor(fond, 1); R.clear(); R.render(S, cam); const t = toile(n, m), x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0); return x.getImageData(0, 0, n, m); };
