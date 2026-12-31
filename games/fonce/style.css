@@ -1,6 +1,5 @@
 :root{--ink:#3a1f4a;--vif:#ff8fb0}
 .charge{background:linear-gradient(#4f9df0,#ffe0b0 62%,#ff9a7a);color:var(--ink)}
-.f-jauge{width:min(300px,60vw);height:16px;border-radius:9px;background:#ffffff80;overflow:hidden;margin-top:14px}.f-jauge i{display:block;height:100%;width:0;border-radius:9px;background:var(--ink);transition:width .25s}
 .f-tab{position:absolute;left:var(--l);top:var(--t);display:flex;flex-direction:column;align-items:flex-start;gap:8px;transition:translate .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s}
 .jeu:not([data-st=play]) .f-tab,.jeu.tombe .f-tab{translate:0 -120px;opacity:0}
 .f-lg{display:flex;gap:8px;align-items:center}.capsule b{padding-top:.17em;line-height:1}.capsule small{font-size:.62em;opacity:.8;margin-left:.12em}
