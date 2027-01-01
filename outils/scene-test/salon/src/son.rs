@@ -162,7 +162,8 @@ impl Disque {
     pub fn air(&mut self, nom: &str) { let Some((n, d)) = self.airs.iter().find(|a| a.0 == nom) else { return }; if self.ici != *n { self.ici = n; self.s.air(&format!("{}/musique/{n}.m4a", self.jeu), 0.25, *d, self.fondu); } }
     pub fn niveau(&self, v: f64) { self.s.niveau(v); }
     /// met cet air et sa seconde bande, `<air>-plein.m4a`
-    pub fn double(&mut self, nom: &str) { let Some((n, d)) = self.airs.iter().find(|a| a.0 == nom) else { return }; if self.ici != *n { self.ici = n; self.s.airs(&format!("{}/musique/{n}.m4a", self.jeu), Some(&format!("{}/musique/{n}-plein.m4a", self.jeu)), 0.25, *d, self.fondu); } }
+    pub fn double(&mut self, nom: &str) { self.avec(nom, "plein"); } /// la même chose, quand la seconde bande a un autre nom
+    pub fn avec(&mut self, nom: &str, suite: &str) { let Some((n, d)) = self.airs.iter().find(|a| a.0 == nom) else { return }; if self.ici != *n { self.ici = n; self.s.airs(&format!("{}/musique/{n}.m4a", self.jeu), Some(&format!("{}/musique/{n}-{suite}.m4a", self.jeu)), 0.25, *d, self.fondu); } }
     pub fn taire(&mut self) { self.ici = ""; self.s.silence(); }
 }
 /// les bruits que tous les jeux partagent dans son.js

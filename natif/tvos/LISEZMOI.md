@@ -26,13 +26,18 @@ Le plus simple est de partir du jeu déjà branché qui ressemble le plus :
 |---|---|
 | `hop.rs` | change de lieu (`Cadre::aller`, `quitter_lieu`, `arriver`), joue des musiques enregistrées (`son::Disque`), a des niveaux à ouvrir (`Bouton::ferme`, `etoiles`, `couleur`) |
 | `splatch.rs` | se touche du doigt (`Curseur` : la main va au manche ou au pouce, et se pose sur un `aimant`), fabrique sa musique note à note (`Mesure`) |
+| `scritch.rs`, `cling.rs`, `toctoc.rs` | pose et range des choses : une « boîte » ouverte avec la seconde action (`Phase::Choix`) porte les réglages que le site met en boutons |
+| `psst.rs`, `dodo.rs` | va d'un objet à l'autre à la croix (`Pas`), avec une étagère en bas (`Vue::etagere`) |
+| `ouste.rs`, `clac.rs` | a ses propres écrans, des dialogues et des cartes : les faits du moteur deviennent des fiches |
+| `froufrou.rs` | fait essayer en passant dessus (`option`), lit ses fichiers un par un (`Cadre::dossier`) |
 | `pop.rs`, `gloups.rs` | se joue d'un bout à l'autre sans changer de lieu |
 
 - `Image::Vivant(&mut partie)` : pour tout jeu du socle `vivant/`, ses propres passes et ses vues dans une image comprises.
 - `Phase::Choix` : une fiche ouverte en pleine partie (un cadeau, une carte). Ses boutons arrivent dans `choix`, Retour y devient « retour ». `Bouton::image` y pose une image de `games/<jeu>/img/`, ou une case d'une planche.
 - `Cadre::vue.etiquettes` : un petit mot ou une barre qui suit un objet. `Cadre::relire` lit ce que le site garde en JSON.
 - Chaque jeu a ses essais dans `salon/tests/seances.rs` : `tour`, puis une partie menée par son robot jusqu'à la fin, puis ce qu'il garde. Ils passent sans carte graphique ni Mac ; les photos et l'application, elles, se regardent sur un Mac.
-- L'application ouvre un jeu sur un fil et le dessine sur un autre : rien de ce que la partie garde ne doit rester dans un `thread_local!`. Pfiou (`tas.rs`) et Toc Toc (`formes.rs`) en ont un, à revoir quand on les branche.
+- L'application ouvre un jeu sur un fil et le dessine sur un autre : rien de ce que la partie garde ne doit rester dans un `thread_local!`.
+- Les mots de Pfiou, Ouste et Clac, les dessins d'Ouste et l'ordre des vignettes de Froufrou viennent des fichiers du site. Après un changement dans `games/<jeu>/textes.js`, `icones.js` ou `thumbs.js` : `node natif/tvos/mots.mjs`.
 
 **Une règle ou un bruit changés dans `rust/jeu.js` ou `musique.js` se recopient dans `salon/src/jeux/`**, et inversement.
 
@@ -49,5 +54,7 @@ Le plus simple est de partir du jeu déjà branché qui ressemble le plus :
 Les records gardent les noms du site (`houla:etoiles`…), dans les réglages de l'application ; ils ne se partagent pas encore entre appareils.
 
 Essayer : les arguments `-jeu houla` ouvrent un jeu, `-robot 0.8` le fait jouer tout seul. Au simulateur, les flèches, Entrée et Échap du clavier suffisent.
+
+Les 32 jeux y sont. Ce que le site a en plus : les photos de l'album de Froufrou, les portraits de celui de Dodo, l'image à enregistrer et les dessins gardés d'une fois à l'autre de Scritch, les petites surprises à toucher de Psst.
 
 Pas encore fait : l'envoi sur TestFlight (`scripts/publie.sh` ne connaît que l'iPhone et Android), Game Center, un essai sur une vraie Apple TV.

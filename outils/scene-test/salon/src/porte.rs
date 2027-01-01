@@ -26,7 +26,7 @@ fn base(l: u32, h: u32) -> f32 { (POINTS / (l as f32 * h as f32)).sqrt().min(1.)
 /// ouvre un jeu sans écran : de quoi l'essayer ailleurs que sur un téléviseur
 pub fn seance(nom: &str, dossier: &str, garde: BTreeMap<String, String>, son: &Son, graine: u64) -> Result<(Decor, Seance), String> {
     let j = JEUX.iter().find(|j| j.nom == nom).ok_or("jeu inconnu")?; let mut o = vec![]; for f in (j.fichiers)(graine, &garde) { let c = format!("{dossier}/{nom}/rust/{f}"); o.extend(std::fs::read(&c).map_err(|e| format!("{c} : {e}"))?); }
-    son.vider(); let mut c = Cadre::nouveau(j.cle, son.clone(), garde); let (decor, jeu) = (j.ouvrir)(&o, graine, &mut c)?; let mut s = Seance::nouvelle(jeu, c); s.dossier = format!("{dossier}/{nom}/rust"); Ok((decor, s))
+    son.vider(); let mut c = Cadre::nouveau(j.cle, son.clone(), garde); c.dossier = format!("{dossier}/{nom}/rust"); let (decor, jeu) = (j.ouvrir)(&o, graine, &mut c)?; let mut s = Seance::nouvelle(jeu, c); s.dossier = format!("{dossier}/{nom}/rust"); Ok((decor, s))
 }
 fn ouvrir(couche: *mut c_void, l: u32, h: u32, nom: &str, dossier: &str, garde: &str, son: &Son) -> Result<Salon, String> {
     let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let f = surface(&i, couche)?; let mut d = hasard(); let (decor, mut s) = seance(nom, dossier, serde_json::from_str(garde).unwrap_or_default(), son, (d() * 1e9) as u64)?;

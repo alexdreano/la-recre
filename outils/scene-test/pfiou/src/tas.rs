@@ -1,5 +1,5 @@
 //! De quoi bâtir une clairière en route : le hasard répétable, les volumes regroupés en un seul objet (matière « nuit ») et les feuillages en cartes (matière « plante »).
-use libm::{ceil, cos, floor, sin, sqrt}; use std::{cell::RefCell, collections::HashMap, f64::consts::PI, rc::Rc}; use vivant::{volumes::{Courbe, Trace}, *};
+use libm::{ceil, cos, floor, sin, sqrt}; use std::{collections::HashMap, f64::consts::PI, sync::{Arc, LazyLock, Mutex}}; use vivant::{volumes::{Courbe, Trace}, *};
 pub type Rvb = [f64; 3];
 /// une clairière se redessine toujours pareille
 #[derive(Clone, Debug)] pub struct Alea(u64);
@@ -15,21 +15,21 @@ pub mod mat { pub const PEINT: u8 = 0; pub const NUAGE: u8 = 1; pub const BOIS: 
 /// un volume de base et son encombrement
 #[derive(Debug)] pub struct Moule { pub v: Volume, long: [f64; 3] }
 impl Moule { pub fn nouveau(v: Volume) -> Moule { let (mut a, mut b) = ([f32::MAX; 3], [f32::MIN; 3]); for p in &v.p { for k in 0..3 { a[k] = a[k].min(p[k]); b[k] = b[k].max(p[k]); } } Moule { long: std::array::from_fn(|k| b[k] as f64 - a[k] as f64), v } } }
-thread_local! { static MOULES: RefCell<HashMap<(u8, [u32; 4]), Rc<Moule>>> = RefCell::new(HashMap::new()); }
-fn garde(k: u8, t: [f64; 4], f: impl FnOnce() -> Volume) -> Rc<Moule> { let cle = (k, t.map(|v| (v as f32).to_bits())); if let Some(m) = MOULES.with_borrow(|l| l.get(&cle).cloned()) { return m; } let m = Rc::new(Moule::nouveau(f())); MOULES.with_borrow_mut(|l| l.insert(cle, m.clone())); m }
+static MOULES: LazyLock<Mutex<HashMap<(u8, [u32; 4]), Arc<Moule>>>> = LazyLock::new(Default::default);
+fn garde(k: u8, t: [f64; 4], f: impl FnOnce() -> Volume) -> Arc<Moule> { let cle = (k, t.map(|v| (v as f32).to_bits())); if let Some(m) = MOULES.lock().unwrap().get(&cle).cloned() { return m; } let m = Arc::new(Moule::nouveau(f())); MOULES.lock().unwrap().insert(cle, m.clone()); m }
 fn monte(v: Volume, y: f64) -> Volume { v.deplacer(&composer(V(0., y, 0.), QUN, V(1., 1., 1.))) }
 pub const QUN: [f64; 4] = [0., 0., 0., 1.];
-pub fn boule(n: usize) -> Rc<Moule> { garde(0, [n as f64, 0., 0., 0.], || Volume::sphere(1., n, ceil(n as f64 * 0.7) as usize)) }
-pub fn bloc(l: f64, h: f64, p: f64, r: f64) -> Rc<Moule> { garde(1, [l, h, p, r], || Volume::arrondie(l, h, p, 2, r.min(l / 2.05).min(h / 2.05).min(p / 2.05))) }
+pub fn boule(n: usize) -> Arc<Moule> { garde(0, [n as f64, 0., 0., 0.], || Volume::sphere(1., n, ceil(n as f64 * 0.7) as usize)) }
+pub fn bloc(l: f64, h: f64, p: f64, r: f64) -> Arc<Moule> { garde(1, [l, h, p, r], || Volume::arrondie(l, h, p, 2, r.min(l / 2.05).min(h / 2.05).min(p / 2.05))) }
 /// posé au sol : rayon du bas, rayon du haut
-pub fn fut(bas: f64, haut: f64, h: f64, n: usize) -> Rc<Moule> { garde(2, [bas, haut, h, n as f64], || monte(Volume::cylindre(haut, bas, h, n, 1, false), h / 2.)) }
-pub fn cone(r: f64, h: f64, n: usize) -> Rc<Moule> { fut(r, 0.001, h, n) }
-pub fn tore(r: f64, e: f64, n: usize, m: usize) -> Rc<Moule> { garde(3, [r, e, n as f64, m as f64], || Volume::tore(r, e, m, n)) }
-pub fn disque(r: f64, n: usize) -> Rc<Moule> { garde(4, [r, n as f64, 0., 0.], || Volume::disque(r, n, 0.).deplacer(&composer(V(0., 0., 0.), euler(V(-PI / 2., 0., 0.), *b"XYZ"), V(1., 1., 1.)))) }
-pub fn tour(cle: u8, p: &[[f64; 2]], n: usize) -> Rc<Moule> { garde(5, [cle as f64, n as f64, 0., 0.], || Volume::tour(p, n)) }
+pub fn fut(bas: f64, haut: f64, h: f64, n: usize) -> Arc<Moule> { garde(2, [bas, haut, h, n as f64], || monte(Volume::cylindre(haut, bas, h, n, 1, false), h / 2.)) }
+pub fn cone(r: f64, h: f64, n: usize) -> Arc<Moule> { fut(r, 0.001, h, n) }
+pub fn tore(r: f64, e: f64, n: usize, m: usize) -> Arc<Moule> { garde(3, [r, e, n as f64, m as f64], || Volume::tore(r, e, m, n)) }
+pub fn disque(r: f64, n: usize) -> Arc<Moule> { garde(4, [r, n as f64, 0., 0.], || Volume::disque(r, n, 0.).deplacer(&composer(V(0., 0., 0.), euler(V(-PI / 2., 0., 0.), *b"XYZ"), V(1., 1., 1.)))) }
+pub fn tour(cle: u8, p: &[[f64; 2]], n: usize) -> Arc<Moule> { garde(5, [cle as f64, n as f64, 0., 0.], || Volume::tour(p, n)) }
 /// un cristal à six pans, taillé net
-pub fn taille6() -> Rc<Moule> { garde(6, [0.; 4], || { let mut v = Volume::tour(&[[0.001, 0.], [1., 0.02], [0.92, 0.72], [0.001, 1.]], 6).facettes(); for k in (0..v.p.len()).step_by(3) { let p: [V; 3] = std::array::from_fn(|i| { let p = v.p[k + i]; V(p[0] as f64, p[1] as f64, p[2] as f64) }); let n = (p[2] - p[1]).croix(p[0] - p[1]).unit(); v.n[k..k + 3].fill([n.0 as f32, n.1 as f32, n.2 as f32]); } v }) }
-pub fn branche5() -> Rc<Moule> { garde(7, [0.; 4], || { let mut t = Trace::nouveau(8); for i in 0..=10 { let a = PI / 2. + i as f64 * PI / 5.; let r = if i % 2 == 1 { 0.52 } else { 1. }; t = t.va(cos(a) * r, sin(a) * r); } Volume::plaque(&t, 0.42, 0.16, 2) }) }
+pub fn taille6() -> Arc<Moule> { garde(6, [0.; 4], || { let mut v = Volume::tour(&[[0.001, 0.], [1., 0.02], [0.92, 0.72], [0.001, 1.]], 6).facettes(); for k in (0..v.p.len()).step_by(3) { let p: [V; 3] = std::array::from_fn(|i| { let p = v.p[k + i]; V(p[0] as f64, p[1] as f64, p[2] as f64) }); let n = (p[2] - p[1]).croix(p[0] - p[1]).unit(); v.n[k..k + 3].fill([n.0 as f32, n.1 as f32, n.2 as f32]); } v }) }
+pub fn branche5() -> Arc<Moule> { garde(7, [0.; 4], || { let mut t = Trace::nouveau(8); for i in 0..=10 { let a = PI / 2. + i as f64 * PI / 5.; let r = if i % 2 == 1 { 0.52 } else { 1. }; t = t.va(cos(a) * r, sin(a) * r); } Volume::plaque(&t, 0.42, 0.16, 2) }) }
 
 /// comment poser un volume : rotations dans l'ordre YXZ
 #[derive(Clone, Copy, Debug)] pub struct Pose { pub rx: f64, pub ry: f64, pub rz: f64, pub s: [f64; 3], pub tw: f64, /// le fil du bois suit la hauteur, ou la longueur ; `None` : le plus grand côté
