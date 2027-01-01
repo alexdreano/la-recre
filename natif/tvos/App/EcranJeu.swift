@@ -17,7 +17,7 @@ private let sansCommandesIndirectes: Void = {
 final class EcranJeu: GCEventViewController {
     var fini: () -> Void = {}
     private let jeu: Jeu, etat = EtatJeu(), commandes = Commandes(), vue = CoucheMetal()
-    private var salon: OpaquePointer?, horloge: CADisplayLink?, avant: CFTimeInterval = 0, images = 0, parti = false, dehors: [NSObjectProtocol] = []
+    private var salon: OpaquePointer?, horloge: CADisplayLink?, avant: CFTimeInterval = 0, images = 0, lentes: [Int] = [], parti = false, dehors: [NSObjectProtocol] = []
 
     init(_ j: Jeu) { jeu = j; super.init(nibName: nil, bundle: nil); etat.jeu = j }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -54,6 +54,7 @@ final class EcranJeu: GCEventViewController {
 
     @objc private func image(_ h: CADisplayLink) {
         guard let p = salon else { return }; let t = h.timestamp, dt = avant > 0 ? t - avant : 0; avant = t
+        if images < 600, dt > 0.05 { lentes.append(Int(dt * 1000)) } // les premières secondes, pendant que la carte finit de préparer le reste
         // une seule source à la fois : les boutons du système ne servent que si aucune télécommande ni manette ne se lit directement (au simulateur) ; sinon B, sur une manette, compterait aussi comme Retour
         let systeme = GCController.controllers().isEmpty; if controllerUserInteractionEnabled != systeme { controllerUserInteractionEnabled = systeme }
         commandes.lire(p); if etat.manette != commandes.manette { etat.manette = commandes.manette }
@@ -62,7 +63,7 @@ final class EcranJeu: GCEventViewController {
         if let f = salon_photos(p) { ImageDeJeu.recevoir(prendre(f)) }
         if let g = salon_garder(p), let l = try? JSONSerialization.jsonObject(with: Data(prendre(g).utf8)) as? [[String]] { Garde.ecrire(l) }
         if !etat.pret, bon { withAnimation(.easeOut(duration: 0.4)) { etat.pret = true } }
-        if images % 600 == 0 { print("salon : \(jeu.nom), \(prendre(salon_cadence(p)))") }
+        if images % 600 == 0 { print("salon : \(jeu.nom), \(prendre(salon_cadence(p)))\(images == 600 ? ", images de plus de 50 ms au début : \(lentes)" : "")") }
         if salon_parti(p) { return fermer() }
         if images % 30 == 0 { let e = prendre(salon_perdue(p)); if !e.isEmpty { print("salon : carte graphique perdue,", e); fermer() } }
     }
