@@ -1,16 +1,15 @@
 // Sur le site : garder dans l'appareil les jeux ouverts (sw.js), et préparer le moteur commun à presque tous dès que l'accueil est tranquille. L'application embarquée a déjà tout.
 import { natif } from './liste.js';
-import { moteur } from './tris.js';
 import { idDe, joues } from './carnet.js';
 // ce que demandent au moins trente jeux ; contrôlé par outils/verifier.mjs
-export const MOTEUR = ['rendu/moteur.js', 'rendu/scene.js', 'rendu/ouvrir.js', 'rendu/devancer.js', 'rendu/webgl.js', 'rendu/branche.js', 'rendu/version.js', 'rendu/choix.js', 'rendu/attente.js', 'rendu/doigt.js', 'rendu/manette.js', 'rendu/finesse.js'].map(f => 'commun/' + f);
+export const MOTEUR = ['rendu/moteur.js', 'rendu/scene.js', 'rendu/ouvrir.js', 'rendu/devancer.js', 'rendu/webgl.js', 'rendu/version.js', 'rendu/attente.js', 'rendu/doigt.js', 'rendu/manette.js', 'rendu/finesse.js'].map(f => 'commun/' + f);
 // en développement, on garderait de vieux fichiers : seulement avec ?reserve
 const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !new URLSearchParams(location.search).has('reserve');
 export async function preparer(racine) {
   if (natif || local) return; const calme = () => new Promise(r => (window.requestIdleCallback || (f => setTimeout(f, 300)))(r, { timeout: 4000 }));
   if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true })); await new Promise(r => setTimeout(r, 1200)); await calme();
   try { if (navigator.serviceWorker) { await navigator.serviceWorker.register(racine + 'sw.js', { scope: racine }); (await navigator.serviceWorker.ready).active?.postMessage('site'); if (!navigator.serviceWorker.controller) await Promise.race([new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })), new Promise(r => setTimeout(r, 2000))]); } } catch { /* navigation privée : le cache du navigateur suffira */ }
-  const c = navigator.connection; if (!navigator.gpu || moteur() === 'js' || c?.saveData || /2g|3g/.test(c?.effectiveType || '')) return;
+  const c = navigator.connection; if (c?.saveData || /2g|3g/.test(c?.effectiveType || '')) return;
   try { for (const f of MOTEUR) { await calme(); await fetch(racine + f, { priority: 'low' }).then(r => r.arrayBuffer()); } } catch { /* le jeu prendra ce qui manque */ }
 }
 
@@ -19,7 +18,7 @@ export async function preparer(racine) {
    Une fois par version du jeu : commun/rendu/marques.json, écrit par outils/programmes.mjs. */
 const lente = typeof globalThis.webkitConvertPointFromNodeToPage === 'function';
 export async function preparerJeux(P, racine) {
-  if (!lente || !navigator.gpu || moteur() === 'js' || !natif && navigator.connection?.saveData) return; const jeu = u => /games\/([\w-]+)\//.exec(u || '')?.[1], J = joues(), garde = j => 'recre:programmes:' + j; let presse = null;
+  if (!lente || !navigator.gpu || !natif && navigator.connection?.saveData) return; const jeu = u => /games\/([\w-]+)\//.exec(u || '')?.[1], J = joues(), garde = j => 'recre:programmes:' + j; let presse = null;
   addEventListener('pointerdown', e => { presse = jeu(e.target.closest?.('a[href]')?.getAttribute('href')) || presse; }, { passive: true, capture: true });
   await new Promise(r => setTimeout(r, 2500)); // la page d'abord
   const M = await fetch(racine + 'commun/rendu/marques.json').then(r => r.json()).catch(() => ({})), { preparerJeu } = await import('../commun/rendu/devancer.js');

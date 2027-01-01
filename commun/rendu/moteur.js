@@ -1,6 +1,5 @@
 // Ouvre un jeu du moteur Rust sur une toile, dans un navigateur. Commun à tous les jeux ; tiré de games/paf/rust/charger.js, que Paf et la galerie gardent encore : une correction se recopie dans les deux.
 //   charger(toile, { moteur, fichier }) : `moteur` importe le moteur.js du jeu, `fichier` est l'adresse de ses données. Exemple : outils/scene-test/temoin/web/index.html
-//   avecSecours(rust, js) : `rust` importe la version Rust du jeu, `js` son jeu.js ; le JavaScript prend le relais si Rust ne démarre pas
 // wgpu réclame à l'appareil la liste complète des limites, noms récents compris ; un navigateur qui n'en connaît pas un, ou offre 15 au lieu de 16, refuse tout. les jeux tiennent dans les limites d'origine : ne rien réclamer
 // Où en est le démarrage : de quoi savoir, sur un appareil qu'on n'a pas, à quelle étape il s'arrête
 import { tirer, etape } from './attente.js';
@@ -36,9 +35,4 @@ export async function charger(toile, { moteur, fichier, classe = 'Jeu', plus = [
     if (reste?.length) { souple = true; voulus.clear(); j.avancer(0, 0); j.dessiner(); await Promise.all(voulus); jalon('accueil'); Promise.allSettled(reste).then(() => { souple = false; jalon('tout'); j.refaire_ombres?.(); }); }
     return j; };
   try { return await Promise.race([ouvrir(), panne]); } finally { attendus = plusTard = alerte = null; for (const n of ['error', 'unhandledrejection']) removeEventListener(n, entendre); }
-}
-/** Essaie Rust, puis JavaScript. `rust()` donne un module avec `preparer()`, qui rend la fonction `start` du jeu une fois sa première image dessinée ; `js()` un module avec `start`. `patience` : en millisecondes. La raison d'un refus est gardée dans `data-panne`, sur la page */
-export async function avecSecours(rust, js, { patience = 90000, racine } = {}) {
-  let minuteur; try { const trop = new Promise((_, non) => { minuteur = setTimeout(non, patience, new Error('trop long')); }), start = await Promise.race([rust().then(m => m.preparer(racine)), trop]); document.documentElement.dataset.moteur = 'rust'; return { start, rust: true }; }
-  catch (e) { document.documentElement.dataset.panne = `${e?.message || e} ${journal()}`.slice(0, 600); console.warn('Moteur Rust indisponible, jeu en JavaScript.', e); return { start: (await js()).start, rust: false }; } finally { clearTimeout(minuteur); }
 }

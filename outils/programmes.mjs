@@ -5,8 +5,8 @@
 import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { createHash } from 'node:crypto'; import { readFileSync, writeFileSync, statSync, existsSync, readdirSync } from 'node:fs'; import { join, dirname, extname, resolve } from 'node:path'; import { fileURLToPath } from 'node:url'; import { gzipSync } from 'node:zlib';
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..')); const A = process.argv.slice(2), verifier = A.includes('--verifier'), PROPRES = readdirSync('games').filter(j => existsSync(`games/${j}/rust/moteur_bg.wasm`));
 const SOCLE = j => existsSync(`games/${j}/rust/complet.bin`); // ceux-là s'ouvrent sans attendre le second rang (moteur.js, `presse`)
-const jeux = JSON.parse(readFileSync('projets.json')).filter(p => !p.bientot && p.moteurs.includes('rust')).map(p => p.lien.split('/')[1]).filter(j => j !== 'paf'), sortie = j => `games/${j}/programmes.json`; // Paf a son propre démarrage
-const marque = j => { const h = createHash('sha1'); for (const f of PROPRES.includes(j) ? [`games/${j}/rust/moteur_bg.wasm`] : ['commun/rendu/theatre/moteur_bg.wasm', 'commun/rendu/glsl.js']) h.update(readFileSync(f)); return h.digest('hex').slice(0, 10); };
+const jeux = JSON.parse(readFileSync('projets.json')).filter(p => !p.bientot).map(p => p.lien.split('/')[1]).filter(j => j !== 'paf'), sortie = j => `games/${j}/programmes.json`; // Paf a son propre démarrage
+const marque = j => { const h = createHash('sha1'); h.update(readFileSync(`games/${j}/rust/moteur_bg.wasm`)); return h.digest('hex').slice(0, 10); };
 const vieux = j => !existsSync(sortie(j)) || JSON.parse(readFileSync(sortie(j))).marque !== marque(j);
 if (verifier) { const L = jeux.filter(vieux); console.log(L.length ? `~ programmes graphiques à réenregistrer (node outils/programmes.mjs) : ${L.join(', ')}` : '✓ programmes graphiques à jour'); process.exit(0); }
 const liste = A.length ? jeux.filter(j => A.includes('tout') || A.includes(j)) : jeux.filter(vieux), { chromium } = createRequire(resolve(process.env.PW || '.') + '/')('playwright');
