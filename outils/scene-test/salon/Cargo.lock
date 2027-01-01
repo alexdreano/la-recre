@@ -221,6 +221,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "clac"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "cling"
 version = "0.1.0"
 dependencies = [
@@ -1370,6 +1385,7 @@ dependencies = [
  "boing",
  "but",
  "chut",
+ "clac",
  "cling",
  "ding",
  "dodo",
