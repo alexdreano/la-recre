@@ -54,7 +54,7 @@ struct Surimpression: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: p == "gauche" ? .topLeading : p == "droite" ? .topTrailing : p == "bas" ? .bottom : .top)
         } }.padding(.horizontal, 80).padding(.top, 56).padding(.bottom, 130)
     }
-    @ViewBuilder private func aide(_ v: Vue) -> some View { if !v.aide.isEmpty { HStack(spacing: 18) { if !v.aide_geste.isEmpty { Signe(g: v.aide_geste, manette: etat.manette, encre: encre) }; Text(v.aide).font(Lettres.jeu(32, 700)) }.foregroundStyle(.white).padding(.horizontal, 30).padding(.vertical, 14).background(encre.opacity(0.72), in: Capsule()).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 60).transition(.opacity) } }
+    @ViewBuilder private func aide(_ v: Vue) -> some View { if !v.aide.isEmpty { HStack(spacing: 18) { if !v.aide_geste.isEmpty { Signe(g: v.aide_geste, manette: etat.manette, encre: encre) }; Text(v.aide).font(Lettres.jeu(32, 700)).multilineTextAlignment(.center) }.foregroundStyle(.white).padding(.horizontal, 30).padding(.vertical, 14).background(encre.opacity(0.72), in: RoundedRectangle(cornerRadius: 36)).padding(.horizontal, 220).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 60).transition(.opacity) } }
 }
 
 /// Une jauge debout : la zone qui convient, la zone parfaite, et le repère

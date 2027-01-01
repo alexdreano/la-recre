@@ -57,6 +57,15 @@ pub fn jauge(place: &'static str, icone: &'static str, n: u32, sur: u32) -> Caps
 #[derive(Clone, Copy, PartialEq, Debug, Serialize)] pub struct Jauge { pub v: f64, pub bien: [f64; 2], pub parfait: [f64; 2], pub x: f64, pub y: f64 }
 /// une petite carte, en bas à droite : le tour (x, y, x, y… de 0 à 1) et ce qui y bouge
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Plan { pub tour: Vec<f64>, pub points: Vec<(f64, f64, &'static str, bool)> }
+/// d'une chose à l'autre à la croix ou au manche : un pas, puis une répétition
+#[derive(Clone, Copy, Default, Debug)] pub struct Pas { sens: Option<Touche>, encore: f64 }
+impl Pas {
+    pub fn suivre(&mut self, dt: f64, k: &Commandes) -> Option<Touche> {
+        let (x, y) = k.pousse(); let s = if x.hypot(y) < 0.5 { None } else if x.abs() > y.abs() { Some(if x < 0. { Touche::Gauche } else { Touche::Droite }) } else { Some(if y < 0. { Touche::Haut } else { Touche::Bas }) };
+        let bref = [Touche::Gauche, Touche::Droite, Touche::Haut, Touche::Bas].into_iter().find(|t| k.neuve(*t)); // pressée et relâchée entre deux images
+        if bref.is_some() { self.sens = s; self.encore = 0.42; return bref; } if s != self.sens { self.sens = s; self.encore = 0.42; return s; } s?; self.encore -= dt; if self.encore > 0. { return None; } self.encore = 0.16; s
+    }
+}
 /// x et y de 0 à 1, depuis le haut à gauche ; `tient` : le doigt est posé
 #[derive(Clone, Copy, PartialEq, Debug, Serialize)] pub struct Main { pub x: f64, pub y: f64, pub tient: bool }
 /// un petit mot qui suit un objet de l'image : x et y de 0 à 1 ; `part` : une barre, de 0 à 1. Le jeu refait la liste à chaque image
@@ -142,10 +151,10 @@ pub trait Jeu {
     fn robot(&mut self, _adresse: f64) {}
 }
 /// Un jeu et son cadre : ce que l'application tient
-pub struct Seance { pub jeu: Box<dyn Jeu>, pub c: Cadre, k: Commandes, sens: Option<Touche>, encore: f64, calme: f64, rideau: f64, /// le dossier des fichiers de ce jeu
+pub struct Seance { pub jeu: Box<dyn Jeu>, pub c: Cadre, k: Commandes, pas: Pas, calme: f64, rideau: f64, /// le dossier des fichiers de ce jeu
     pub dossier: String }
 impl Seance {
-    pub fn nouvelle(mut jeu: Box<dyn Jeu>, mut c: Cadre) -> Seance { let f = jeu.accueil(&mut c); c.fiche(f); Seance { jeu, c, k: Commandes::default(), sens: None, encore: 0., calme: 0.25, rideau: 0., dossier: String::new() } }
+    pub fn nouvelle(mut jeu: Box<dyn Jeu>, mut c: Cadre) -> Seance { let f = jeu.accueil(&mut c); c.fiche(f); Seance { jeu, c, k: Commandes::default(), pas: Pas::default(), calme: 0.25, rideau: 0., dossier: String::new() } }
     /// À appeler avant chaque image : le lieu attendu, une fois l'écran fermé. `toile` : là où le jeu se dessine, s'il se dessine
     pub fn lieux(&mut self, toile: Option<&mut vivant::Toile>) -> Result<(), String> {
         if self.rideau < 0.4 { return Ok(()); } let Some(vers) = self.c.vers.clone() else { return Ok(()) }; let c = format!("{}/{vers}-complet.bin", self.dossier); let o = std::fs::read(&c).map_err(|e| format!("{c} : {e}"))?; self.jeu.quitter_lieu();
@@ -154,7 +163,7 @@ impl Seance {
     }
     pub fn touche(&mut self, t: Touche, bas: bool) { let b = 1 << t as u32; if bas { if self.k.tenues & b == 0 { self.k.neuves |= b; } self.k.tenues |= b; } else { self.k.tenues &= !b; self.k.attendre &= !b; } }
     pub fn manche(&mut self, x: f64, y: f64) { let f = |v: f64| if v.is_finite() { v.clamp(-1., 1.) } else { 0. }; self.k.manche = (f(x), f(y)); }
-    pub fn lacher(&mut self) { self.k = Commandes::default(); self.sens = None; }
+    pub fn lacher(&mut self) { self.k = Commandes::default(); self.pas = Pas::default(); }
     pub fn pause(&mut self) { if self.c.vue.phase != Phase::Jeu { return; } self.jeu.pause(true, &mut self.c); self.c.vue.phase = Phase::Pause; self.c.son.taire_souffles(); let f = self.jeu.fiche_pause(&self.c); self.c.fiche(f); self.calme = 0.25; }
     fn reprendre(&mut self) { self.c.vue.phase = Phase::Jeu; self.c.vue.fiche = None; self.jeu.pause(false, &mut self.c); self.k.attendre = self.k.tenues; }
     fn commencer(&mut self) { self.c.vue.phase = Phase::Jeu; self.c.vue.fiche = None; self.c.taire(); self.c.aide("", ""); self.c.avant = self.c.best; self.jeu.commencer(&mut self.c); self.k.attendre = self.k.tenues; self.k.neuves = 0; }
@@ -169,10 +178,8 @@ impl Seance {
         if f.rangs[i][j].ferme { let l = &f.rangs[i]; let o = if t == Touche::Gauche { None } else { (j..l.len()).find(|j| !l[*j].ferme) }.or_else(|| (0..j).rev().find(|j| !l[*j].ferme)); let Some(o) = o else { return }; if t == Touche::Droite && o < j { return; } j = o; } if (i, j) == f.foyer { return; } f.foyer = (i, j); let b = &f.rangs[i][j]; if b.choix && !b.choisi { let id = b.id.clone(); self.c.cocher(&id); self.jeu.choix(&id, &mut self.c); }
     }
     fn menu(&mut self, dt: f64) {
-        self.calme -= dt; if self.calme > 0. { return; } let k = self.k; // la croix, ou le manche : un pas, puis une répétition
-        let (x, y) = k.pousse(); let s = if x.hypot(y) < 0.5 { None } else if x.abs() > y.abs() { Some(if x < 0. { Touche::Gauche } else { Touche::Droite }) } else { Some(if y < 0. { Touche::Haut } else { Touche::Bas }) };
-        let bref = [Touche::Gauche, Touche::Droite, Touche::Haut, Touche::Bas].into_iter().find(|t| k.neuve(*t)); // pressée et relâchée entre deux images
-        if let Some(t) = bref { self.aller(t); self.sens = s; self.encore = 0.42; } else if s != self.sens { self.sens = s; self.encore = 0.42; if let Some(t) = s { self.aller(t); } } else if let Some(t) = s { self.encore -= dt; if self.encore <= 0. { self.encore = 0.16; self.aller(t); } }
+        self.calme -= dt; if self.calme > 0. { return; } let k = self.k;
+        if let Some(t) = self.pas.suivre(dt, &k) { self.aller(t); }
         if k.neuve(Touche::A) { let id = self.c.vue.fiche.as_ref().map(|f| { let b = &f.rangs[f.foyer.0][f.foyer.1]; if b.choix { f.rangs.iter().flatten().find(|b| b.principal).unwrap_or(b).id.clone() } else { b.id.clone() } }); if let Some(id) = id { self.presser(&id); } }
         else if k.neuve(Touche::Retour) || k.neuve(Touche::B) { if self.c.vue.phase == Phase::Pause { self.reprendre(); } else if self.c.vue.phase == Phase::Choix { self.presser("retour"); } else if k.neuve(Touche::Retour) { self.quitter(); } }
         else if k.neuve(Touche::Pause) { let id = self.c.vue.fiche.as_ref().and_then(|f| f.rangs.iter().flatten().find(|b| b.principal).map(|b| b.id.clone())); if let Some(id) = id { self.presser(&id); } }
