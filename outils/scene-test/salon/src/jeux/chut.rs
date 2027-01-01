@@ -1,0 +1,63 @@
+//! Chut : un chat vole des biscuits la nuit, sans réveiller la maison. Repris de games/chut/jeu.js et musique.js.
+use crate::{cadre::*, son::*, timbres::*}; use vivant::Regles;
+type Basse = [[f64; 2]; 8]; type Airs = [&'static [(usize, f64, f64)]; 8]; type Acc = [[f64; 3]; 8];
+const A_BASSE: Basse = [[41., 48.], [41., 38.], [43., 38.], [36., 40.], [41., 48.], [44., 47.], [43., 36.], [41., 0.]]; const A_ACC: Acc = [[57., 60., 62.], [57., 60., 62.], [58., 62., 65.], [58., 60., 64.], [57., 60., 62.], [56., 59., 62.], [58., 60., 64.], [57., 60., 65.]];
+const A_AIR: Airs = [&[(0, 60., 0.7), (2, 62., 0.7), (4, 65., 0.7), (6, 69., 0.7)], &[(0, 68., 0.8), (1, 69., 2.6), (6, 67., 0.7)], &[(0, 70., 0.7), (2, 69., 0.7), (4, 67., 0.7), (6, 62., 0.7)], &[(0, 63., 0.8), (1, 64., 3.)], &[(0, 60., 0.7), (2, 62., 0.7), (4, 65., 0.7), (6, 69., 0.7)], &[(0, 71., 0.8), (1, 74., 2.4), (4, 71., 0.7), (6, 68., 0.7)], &[(0, 67., 0.7), (2, 70., 0.7), (4, 64., 0.7), (6, 67., 0.7)], &[(0, 65., 1.6)]];
+const B_BASSE: Basse = [[46., 41.], [47., 41.], [48., 41.], [38., 42.], [43., 38.], [43., 47.], [36., 43.], [36., 0.]]; const B_ACC: Acc = [[58., 62., 65.], [59., 62., 65.], [57., 60., 65.], [57., 60., 66.], [58., 62., 65.], [59., 62., 65.], [58., 61., 64.], [0.; 3]];
+const B_AIR: Airs = [&[(0, 74., 3.2), (4, 72., 1.4), (6, 70., 1.8)], &[(0, 71., 3.2), (4, 74., 1.4), (6, 77., 1.8)], &[(0, 72., 5.)], &[(2, 69., 1.), (4, 66., 1.), (6, 69., 1.4)], &[(0, 70., 3.2), (4, 69., 1.4), (6, 67., 1.8)], &[(0, 71., 3.2), (4, 69., 1.4), (6, 67., 1.8)], &[(0, 70., 0.8), (2, 67., 0.8), (4, 64., 0.8), (6, 61., 0.8)], &[(0, 60., 0.8)]]; const CALME: f64 = 92.;
+/// à pas de loup : contrebasse feutrée, marimba à contretemps, basson malicieux, ocarina rêveur. Ordre : A, A (marimba seul), B, A
+struct Zic { s: Timbres, seq: Mesure, n: usize, danger: f64, va: bool }
+#[derive(Clone, Copy)] struct O { vol: f64, at: f64, t: Option<f64>, bus: Bus }
+fn o(vol: f64, at: f64) -> O { O { vol, at, t: None, bus: Bus::Jeu } }
+fn ton(s: &Son, f: f64, vers: f64, forme: Forme, dur: f64, attaque: f64, salle: bool, lp: f64, o: O) { s.ton(Ton { f, vers, forme, dur, vol: o.vol / (1. + (f.max(vers) / lp).powi(4)).sqrt(), at: o.at, t: o.t, attaque, salle, bus: o.bus, ..TON }); }
+fn marimba(s: &Son, n: f64, o: O) { let f = midi(n); ton(s, f, 0., Forme::Rond, 0.42, 0.003, true, 1500., o); ton(s, f * 3.93, 0., Forme::Rond, 0.06, 0.002, false, 2200., O { vol: o.vol * 0.16, ..o }); }
+fn contrebasse(s: &Son, n: f64, o: O) { let f = midi(n); ton(s, f * 1.015, f, Forme::Rond, 0.42, 0.009, false, 1500., o); ton(s, f * 2., 0., Forme::Triangle, 0.2, 0.007, false, 520., O { vol: o.vol * 0.3, ..o }); }
+fn basson(s: &Son, n: f64, d: f64, o: O) { let f = midi(n); ton(s, f * 0.985, f, Forme::Scie, d * 1.5, 0.03, true, 900., O { vol: o.vol * 0.4, ..o }); ton(s, f, 0., Forme::Rond, d * 1.5, 0.025, false, 1500., O { vol: o.vol * 0.7, ..o }); }
+fn ocarina(s: &Son, n: f64, d: f64, o: O) { let f = midi(n); ton(s, f * 0.985, f, Forme::Rond, d * 1.4, 0.05, true, 1500., o); }
+impl Zic {
+    fn jouer(&mut self, oui: bool) { self.va = oui; self.seq.arreter(); self.n -= self.n % 8; }
+    fn suivre(&mut self) {
+        if !self.va { return; } let vite = self.danger > 0.75; self.seq.bpm += (if vite { 138. } else { CALME + self.danger * 10. } - self.seq.bpm) * 0.04; let (s, tempo) = (self.s.0.clone(), self.seq.bpm); let n0 = &mut self.n;
+        self.seq.suivre(&self.s.0, |_, t| {
+            let n = *n0; *n0 += 1; let (i, m, tour) = (n % 8, (n >> 3) % 8, (n >> 6) % 4); let b = tour == 2; let (basse, acc, air) = if b { (&B_BASSE, &B_ACC, &B_AIR) } else { (&A_BASSE, &A_ACC, &A_AIR) }; let c = 30. / tempo; let o = |vol: f64| O { vol, at: 0., t: Some(t + if i % 2 > 0 { c * 0.28 } else { 0. }), bus: Bus::Musique }; // croches qui se balancent
+            if i % 4 == 0 && basse[m][i / 4] > 0. { contrebasse(&s, basse[m][i / 4], o(0.5)); } if vite && i % 4 == 2 { contrebasse(&s, basse[m][0] + 7., o(0.3)); } if acc[m][0] > 0. && (i == 2 || i == 6) { for (j, k) in acc[m].iter().enumerate() { marimba(&s, *k, O { t: Some(t + j as f64 * 0.012), ..o(0.085) }); } }
+            if i == 6 || vite { s.bruit(Bruit { filtre: Filtre::Bande, f: 1300., q: 1.2, dur: 0.05, vol: if vite { 0.05 } else { 0.035 }, t: o(0.).t, bus: Bus::Musique, ..BRUIT }); }
+            for (k, note, d) in air[m] { if *k == i { if b { ocarina(&s, *note, d * c, o(0.2)); } else if tour == 1 { if m % 4 != 2 { marimba(&s, *note, o(0.26)); } } else { basson(&s, *note, d * c, o(0.3)); } } }
+            if !b && m == 7 && (i == 4 || i == 5) { marimba(&s, if i == 4 { 72. } else { 77. }, o(0.17)); } if b && m == 7 && i == 4 { ton(&s, midi(48.), midi(60.), Forme::Triangle, c * 3., 0.05, true, 700., O { t: Some(t), ..o(0.2) }); }
+        });
+    }
+    fn bruit(&self, nom: &str, f: &Fait) {
+        let s = &self.s; let r = |a, b| s.hz(a, b); use Forme::*; let t = |f: f64, vers: f64, forme, dur, vol, at, attaque, salle, lp| ton(&s.0, f, vers, forme, dur, attaque, salle, lp, o(vol, at)); let n = |filtre, f: f64, vers: f64, q: f64, dur: f64, vol: f64, at: f64, attaque: f64| s.0.bruit(Bruit { filtre, f, vers, q, dur, vol, at, attaque, ..BRUIT }); let (b, g) = (Filtre::Bande, Filtre::Grave); let (k, v) = (0.006, if f.n(1) > 0. { f.n(1) } else { 1. });
+        match nom {
+            "pas" => { let (sol, f) = (f.mot(1), f.n(2)); if sol == "parquet" { t(r(150., 190.), 90., Triangle, 0.05, 0.06 + f * 0.08, 0., k, false, 1500.); } else if sol != "tapis" { n(b, r(1100., 1500.), 0., 2., 0.025, 0.03 + f * 0.06, 0., 0.002); } } "grince" => { let a = r(130., 165.); for i in 0..5 { let i = i as f64; t(a * (1. + i * 0.12) * r(0.96, 1.04), a * (1.2 + i * 0.12), Scie, 0.085, 0.15 * v, i * 0.06, k, true, 700.); } n(b, 450., 800., 6., 0.3, 0.06 * v, 0., 0.002); }
+            "pouet" => { t(290., 520., Triangle, 0.13, 0.26 * v, 0., k, false, 1000.); t(500., 240., Triangle, 0.22, 0.24 * v, 0.13, k, true, 1000.); } "coin" => for a in [0., 0.17] { t(270., 195., Scie, 0.14, 0.24 * v, a, 0.015, false, 850.); n(b, 700., 0., 4., 0.1, 0.04 * v, a, 0.002); }, "couic" => { t(520., 820., Rond, 0.1, 0.2 * v, 0., 0.015, false, 1500.); t(800., 480., Rond, 0.17, 0.2 * v, 0.1, 0.015, true, 1500.); }
+            "xylo" => for (i, q) in [0., 4., 7., 11., 14.].into_iter().enumerate() { marimba(&s.0, 60. + q + r(0., 2.).floor(), o(0.24 * v, i as f64 * 0.07)); }, "vaisselle" => { for i in 0..11 { let a = if i < 4 { i as f64 * 0.045 } else { r(0.15, 0.85) }; let f = r(480., 1150.); t(f, 0., Rond, r(0.1, 0.26), 0.12, a, k, true, 1800.); t(f * 1.51, 0., Triangle, 0.06, 0.05, a, k, false, 1800.); } n(b, 1000., 500., 0.8, 0.25, 0.13, 0., 0.002); t(210., 95., Rond, 0.22, 0.25, 0., k, false, 1500.); }
+            "saut" => t(200., 430., Rond, 0.15, 0.15, 0., k, false, 1500.), "pose" => if f.mot(1) == "tapis" { n(g, 400., 0., 0.8, 0.06, 0.06, 0., 0.002); } else { t(170., 70., Rond, 0.1, 0.22, 0., k, false, 1500.); }, "carton" => { n(b, 520., 260., 1.5, 0.16, 0.16, 0., 0.002); t(130., 80., Triangle, 0.12, 0.16, 0., k, false, 1500.); } "croc" => { for i in 0..3 { n(b, r(800., 1400.), 0., 1.6, 0.05, 0.15, i as f64 * 0.075, 0.002); } for (i, q) in [0., 4., 7.].into_iter().enumerate() { marimba(&s.0, 65. + (f.n(1) * 2.).min(9.) + q, o(0.2, 0.1 + i as f64 * 0.085)); } }
+            "tous" => for (i, q) in [65., 69., 72., 77.].into_iter().enumerate() { marimba(&s.0, q, o(0.24, 0.4 + i as f64 * 0.11)); }, "ronfle" => { let v = f.n(1); if v >= 0.02 { n(g, 190., 520., 4., 0.95, 0.13 * v, 0., 0.5); t(72., 94., Scie, 0.9, 0.035 * v, 0., 0.45, false, 600.); t(620., 330., Rond, 0.55, 0.025 * v, 1.15, 0.15, false, 1500.); } } "hum" => t(170., 290., Triangle, 0.24, 0.17, 0., 0.03, false, 1500.), "plop" => t(210., 700., Rond, 0.08, 0.24, 0., k, false, 1500.),
+            "ouaf" => for a in [0.02, 0.26] { t(235., 110., Scie, 0.15, 0.34, a, 0.012, false, 750.); n(b, 520., 300., 1.2, 0.1, 0.11, a, 0.002); }, "bip" => for (i, q) in [67., 72., 70.].into_iter().enumerate() { t(midi(q), 0., Triangle, 0.1, 0.15, i as f64 * 0.14, 0.012, false, 1100.); }, "sirene" => { t(330., 440., Triangle, 0.18, 0.13 * v, 0., 0.03, false, 900.); t(440., 330., Triangle, 0.18, 0.13 * v, 0.18, 0.03, false, 900.); } "couac" => for i in 0..2 { let a = i as f64 * 0.29; t(330., 500., Scie, 0.1, 0.2, a, 0.015, false, 1100.); t(500., 250., Scie, 0.18, 0.2, 0.1 + a, 0.012, true, 1000.); },
+            "miaou" => { let a = r(0.95, 1.08); t(340. * a, 560. * a, Triangle, 0.2, 0.2, 0., 0.04, false, 1500.); t(560. * a, 300. * a, Triangle, 0.42, 0.2, 0.15, 0.03, true, 1500.); } "slurp" => for i in 0..3 { n(b, 380., 1200., 4., 0.2, 0.2, 0.25 + i as f64 * 0.36, 0.08); }, "manege" => for (i, q) in [60., 64., 67., 64., 62., 65., 69., 65.].into_iter().enumerate() { marimba(&s.0, q, o(0.15, 0.15 + i as f64 * 0.16)); }, "alarme" => { basson(&s.0, 58., 0.17, o(0.22, 0.)); basson(&s.0, 53., 0.34, o(0.22, 0.22)); t(120., 52., Rond, 0.45, 0.34, 0., k, false, 1500.); }
+            "ronron" => { for i in 0..22 { n(g, if i % 12 < 6 { 260. } else { 190. }, 0., 0.8, 0.05, 0.12, 0.5 + i as f64 * 0.055, 0.002); } for (i, q) in [60., 65., 69., 72., 74., 77.].into_iter().enumerate() { marimba(&s.0, q, o(0.24, i as f64 * 0.1)); } } "rate" => { for (i, q) in [60., 59., 58.].into_iter().enumerate() { basson(&s.0, q, 0.2, o(0.26, i as f64 * 0.25)); } t(midi(57.), midi(50.), Triangle, 0.75, 0.26, 0.75, 0.04, true, 800.); } _ => {}
+        }
+    }
+}
+fn bis(n: f64) -> String { format!("{} biscuit{}", nf(n), s(n)) }
+struct Chut { p: chut::Chut, z: Zic, t: Vec<f64>, /// le record d'avant la partie
+    avant: f64 }
+pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let mut p = chut::ouvrir(o, graine, false, 16. / 9.)?; p.densite(1.); let t = p.tableau(); Ok((Decor::Monde(p.dessus()), Box::new(Chut { p, z: Zic { s: Timbres(c.son.clone()), seq: Mesure::nouvelle(CALME, 2.), n: 0, danger: 0., va: false }, t, avant: 0. }))) }
+fn ton_record(c: &Cadre) -> String { if c.best > 0. { format!("Ton record : {}", bis(c.best)) } else { String::new() } }
+impl Jeu for Chut {
+    fn image(&mut self) -> Image<'_> { Image::Vivant(&mut self.p) }
+    fn accueil(&mut self, c: &mut Cadre) -> Fiche { c.vue.capsules.clear(); Fiche { titre: "Chut".into(), lignes: vec!["avec Squatteur Black".into(), "Vole tous les biscuits, puis file dans ton panier.".into(), "Et surtout… pas de bruit !".into()], gestes: vec![geste("manche", "doucement : à pas de loup"), geste("a", "bondir par-dessus ce qui grince")], record: ton_record(c), rangs: vec![vec![principal("jouer", "Jouer"), quitter()]], ..Fiche::default() } }
+    fn commencer(&mut self, c: &mut Cadre) { self.avant = c.best; self.p.commencer(1, None); c.vue.iris = false; self.t = self.p.tableau(); self.z.jouer(true); }
+    fn pause(&mut self, oui: bool, _: &mut Cadre) { self.z.jouer(!oui); }
+    fn avancer(&mut self, dt: f64, k: &Commandes, aspect: f64, c: &mut Cadre) {
+        let joue = c.vue.phase == Phase::Jeu; self.p.manette = if joue { k.pousse() } else { (0., 0.) }; if joue && k.neuve(Touche::A) { self.p.bondir(); } let avant = self.t[3]; self.p.avancer(dt, 0, aspect); self.t = self.p.tableau(); if joue && self.t[3] > avant { c.record(self.t[3]); }
+        for f in lire_faits(&self.p.faits()) { match f.nom.as_str() {
+            "son" => self.z.bruit(f.mot(0), &f), "mot" => c.gros(f.mot(0)), "nuit" => c.gros(&format!("Nuit {:.0}", f.n(0))),
+            "fin" => { let (score, n) = (self.t[3], self.t[2]); let neuf = score > self.avant; c.vue.phase = Phase::Fin; c.taire(); c.vue.iris = false; self.z.jouer(false); if neuf { self.z.bruit("ronron", &f); } else { self.z.bruit("rate", &f); } c.fiche(Fiche { titre: bis(score), record: if neuf { "Nouveau record !".into() } else { ton_record(c) }, lignes: vec![if n <= 1. { "Première nuit".into() } else { format!("{n:.0}e nuit") }], rangs: vec![vec![principal("rejouer", "Rejouer"), quitter()]], ..Fiche::default() }); } _ => {} } }
+        if c.vue.phase == Phase::Jeu { let t = &self.t; let alarme = t[15] > 0.; c.vue.iris = t[10] >= 0. && t[10] < 0.5; let b = if alarme { 1. } else { t[7].min(1.) }; c.vue.capsules = vec![jauge("gauche", "chat", t[4] as u32, 3), jauge("droite", "biscuit", t[5] as u32, t[6] as u32), capsule("droite", "lune", format!("{:.0}", t[2])), capsule("bas", if t[8] > 1. { "reveil" } else { "bruit" }, String::new()).part(b).teinte(if b < 0.5 { "#7fe0c0" } else if b < 0.8 { "#ffc93c" } else { "#ff5f7a" })]; c.voile("#ff4d7a", t[9]); } else { c.vue.iris = false; }
+        self.z.danger = self.t[13]; self.z.suivre();
+    }
+    fn sortir(&mut self, c: &mut Cadre) { c.record(self.t[3]); self.z.jouer(false); }
+    fn robot(&mut self, a: f64) { self.p.auto = a >= 0.; }
+}

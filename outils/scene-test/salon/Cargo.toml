@@ -22,6 +22,8 @@ splatch = { path = "../splatch" }
 oups = { path = "../oups" }
 ding = { path = "../ding" }
 gloups = { path = "../gloups" }
+fonce = { path = "../fonce" }
+chut = { path = "../chut" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
