@@ -2,8 +2,8 @@
 use crate::{cadre::*, son::*, timbres::*}; use vivant::Regles;
 const OUPS: u32 = 4; const AIRS: [(&str, f64); 3] = [("terrasse", 64. * 3. * 60. / 132.), ("bateau", 48. * 4. * 60. / 108.), ("neige", 48. * 4. * 60. / 138.)]; const TON: [f64; 3] = [65., 67., 62.]; /// les bruits suivent le ton du morceau : fa, sol, ré
 const GAMME: [f64; 10] = [0., 2., 4., 7., 9., 12., 14., 16., 19., 21.];
-struct Oups { p: oups::Oups, s: Timbres, d: Disque, ton: f64, t: Vec<f64>, frisson: f64, der: f64, neuf: bool }
-pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let p = oups::ouvrir(o, graine, false, 16. / 9.)?; let t = p.tableau(); let mut j = Oups { p, s: Timbres(c.son.clone()), d: Disque::nouveau(&c.son, "oups", &AIRS, 6.), ton: 65., t, frisson: 0., der: 0., neuf: false }; j.lieu(); Ok((Decor::Monde(vec![]), Box::new(j))) }
+struct Oups { p: oups::Oups, s: Timbres, d: Disque, ton: f64, t: Vec<f64>, frisson: f64, der: f64 }
+pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let p = oups::ouvrir(o, graine, false, 16. / 9.)?; let t = p.tableau(); let mut j = Oups { p, s: Timbres(c.son.clone()), d: Disque::nouveau(&c.son, "oups", &AIRS, 6.), ton: 65., t, frisson: 0., der: 0. }; j.lieu(); Ok((Decor::Monde(vec![]), Box::new(j))) }
 fn ton_record(c: &Cadre) -> String { if c.best > 0. { format!("Ton record : {}", nf(c.best)) } else { String::new() } }
 impl Oups {
     fn lieu(&mut self) { self.t = self.p.tableau(); let i = self.t[4] as usize % 3; self.ton = TON[i]; self.d.air(AIRS[i].0); }
@@ -28,8 +28,8 @@ impl Jeu for Oups {
     fn avancer(&mut self, dt: f64, k: &Commandes, aspect: f64, c: &mut Cadre) {
         let joue = c.vue.phase == Phase::Jeu; let (x, y) = if joue { k.pousse() } else { (0., 0.) }; self.p.manche(x, y); self.p.fenetre(1920., 1080.); self.p.avancer(dt, if joue && (k.tient(Touche::A) || k.tient(Touche::B)) { 16 } else { 0 }, aspect); self.t = self.p.tableau();
         for f in lire_faits(&self.p.faits()) { self.bruiter(&f); let ici = |i: usize| ((f.n(i) + 1.) / 2., (1. - f.n(i + 1)) / 2.); match f.nom.as_str() {
-            "lieu" => self.lieu(), "servi" => { let (x, y) = ici(2); c.envol(format!("+{:.0}", f.n(1)), x, y, f.n(1) >= 14., false); } "sauve" => { let (x, y) = ici(0); c.envol("Ouf !".into(), x, y, false, false); } "derape" if f.n(1) > 0.5 => { let (x, y) = ici(2); c.envol("Ouh là !".into(), x, y, false, false); } "oups" => { let (x, y) = ici(1); c.envol("Oups !".into(), x, y, true, true); } "mort" => { self.neuf = c.record(f.n(0)); self.d.niveau(0.); }
-            "bilan" => { let (score, n) = (f.n(0), f.n(1)); let neuf = self.neuf; let g = if neuf { &[0., 4., 7., 12., 7., 12., 16., 19.][..] } else { &[12., 9., 7., 4., 0.] }; for (i, n) in g.iter().enumerate() { self.s.marimba(self.ton + n, 0.2, i as f64 * if neuf { 0.12 } else { 0.17 }); if neuf { self.s.cloche(self.ton + n + 12., 0.06, i as f64 * 0.12, 1.1); } }
+            "lieu" => self.lieu(), "servi" => { let (x, y) = ici(2); c.envol(format!("+{:.0}", f.n(1)), x, y, f.n(1) >= 14., false); } "sauve" => { let (x, y) = ici(0); c.envol("Ouf !".into(), x, y, false, false); } "derape" if f.n(1) > 0.5 => { let (x, y) = ici(2); c.envol("Ouh là !".into(), x, y, false, false); } "oups" => { let (x, y) = ici(1); c.envol("Oups !".into(), x, y, true, true); } "mort" => { c.record(f.n(0)); self.d.niveau(0.); }
+            "bilan" => { let (score, n) = (f.n(0), f.n(1)); let neuf = score > c.avant; let g = if neuf { &[0., 4., 7., 12., 7., 12., 16., 19.][..] } else { &[12., 9., 7., 4., 0.] }; for (i, n) in g.iter().enumerate() { self.s.marimba(self.ton + n, 0.2, i as f64 * if neuf { 0.12 } else { 0.17 }); if neuf { self.s.cloche(self.ton + n + 12., 0.06, i as f64 * 0.12, 1.1); } }
                 c.vue.phase = Phase::Fin; c.taire(); c.fiche(Fiche { titre: nf(score), record: if neuf { "Nouveau record !".into() } else { ton_record(c) }, lignes: vec![format!("{} plat{} servi{}", nf(n), s(n), s(n))], rangs: vec![vec![principal("rejouer", "Rejouer"), quitter()]], ..Fiche::default() }); } _ => {} } }
         if c.vue.phase == Phase::Jeu {
             let t = &self.t; c.vue.capsules = vec![jauge("gauche", "cloche", OUPS.saturating_sub(t[1] as u32), OUPS), capsule("gauche", "sourire", String::new()).part(t[3]), capsule("droite", "piece", nf(t[0]))]; c.vue.etiquettes.clear();

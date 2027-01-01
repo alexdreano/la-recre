@@ -41,20 +41,19 @@ impl Zic {
     }
 }
 fn bis(n: f64) -> String { format!("{} biscuit{}", nf(n), s(n)) }
-struct Chut { p: chut::Chut, z: Zic, t: Vec<f64>, /// le record d'avant la partie
-    avant: f64 }
-pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let mut p = chut::ouvrir(o, graine, false, 16. / 9.)?; p.densite(1.); let t = p.tableau(); Ok((Decor::Monde(p.dessus()), Box::new(Chut { p, z: Zic { s: Timbres(c.son.clone()), seq: Mesure::nouvelle(CALME, 2.), n: 0, danger: 0., va: false }, t, avant: 0. }))) }
+struct Chut { p: chut::Chut, z: Zic, t: Vec<f64> }
+pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let mut p = chut::ouvrir(o, graine, false, 16. / 9.)?; p.densite(1.); let t = p.tableau(); Ok((Decor::Monde(p.dessus()), Box::new(Chut { p, z: Zic { s: Timbres(c.son.clone()), seq: Mesure::nouvelle(CALME, 2.), n: 0, danger: 0., va: false }, t }))) }
 fn ton_record(c: &Cadre) -> String { if c.best > 0. { format!("Ton record : {}", bis(c.best)) } else { String::new() } }
 impl Jeu for Chut {
     fn image(&mut self) -> Image<'_> { Image::Vivant(&mut self.p) }
     fn accueil(&mut self, c: &mut Cadre) -> Fiche { c.vue.capsules.clear(); Fiche { titre: "Chut".into(), lignes: vec!["avec Squatteur Black".into(), "Vole tous les biscuits, puis file dans ton panier.".into(), "Et surtout… pas de bruit !".into()], gestes: vec![geste("manche", "doucement : à pas de loup"), geste("a", "bondir par-dessus ce qui grince")], record: ton_record(c), rangs: vec![vec![principal("jouer", "Jouer"), quitter()]], ..Fiche::default() } }
-    fn commencer(&mut self, c: &mut Cadre) { self.avant = c.best; self.p.commencer(1, None); c.vue.iris = false; self.t = self.p.tableau(); self.z.jouer(true); }
+    fn commencer(&mut self, c: &mut Cadre) { self.p.commencer(1, None); c.vue.iris = false; self.t = self.p.tableau(); self.z.jouer(true); }
     fn pause(&mut self, oui: bool, _: &mut Cadre) { self.z.jouer(!oui); }
     fn avancer(&mut self, dt: f64, k: &Commandes, aspect: f64, c: &mut Cadre) {
         let joue = c.vue.phase == Phase::Jeu; self.p.manette = if joue { k.pousse() } else { (0., 0.) }; if joue && k.neuve(Touche::A) { self.p.bondir(); } let avant = self.t[3]; self.p.avancer(dt, 0, aspect); self.t = self.p.tableau(); if joue && self.t[3] > avant { c.record(self.t[3]); }
         for f in lire_faits(&self.p.faits()) { match f.nom.as_str() {
             "son" => self.z.bruit(f.mot(0), &f), "mot" => c.gros(f.mot(0)), "nuit" => c.gros(&format!("Nuit {:.0}", f.n(0))),
-            "fin" => { let (score, n) = (self.t[3], self.t[2]); let neuf = score > self.avant; c.vue.phase = Phase::Fin; c.taire(); c.vue.iris = false; self.z.jouer(false); if neuf { self.z.bruit("ronron", &f); } else { self.z.bruit("rate", &f); } c.fiche(Fiche { titre: bis(score), record: if neuf { "Nouveau record !".into() } else { ton_record(c) }, lignes: vec![if n <= 1. { "Première nuit".into() } else { format!("{n:.0}e nuit") }], rangs: vec![vec![principal("rejouer", "Rejouer"), quitter()]], ..Fiche::default() }); } _ => {} } }
+            "fin" => { let (score, n) = (self.t[3], self.t[2]); let neuf = score > c.avant; c.vue.phase = Phase::Fin; c.taire(); c.vue.iris = false; self.z.jouer(false); if neuf { self.z.bruit("ronron", &f); } else { self.z.bruit("rate", &f); } c.fiche(Fiche { titre: bis(score), record: if neuf { "Nouveau record !".into() } else { ton_record(c) }, lignes: vec![if n <= 1. { "Première nuit".into() } else { format!("{n:.0}e nuit") }], rangs: vec![vec![principal("rejouer", "Rejouer"), quitter()]], ..Fiche::default() }); } _ => {} } }
         if c.vue.phase == Phase::Jeu { let t = &self.t; let alarme = t[15] > 0.; c.vue.iris = t[10] >= 0. && t[10] < 0.5; let b = if alarme { 1. } else { t[7].min(1.) }; c.vue.capsules = vec![jauge("gauche", "chat", t[4] as u32, 3), jauge("droite", "biscuit", t[5] as u32, t[6] as u32), capsule("droite", "lune", format!("{:.0}", t[2])), capsule("bas", if t[8] > 1. { "reveil" } else { "bruit" }, String::new()).part(b).teinte(if b < 0.5 { "#7fe0c0" } else if b < 0.8 { "#ffc93c" } else { "#ff5f7a" })]; c.voile("#ff4d7a", t[9]); } else { c.vue.iris = false; }
         self.z.danger = self.t[13]; self.z.suivre();
     }

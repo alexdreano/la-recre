@@ -70,11 +70,12 @@ impl Curseur {
 /// un mot qui s'envole là où quelque chose s'est passé : x et y de 0 à 1, depuis le haut à gauche
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Envol { pub texte: String, pub gros: bool, pub alerte: bool, pub x: f64, pub y: f64, pub rang: u32 }
 /// Tout ce qu'un jeu peut faire en dehors de sa partie
-pub struct Cadre { pub son: Son, pub vue: Vue, pub best: f64, nom: &'static str, garde: BTreeMap<String, String>, a_garder: Vec<(String, String)>, mots: u32, reste: f64, fins: Vec<f64>, pub partir: bool, lieu: String, vers: Option<String> }
+pub struct Cadre { pub son: Son, pub vue: Vue, pub best: f64, /// le record d'avant cette partie
+    pub avant: f64, nom: &'static str, garde: BTreeMap<String, String>, a_garder: Vec<(String, String)>, mots: u32, reste: f64, fins: Vec<f64>, pub partir: bool, lieu: String, vers: Option<String> }
 pub fn nf(v: f64) -> String { let s = format!("{:.0}", v.abs().round()); let mut o = String::new(); for (i, c) in s.chars().enumerate() { if i > 0 && (s.len() - i) % 3 == 0 { o.push('\u{a0}'); } o.push(c); } if v <= -0.5 { format!("-{o}") } else { o } }
 pub fn s(n: f64) -> &'static str { if n > 1. { "s" } else { "" } }
 impl Cadre {
-    pub fn nouveau(nom: &'static str, son: Son, garde: BTreeMap<String, String>) -> Cadre { let best = garde.get(&format!("{nom}:record")).and_then(|v| v.parse().ok()).filter(|v: &f64| v.is_finite()).unwrap_or(0.); Cadre { son, vue: Vue { phase: Phase::Accueil, fiche: None, capsules: vec![], mot: None, aide: String::new(), aide_geste: String::new(), envols: vec![], voile: None, main: None, etiquettes: vec![], iris: false }, best, nom, garde, a_garder: vec![], mots: 0, reste: 0., fins: vec![], partir: false, lieu: String::new(), vers: None } }
+    pub fn nouveau(nom: &'static str, son: Son, garde: BTreeMap<String, String>) -> Cadre { let best = garde.get(&format!("{nom}:record")).and_then(|v| v.parse().ok()).filter(|v: &f64| v.is_finite()).unwrap_or(0.); Cadre { son, vue: Vue { phase: Phase::Accueil, fiche: None, capsules: vec![], mot: None, aide: String::new(), aide_geste: String::new(), envols: vec![], voile: None, main: None, etiquettes: vec![], iris: false }, best, avant: best, nom, garde, a_garder: vec![], mots: 0, reste: 0., fins: vec![], partir: false, lieu: String::new(), vers: None } }
     /// une valeur gardée, sous la même clé que sur le site
     pub fn lire(&self, cle: &str) -> Option<&str> { self.garde.get(cle).map(|s| s.as_str()) }
     pub fn ecrire(&mut self, cle: &str, v: String) { if self.garde.get(cle) != Some(&v) { self.garde.insert(cle.into(), v.clone()); self.a_garder.push((cle.into(), v)); } }
@@ -144,7 +145,7 @@ impl Seance {
     pub fn lacher(&mut self) { self.k = Commandes::default(); self.sens = None; }
     pub fn pause(&mut self) { if self.c.vue.phase != Phase::Jeu { return; } self.jeu.pause(true, &mut self.c); self.c.vue.phase = Phase::Pause; self.c.son.taire_souffles(); let f = self.jeu.fiche_pause(&self.c); self.c.fiche(f); self.calme = 0.25; }
     fn reprendre(&mut self) { self.c.vue.phase = Phase::Jeu; self.c.vue.fiche = None; self.jeu.pause(false, &mut self.c); self.k.attendre = self.k.tenues; }
-    fn commencer(&mut self) { self.c.vue.phase = Phase::Jeu; self.c.vue.fiche = None; self.c.taire(); self.c.aide("", ""); self.jeu.commencer(&mut self.c); self.k.attendre = self.k.tenues; self.k.neuves = 0; }
+    fn commencer(&mut self) { self.c.vue.phase = Phase::Jeu; self.c.vue.fiche = None; self.c.taire(); self.c.aide("", ""); self.c.avant = self.c.best; self.jeu.commencer(&mut self.c); self.k.attendre = self.k.tenues; self.k.neuves = 0; }
     /// une partie, sans passer par la fiche : pour les essais
     pub fn lancer(&mut self) { if self.c.vue.phase != Phase::Jeu { self.commencer(); } }
     fn quitter(&mut self) { if !self.c.partir { self.jeu.sortir(&mut self.c); self.c.partir = true; self.c.son.taire_souffles(); self.c.son.silence(); } }

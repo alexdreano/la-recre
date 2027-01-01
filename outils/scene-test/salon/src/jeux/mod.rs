@@ -1,12 +1,12 @@
 //! Le déroulé de chaque jeu, et la liste de ceux qui sont prêts. Pour en ajouter un : un fichier ici, une ligne dans `JEUX`.
-pub mod airs; pub mod chut; pub mod fonce; pub mod ding; pub mod gloups; pub mod hop; pub mod houla; pub mod oups; pub mod paf; pub mod patatras; pub mod plouf; pub mod pop; pub mod splatch; pub mod zou;
+pub mod airs; pub mod tofu; pub mod ouf; pub mod badaboum; pub mod chut; pub mod fonce; pub mod ding; pub mod gloups; pub mod hop; pub mod houla; pub mod oups; pub mod paf; pub mod patatras; pub mod plouf; pub mod pop; pub mod splatch; pub mod zou;
 use crate::cadre::*; use std::collections::BTreeMap;
 type Ouvert = Result<(Decor, Box<dyn Jeu>), String>;
 /// les valeurs gardées, par clé
 pub type Garde = BTreeMap<String, String>;
 /// `nom` : le dossier de `games/` ; `cle` : celle du record sur le site ; `fichiers` : dans `games/<nom>/rust/`, mis bout à bout ; choisis d'après un tirage et ce qui est gardé
 pub struct Carte { pub nom: &'static str, pub cle: &'static str, pub fichiers: fn(u64, &Garde) -> Vec<&'static str>, pub ouvrir: fn(&[u8], u64, &mut Cadre) -> Ouvert }
-pub const JEUX: [Carte; 13] = [
+pub const JEUX: [Carte; 16] = [
     Carte { nom: "houla", cle: "houla", fichiers: |_, _| vec!["plateaux.bin", "animaux.bin"], ouvrir: houla::ouvrir },
     Carte { nom: "zou", cle: "zou", fichiers: |_, _| vec!["zou.bin"], ouvrir: zou::ouvrir },
     Carte { nom: "plouf", cle: "plouf", fichiers: |_, _| vec!["rives.bin", "formes.bin"], ouvrir: plouf::ouvrir },
@@ -20,4 +20,7 @@ pub const JEUX: [Carte; 13] = [
     Carte { nom: "ding", cle: "ding", fichiers: |_, _| vec!["complet.bin"], ouvrir: ding::ouvrir },
     Carte { nom: "fonce", cle: "fonce", fichiers: |_, _| vec!["complet.bin"], ouvrir: fonce::ouvrir },
     Carte { nom: "chut", cle: "chut", fichiers: |_, _| vec!["complet.bin"], ouvrir: chut::ouvrir },
+    Carte { nom: "badaboum", cle: "badaboum", fichiers: |_, _| vec!["complet.bin"], ouvrir: badaboum::ouvrir },
+    Carte { nom: "ouf", cle: "ouf", fichiers: |_, _| vec!["complet.bin"], ouvrir: ouf::ouvrir },
+    Carte { nom: "tofu", cle: "tofu", fichiers: |_, _| vec!["complet.bin"], ouvrir: tofu::ouvrir },
 ];

@@ -24,6 +24,9 @@ ding = { path = "../ding" }
 gloups = { path = "../gloups" }
 fonce = { path = "../fonce" }
 chut = { path = "../chut" }
+badaboum = { path = "../badaboum" }
+ouf = { path = "../ouf" }
+tofu = { path = "../tofu" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
