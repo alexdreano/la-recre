@@ -29,7 +29,7 @@ impl Bande {
 #[derive(Clone)] struct Air { nom: String, bande: Option<Arc<Bande>>, /// une seconde bande, jouée avec la première, qui monte avec `Son::plein`
     avec: Option<String>, plein: Option<Arc<Bande>>, debut: f64, long: f64, fondu: f64, /// quand elle part, sur l'horloge du son ; et jouée une seule fois
     t: f64, une: bool }
-enum Ordre { Ton(Ton, f64), Bruit(Bruit, f64), Lire(Lecture), Relacher(f64, f64, u8), Air(Option<Air>), Niveau(f64), Plein(f64, f64), Souffle(usize, Filtre, f64, f64, f64, f64), Ronfle([f64; 4]), Reglage(u8), Doux(bool), Vider }
+enum Ordre { Ton(Ton, f64), Bruit(Bruit, f64), Lire(Lecture), Relacher(f64, f64, u8), Air(Option<Air>), Niveau(f64, f64), Plein(f64, f64), Souffle(usize, Filtre, f64, f64, f64, f64), Ronfle([f64; 4]), Reglage(u8), Doux(bool), Vider }
 
 /// ce que tient un jeu
 #[derive(Clone)] pub struct Son { file: Arc<Mutex<Vec<Ordre>>>, temps: Arc<AtomicU64>, joue: Arc<AtomicBool>, taux: f64, des: Arc<Mutex<(u64, HashMap<(u32, u32), Arc<Bande>>)>>, bandes: Arc<Mutex<Bandes>> }
@@ -65,7 +65,8 @@ impl Son {
     /// joue une bande déjà prête une seule fois, à partir de la seconde `debut`, à l'instant `t` exactement : la musique d'un jeu de rythme. Faux si elle n'est pas prête
     pub fn caler(&self, nom: &str, avec: Option<&str>, debut: f64, t: f64) -> bool { let a = { let mut b = self.bandes.lock().unwrap(); let Some(bande) = b.pretes.get(nom).cloned() else { return false }; let plein = avec.and_then(|q| b.pretes.get(q).cloned()); b.air = None; Air { nom: format!("{nom}@{t}"), bande: Some(bande), avec: None, plein, debut, long: 1e9, fondu: 0.1, t, une: true } }; self.dire(Ordre::Air(Some(a))); true }
     /// volume de la musique enregistrée
-    pub fn niveau(&self, v: f64) { self.dire(Ordre::Niveau(v)); }
+    pub fn niveau(&self, v: f64) { self.dire(Ordre::Niveau(v, 0.33)); } /// en `tau` secondes : 0.01 la coupe net
+    pub fn niveau_en(&self, v: f64, tau: f64) { self.dire(Ordre::Niveau(v, tau)); }
     /// demande un enregistrement à garder ; `#` devant son nom : il ne sera pas jeté quand la musique change
     pub fn vouloir(&self, nom: &str) { self.bandes.lock().unwrap().vouloir(nom); }
     pub fn bande(&self, nom: &str) -> Option<Arc<Bande>> { self.bandes.lock().unwrap().pretes.get(nom).cloned() }
@@ -118,7 +119,7 @@ impl Orgue {
             Ordre::Relacher(t, lache, f) => { let t = quand(t, self.n); for v in &mut self.notes { if v.l.famille & f != 0 && v.t < t && v.fin > t { v.fin = t; v.lache = lache; } } }
             Ordre::Air(None) => for p in &mut self.pistes { p.meurt = true; p.but = 0.; p.tau = 0.15; },
             Ordre::Air(Some(a)) => { if let Some(p) = self.pistes.iter_mut().find(|p| !p.meurt && p.a.nom == a.nom) { p.a.plein = a.plein; continue; } if a.bande.is_none() { continue; } for p in &mut self.pistes { p.meurt = true; p.but = 0.; p.tau = a.fondu / 4.; } let b = a.bande.as_ref().unwrap(); let (part, tau) = if a.une { (quand(a.t, self.n), 0.01) } else { (0, 0.5) }; self.pistes.push(Piste { part, p: a.debut * b.taux, g: 0., but: self.niveau, tau, meurt: false, a }); }
-            Ordre::Niveau(v) => if v != self.niveau { self.niveau = v; for p in self.pistes.iter_mut().filter(|p| !p.meurt) { p.but = v; p.tau = 0.33; } },
+            Ordre::Niveau(v, tau) => if v != self.niveau { self.niveau = v; for p in self.pistes.iter_mut().filter(|p| !p.meurt) { p.but = v; p.tau = tau; } },
             Ordre::Plein(v, tau) => { self.plein[1] = v; self.plein[2] = tau; }
             Ordre::Souffle(k, f, fr, q, vol, tau) => { let Some(c) = self.fils.get_mut(k) else { continue }; match c { Some(c) => { c.f = f; c.freq[1] = fr; c.q = q; c.vol[1] = vol; c.tau = tau; } None if vol > 0. => *c = Some(Fil { f, freq: [fr; 2], q, vol: [0., vol], tau, tamis: Tamis::default(), i: k * 9973 }), None => {} } }
             Ordre::Ronfle(v) => match &mut self.ronfle { Some(r) => r.vers = v, None if v[1] > 0. => self.ronfle = Some(Ronfle { ph: [0.; 3], de: [v[0], 0., v[2]], vers: v, tamis: Tamis::default() }), None => {} },

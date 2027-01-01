@@ -66,6 +66,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "bim"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "bit-set"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -957,6 +972,7 @@ name = "salon"
 version = "0.1.0"
 dependencies = [
  "badaboum",
+ "bim",
  "but",
  "chut",
  "ding",

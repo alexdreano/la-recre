@@ -55,6 +55,12 @@ fn finir(nom: &str, adresse: f64, max: f64) -> Vec<(String, String)> {
 #[test] fn tralala_finit() { let g = finir("tralala", 1., 400.); assert!(g.iter().any(|(k, _)| k == "tralala:record")); assert!(g.iter().any(|(k, _)| k == "tralala:dernier")); }
 /// le robot sert des plats, puis s'arrête : l'animal finit par se fâcher
 #[test] fn miam_finit() { let (mut p, mut o) = ouvrir("miam", &[]); passer(&mut p, &mut o, 0.5); presser(&mut p, Touche::A); p.jeu.robot(1.); passer(&mut p, &mut o, 60.); assert!(p.c.vue.capsules.last().unwrap().texte != "0", "{:?}", p.c.vue.capsules); p.jeu.robot(-1.); let mut s = 0.; while p.c.vue.phase == Phase::Jeu && s < 400. { passer(&mut p, &mut o, 1.); s += 1.; } assert_eq!(p.c.vue.phase, Phase::Fin); println!("miam : {:?} {:?}", p.c.vue.fiche.as_ref().unwrap().titre, p.c.vue.fiche.as_ref().unwrap().lignes); }
+/// une rencontre entière jusqu'à la coupe, puis un duel choisi dans la grille et sa revanche
+#[test] fn bim_coupe() {
+    for (i, d) in bim::regles::NOMS.iter().enumerate() { assert_eq!(salon::jeux::bim::dossier(i), *d); }
+    let (mut p, mut o) = ouvrir("bim", &[]); passer(&mut p, &mut o, 0.5); presser(&mut p, Touche::A); p.jeu.robot(1.); let mut s = 0.; while p.c.vue.phase != Phase::Fin && s < 1200. { passer(&mut p, &mut o, 1.); s += 1.; } assert_eq!(p.c.vue.phase, Phase::Fin); let f = p.c.vue.fiche.clone().unwrap(); println!("bim : {} {:?} {} en {s} s", f.titre, f.lignes, f.record); assert!(p.c.a_garder().iter().any(|(k, _)| k == "bim:serie"));
+    passer(&mut p, &mut o, 1.); presser(&mut p, Touche::Droite); presser(&mut p, Touche::A); assert_eq!(p.c.vue.phase, Phase::Accueil); passer(&mut p, &mut o, 0.5); presser(&mut p, Touche::Droite); assert_eq!(foyer(&p), "grille"); presser(&mut p, Touche::A); passer(&mut p, &mut o, 0.5); presser(&mut p, Touche::Droite); assert_eq!(foyer(&p), "duel:1"); presser(&mut p, Touche::A); s = 0.; while p.c.vue.phase != Phase::Fin && s < 200. { passer(&mut p, &mut o, 1.); s += 1.; } assert_eq!(foyer(&p), "revanche"); passer(&mut p, &mut o, 1.); presser(&mut p, Touche::A); passer(&mut p, &mut o, 1.); assert_ne!(p.c.vue.phase, Phase::Fin);
+}
 #[test] fn tofu_finit() { let g = finir("tofu", 0.3, 600.); assert!(g.iter().any(|(k, v)| k == "tofu:record" && v.parse::<f64>().unwrap() > 1.)); assert!(g.iter().any(|(k, v)| k == "tofu:moment" && v == "1")); }
 #[test] fn badaboum_finit() { assert!(finir("badaboum", 0.1, 400.).iter().any(|(k, _)| k == "badaboum:record")); }
 /// son robot sauve tout le monde : il joue une minute, puis lâche tout
