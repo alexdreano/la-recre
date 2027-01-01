@@ -1393,6 +1393,7 @@ dependencies = [
  "serde",
  "serde_json",
  "splatch",
+ "toctoc",
  "tofu",
  "tralala",
  "vivant",
@@ -1669,6 +1670,21 @@ dependencies = [
  "quote",
  "syn 3.0.14",
  "unicode-ident",
+]
+
+[[package]]
+name = "toctoc"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]
