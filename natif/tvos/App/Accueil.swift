@@ -47,6 +47,7 @@ struct Accueil: View {
             Text(j.tags.joined(separator: "  ·  ")).font(Lettres.texte(26, 700)).foregroundStyle(j.couleur)
             Text(j.texte).font(Lettres.texte(34)).foregroundStyle(.white).lineLimit(3).frame(maxWidth: 860, alignment: .leading).fixedSize(horizontal: false, vertical: true)
             if let r = choix.record(j) { Text(r).font(Lettres.texte(26, 700)).foregroundStyle(.white.opacity(0.8)) }
+            if choix.favoris.isEmpty { Label("Appui long sur un jeu : l’ajouter aux favoris", systemImage: "heart").font(Lettres.texte(23)).foregroundStyle(.white.opacity(0.65)) }
         }.id(j.nom).transition(.opacity)
     }
     private func rangee(_ r: Rangee) -> some View {
@@ -62,7 +63,7 @@ struct Accueil: View {
         return ZStack {
             Color(hexa: "#4a2016")
             if let j, let i = j.vignette { Image(uiImage: i).resizable().scaledToFill().frame(width: 1920, height: 1080).clipped().offset(x: 180).id(j.nom).transition(.opacity) }
-            LinearGradient(stops: [.init(color: encre, location: 0), .init(color: encre.opacity(0.92), location: 0.16), .init(color: encre.opacity(0.35), location: 0.5), .init(color: .clear, location: 0.8)], startPoint: .leading, endPoint: .trailing)
+            LinearGradient(stops: [.init(color: encre, location: 0.1), .init(color: encre.opacity(0.9), location: 0.2), .init(color: encre.opacity(0.35), location: 0.5), .init(color: .clear, location: 0.8)], startPoint: .leading, endPoint: .trailing)
             LinearGradient(stops: [.init(color: encre.opacity(0.35), location: 0), .init(color: .clear, location: 0.2), .init(color: .clear, location: 0.35), .init(color: encre.opacity(0.9), location: 0.68), .init(color: encre, location: 1)], startPoint: .top, endPoint: .bottom)
         }.frame(width: 1920, height: 1080).clipped()
     }

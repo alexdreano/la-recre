@@ -72,7 +72,7 @@ final class EcranJeu: GCEventViewController {
 
     override func pressesBegan(_ l: Set<UIPress>, with e: UIPressesEvent?) {
         // avant que le jeu soit là, ou s'il n'a pas pu s'ouvrir : Retour ramène à l'accueil
-        if salon == nil { if l.contains(where: { $0.type == .menu || (etat.erreur != nil && $0.type == .select) }) { fermer() }; return }
+        if salon == nil { if l.contains(where: { $0.type == .menu || $0.key?.keyCode == .keyboardEscape || (etat.erreur != nil && $0.type == .select) }) { fermer() }; return }
         let reste = l.filter { !commandes.presse($0, true) }; if !reste.isEmpty { super.pressesBegan(reste, with: e) }
     }
     override func pressesEnded(_ l: Set<UIPress>, with e: UIPressesEvent?) { let reste = l.filter { !commandes.presse($0, false) }; if !reste.isEmpty, salon != nil { super.pressesEnded(reste, with: e) } }

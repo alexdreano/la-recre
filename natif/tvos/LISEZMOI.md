@@ -12,7 +12,7 @@ cargo run --profile rapide -- partie houla dossier 20   # photos et son d'une pa
 | Où | Quoi |
 |---|---|
 | `outils/scene-test/salon/` | **le salon** : tous les jeux prêts, sans page. `son.rs` fabrique les bruits et joue les musiques ; `cadre.rs` tient fiches, commandes, pause et records ; `jeux/<jeu>.rs` reprend le déroulé de `games/<jeu>/rust/jeu.js` et `musique.js` ; `porte.rs` et `include/salon.h` sont les fonctions C |
-| `App/` | `Accueil.swift` (choix du jeu), `EcranJeu.swift` (la couche Metal et l'horloge), `Surimpression.swift` (fiches et tableau de bord, d'après la `Vue` du salon), `Commandes.swift` (télécommande, manette, clavier), `Sono.swift` (sortie audio, décodage des musiques) |
+| `App/` | `Accueil.swift` (l'accueil et l'écran de recherche), `Rangees.swift` (ce que contient chaque rangée, derniers joués et favoris), `Recherche.swift` (la recherche du site, recopiée), `EcranJeu.swift` (la couche Metal et l'horloge), `Surimpression.swift` (fiches et tableau de bord, d'après la `Vue` du salon), `Commandes.swift` (télécommande, manette, clavier), `Sono.swift` (sortie audio, décodage des musiques) |
 | `moteur.sh` | lancé par Xcode : construit le salon, puis range dans l'application les fichiers des jeux qu'il connaît et leur fiche tirée de `projets.json` |
 | `icones.py` | refait l'icône en couches et l'image du haut de l'écran d'accueil |
 
@@ -40,6 +40,14 @@ Le plus simple est de partir du jeu déjà branché qui ressemble le plus :
 - Les mots de Pfiou, Ouste et Clac, les dessins d'Ouste et l'ordre des vignettes de Froufrou viennent des fichiers du site. Après un changement dans `games/<jeu>/textes.js`, `icones.js` ou `thumbs.js` : `node natif/tvos/mots.mjs`.
 
 **Une règle ou un bruit changés dans `rust/jeu.js` ou `musique.js` se recopient dans `salon/src/jeux/`**, et inversement.
+
+## L'accueil
+
+- Les rangées viennent de `projets.json` : `ajoute` pour les cinq nouveautés, l'ordre du fichier pour « Notre choix », `tags` pour les catégories (`CATEGORIES`, dans `Rangees.swift`). Un nouveau jeu s'y range tout seul si l'une de ses étiquettes y est déjà.
+- Derniers joués et favoris gardent les clés du site (`recre:vus`, `recre:favoris`).
+- Après un changement de `portail/recherche.js`, le recopier dans `Recherche.swift`, puis `natif/tvos/essai-recherche.sh` compare les deux sur un millier de mots. Les familles de mots, elles, sont lues dans le fichier du site.
+- Seul le Swift change ? `xcodebuild … SALON_PRET=chemin/libsalon.a` reprend un salon déjà construit.
+- Essayer : `-recherche YES -cherche chat` ouvre la recherche sur ce mot.
 
 ## Commandes
 
