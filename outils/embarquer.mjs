@@ -12,7 +12,7 @@ try { execFileSync(process.execPath, ['outils/hors-ligne.mjs', '--verifier'], { 
 
 rmSync(S, { recursive: true, force: true }); mkdirSync(S, { recursive: true }); writeFileSync(join(S, MARQUE), '');
 const M = JSON.parse(readFileSync('hors-ligne.json', 'utf8')), HORS = ['manifest.webmanifest', 'app/hors-ligne.js']; // propres au site
-const L = new Set([...M.app, ...M.commun, ...Object.values(M.jeux).flat()].map(([f]) => f === '' || f.endsWith('/') ? f + 'index.html' : f).filter(f => !HORS.includes(f) && !/\/manifest\.webmanifest$/.test(f)));
+const L = new Set([...M.app, ...M.commun, ...Object.values(M.jeux).flat()].map(([f]) => f === '' || f.endsWith('/') ? f + 'index.html' : f).filter(f => !/\/rust\/([\w-]+-)?complet\.bin$/.test(f) && !HORS.includes(f) && !/\/manifest\.webmanifest$/.test(f)));
 for (const f of existsSync('commun') ? readdirSync('commun', { recursive: true }) : []) if (/LICEN[CS]E/.test(f) && [...L].some(x => x.startsWith(dirname('commun/' + f)))) L.add(('commun/' + f).replace(/\\/g, '/'));
 for (const f of L) { mkdirSync(dirname(join(S, f)), { recursive: true }); cpSync(f, join(S, f)); }
 
@@ -22,6 +22,9 @@ for (const f of L) {
   writeFileSync(join(S, f), t.replace(/<html /, '<html data-natif ').replace(/<link rel="modulepreload" href="hors-ligne\.js">\n?/, '').replace(/(<a href="\.\.\/games\/[a-z-]+\/)"/g, '$1index.html"').replace(/<head>\n?/, `<head>\n<script src="${'../'.repeat(f.split('/').length - 1)}pont.js"></script>\n`).replace(/<!-- Mesure d'audience[\s\S]*?<\/script>\n?/, '').replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>\n?/g, '').replace(/<meta (?:name="robots"|property="og:)[^>]*>\n?/g, ''));
 }
 { const f = join(S, 'app/app.js'), t = readFileSync(f, 'utf8'), n = t.replace(/^import \{ creerReserve \}.*\n/m, 'const creerReserve = null; // tout est déjà là\n'); if (n === t) dire('app/app.js : la réserve hors ligne n\'a pas été retirée'); writeFileSync(f, n); }
+// un seul décor par jeu dans l'application, le léger, même sur un Mac : les deux pèseraient cent mégaoctets de plus, près de la limite de Google Play
+let legers = 0; for (const f of L) { if (!/\.(js|html)$/.test(f) || !f.startsWith('games/') && f !== 'commun/rendu/scene.js') continue; const c = join(S, f), t = readFileSync(c, 'utf8'), n = t.replaceAll("${tactile ? 'leger' : 'complet'}", 'leger').replace("lieu = '', unique = false }) {", "lieu = '', unique = false }) { tactile = true;").replace("doigt=matchMedia('(pointer: coarse)').matches", 'doigt=true'); if (n !== t) { legers++; writeFileSync(c, n); } if (f.endsWith('.js') && /complet['"}]/.test(n)) dire(`${f} : demande encore le grand décor`); if (f.endsWith('.html') && /PARTIR|,doigt=matchMedia/.test(n)) dire(`${f} : préchargerait le grand décor`); }
+if (legers < 30) dire(`décor léger : ${legers} fichiers changés, trop peu`);
 writeFileSync(join(S, 'index.html'), '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>La Récré</title>\n<script>location.replace(\'app/index.html\');</script>\n</head>\n</html>\n');
 
 // Contrôles : ni adresse extérieure chargée, ni import ou page absents
