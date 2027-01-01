@@ -25,3 +25,6 @@ natif/fastlane/report.xml
 *.jks
 *.keystore
 *.mobileprovision
+
+# Moteur compilé : jamais dans ce dépôt, il garde des chemins de la machine
+outils/scene-test/**/target/

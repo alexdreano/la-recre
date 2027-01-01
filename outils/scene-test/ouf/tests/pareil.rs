@@ -1,0 +1,3 @@
+use ouf::regles::*;
+/// (adresse, graine, sauvetages, secours, événements, durée), mesurés dans le jeu Three.js : même graine, même tournée
+#[test] fn comme_le_jeu_three_js() { for l in include_str!("tournees.txt").lines() { let x: Vec<f64> = l.split(' ').map(|v| v.parse().unwrap()).collect(); let mut g = Tournee::nouvelle(x[1] as i32); let mut e = 0; let mut i = 0; g.debut(None); while i < 120 * 1800 && g.phase != Phase::Fin { g.robot(x[0]); g.avance(1. / 120.); e += g.evts.len(); g.evts.clear(); i += 1; } assert_eq!((g.sauves, g.n, e, (i as f64 / 1.2).round()), (x[2] as i32, x[3] as usize, x[4] as usize, (x[5] * 100.).round()), "{l}"); } }

@@ -24,7 +24,7 @@ struct Objet { place: mat4x4f, normale: mat4x4f, divers: vec4f }
 
 fn lisse(a: f32, b: f32, x: f32) -> f32 { let t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); } // accepte a > b, contrairement à smoothstep
 // rangé dans l'alpha de la scène : de 0, net, à 1, tout à fait flou. L'image finale n'a pas besoin de la profondeur, quatre fois plus lourde à garder
-fn recul(ecran: vec4f) -> f32 { let d = 1. / ecran.w; return .35 * lisse(V.net.x, V.net.y, d) + .65 * lisse(V.net.y, V.net.z, d); }
+fn recul(ecran: vec4f) -> f32 { let d = 1. / ecran.w; var k = .35 * lisse(V.net.x, V.net.y, d) + .65 * lisse(V.net.y, V.net.z, d); if (V.net.w < 0.) { let q = ecran.xy / (V.ecran.xy * (1. + V.ecran.w)); let v = vec3f((q.x * 2. - 1. + V.proj[2].x) / V.proj[0].x, (1. - q.y * 2. + V.proj[2].y) / V.proj[1].y, -1.) * d; k = max(k, -V.net.w * lisse(-.75, -1.7, dot(V.vue[1].xyz, v) + V.oeil.y)); } return k; } // net.w négatif : le bas du décor se fond aussi, de 0,75 à 1,7 m sous zéro (Scene::bas)
 // un calcul impossible (0 / 0) ou sans fin en un seul point, étalé ensuite par le flou et les lueurs, noircit tout un pan de l'image : on lit les bits, car une carte graphique a le droit d'ignorer les tests ordinaires sur ces nombres
 fn sain(c: vec4f) -> vec4f { let faux = (bitcast<vec4u>(c) & vec4u(0x7f800000u)) == vec4u(0x7f800000u); return select(clamp(c, vec4f(-60.), vec4f(60.)), vec4f(.4, .4, .4, 1.), faux); }
 fn aux(p: vec2f) -> vec4f { let i = p - 289. * floor(p / 289.); return bitcast<vec4f>(textureLoad(bruitT, vec2i(min(i, vec2f(288.))), 0)); }

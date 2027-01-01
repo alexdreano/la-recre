@@ -1,0 +1,4 @@
+//! Fait jouer le robot sans dessin : cargo run --profile rapide --example parite -- suite|moyenne parties secondes
+use oups::salle::*;
+fn main() { let a: Vec<String> = std::env::args().skip(1).collect(); let suite = a[0] == "suite"; let (n, max) = (a[1].parse::<u64>().unwrap(), a[2].parse::<usize>().unwrap());
+    for ad in if suite { vec![1.] } else { vec![0., 0.25, 0.5, 0.75, 1.] } { let (mut s, mut v, mut t, mut d) = (0., 0, 0., 0.); for g in 1..=n { let mut p = Service::nouveau(g as usize % 3, g); let mut k = 0; while !p.fini && k < max * 120 { let (x, z, l) = p.robot(ad); p.avance(1. / 120., x, z, l); p.evts.clear(); k += 1; if suite && k % 600 == 0 { println!("{g} {k} {:.6} {:.6} {} {} {} {}", p.x, p.z, p.score, p.oups, p.obst.len(), p.gens.len()); } } s += p.score; v += p.servis; t += k as f64 / 120.; d -= p.z; } let n = n as f64; if !suite { println!("adresse {ad} : {:.1} points, {:.1} plats, {:.1} s, {:.0} m", s / n, v as f64 / n, t / n, d / n); } } }

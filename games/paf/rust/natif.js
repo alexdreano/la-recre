@@ -7,7 +7,8 @@ globalThis.PafNatif = { repondre(id, v, e) { const a = attentes.get(id); attente
 const DEBUT = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
 
 export class Jeu {
-  static async ouvrir(toile) { const j = new Jeu(); j.toile = toile; j.carte = await demander({ quoi: 'ouvrir', l: toile.width, h: toile.height, fichier: 'games/paf/rust/paf.bin' }); ouvert = j; document.documentElement.dataset.direct = '1'; toile.style.display = 'none'; const s = document.createElement('style'); s.textContent = 'html,body,#scene{background:transparent!important}'; document.head.append(s); const k = +/[?&]reduire=([\d.]+)/.exec(location.search)?.[1]; if (k) j.reduire(k > 1 ? k / 100 : k); addEventListener('pagehide', () => poster({ quoi: 'fermer' })); return j; }
+  static async ouvrir(toile, scene = ['paf.bin']) { // `fichier` : un ou plusieurs chemins séparés par « + », que l'application met bout à bout
+    const j = new Jeu(); j.toile = toile; j.carte = await demander({ quoi: 'ouvrir', l: toile.width, h: toile.height, fichier: scene.map(f => 'games/paf/rust/' + f).join('+') }); ouvert = j; document.documentElement.dataset.direct = '1'; toile.style.display = 'none'; const s = document.createElement('style'); s.textContent = 'html,body,#scene{background:transparent!important}'; document.head.append(s); const k = +/[?&]reduire=([\d.]+)/.exec(location.search)?.[1]; if (k) j.reduire(k > 1 ? k / 100 : k); addEventListener('pagehide', () => poster({ quoi: 'fermer' })); return j; }
   constructor() { this.perdue = ''; this.t = []; this.f = []; this.touches = 0; this.partie = 0; }
   recevoir({ partie, faits, tableau, perdue }) { if (perdue) this.perdue = perdue; if (partie !== this.partie) return; this.f.push(...faits); this.t = tableau; } // un message parti avant le nouveau match ne compte plus
   tailler(l, h) { poster({ quoi: 'tailler', l, h }); }

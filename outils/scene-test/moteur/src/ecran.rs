@@ -18,7 +18,7 @@ impl Ecran {
     pub fn taille(&self) -> (u32, u32) { (self.reglage.width, self.reglage.height) }
     pub fn tailler(&mut self, l: u32, h: u32) { let t = (l.max(1), h.max(1)); if self.taille() != t { (self.reglage.width, self.reglage.height) = t; self.surface.configure(&self.app, &self.reglage); } }
     /// laisse voir ce qui est derrière la toile là où rien n'est dessiné (galerie)
-    pub fn transparente(&mut self) { self.reglage.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied; self.surface.configure(&self.app, &self.reglage); }
+    pub fn transparente(&mut self) { if cfg!(feature = "webgl") { return; } /* WebGL 2 : la toile l'est déjà, et refuse qu'on le demande */ self.reglage.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied; self.surface.configure(&self.app, &self.reglage); }
     /// calcule l'image à cette part de sa taille (0,5 ou 0,67), puis l'agrandit ; 1 : directement
     pub fn reduire(&mut self, k: f32) { self.reduction = if k.is_finite() { k.clamp(0.34, 1.) } else { 1. }; if self.reduction >= 1. { self.agrandir = None; } }
     pub fn permettre(&mut self, fx: bool) { if self.fx != fx { self.fx = fx; self.agrandir = None; } }

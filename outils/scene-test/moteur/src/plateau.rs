@@ -9,7 +9,7 @@ pub const FORMATS: [(&str, (u32, u32), f64); 5] = [("pc", (2347, 1320), 7.4), ("
 pub struct Plateau { app: wgpu::Device, file: wgpu::Queue, moteur: Moteur, pub scene: Scene }
 impl Plateau {
     pub fn ouvrir() -> Result<Plateau, Box<dyn std::error::Error>> {
-        let scene = crate::paf::paquet::ouvrir(&std::fs::read("../../../games/paf/rust/paf.bin")?)?; let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let c = pollster::block_on(i.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }))?;
+        let scene = crate::paf::paquet::ouvrir(&crate::paf::paquet::livre()?)?; let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let c = pollster::block_on(i.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }))?;
         let (app, file) = pollster::block_on(c.request_device(&wgpu::DeviceDescriptor { required_limits: wgpu::Limits::default().or_worse_values_from(&c.limits()), ..Default::default() }))?; let moteur = Moteur::nouveau(&app, &file, &scene, crate::finale::SORTIE); Ok(Plateau { app, file, moteur, scene })
     }
     /// la partie au bout de `secondes` : toujours la même pour une même graine

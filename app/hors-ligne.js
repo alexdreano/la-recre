@@ -1,6 +1,10 @@
 // La réserve : télécharge tout ce que liste hors-ligne.json, vérifie, puis bascule d'un coup sur la nouvelle version. Seuls les fichiers changés sont repris.
 // Ordre : l'application, le jeu dont la fiche est ouverte, ceux déjà joués ou aimés, puis les autres, la musique (sept dixièmes du poids) en dernier. sw.js range lui-même ce qu'un jeu demande avant son tour.
 // Chaque fichier est rangé sous « chemin?v=empreinte » ; sw.js lit la liste active pour savoir lequel servir.
+import { tactile } from '../commun/rendu/doigt.js';
+// chaque jeu en Rust existe en deux tailles (téléphone ou ordinateur) et en deux dessins (WebGPU, ou WebGL 2 là où il manque) : on ne garde que ce que cet appareil ouvrira. La version le dit, pour refaire le tri si l'appareil change
+const dessinateur = async () => { try { return await navigator.gpu?.requestAdapter() ? 'g' : 'l'; } catch { return 'l'; } };
+export const trierPour = (M, doigt, dessin) => { const non = doigt ? /\/rust\/([\w-]+-)?complet\.bin$/ : /\/rust\/([\w-]+-)?leger\.bin$/, moteur = dessin === 'g' ? /\/rust\/secours(_bg\.wasm|\.js)$/ : /\/rust\/moteur(_bg\.wasm|\.js)$/; return { ...M, version: M.version + (doigt ? 't' : 'o') + dessin, jeux: Object.fromEntries(Object.entries(M.jeux).map(([k, L]) => { const N = new Set(L.map(f => f[0])); return [k, L.filter(([f]) => !(non.test(f) && N.has(doigt ? f.replace(/complet\.bin$/, 'leger.bin') : f.replace(/leger\.bin$/, 'complet.bin'))) && !(moteur.test(f) && N.has(dessin === 'g' ? f.replace('secours', 'moteur') : f.replace('moteur', 'secours'))))]; })) }; };
 const NOM = 'recre-1', ACTIF = 'reserve/actif.json', COMPLET = 'recre:complet';
 const note = v => { try { v === undefined ? localStorage.removeItem(COMPLET) : localStorage.setItem(COMPLET, v); } catch { /* stockage indisponible */ } }, notee = () => { try { return localStorage.getItem(COMPLET); } catch { return null; } };
 // aimes() : les jeux à prendre d'abord
@@ -22,7 +26,7 @@ export async function creerReserve(racine, aimes = () => []) {
   const activer = async M => { await C.put(racine + ACTIF, new Response(JSON.stringify(M), { headers: { 'content-type': 'application/json' } })); actif = M; (await navigator.serviceWorker.ready).active?.postMessage('change'); };
   async function telecharger(dire) {
     O.va = true; coupe = new AbortController(); try {
-      const M = await fetch(racine + 'hors-ligne.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('liste absente'); return r.json(); }), meme = actif?.version === M.version, premier = !actif || !O.fini; if (meme && O.fini) { O.va = false; dire(O); return null; } await lister(); if (meme && compter(M).fini) { note(M.version); O.va = false; dire(O); return null; }
+      const M = await fetch(racine + 'hors-ligne.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('liste absente'); return r.json(); }).then(async M => trierPour(M, tactile, await dessinateur())), meme = actif?.version === M.version, premier = !actif || !O.fini; if (meme && O.fini) { O.va = false; dire(O); return null; } await lister(); if (meme && compter(M).fini) { note(M.version); O.va = false; dire(O); return null; }
       // l'ancienne version reste entière et jouable tant que la nouvelle ne l'est pas ; la première fois, on range au fur et à mesure
       if (premier) await activer(M); const vus = new Set(), file = [], ranger = (L, jeu) => { for (const f of L) if (!vus.has(cle(f)) && vus.add(cle(f)) && !la.has(cle(f))) file.push({ f, jeu }); }; ranger(M.app, ''); ranger(M.commun, ''); for (const k in M.jeux) ranger(M.jeux[k], k);
       trier = () => { const A = new Set(aimes()), rang = ({ f, jeu }) => !jeu ? 0 : jeu === devant ? 1 : A.has(jeu) ? 2 : /\.m4a$/.test(f[0]) ? 4 : 3; file.sort((a, b) => rang(a) - rang(b)); }; trier(); let t = 0; const montrer = () => { if (premier) compter(M); dire(O); }; montrer();

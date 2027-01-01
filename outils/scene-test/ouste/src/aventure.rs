@@ -1,0 +1,57 @@
+//! L'aventure, sans affichage : l'équipe, les adversaires de chaque étape, ce qu'on gagne et la sauvegarde.
+use crate::{regles::*, tables::*}; use serde_json::{Map, Value, json};
+/// tranquille, normal, corsé
+pub const DURETES: [f64; 3] = [0.68, 1., 1.5]; pub const CASES: [Id; 3] = ["outil", "tenue", "bonheur"]; const NIV: i32 = 30; const LECON: [f64; 5] = [70., 130., 200., 280., 360.];
+#[derive(Clone, Debug, Default, PartialEq)] pub struct Ami { pub pouvoirs: Vec<Id>, pub pris: Vec<Id>, pub rangs: Vec<(Id, i32)>, /// outil, tenue, porte-bonheur
+    pub porte: [Option<Id>; 3], pub ult: f64 }
+impl Ami { pub fn rang(&self, g: &str) -> i32 { self.rangs.iter().find(|r| r.0 == g).map_or(0, |r| r.1) } }
+/// `fait` : nombre d'étapes franchies
+#[derive(Clone, Debug, PartialEq)] pub struct Partie { pub durete: usize, pub niveau: i32, pub xp: f64, pub noix: f64, pub equipe: Vec<Id>, pub heros: Vec<(Id, Ami)>, pub sac: Vec<Id>, pub fait: usize, pub ici: usize, pub calmes: usize, pub suite: usize, pub vu: Vec<usize>, pub fini: bool, pub temps: f64 }
+pub fn case(genre: &str) -> usize { CASES.iter().position(|c| *c == genre).unwrap_or(0) }
+/// expérience pour passer au niveau suivant
+pub fn cap(n: i32) -> f64 { if n < 3 { 100. } else if n < 6 { 160. } else { 200. } }
+pub fn prix(id: &str) -> f64 { let o = objet(id); [[45., 100., 190., 310., 460.], [35., 80., 150., 240., 360.], [40., 90., 160., 260., 380.]][case(o.genre)][o.rang as usize] }
+pub fn cout(id: &str, pays: usize) -> f64 { if id == "lecon" { LECON[pays] } else { prix(id) } }
+fn interp(l: &[f64], x: f64) -> f64 { let i = x.floor().clamp(0., l.len() as f64 - 2.) as usize; l[i] + (l[i + 1] - l[i]) * (x - i as f64).max(0.) }
+/// ce qu'on gagne ; `eleves` : qui apprend un pouvoir
+#[derive(Clone, Debug, PartialEq)] pub struct Gains { pub xp: f64, pub noix: f64, pub niveaux: i32, pub eleves: Vec<Id> }
+type H<'a> = &'a mut dyn FnMut() -> f64;
+impl Partie {
+    pub fn neuve(durete: usize) -> Partie { Partie { durete, niveau: 1, xp: 0., noix: 0., equipe: vec!["pirouette"], heros: vec![("pirouette", Ami::default())], sac: vec![], fait: 0, ici: 0, calmes: 0, suite: 0, vu: vec![], fini: false, temps: 0. } }
+    pub fn a(&self, id: &str) -> Option<&Ami> { self.heros.iter().find(|h| h.0 == id).map(|h| &h.1) } pub fn ami(&mut self, id: &str) -> &mut Ami { &mut self.heros.iter_mut().find(|h| h.0 == id).unwrap_or_else(|| panic!("ami {id} absent")).1 }
+    /// les nombres d'un ami : son niveau, plus ce qu'il porte
+    pub fn membre(&self, id: &str) -> Etre {
+        let h = heros(id); let q = self.a(id).unwrap(); let n = (self.niveau - 1) as f64; let mut ef = Effets::default(); let (mut force, mut pv, mut vit) = (h.force * (1. + 0.095 * n), h.pv * (1. + 0.105 * n), h.vit); for o in q.porte.iter().flatten() { let o = objet(o); force += o.force; pv += o.sourire; vit += o.vit; let e = &o.effets; ef.etoile += e.etoile; ef.bulle += e.bulle; ef.elan += e.elan; ef.garde += e.garde; ef.regen += e.regen; ef.premier += e.premier; ef.juste += e.juste; ef.soin += e.soin; ef.ultime += e.ultime; ef.esquive += e.esquive; ef.dur += e.dur; ef.rejoue += e.rejoue; ef.large += e.large; }
+        let max = arr(pv); Etre { id: h.id, heros: true, force, vit, max, pv: max, genre: h.genre, base: h.base, ultime: h.ultime, pouvoirs: q.pouvoirs.clone(), rangs: q.rangs.clone(), ult: q.ult, effets: ef, ..Default::default() }
+    }
+    /// les Ronchons grandissent avec l'aventure ; leur nombre et celui des amis comptent aussi
+    pub fn adversaires(&self, e: &Etape, defi: bool) -> Vec<Adverse> { let nc = plan().filter(|e| e.combat).count(); let b = if defi { e.b.max((nc + 6).min((self.niveau as usize - 1) * 2)) } else { e.b }; let x = b as f64 / nc as f64 * 5.; let (kp, kf) = (interp(&[1.2, 2.2, 3.7, 5.4, 7.1, 8.8], x), interp(&[2.2, 4.4, 6.4, 8., 9.3, 10.6], x)); let n = if defi { 3 } else { self.equipe.len() }; let a = [0., 0.62, 0.85, 1.][n]; let doux = 1. - (self.suite as f64 * 0.12).min(0.5); e.qui.iter().enumerate().map(|(i, id)| Adverse { id, pv: kp * (1. + doux) / 2. * a * if defi { 1.25 } else { 1. } * if e.qui.len() == 1 && e.genre == "combat" { 1.25 } else { 1. }, force: kf * if n == 1 { 0.8 } else if n == 2 { 0.9 } else { 1. } * if defi { 1.15 } else { 1. } * doux, fort: if e.fort > 0 && i == 0 { 1.6 } else { 1. } }).collect() }
+    pub fn combattre(&self, e: &Etape, defi: bool, hasard: Hasard) -> Combat { Combat::nouveau(self.equipe.iter().map(|i| self.membre(i)).collect(), &self.adversaires(e, defi), DURETES[self.durete], hasard) }
+    pub fn rejoindre(&mut self, id: Id) -> bool { if self.a(id).is_some() { return false; } self.heros.push((id, Ami::default())); if self.equipe.len() < 3 { self.equipe.push(id); } else { self.equipe[2] = id; } let p = match id { "biscotte" => "biscuit", "mousse" => "cocon", "tempo" => "marche", "comete" => "filante", _ => return true }; self.apprendre(id, p); true }
+    /// rend vrai si l'ami l'emporte
+    pub fn apprendre(&mut self, id: &str, g: Id) -> bool { let q = self.ami(id); if q.pris.contains(&g) { match q.rangs.iter_mut().find(|r| r.0 == g) { Some(r) => r.1 = (r.1.max(1) + 1).min(3), None => q.rangs.push((g, 2)) } } else { q.pris.push(g); q.rangs.push((g, 1)); } if !q.pouvoirs.contains(&g) && q.pouvoirs.len() < PLACES { q.pouvoirs.push(g); } q.pouvoirs.contains(&g) }
+    /// trois propositions : des pouvoirs nouveaux, et parfois un pouvoir déjà connu qui grandit
+    pub fn proposer(&self, id: &str, hasard: H) -> Vec<Id> { let q = self.a(id).unwrap(); let mut mel = |l: Vec<Id>| { let mut l: Vec<(f64, Id)> = l.into_iter().map(|g| (hasard(), g)).collect(); l.sort_by(|a, b| a.0.total_cmp(&b.0)); l.into_iter().map(|a| a.1).collect::<Vec<_>>() }; let mut n = mel(heros(id).apprend.iter().copied().filter(|g| !q.pris.contains(g)).collect()); let f = mel(q.pris.iter().copied().filter(|g| q.rang(g).max(1) < 3).collect()); n.truncate(if !f.is_empty() && q.pris.len() > 1 { 2 } else { 3 }); n.extend(f); n.truncate(3); n }
+    fn portes(&self) -> impl Iterator<Item = Id> { self.heros.iter().flat_map(|h| h.1.porte.iter().flatten().copied()) }
+    fn rang_outil(&self, id: &str) -> i32 { self.a(id).and_then(|a| a.porte[0]).map_or(-1, |o| objet(o).rang) }
+    /// trois objets ; `rang` : le pays où l'on est
+    pub fn butin(&self, rang: usize, genre: Option<&str>, hasard: H) -> Vec<Id> { let r = rang as i32; let mut l: Vec<(f64, Id)> = T.objets.iter().filter(|o| genre.is_none_or(|g| o.genre == g) && o.pour.is_none_or(|p| self.a(p).is_some() && self.rang_outil(p) < o.rang) && o.rang <= r && o.rang >= r - 1 && !self.sac.contains(&o.id) && !self.portes().any(|p| p == o.id)).map(|o| (hasard() + if o.rang == r { 0.5 } else { 0. } + if o.genre == "outil" { 0.12 } else { 0. }, o.id)).collect(); l.sort_by(|a, b| b.0.total_cmp(&a.0)); l.into_iter().take(3).map(|x| x.1).collect() }
+    /// ce que vend Piquou
+    pub fn rayon(&self, rang: usize) -> Vec<Id> { let r = rang as i32; let mut l = vec![]; for (id, _) in &self.heros { let o = T.objets.iter().find(|o| o.pour == Some(id) && o.rang == r).unwrap().id; if self.rang_outil(id) < r && !self.sac.contains(&o) { l.push(o); } } for g in ["tenue", "bonheur"] { l.extend(T.objets.iter().filter(|o| o.genre == g && o.rang == r && !self.sac.contains(&o.id) && !self.portes().any(|p| p == o.id)).map(|o| o.id)); } l.push("lecon"); l }
+    pub fn porter(&mut self, id: &str, o: &str) -> bool { let o = objet(o); if o.pour.is_some_and(|p| p != id) { return false; } let Some(i) = self.sac.iter().position(|s| *s == o.id) else { return false }; self.sac.remove(i); let k = case(o.genre); if let Some(v) = self.ami(id).porte[k].replace(o.id) { self.sac.push(v); } true }
+    pub fn ranger(&mut self, id: &str, genre: &str) { if let Some(o) = self.ami(id).porte[case(genre)].take() { self.sac.push(o); } }
+    fn points(&self, id: &str) -> f64 { self.a(id).unwrap().rangs.iter().map(|r| r.1 as f64).sum::<f64>() + if self.equipe.iter().any(|e| *e == id) { 0. } else { 0.5 } }
+    /// une victoire
+    pub fn gagner(&mut self, e: &Etape, defi: bool) -> Gains {
+        let chef = e.genre == "chef"; let xp = if defi { 60. } else if chef { 200. } else { 100. }; let noix = arr((14. + e.b as f64 * 2.6) * if chef { 2.4 } else { 1. } * if defi { 0.6 } else { 1. }); self.xp += xp; self.noix += noix; self.calmes += e.qui.len(); self.suite = 0; let mut g = Gains { xp, noix, niveaux: 0, eleves: vec![] };
+        while self.niveau < NIV && self.xp >= cap(self.niveau) { self.xp -= cap(self.niveau); self.niveau += 1; g.niveaux += 1; let l: Vec<Id> = self.heros.iter().map(|h| h.0).filter(|i| !g.eleves.contains(i)).collect(); if let Some(q) = l.into_iter().reduce(|a, b| if self.points(b) < self.points(a) { b } else { a }) { g.eleves.push(q); } } g
+    }
+    pub fn franchir(&mut self, e: &Etape) -> bool { let oui = e.c * N + e.n == self.fait; self.fait += oui as usize; oui }
+    /* ── Sauvegarde : la même qu'avant la version Rust, pour ne perdre aucune aventure ── */
+    pub fn json(&self) -> Value { let h: Map<String, Value> = self.heros.iter().map(|(id, a)| (id.to_string(), json!({ "pouvoirs": a.pouvoirs, "pris": a.pris, "rangs": a.rangs.iter().map(|r| (r.0.to_string(), r.1.into())).collect::<Map<String, Value>>(), "outil": a.porte[0], "tenue": a.porte[1], "bonheur": a.porte[2], "ult": a.ult }))).collect(); json!({ "v": 2, "durete": self.durete, "niveau": self.niveau, "xp": self.xp, "noix": self.noix, "equipe": self.equipe, "heros": h, "sac": self.sac, "fait": self.fait, "ici": self.ici, "defis": {}, "calmes": self.calmes, "suite": self.suite, "vu": self.vu.iter().map(|k| (k.to_string(), 1.into())).collect::<Map<String, Value>>(), "fini": self.fini as u8, "temps": self.temps }) }
+    pub fn lire(t: &str) -> Option<Partie> {
+        let v: Value = serde_json::from_str(t).ok()?; if v["v"].as_f64() != Some(2.) { return None; } let nb = |k: &str| v[k].as_f64().filter(|x| *x >= 0.).unwrap_or(0.); let ami = |s: &Value| s.as_str().and_then(|s| T.heros.iter().find(|h| h.id == s)).map(|h| h.id); let pv = |s: &str| cherche_geste(s).map(|g| g.id); let ob = |s: &Value| s.as_str().and_then(cherche_objet).map(|o| o.id); let gs = |l: &Value| -> Vec<Id> { l.as_array().into_iter().flatten().filter_map(|g| pv(g.as_str()?)).collect() };
+        let heros: Vec<(Id, Ami)> = v["heros"].as_object()?.iter().filter_map(|(id, q)| Some((ami(&Value::from(id.as_str()))?, Ami { pouvoirs: { let mut p = gs(&q["pouvoirs"]); p.truncate(PLACES); p }, pris: gs(&q["pris"]), rangs: q["rangs"].as_object().into_iter().flatten().filter_map(|(g, n)| Some((pv(g)?, n.as_f64()? as i32))).collect(), porte: CASES.map(|c| ob(&q[c])), ult: q["ult"].as_f64().unwrap_or(0.) }))).collect(); let equipe: Vec<Id> = v["equipe"].as_array()?.iter().map(ami).collect::<Option<_>>()?; if equipe.is_empty() || equipe.len() > 3 || !equipe.iter().all(|i| heros.iter().any(|h| h.0 == *i)) { return None; } let nt = T.pays.len() * N;
+        Some(Partie { durete: (nb("durete") as usize).min(2), niveau: (nb("niveau") as i32).clamp(1, NIV), xp: nb("xp"), noix: nb("noix"), equipe, heros, sac: v["sac"].as_array().into_iter().flatten().filter_map(ob).collect(), fait: (nb("fait") as usize).min(nt), ici: (nb("ici") as usize).min(nt - 1), calmes: nb("calmes") as usize, suite: nb("suite") as usize, vu: v["vu"].as_object().into_iter().flatten().filter_map(|(k, _)| k.parse().ok()).collect(), fini: nb("fini") > 0., temps: nb("temps") })
+    }
+}
