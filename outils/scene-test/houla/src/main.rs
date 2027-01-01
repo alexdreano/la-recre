@@ -8,9 +8,36 @@
 //!   cargo run --profile rapide -- habiller dossier [nom…]  la vignette, les trois scènes et l'image du cube (deux fois trop grandes)
 //!   cargo run --profile rapide -- noir 200               aucune image ne doit noircir
 #[cfg(target_arch = "wasm32")] fn main() {}
+
+// Après batir ou sculpter, essayer le fichier local avant de le publier.
+// Dans un clone neuf, les deux fichiers sont déjà disponibles avec le jeu.
+#[cfg(not(target_arch = "wasm32"))]
+fn donnees(nom: &str) -> std::io::Result<Vec<u8>> {
+    let ici = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    match std::fs::read(ici.join("web").join(nom)) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            std::fs::read(ici.join("../../../games/houla/rust").join(nom))
+        }
+        resultat => resultat,
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn lire() -> Result<(scene_paf::scene::Scene, houla::vue::Partie), Box<dyn std::error::Error>> {
+    let mut fichier = donnees("plateaux.bin")?;
+    fichier.extend(donnees("animaux.bin")?);
+    Ok(houla::vue::ouvrir(&fichier, 5)?)
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn les_donnees_du_jeu_s_ouvrent() {
+    lire().unwrap();
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    use houla::{batir, vue::*}; use scene_paf::{chambre::*, geo::V, table::Regles}; use std::{fs, path::Path}; let a: Vec<String> = std::env::args().skip(1).collect(); let lire = || -> Result<_, Box<dyn std::error::Error>> { let mut o = fs::read("web/plateaux.bin")?; o.extend(fs::read("web/animaux.bin")?); Ok(ouvrir(&o, 5)?) };
+    use houla::{batir, vue::*}; use scene_paf::{chambre::*, geo::V, table::Regles}; use std::{fs, path::Path}; let a: Vec<String> = std::env::args().skip(1).collect();
     let mener = |p: &mut Partie, k: usize, quand: &str, aspect: f64| { p.choisir(k); if quand == "accueil" { for _ in 0..100 { p.avancer(1. / 60., 0, aspect); } return; } p.commencer(); p.robot(0.8); let n = if quand == "fin" { 60 * 90 } else { (quand.parse::<f64>().unwrap() * 60.) as usize }; let mut apres = 0; for _ in 0..n { p.avancer(1. / 60., 0, aspect); if p.ecran == Ecran::Fin { apres += 1; if apres > 70 { break; } } } };
     match a.iter().map(|s| s.as_str()).collect::<Vec<_>>()[..] {
         ["batir"] => batir::batir()?, ["sculpter"] => batir::sculpter()?,
