@@ -4,7 +4,7 @@
 //   avec `unique: true`, les mêmes fichiers servent au téléphone et à l'ordinateur : rust/commun.bin et rust/port.bin
 //   const vue = piloter(root, moteur, toile, { image(dt) {…}, arret: () => en pause, densite: 1.5 })      image : une fois par image, avant le dessin ; elle appelle moteur.avancer
 import { charger, journal, guetter, sansWebGPU, traduire } from './moteur.js';
-import { entre } from './attente.js';
+import { entre, octets } from './attente.js';
 import { creerFinesse } from './finesse.js';
 const ECHELLE = +(/[?&]echelle=([\d.]+)/.exec(location.search)?.[1] || 0), mesure = (root, densite, k = 1) => { const r = Math.min(devicePixelRatio || 1, densite) * k; return [Math.max(1, Math.floor((root.clientWidth || innerWidth) * r)), Math.max(1, Math.floor((root.clientHeight || innerHeight) * r)), r]; };
 // WebGPU, sinon WebGL 2 ; et WebGL 2 encore si WebGPU échoue en route
@@ -13,7 +13,7 @@ export async function ouvrirScene(root, { module, dossier, tactile, densite = 1.
   const ouvrir = async webgl => {
     const toile = document.createElement('canvas'); root.prepend(toile); [toile.width, toile.height] = mesure(root, densite); entre(.125, .6);
     try { const perte = new Promise((_, non) => guetter(non)); perte.catch(() => { }); const moteur = await Promise.race([charger(toile, { moteur: module, secours: () => import(new URL('secours.js', dossier)), fichier: lieu ? [fichier(''), fichier(lieu)] : fichier(''), classe, plus: [!!tactile], webgl, presse: true }), perte]);
-      const changerScene = async n => { if (n === lieu) return; const r = await fetch(fichier(n)); if (!r.ok) throw new Error(`${n} : ${r.status}`); const o = new Uint8Array(await r.arrayBuffer()); await traduire(async () => { if (lieu) moteur.oublier(lieu); lieu = ''; await moteur.joindre(o); lieu = n; }); };
+      const changerScene = async n => { if (n === lieu) return; const o = new Uint8Array(await octets(fichier(n))); await traduire(async () => { if (lieu) moteur.oublier(lieu); lieu = ''; await moteur.joindre(o); lieu = n; }); };
       return { moteur, toile, changerScene }; } catch (e) { toile.remove(); throw new Error(`${e?.message || e} ${journal()}`, { cause: e }); } finally { guetter(null); }
   };
   if (await sansWebGPU()) return ouvrir(true); try { return await ouvrir(false); } catch (e) { console.warn('WebGPU n\'a pas suffi, essai avec WebGL 2.', e); return ouvrir(true); }

@@ -6,6 +6,7 @@ import { creerMusique } from './musique.js';
 import { TOUCHES, NOMS, lireTouches } from './commandes.js';
 import { ouvrirScene, piloter } from '../../commun/rendu/scene.js';
 import { traduire } from '../../commun/rendu/moteur.js';
+import { octets } from '../../commun/rendu/attente.js';
 
 const IDS = Object.keys(DUELS), NIVEAUX = ['Facile', 'Moyen', 'Difficile'], ANIMAUX = { renard: 'Le renard', lapin: 'Le lapin', tamia: 'Le tamia', panda: 'Le panda', raton: 'Le raton laveur', neige: 'La panthère', koala: 'Le koala', roux: 'Le panda roux', ours: 'L’ours', chat: 'Le chat', souris: 'La souris', cochon: 'Le cochon' };
 // tableau de bord : m manches à gagner, p points, c course, t temps
@@ -30,7 +31,7 @@ function start(root, { best, garder, tactile, done }, { moteur, toile, planche, 
   let B = moteur.tableau(), equipe = [0, 1, 0, 0], repos = 0, fige = false; const lireB = () => { B = moteur.tableau(); }, idDuel = () => IDS[B[0]] || 'coupe', fini = () => B[6] > 0;
 
   /* ── Les lieux : la fête vient avec le jeu, les autres pendant qu'on lit l'accueil ── */
-  const lieux = {}, telecharger = n => lieux[n] ||= fetch(new URL(`${n}-${tactile ? 'leger' : 'complet'}.bin`, DOSSIER)).then(r => { if (!r.ok) throw new Error(`${n} : ${r.status}`); return r.arrayBuffer(); }).catch(e => { delete lieux[n]; throw e; });
+  const lieux = {}, telecharger = n => lieux[n] ||= octets(new URL(`${n}-${tactile ? 'leger' : 'complet'}.bin`, DOSSIER)).catch(e => { delete lieux[n]; throw e; });
   const enAvance = async () => { for (const n of new Set(IDS.map(d => DUELS[d].lieu))) if (!mort && !moteur.dans(n)) await telecharger(n).catch(() => { }); };
   let joint = null; const joindre = async n => { try { const o = new Uint8Array(await telecharger(n)); if (mort) return; vue.arreter(); await traduire(() => moteur.joindre(o)); delete lieux[n]; } finally { joint = null; if (!mort && !fige) vue.partir(); } };
   // ouvre un duel : tout de suite si son lieu est là, sinon dès qu'il est arrivé

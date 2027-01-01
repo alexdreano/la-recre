@@ -5,6 +5,7 @@ import { CARTES, FAMILLES, ROLES, SURPRISES, JOUEURS as DITS } from './textes.js
 import { creerMusique, DUREES } from './musique.js';
 import { COEUR, PATTE, ETOILE, MAIN, COUPE, embleme, role, surprise, etoiles } from './dessins.js';
 import { ouvrirScene, piloter } from '../../commun/rendu/scene.js';
+import { octets } from '../../commun/rendu/attente.js';
 
 const FL = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M15 4l-8 8 8 8' : 'M9 4l8 8-8 8'}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`, CADENAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10.500" width="16" height="11" rx="3.500" fill="currentColor"/></svg>', COCHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l5 5L19.500 7" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DENSITE = 2, NOMS = Object.keys(CARTES), num = c => NOMS.indexOf(c), jsonDe = (k, d) => { try { return JSON.parse(lire(k)) ?? d; } catch { return d; } };
@@ -61,7 +62,7 @@ function start(root, { best, garder, tactile, done }, { moteur, toile, changerSc
   }
 
   /* ── Un match ── */
-  let ferme = 0, apres = null, chez = 0, ici = JOUEURS[qui].lieu; const loin = j => JOUEURS[j].lieu !== ici, tirer = async l => { const r = await fetch(new URL(`rust/${l}-${tactile ? 'leger' : 'complet'}.bin`, import.meta.url)); if (!r.ok) throw new Error(`${l} : ${r.status}`); await r.arrayBuffer(); };
+  let ferme = 0, apres = null, chez = 0, ici = JOUEURS[qui].lieu; const loin = j => JOUEURS[j].lieu !== ici, tirer = l => octets(new URL(`rust/${l}-${tactile ? 'leger' : 'complet'}.bin`, import.meta.url));
   // un autre lieu : son décor et ses joueurs arrivent pendant que le rideau est fermé. Sans réseau, on reste où l'on est
   async function voyager(j) { const l = JOUEURS[j].lieu; vue.arreter(); await tirer(l); moteur.quitter(); await changerScene(l); ici = l; }
   async function voyage(f, j) { ferme = 1; rideau.className = 'rideau ferme attend'; try { await voyager(j); } catch (e) { console.warn(e); enCoupe = false; J = null; qui = !loin(enFace) ? enFace : Math.max(0, JOUEURS.findIndex(x => x.lieu === ici)); f = () => accueil(true); } if (mort) return; ferme = 0; f(); rideau.className = 'rideau ouvre'; vue.partir(); }

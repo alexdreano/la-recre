@@ -1,5 +1,5 @@
 // Froufrou : la page. La partie, la poupée, ses habits, son décor et la caméra viennent de rust/ (source : outils/scene-test/froufrou). Ici : écrans, boutons, doigt, sons et album.
-import { etape, partir as lever, panne } from '../../../commun/rendu/attente.js';
+import { etape, partir as lever, panne, octets } from '../../../commun/rendu/attente.js';
 import '../../../commun/rendu/manette.js';
 import { ouvrirScene, piloter } from '../../../commun/rendu/scene.js';
 import { patternSwatch } from './motifs.js';
@@ -45,14 +45,14 @@ const LIEUX = ['hiver', 'printemps', 'ete', 'automne', 'halloween', 'soiree', 'v
 const DOSSIER = new URL('../rust/', import.meta.url), G = $('#gl'), DENSITE = 2;
 let moteur, toile, changerScene, vue, lieu, W = 1, H = 1, screen = 'load', occupe = false;
 // les habits arrivent un par un, au moment où on les choisit ; l'ancien reste porté en attendant
-const habits = new Map(), prendre = n => { if (!habits.has(n)) { const p = fetch(new URL(`habits/${n}.bin`, DOSSIER)).then(async r => { if (!r.ok) throw new Error(`${n} : ${r.status}`); return new Uint8Array(await r.arrayBuffer()); }); habits.set(n, p); p.catch(() => habits.delete(n)); } return habits.get(n); };
+const habits = new Map(), prendre = n => { if (!habits.has(n)) { const p = octets(new URL(`habits/${n}.bin`, DOSSIER)).then(o => new Uint8Array(o)); habits.set(n, p); p.catch(() => habits.delete(n)); } return habits.get(n); };
 async function apporter() { const perdus = new Set(); for (;;) { while (occupe) await file; const l = moteur.manque().split(' ').filter(n => n && !perdus.has(n)); if (!l.length) return !perdus.size; await Promise.all(l.map(async n => { try { const o = await prendre(n); while (occupe) await file; if (moteur.manque().split(' ').includes(n)) moteur.donner(n, o); habits.delete(n); } catch (e) { perdus.add(n); console.warn(e.message); } })); } }
 // change de décor, un seul à la fois ; pendant l'échange, le moteur ne répond pas : la page attend avec lui
 let file = Promise.resolve(), voulu;
 function setTheme(id) {
   voulu = id; document.documentElement.style.setProperty('--t1', THEMES[id].bg[0]); Sound.theme(id); if (id === lieu) return file;
   return file = file.then(async () => {
-    if (voulu !== id || lieu === id) return; try { const r = await fetch(new URL(`${id}.bin`, DOSSIER)); if (!r.ok) throw new Error(`${id} : ${r.status}`); await r.arrayBuffer(); } catch (e) { console.warn(e.message); return; } // sans réseau, on reste dans le décor d'avant
+    if (voulu !== id || lieu === id) return; try { await octets(new URL(`${id}.bin`, DOSSIER)); } catch (e) { console.warn(e.message); return; } // sans réseau, on reste dans le décor d'avant
     occupe = document.body.inert = true; vue.arreter(); try { await changerScene(id); moteur.installer(id); lieu = id; } catch (e) { console.warn(e); } finally { occupe = document.body.inert = false; place(); vue.partir(); }
   });
 }

@@ -26,4 +26,4 @@ for (const j of liste) try {
 } catch (e) { rate++; console.log(`✗ ${j} : ${String(e).slice(0, 300)}`); }
 // la version de chaque liste, pour que l'accueil sache ce qui est déjà préparé (portail/avance.js) sans la télécharger
 writeFileSync('commun/rendu/marques.json', JSON.stringify(Object.fromEntries(jeux.filter(j => existsSync(sortie(j))).map(j => [j, createHash('sha1').update(readFileSync(sortie(j))).digest('hex').slice(0, 10)]))));
-await n.close(); s.close(); process.exit(rate ? 1 : 0);
+setTimeout(() => process.exit(rate ? 1 : 0), 5000); /* le navigateur tarde parfois à se fermer */ await n.close(); s.close(); process.exit(rate ? 1 : 0);

@@ -2,6 +2,7 @@
 // wgpu réclame à l'appareil la liste complète des limites, noms récents compris ; un navigateur qui n'en connaît pas un, ou offre 15 au lieu de 16, refuse tout. Paf tient dans les limites d'origine : ne rien réclamer
 // Où en est le démarrage : de quoi savoir, sur un appareil qu'on n'a pas, à quelle étape il s'arrête
 import { sansWebGPU } from '../../../commun/rendu/moteur.js';
+import { octets } from '../../../commun/rendu/attente.js';
 import { presser, traduits } from '../../../commun/rendu/webgl.js';
 let debut = 0, etapes = [], programmes = [], alerte = null, guet = null; export const guetter = f => { guet = f; }, jalon = n => etapes.push(`${n} ${((performance.now() - debut) / 1000).toFixed(1)}`);
 export const avance = () => ({ faits: programmes.filter(p => p.fin).length, tous: programmes.length });
@@ -15,7 +16,7 @@ function ensemble() {
   P.setPipeline = function (t) { const v = jetons.get(t); return prendre.call(this, v ? v.vrai ||= v.faire() : t); };
 }
 /** `scene` : paf.bin, le terrain entier ; animaux.bin, les animaux seuls, pour la galerie ; ou plusieurs fichiers mis bout à bout : un lieu, puis les animaux */
-export async function charger(toile, scene = 'paf.bin') { const webgl = await sansWebGPU(); if (webgl) document.documentElement.dataset.dessin = 'webgl'; debut = performance.now(); etapes = []; programmes = []; const [b, M] = await Promise.all([Promise.all([].concat(scene).map(f => fetch(new URL(f, import.meta.url)).then(r => { if (!r.ok) throw new Error(f + ' : ' + r.status); return r.arrayBuffer(); }))).then(async l => { jalon('scène'); return l.length > 1 ? new Blob(l).arrayBuffer() : l[0]; }), (webgl ? import('./secours.js') : import('./moteur.js')).then(async M => { if (webgl) presser(); else { sansReclamer(); ensemble(); } await M.default(); jalon('moteur'); return M; })]);
+export async function charger(toile, scene = 'paf.bin') { const webgl = await sansWebGPU(); if (webgl) document.documentElement.dataset.dessin = 'webgl'; debut = performance.now(); etapes = []; programmes = []; const [b, M] = await Promise.all([Promise.all([].concat(scene).map(f => octets(new URL(f, import.meta.url)))).then(async l => { jalon('scène'); return l.length > 1 ? new Blob(l).arrayBuffer() : l[0]; }), (webgl ? import('./secours.js') : import('./moteur.js')).then(async M => { if (webgl) presser(); else { sansReclamer(); ensemble(); } await M.default(); jalon('moteur'); return M; })]);
   // une panne dans le moteur ne revient pas à celui qui l'appelle : sans cette écoute, on attendrait pour rien
   let entendre; const panne = new Promise((_, non) => { alerte = non; entendre = e => { const x = e.reason ?? e.error; if (/moteur|secours/.test((e.filename || '') + x?.stack)) non(new Error('panne du moteur : ' + (x?.message || e.message))); }; }); panne.catch(() => { }); for (const n of ['error', 'unhandledrejection']) addEventListener(n, entendre);
   const miens = attendus = [], ouvrir = async () => { const j = await M.Jeu.ouvrir(toile, new Uint8Array(b)); attendus = null; jalon('ouvert'); await Promise.all(miens); if (webgl) await traduits(); jalon('programmes'); return j; };

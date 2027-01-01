@@ -3,7 +3,7 @@ import { natif } from './liste.js';
 import { moteur } from './tris.js';
 import { idDe, joues } from './carnet.js';
 // ce que demandent au moins trente jeux ; contrôlé par outils/verifier.mjs
-export const MOTEUR = ['rendu/theatre/moteur_bg.wasm', 'rendu/theatre/moteur.js', 'three-0.170.0/build/three.module.min.js', 'rendu/theatre/feuilles.bin', 'rendu/theatre.js', 'rendu/glsl.js', 'rendu/moteur.js', 'rendu/devancer.js', 'rendu/peintre.js', 'rendu/branche.js', 'rendu/three.js', 'rendu/version.js', 'rendu/choix.js', 'rendu/attente.js', 'rendu/doigt.js', 'rendu/manette.js', 'rendu/finesse.js'].map(f => 'commun/' + f);
+export const MOTEUR = ['rendu/moteur.js', 'rendu/scene.js', 'rendu/ouvrir.js', 'rendu/devancer.js', 'rendu/webgl.js', 'rendu/branche.js', 'rendu/version.js', 'rendu/choix.js', 'rendu/attente.js', 'rendu/doigt.js', 'rendu/manette.js', 'rendu/finesse.js'].map(f => 'commun/' + f);
 // en développement, on garderait de vieux fichiers : seulement avec ?reserve
 const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !new URLSearchParams(location.search).has('reserve');
 export async function preparer(racine) {
