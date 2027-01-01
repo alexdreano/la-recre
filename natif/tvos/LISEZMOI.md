@@ -63,6 +63,8 @@ Les records gardent les noms du site (`houla:etoiles`…), dans les réglages de
 
 Essayer : les arguments `-jeu houla` ouvrent un jeu, `-robot 0.8` le fait jouer tout seul. Au simulateur, les flèches, Entrée et Échap du clavier suffisent.
 
+À la première ouverture d'un jeu, la carte graphique traduit ses programmes : plusieurs à la fois, ceux de la première image d'abord, le reste pendant l'accueil (`moteur/src/fils.rs`). Chronométrer, dans `outils/scene-test/salon` : `cargo run --profile rapide -- ouvrir boing`. L'appareil garde les traductions : la deuxième fois ne mesure plus rien.
+
 Les 32 jeux y sont. Ce que le site a en plus : les photos de l'album de Froufrou, les portraits de celui de Dodo, l'image à enregistrer et les dessins gardés d'une fois à l'autre de Scritch, les petites surprises à toucher de Psst.
 
 Pas encore fait : Game Center, l'envoi automatique depuis `dev` (sur TestFlight, à la main : voir « L'Apple TV » dans [../LISEZMOI.md](../LISEZMOI.md)).
