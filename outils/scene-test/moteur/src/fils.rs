@@ -26,14 +26,14 @@
     pub fn doucement(oui: bool) { DOUX.store(oui, Relaxed); }
     #[cfg(target_vendor = "apple")] fn priorite(douce: bool) { unsafe extern "C" { fn pthread_set_qos_class_self_np(classe: u32, rang: i32) -> i32; } /* « utility » ou « user initiated » (sys/qos.h) */ unsafe { pthread_set_qos_class_self_np(if douce { 0x11 } else { 0x19 }, 0); } }
     #[cfg(not(target_vendor = "apple"))] fn priorite(_: bool) {}
-    fn travailler() { let mut avant = None; loop { let doux = DOUX.load(Relaxed); let p = { let mut f = FILE.lock().unwrap(); let p = if doux && f.1 > 2 { None } else { f.0.pop_front() }; if p.is_none() { f.1 -= 1; return; } p }; if avant != Some(doux) { priorite(doux); avant = Some(doux); } if let Some(p) = p.and_then(|p| p.upgrade()) { p.tenir(); } } }
-    fn confier(l: impl Iterator<Item = Weak<Programme>>, devant: bool) { let mut f = FILE.lock().unwrap(); let l: Vec<_> = l.collect(); if devant { for p in l.into_iter().rev() { f.0.push_front(p); } } else { f.0.extend(l); } let n = if DOUX.load(Relaxed) { 2 } else { std::thread::available_parallelism().map_or(4, |n| n.get().clamp(2, 8)) }; while f.1 < n.min(f.0.len()) { if std::thread::Builder::new().name("programmes".into()).stack_size(4 << 20).spawn(travailler).is_err() { break; } f.1 += 1; } }
+    fn travailler() { let mut avant = None; loop { let doux = DOUX.load(Relaxed); let p = { let mut f = FILE.lock().unwrap(); let p = if doux && f.1 > 3 { None } else { f.0.pop_front() }; if p.is_none() { f.1 -= 1; return; } p }; if avant != Some(doux) { priorite(doux); avant = Some(doux); } if let Some(p) = p.and_then(|p| p.upgrade()) { p.tenir(); } } }
+    fn confier(l: impl Iterator<Item = Weak<Programme>>, devant: bool) { let mut f = FILE.lock().unwrap(); let l: Vec<_> = l.collect(); if devant { for p in l.into_iter().rev() { f.0.push_front(p); } } else { f.0.extend(l); } let n = if DOUX.load(Relaxed) { 3 } else { std::thread::available_parallelism().map_or(4, |n| n.get().clamp(2, 8)) }; while f.1 < n.min(f.0.len()) { if std::thread::Builder::new().name("programmes".into()).stack_size(4 << 20).spawn(travailler).is_err() { break; } f.1 += 1; } }
     impl Tuyau {
         pub fn nouveau(f: impl FnOnce() -> wgpu::RenderPipeline + Send + 'static) -> Tuyau { let p = Arc::new(Promesse::nouvelle(Box::new(f))); confier(std::iter::once(Arc::downgrade(&p)), false); Tuyau(p) }
         pub fn pret(&self) -> bool { self.0.fait.get().is_some() }
         pub fn lire(&self) -> &wgpu::RenderPipeline { self.0.lire() }
         /// ceux-là d'abord, et tous ensemble : rend la main quand ils sont prêts
-        pub fn tous<'a>(l: impl Iterator<Item = &'a Tuyau>) { let l: Vec<&Tuyau> = l.filter(|t| !t.pret()).collect(); if l.is_empty() { return; } confier(l.iter().map(|t| Arc::downgrade(&t.0)), true); for t in l { t.lire(); } }
+        pub fn tous<'a>(l: impl Iterator<Item = &'a Tuyau>) { let l: Vec<&Tuyau> = l.filter(|t| !t.pret()).collect(); if l.is_empty() { return; } /* une image attend : à pleine vitesse jusque-là */ let avant = DOUX.swap(false, Relaxed); confier(l.iter().map(|t| Arc::downgrade(&t.0)), true); for t in l { t.lire(); } DOUX.store(avant, Relaxed); }
     }
     /// le texte d'un programme, lu par le premier tuyau qui s'en sert
     #[derive(Clone)] pub struct Module(Arc<Promesse<wgpu::ShaderModule>>);
