@@ -244,7 +244,7 @@ Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a s
 | Dossier | Contenu |
 |---|---|
 | `games/froufrou/js/` | la page : écrans, album, touches (`game.js`), dessin des motifs dans la palette (`motifs.js`), icônes, musique et bruitages (`audio.js` : `LIEUX` dit quel air va avec quel thème), partition des six airs (`orchestre.js`), ordre des vignettes de `img/vignettes.webp` et `img/vignettes-h.webp` (`thumbs.js`, `thumbs-h.js`) |
-| `games/froufrou/rust/` | le module, la poupée et ses matières (`complet.bin`, `leger.bin`), un fichier par décor (`noel-complet.bin`, `noel-leger.bin`), un par vêtement, coiffure et barbe (`habits/`) : tous chargés seulement quand on les choisit |
+| `games/froufrou/rust/` | le module, la poupée et ses matières (`commun.bin`), un fichier par décor (`noel.bin`), le même pour tous les appareils, un par vêtement, coiffure et barbe (`habits/`) : tous chargés seulement quand on les choisit |
 | `outils/scene-test/froufrou/src/` | niveaux, notes, retours en arrière et sauvegarde, sans affichage (`regles.rs`), corps et os (`corps.rs`), poses, humeurs, visage et habillage (`poupee.rs`), lecture des habits (`patron.rs`), vie et lumière des décors (`decors.rs`), tenues d'accueil (`vitrines.rs`), caméra et gestes (`vue.rs`), le tout assemblé (`lib.rs`), ce que voit la page (`web.rs`), essais (`essais.rs`) |
 | `outils/scene-test/froufrou/atelier/` | la garde-robe : thèmes (`themes.js`), vêtements (`clothes*.js`, `homme*.js`), accessoires (`accessories*.js`), coiffures (`hair.js`), corps (`body.js`), liste de tous les articles (`catalog.js`) |
 

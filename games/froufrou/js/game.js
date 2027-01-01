@@ -52,7 +52,7 @@ let file = Promise.resolve(), voulu;
 function setTheme(id) {
   voulu = id; document.documentElement.style.setProperty('--t1', THEMES[id].bg[0]); Sound.theme(id); if (id === lieu) return file;
   return file = file.then(async () => {
-    if (voulu !== id || lieu === id) return; try { const r = await fetch(new URL(`${id}-${LOW ? 'leger' : 'complet'}.bin`, DOSSIER)); if (!r.ok) throw new Error(`${id} : ${r.status}`); await r.arrayBuffer(); } catch (e) { console.warn(e.message); return; } // sans réseau, on reste dans le décor d'avant
+    if (voulu !== id || lieu === id) return; try { const r = await fetch(new URL(`${id}.bin`, DOSSIER)); if (!r.ok) throw new Error(`${id} : ${r.status}`); await r.arrayBuffer(); } catch (e) { console.warn(e.message); return; } // sans réseau, on reste dans le décor d'avant
     occupe = document.body.inert = true; vue.arreter(); try { await changerScene(id); moteur.installer(id); lieu = id; } catch (e) { console.warn(e); } finally { occupe = document.body.inert = false; place(); vue.partir(); }
   });
 }
@@ -92,7 +92,7 @@ async function newLevel(suivant) {
   C[gagne].classList.add('win'); Sound.play('win'); $('#introHint').textContent = tindice(th); await wait(60); if (screen !== 'intro' || S.cur?.theme !== th) return; await setTheme(th); if (screen !== 'intro' || S.cur?.theme !== th) return; moteur.attendre(); await apporter(); I.classList.add('ready'); $('#go').focus({ preventScroll: true });
 }
 // le décor à venir se télécharge pendant que la roue tourne
-const prevoir = th => { fetch(new URL(`${th}-${LOW ? 'leger' : 'complet'}.bin`, DOSSIER)).then(r => r.arrayBuffer()).catch(() => { }); };
+const prevoir = th => { fetch(new URL(`${th}.bin`, DOSSIER)).then(r => r.arrayBuffer()).catch(() => { }); };
 function studio() {
   setTheme(S.cur.theme); moteur.atelier(); lire(); apporter(); confetti.stop(); show('studio'); $('#chip').innerHTML = icon(S.cur.theme) + `<div><b>${tnom(S.cur.theme)}</b><small>Niveau ${S.level}</small></div>`; $('#chip').title = tindice(S.cur.theme); $('#dname').value = S.cur.name; openCat(studio.cat || 'corps');
 }
@@ -180,7 +180,7 @@ function wire() {
 const accueil = () => { save(); home(); };
 async function boot() {
   let sauve = garde(), s = {}; try { s = JSON.parse(sauve) || {}; } catch { sauve = ''; } lieu = voulu = LIEUX.includes(s.cur?.theme) ? s.cur.theme : pick(LIEUX);
-  try { ({ moteur, toile, changerScene } = await ouvrirScene(G, { module: () => import('../rust/moteur.js'), dossier: DOSSIER, tactile: LOW, densite: DENSITE, lieu })); } catch (e) { envoyer('erreur'); console.error(e); panne('Ce jeu demande un appareil ou un navigateur plus récent. Mets-le à jour, ou essaie ailleurs.'); return; }
+  try { ({ moteur, toile, changerScene } = await ouvrirScene(G, { module: () => import('../rust/moteur.js'), dossier: DOSSIER, tactile: LOW, densite: DENSITE, lieu, unique: true })); } catch (e) { envoyer('erreur'); console.error(e); panne('Ce jeu demande un appareil ou un navigateur plus récent. Mets-le à jour, ou essaie ailleurs.'); return; }
   document.documentElement.dataset.moteur = 'rust'; C = JSON.parse(moteur.catalogue()); THEMES = C.themes; moteur.reprendre(sauve); lire(); ranger();
   if (s.mute) moteur.son(2); try { const m = localStorage.getItem('recre:muet'); if (m !== null) moteur.son(Math.max(0, CODES.indexOf(m))); } catch { /* stockage indisponible */ } lire(); // réglage du son commun à La Récré : musique et sons, sons du jeu, rien
   etape(.62); await Promise.all([apporter(), Promise.race([document.fonts?.load('900 40px Grandstander'), wait(1500)])]); wire(); planche(S.m); addEventListener('resize', onResize); resize(); document.documentElement.style.setProperty('--t1', THEMES[lieu].bg[0]); Sound.theme(lieu);
