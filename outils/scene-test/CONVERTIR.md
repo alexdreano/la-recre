@@ -36,7 +36,7 @@ Le décor n'est pas réécrit. On ouvre une dernière fois le jeu Three.js, et o
    - L'image finale : `Image::simple` si le jeu passait par `imageSimple` ou `creerChaine` (mêmes nombres : `eclat × 0,8`, `sat × 0,95`), `Image::nue` sinon.
    - Couleurs : `teinte("#…")` pour `new THREE.Color("#…")`, `brute("#…")` pour `setStyle(…, LinearSRGBColorSpace)`. `emissive` se règle déjà multiplié par sa force.
    - Un objet tourné par `quaternion` : `q = Some(…)` ; par `rotation` : `r`, et `ordre` si ce n'est pas XYZ.
-6. **La page** : `jeu.js` et `main.js` sur le modèle de Gloups. Mêmes fiches, mêmes classes, mêmes touches et gestes, mêmes clés dans `localStorage` (record, réglages). Dans `projets.json`, `"moteurs": ["rust"]`. Effacer les fichiers Three.js du jeu, et sa pose dans `outils/studio-cubes.js`.
+6. **La page** : `jeu.js` et `main.js` sur le modèle de Gloups. Mêmes fiches, mêmes classes, mêmes touches et gestes, mêmes clés dans `localStorage` (record, réglages). Effacer les fichiers Three.js du jeu, et sa pose dans `outils/studio-cubes.js`.
 7. **Compiler** : `rustup target add wasm32-unknown-unknown`, `cargo install wasm-bindgen-cli --version 0.2.131`, puis dans `outils/scene-test` : `PW=… node web/module.mjs <jeu> ../../games/<jeu>/rust`.
 8. **Contrôler**, puis rendre le jeu.
 

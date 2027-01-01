@@ -1,6 +1,5 @@
 // Le studio des cubes : chaque héros est modelé par son propre jeu, puis photographié ici, tous de la même façon
 // (même lumière chaude en haut à gauche, même fond : un aplat franc, un grand rond clair, une ombre douce).
-import { brancherBruit } from '../commun/rendu/bruit.js';
 import * as TROIS from 'three';
 
 export const L = 780, H = 450; // la fenêtre du bloc, voir `dessus` dans portail/cubes-objets.js
@@ -13,19 +12,8 @@ const PI = Math.PI, FIN = 3; // FIN : on dessine trois fois trop grand, puis on 
 const cale = (f, n = 90, dt = 1 / 30) => { for (let i = 0; i < n; i++) f(dt, i * dt); }; // laisse l'animation du jeu prendre sa pose
 const groupe = (T, ...l) => { const g = new T.Group(); g.add(...l); return g; };
 
+// les images des jeux actuels sont faites ; leurs modèles Three.js sont dans l'historique, avant le passage au tout Rust
 const POSES = {
-  async zou(T) {
-    const { creerAvion } = await import('../games/zou/avion.js'), a = creerAvion(['#f0509a', '#ffcfe4']); a.tick(0, .5, 0); a.g.rotation.set(.1, 0, .3);
-    return { o: a.g, az: 52, el: 38, fond: '#1fa583', rond: '#a9ecd2', ombre: .35, larg: .84 };
-  },
-  async plouf(T) {
-    const { creerGrenouille } = await import('../games/plouf/perso.js'), g = creerGrenouille(false); g.face('ok'); g.poser({ n: 0 });
-    return { o: g.g, az: 16, el: 4, fond: '#3f8f2c', rond: '#e9f9b0', haut: .86 };
-  },
-  async paf(T) {
-    const { Joueur } = await import('../games/paf/perso.js'), j = new Joueur({ espece: 'panda', accent: '#ff9f1c', tenue: 'bandeau' }), b = (await import('./vignettes.js')).balle(); cale(dt => j.anime(dt, { vx: 0, vz: 0, arme: 0, coup: 0, joie: 0, pose: 1, regard: [0, 1.15, 3] }), 70); j.cl = 2; j.bouche.scale.set(1.1, 1, 1); j.tete.scale.multiplyScalar(1.15);
-    b.scale.setScalar(.2); b.position.set(.68, 1.35, .15); return { o: groupe(T, j.g, b), az: -4, el: 3, coupe: .72, fond: '#465ed6', rond: '#dbe2ff', haut: .9 };
-  },
 };
 
 /* ── La prise de vue ── */
@@ -40,7 +28,6 @@ function eclairage(T, R, S) { // une boîte à lumière maison : ciel clair, sol
 export async function photo(jeu, reglage = {}) {
   const T = TROIS;
   const cv = toile(16, 16), R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(L * FIN, H * FIN, false); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NeutralToneMapping ?? T.NoToneMapping;
-  { const s = await (await fetch(new URL(`../games/${jeu}/formes.js`, import.meta.url))).text(); if (/\bBN(_289)?\b/.test(s)) brancherBruit(R, s.includes('BN_289')); }
   const p = { haut: .86, larg: .86, coupe: 1, dx: 0, dy: 0, ombre: 1, focale: 22, expo: 1, ...await POSES[jeu](T, R), ...reglage }, S = new T.Scene(); S.add(p.o); R.toneMappingExposure = p.expo; eclairage(T, R, S);
 
   // caméra : loin et serrée, pour que le héros reste bien dessiné
