@@ -1119,6 +1119,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "pfiou"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1368,6 +1383,7 @@ dependencies = [
  "oups",
  "ouste",
  "patatras",
+ "pfiou",
  "plouf",
  "pollster",
  "pop",
