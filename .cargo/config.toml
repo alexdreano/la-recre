@@ -1,0 +1,13 @@
+# Les projets gardent leurs propres exécutables, bibliothèques et modules
+# WebAssembly dans leur target/. Seuls les intermédiaires sont mutualisés.
+[build]
+build-dir = "outils/scene-test/target"
+
+# Les tests héritent de dev. Garder les lignes des traces, sans les symboles
+# des dépendances. Les profils rapide et release restent inchangés.
+[profile.dev]
+debug = "line-tables-only"
+incremental = true
+
+[profile.dev.package."*"]
+debug = false
