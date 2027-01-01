@@ -26,6 +26,8 @@ impl Commandes {
     #[serde(skip_serializing_if = "std::ops::Not::not")] pub ferme: bool }
 impl Bouton { pub fn image(mut self, i: &str) -> Bouton { self.image = i.into(); self } pub fn sous(mut self, t: &str) -> Bouton { self.sous = t.into(); self } pub fn couleur(mut self, c: &str) -> Bouton { self.couleur = c.into(); self } pub fn etoiles(mut self, bits: u32) -> Bouton { self.etoiles = Some(bits); self } pub fn ferme(mut self, oui: bool) -> Bouton { self.ferme = oui; self } }
 pub fn bouton(id: &str, texte: &str) -> Bouton { Bouton { id: id.into(), texte: texte.into(), principal: false, choix: false, choisi: false, etoiles: None, icone: String::new(), image: String::new(), sous: String::new(), couleur: String::new(), ferme: false } }
+/// une pastille de couleur à choisir
+pub fn pastille(id: String, couleur: &str, choisi: bool) -> Bouton { option(id, "", choisi).couleur(couleur) }
 pub fn principal(id: &str, texte: &str) -> Bouton { Bouton { principal: true, ..bouton(id, texte) } }
 pub fn option(id: String, texte: &str, choisi: bool) -> Bouton { Bouton { choix: true, choisi, ..bouton(&id, texte) } }
 pub fn quitter() -> Bouton { bouton("quitter", "La Récré") }
@@ -103,11 +105,12 @@ impl Curseur {
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Envol { pub texte: String, pub gros: bool, pub alerte: bool, pub x: f64, pub y: f64, pub rang: u32 }
 /// Tout ce qu'un jeu peut faire en dehors de sa partie
 pub struct Cadre { pub son: Son, pub vue: Vue, pub best: f64, /// le record d'avant cette partie
-    pub avant: f64, nom: &'static str, garde: BTreeMap<String, String>, a_garder: Vec<(String, String)>, mots: u32, reste: f64, fins: Vec<f64>, pub partir: bool, lieu: String, vers: Option<String> }
+    pub avant: f64, nom: &'static str, garde: BTreeMap<String, String>, a_garder: Vec<(String, String)>, mots: u32, reste: f64, fins: Vec<f64>, pub partir: bool, /// là où sont les fichiers du jeu
+    pub dossier: String, lieu: String, vers: Option<String> }
 pub fn nf(v: f64) -> String { let s = format!("{:.0}", v.abs().round()); let mut o = String::new(); for (i, c) in s.chars().enumerate() { if i > 0 && (s.len() - i) % 3 == 0 { o.push('\u{a0}'); } o.push(c); } if v <= -0.5 { format!("-{o}") } else { o } }
 pub fn s(n: f64) -> &'static str { if n > 1. { "s" } else { "" } }
 impl Cadre {
-    pub fn nouveau(nom: &'static str, son: Son, garde: BTreeMap<String, String>) -> Cadre { let best = garde.get(&format!("{nom}:record")).and_then(|v| v.parse().ok()).filter(|v: &f64| v.is_finite()).unwrap_or(0.); Cadre { son, vue: Vue { phase: Phase::Accueil, fiche: None, capsules: vec![], mot: None, aide: String::new(), aide_geste: String::new(), envols: vec![], voile: None, main: None, etiquettes: vec![], iris: false, croix: false, jauge: None, carte: None, contours: vec![], etagere: vec![], anneau: None, dialogue: None }, best, avant: best, nom, garde, a_garder: vec![], mots: 0, reste: 0., fins: vec![], partir: false, lieu: String::new(), vers: None } }
+    pub fn nouveau(nom: &'static str, son: Son, garde: BTreeMap<String, String>) -> Cadre { let best = garde.get(&format!("{nom}:record")).and_then(|v| v.parse().ok()).filter(|v: &f64| v.is_finite()).unwrap_or(0.); Cadre { son, vue: Vue { phase: Phase::Accueil, fiche: None, capsules: vec![], mot: None, aide: String::new(), aide_geste: String::new(), envols: vec![], voile: None, main: None, etiquettes: vec![], iris: false, croix: false, jauge: None, carte: None, contours: vec![], etagere: vec![], anneau: None, dialogue: None }, best, avant: best, nom, garde, a_garder: vec![], mots: 0, reste: 0., fins: vec![], partir: false, dossier: String::new(), lieu: String::new(), vers: None } }
     /// une valeur gardée, sous la même clé que sur le site
     pub fn lire(&self, cle: &str) -> Option<&str> { self.garde.get(cle).map(|s| s.as_str()) }
     pub fn ecrire(&mut self, cle: &str, v: String) { if self.garde.get(cle) != Some(&v) { self.garde.insert(cle.into(), v.clone()); self.a_garder.push((cle.into(), v)); } }
@@ -170,7 +173,7 @@ impl Seance {
     pub fn nouvelle(mut jeu: Box<dyn Jeu>, mut c: Cadre) -> Seance { let f = jeu.accueil(&mut c); c.fiche(f); Seance { jeu, c, k: Commandes::default(), pas: Pas::default(), calme: 0.25, rideau: 0., dossier: String::new() } }
     /// À appeler avant chaque image : le lieu attendu, une fois l'écran fermé. `toile` : là où le jeu se dessine, s'il se dessine
     pub fn lieux(&mut self, toile: Option<&mut vivant::Toile>) -> Result<(), String> {
-        if self.rideau < 0.4 { return Ok(()); } let Some(vers) = self.c.vers.clone() else { return Ok(()) }; let c = format!("{}/{vers}-complet.bin", self.dossier); let o = std::fs::read(&c).map_err(|e| format!("{c} : {e}"))?; self.jeu.quitter_lieu();
+        if self.rideau < 0.4 { return Ok(()); } let Some(vers) = self.c.vers.clone() else { return Ok(()) }; let mut c = format!("{}/{vers}-complet.bin", self.dossier); if !std::path::Path::new(&c).exists() { c = format!("{}/{vers}.bin", self.dossier); } let o = std::fs::read(&c).map_err(|e| format!("{c} : {e}"))?; self.jeu.quitter_lieu();
         { let m = match self.jeu.image() { Image::Vivant(r) => r.monde(), Image::Monde { m, .. } => m, Image::Scene(_) => return Err("ce jeu n'a qu'un lieu".into()) }; let parti = m.oublier(&self.c.lieu); if !m.places_saines() { return Err("des places ont été rendues deux fois".into()); } let mut l = &o[..]; match toile { Some(t) => { if let Some(p) = parti { t.oublier(&p); } while !l.is_empty() { l = m.joindre(l)?; } pollster::block_on(t.completer(m))?; } None => while !l.is_empty() { l = m.joindre(l)?; } } }
         self.c.vers = None; self.c.lieu = vers.clone(); self.c.vue.iris = false; self.rideau = 0.; self.jeu.arriver(&vers, &mut self.c); Ok(())
     }

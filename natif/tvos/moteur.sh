@@ -13,7 +13,7 @@ propre() { env -i HOME="$HOME" PATH="$PATH" DEVELOPER_DIR="$DEVELOPER_DIR" TVOS_
 # Les fichiers des jeux que le salon connaît : données, musiques, vignette, et leur fiche tirée de projets.json
 V="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/jeux"; mkdir -p "$V/images"
 /usr/bin/python3 -I - "$R" "$V" "$M/src/jeux/mod.rs" <<'PY'
-import json, os, re, shutil, sys
+import glob, json, os, re, shutil, sys
 racine, vers, liste = sys.argv[1:]; noms = re.findall(r'Carte \{ nom: "(\w+)"', open(liste, encoding="utf8").read()); prets = []
 def copie(a, b):
     os.makedirs(os.path.dirname(b), exist_ok=True)
@@ -21,9 +21,9 @@ def copie(a, b):
 for p in json.load(open(f"{racine}/projets.json", encoding="utf8")):
     n = (p.get("lien") or "").strip("/").split("/")[-1]
     if n not in noms: continue
-    d = f"{racine}/games/{n}"; css = open(f"{d}/style.css", encoding="utf8").read(); encre = re.search(r"--ink:\s*(#[0-9a-fA-F]{6})", css)
+    d = f"{racine}/games/{n}"; css = "".join(open(f, encoding="utf8").read() for f in [f"{d}/style.css"] + sorted(glob.glob(f"{d}/css/*.css")) if os.path.exists(f)); encre = re.search(r"--ink:\s*(#[0-9a-fA-F]{6})", css)
     copie(f"{racine}/{p['image']}", f"{vers}/images/{n}.jpg")
-    for sous, fin in (("rust", ".bin"), ("musique", ".m4a"), ("img", (".webp", ".jpg"))):
+    for sous, fin in (("rust", ".bin"), ("rust/habits", ".bin"), ("musique", ".m4a"), ("img", (".webp", ".jpg"))):
         if os.path.isdir(f"{d}/{sous}"):
             for f in sorted(os.listdir(f"{d}/{sous}")):
                 if f.endswith(fin) and not f.endswith("leger.bin") and not (n == "paf" and f == "animaux.bin"): copie(f"{d}/{sous}/{f}", f"{vers}/{n}/{sous}/{f}")  # animaux.bin de Paf ne sert qu'à la galerie

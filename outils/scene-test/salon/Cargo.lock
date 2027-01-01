@@ -475,6 +475,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "froufrou"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "futures-core"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1391,6 +1407,7 @@ dependencies = [
  "dodo",
  "dring",
  "fonce",
+ "froufrou",
  "gloups",
  "hop",
  "houla",

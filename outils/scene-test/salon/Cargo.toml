@@ -42,6 +42,7 @@ ouste = { path = "../ouste" }
 pfiou = { path = "../pfiou" }
 toctoc = { path = "../toctoc" }
 clac = { path = "../clac" }
+froufrou = { path = "../froufrou" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
