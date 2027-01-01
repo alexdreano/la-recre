@@ -62,7 +62,7 @@ struct Surimpression: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: p == "gauche" ? .topLeading : p == "droite" ? .topTrailing : p == "bas" ? .bottom : .top)
         } }.padding(.horizontal, 80).padding(.top, 56).padding(.bottom, 130)
     }
-    @ViewBuilder private func aide(_ v: Vue) -> some View { if !v.aide.isEmpty { HStack(spacing: 18) { if !v.aide_geste.isEmpty { Signe(g: v.aide_geste, manette: etat.manette, encre: encre) }; Text(v.aide).font(Lettres.jeu(32, 700)).multilineTextAlignment(.center) }.foregroundStyle(.white).padding(.horizontal, 30).padding(.vertical, 14).background(encre.opacity(0.72), in: RoundedRectangle(cornerRadius: 36)).padding(.horizontal, 220).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 60).transition(.opacity) } }
+    @ViewBuilder private func aide(_ v: Vue) -> some View { if !v.aide.isEmpty { HStack(spacing: 18) { if !v.aide_geste.isEmpty { Signe(g: v.aide_geste, manette: etat.manette, encre: encre) }; Text(v.aide).font(Lettres.jeu(32, 700)).multilineTextAlignment(.center) }.foregroundStyle(.white).padding(.horizontal, 30).padding(.vertical, 14).background(encre.opacity(0.72), in: RoundedRectangle(cornerRadius: 36)).padding(.horizontal, 220).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, (v.etagere ?? []).isEmpty ? 60 : 166).transition(.opacity) } }
 }
 
 /// Une jauge debout : la zone qui convient, la zone parfaite, et le repère
@@ -121,7 +121,7 @@ private struct AnneauVue: View {
 private struct DialogueVue: View {
     let d: Dialogue, encre: Color
     var body: some View {
-        HStack(spacing: 34) { ImageDeJeu(nom: d.image, cote: 190); VStack(alignment: .leading, spacing: 8) { Text(d.nom).font(Lettres.jeu(36, 900)).opacity(0.75); Text(d.texte).font(Lettres.jeu(46, 700)) }.frame(maxWidth: 1040, alignment: .leading); Image(systemName: "play.fill").font(.system(size: 34)).opacity(0.6) }
+        HStack(spacing: 34) { ImageDeJeu(nom: d.image, cote: 190).frame(width: 190); VStack(alignment: .leading, spacing: 8) { Text(d.nom).font(Lettres.jeu(36, 900)).opacity(0.75); Text(d.texte).font(Lettres.jeu(46, 700)) }.frame(maxWidth: 1040, alignment: .leading); Image(systemName: "play.fill").font(.system(size: 34)).opacity(0.6) }
             .foregroundStyle(.white).padding(.horizontal, 46).padding(.vertical, 28).background(encre.opacity(0.86), in: RoundedRectangle(cornerRadius: 50, style: .continuous)).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 70)
     }
 }
@@ -142,7 +142,7 @@ private struct IrisVue: View {
 struct ImageDeJeu: View {
     let nom: String, cote: CGFloat
     private static let garde = NSCache<NSString, UIImage>()
-    var body: some View { if let i = Self.lire(nom) { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: cote * 1.8, maxHeight: cote).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)) } }
+    var body: some View { if let i = Self.lire(nom) { Image(uiImage: i).resizable().scaledToFit().frame(width: cote * min(1.8, i.size.width / max(1, i.size.height)), height: cote).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)) } }
     /// les photos que le jeu vient de prendre : [[clé, côté, points en hexadécimal]]
     static func recevoir(_ t: String) {
         guard let l = try? JSONSerialization.jsonObject(with: Data(t.utf8)) as? [[Any]] else { return }
@@ -193,7 +193,7 @@ private struct FicheVue: View {
             LinearGradient(colors: [encre.opacity(0.9), encre.opacity(0.62), .clear], startPoint: .leading, endPoint: .init(x: 0.82, y: 0.5))
             VStack(alignment: .leading, spacing: 24) {
                 Text(f.titre).font(Lettres.jeu(108, 900)).foregroundStyle(vif)
-                if !f.lignes.isEmpty { VStack(alignment: .leading, spacing: 4) { ForEach(f.lignes, id: \.self) { Text($0).font(Lettres.jeu(36, 700)) } } }
+                if !f.lignes.isEmpty { VStack(alignment: .leading, spacing: 4) { ForEach(f.lignes, id: \.self) { Text($0).font(Lettres.jeu(36, 700)).fixedSize(horizontal: false, vertical: true) } }.frame(maxWidth: 1000, alignment: .leading) }
                 if !f.bilan.isEmpty { VStack(alignment: .leading, spacing: 14) { ForEach(Array(f.bilan.enumerated()), id: \.offset) { _, b in HStack(spacing: 20) { Etoile(oui: b.oui, t: 48); Text(b.texte).font(Lettres.jeu(38, 800)) }.opacity(b.oui ? 1 : 0.6) } } }
                 if let l = f.images { HStack(spacing: 14) { ForEach(l, id: \.self) { ImageDeJeu(nom: $0, cote: l.count > 6 ? 110 : 150) } } }
                 if !f.gestes.isEmpty { VStack(alignment: .leading, spacing: 14) { ForEach(f.gestes.filter { manette || Signe.telecommande($0[0]) }, id: \.self) { g in HStack(spacing: 20) { Signe(g: g[0], manette: manette, encre: encre); Text(g[1]).font(Lettres.jeu(31, 600)) } } } }
@@ -216,8 +216,8 @@ private struct BoutonVue: View {
             if let t = b.sous { Text(t).font(Lettres.jeu(24, 700)).opacity(0.85).multilineTextAlignment(.center).frame(maxWidth: 330) }
             if let e = b.etoiles { HStack(spacing: 5) { ForEach(0..<3, id: \.self) { Etoile(oui: e >> $0 & 1 == 1, t: 23, clair: ici || b.choisi) } } }
         }
-        .frame(minWidth: b.choix ? 170 : 0).padding(.horizontal, b.choix ? 18 : 38).padding(.vertical, b.choix ? 15 : 19)
-        .foregroundStyle(ici || b.choisi ? encre : .white).background(fond, in: RoundedRectangle(cornerRadius: b.choix ? 26 : 60, style: .continuous))
+        .frame(minWidth: b.choix || b.image != nil ? 170 : 0).padding(.horizontal, b.choix || b.image != nil ? 18 : 38).padding(.vertical, b.choix ? 15 : 19)
+        .foregroundStyle(ici || b.choisi ? encre : .white).background(fond, in: RoundedRectangle(cornerRadius: b.choix ? 26 : 60, style: .continuous)).background(encre.opacity(ici || b.choisi ? 0 : 0.45), in: RoundedRectangle(cornerRadius: b.choix ? 26 : 60, style: .continuous))
         .scaleEffect(ici ? 1.09 : 1).shadow(color: .black.opacity(ici ? 0.35 : 0), radius: 18, y: 10).animation(.spring(response: 0.28, dampingFraction: 0.62), value: ici)
         .opacity(b.ferme == true ? 0.5 : 1).accessibilityElement(children: .combine).accessibilityAddTraits(ici ? [.isButton, .isSelected] : .isButton)
     }
@@ -232,7 +232,7 @@ private struct Signe: View {
     /// X et Y n'existent que sur une manette
     static func telecommande(_ g: String) -> Bool { !["x", "y"].contains(g) }
     var body: some View { Group { switch (g, manette) {
-        case ("manche", true): signe("l.joystick.fill"); case ("cote", true): signe("l.joystick.tilt.right.fill"); case ("manche", false): signe("dpad.fill"); case ("cote", false): signe("arrow.left.and.right"); case ("croix", _): signe("dpad.fill"); case ("haut", _): signe("arrow.up"); case ("bas", _): signe("arrow.down")
+        case ("manche", true): signe("l.joystick.fill"); case ("cote", true): signe("l.joystick.tilt.right.fill"); case ("manche", false): signe("dpad.fill"); case ("cote", false): signe("arrow.left.and.right"); case ("croix", _): signe("dpad.fill"); case ("vertical", _): signe("arrow.up.and.down"); case ("retour", _): signe("chevron.backward.circle.fill"); case ("haut", _): signe("arrow.up"); case ("bas", _): signe("arrow.down")
         case ("etoile", _): image("star.fill", "#ffd23e"); case ("myrtille", _): image("circle.fill", "#8ea2ff"); case ("citron", _): image("oval.fill", "#fff04a")
         case ("a", false): mot("Clic"); case ("b", false): signe("playpause.fill"); default: signe("\(g).circle.fill") } }.frame(minWidth: 74) }
     private func signe(_ n: String) -> some View { Image(systemName: n).font(.system(size: 38, weight: .bold)) }
