@@ -89,6 +89,11 @@ impl Partie {
         self.c.son("prend"); self.c.tenu = Some(i); let ou = self.c.m[p.o].p; let vise = self.cibles(i).into_iter().min_by(|a, b| (a.p - ou).long().total_cmp(&(b.p - ou).long())); let p = &mut self.c.prises[i]; p.au_clavier = true; p.bouge = true; p.tient = 0.; p.vit = 0.; p.vise = Some(vise.unwrap_or(Cible { k: mot("table"), p: p.maison, r: 1. }));
     }
 
+    /// l'objet désigné à la croix, pour l'entourer à l'écran : x, y et rayon, de 0 à 1 de la largeur et de la hauteur
+    pub fn designe(&mut self) -> Option<[f64; 4]> {
+        if !self.m.actif || !self.c.clavier || self.c.tenu.is_some() { return None; } let i = self.c.foyer.and_then(|k| self.c.rang(k)).filter(|i| self.dispo(*i))?; let p = self.centre(i); let (x, y) = self.c.g.ecran(p); let b = self.c.g.ecran(v(p.0 + self.c.prises[i].r, p.1, p.2)); let r = (hypot(b.0 - x, b.1 - y) * 1.15).clamp(44., 190.); let (l, h) = (self.c.g.l, self.c.g.h); Some([x / l, y / h, r / l, r / h])
+    }
+
     /* ── Chaque image : les objets vont où il faut ── */
     pub fn animer_mains(&mut self, dt: f64) {
         self.m.t += dt; let t = self.m.t; let pt = self.c.pointe; let foyer = self.c.foyer.and_then(|k| self.c.rang(k)); let h = self.c.tenu.or(if self.c.clavier { foyer } else { self.m.survol.and_then(|k| self.c.rang(k)) });
