@@ -1,11 +1,12 @@
 // Relève la scène d'un jeu du théâtre dans un fichier que son code Rust relit : formes, matières et leurs programmes, images, objets, lumières.
 //   PW=dossier de playwright node outils/scene-test/vivant/relever.mjs pop     écrit games/pop/rust/{complet,leger}.bin
 // Ce que le jeu veut retrouver par son nom vient de `jeu.dbg.releve()`, qui rend { scenes, noms, cameras }. À refaire si le moteur du théâtre change de programmes : les anciens restent dans l'historique du dépôt.
-import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs'; import { join, dirname, extname, resolve } from 'node:path'; import { fileURLToPath } from 'node:url'; import { deflateRawSync } from 'node:zlib';
+import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs'; import { join, dirname, extname, resolve } from 'node:path'; import { fileURLToPath } from 'node:url'; import { deflateRawSync } from 'node:zlib'; import { partager } from './partager.mjs';
 // Un jeu à plusieurs lieux : `jeu.dbg.lieux` les nomme, et `releve(lieu)` est appelé une fois sans nom (ce qui est commun), puis une fois par lieu ; chacun a ses fichiers, port-complet.bin et port-leger.bin (voir Monde::joindre).
 // Ou un lieu à la fois, dans une page ouverte exprès : relever.mjs vroum '&circuit=lagon' lagon ; « commun » pour ce qui sert à tous
 // SEUL=complet ou SEUL=leger n'en fait qu'un : les deux peuvent se faire en même temps. PATIENCE=… : millisecondes laissées au jeu pour s'ouvrir, sans carte graphique
 // SEUL=complet ou SEUL=leger n'en fait qu'un : les deux peuvent se faire en même temps. PATIENCE=… : millisecondes laissées au jeu pour s'ouvrir, sans carte graphique
+// Un jeu dont `jeu.dbg.unique` est vrai n'a qu'une version, pour l'ordinateur et le téléphone : commun.bin et port.bin ; ce que ses lieux ont en commun va dans commun.bin (partager.mjs)
 // Sans `releve`, prend `dbg.sc.S` et `dbg.sc.cam` : de quoi regarder le décor avec ../vivant/examples/voir.rs avant d'écrire le jeu.
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '../../..'), [jeu, plus = '', seul = ''] = process.argv.slice(2), { chromium } = createRequire(resolve(process.env.PW || '.') + '/')('playwright');
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
@@ -27,13 +28,14 @@ for (const [nom, tactile] of [['complet', false], ['leger', true]].filter(x => !
   });
   await p.goto(`http://127.0.0.1:${s.address().port}/games/${jeu}/index.html?test&moteur=rust${plus}`); await p.waitForFunction(() => window.jeu && !document.getElementById('attente'), null, { timeout: +process.env.PATIENCE || 60000 }); await p.waitForTimeout(1500);
   const lieux = seul === 'commun' ? [''] : seul ? [seul] : ['', ...await p.evaluate(() => jeu.dbg.lieux || [])];
+  const unique = await p.evaluate(() => !!jeu.dbg.unique); if (unique && nom === 'leger') { await p.close(); continue; }
   for (const lieu of lieux) {
-  const fichier = (lieu ? lieu + '-' : '') + nom + '.bin';
+  const fichier = unique ? (lieu || 'commun') + '.bin' : (lieu ? lieu + '-' : '') + nom + '.bin';
   const t = await p.evaluate(async lieu => { const { relever } = await import('/outils/scene-test/vivant/relever.js'), d = jeu.dbg; if (!window.arrete) { window.arrete = 1; d.stop?.(); } await document.fonts.ready; const quoi = d.releve ? await d.releve(lieu) : { scenes: { lieu: (d.sc || d.M || { S: d.stage.scene }).S }, cameras: { cam: (d.sc || d.M || d).cam } }; for (const p of Object.values(quoi.polices || {})) await document.fonts.load(p.css, p.signes); const { tete, blocs } = await relever({ ...quoi, lieu }); globalThis.BLOCS = blocs; return { tete, n: blocs.length }; }, lieu);
   const L = []; for (let i = 0; i < t.n; i++) L.push(Buffer.from(await p.evaluate(async i => { const b = new Blob([BLOCS[i]]); return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1] || ''); f.readAsDataURL(b); }); }, i), 'base64'));
   const O = JSON.parse(t.tete); O.blocs = []; let o = 0; for (const b of L) { O.blocs.push([o, b.length]); o += b.length; } const tete = Buffer.from(JSON.stringify(O)), l = Buffer.alloc(4); l.writeUInt32LE(tete.length); const tout = Buffer.concat([l, tete, ...L]), z = deflateRawSync(tout, { level: 9 }); writeFileSync(join(dossier, fichier), z);
   const poids = f => (L.filter((_, i) => f(i)).reduce((a, b) => a + deflateRawSync(b).length, 0) / 1e3).toFixed(0), im = new Set(O.images.map(i => i.bloc)); console.log(`✓ ${jeu}/rust/${fichier} ${(z.length / 1e6).toFixed(2)} Mo (${(tout.length / 1e6).toFixed(1)} une fois ouvert) : ${O.noeuds.length} objets, ${O.formes.length} formes, ${O.matieres.length} matières, ${O.programmes.length} programmes, ${O.images.length} images (${poids(i => im.has(i))} Ko), tête ${(deflateRawSync(tete).length / 1e3).toFixed(0)} Ko`);
   }
-  await p.close();
+  await p.close(); if (unique && !seul) partager(jeu);
 }
 await n.close(); s.close();

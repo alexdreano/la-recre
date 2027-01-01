@@ -87,11 +87,9 @@ const vers = (de, m) => m === 'three' ? 'commun/rendu/three.js' : m.startsWith('
 // les imports au début des fichiers, de proche en proche ; ceux qui attendent un geste ou un moment (`import(…)`) sont ajoutés un par un, plus bas
 function suivre(f, S = new Set()) { if (!f || S.has(f) || !existsSync(f)) return S; S.add(f); if (!f.includes('three.module')) for (const [, m] of lit(f).matchAll(/^\s*(?:import|export)\b[^'"();]*?(?:from\s*)?['"]([^'"]+)['"]/gm)) suivre(vers(f, m), S); return S; }
 function besoins(j) {
-  const d = `games/${j}/`, base = suivre(d + (j === 'froufrou' ? 'js/demarrer.js' : 'main.js')), t = lit(d + (j === 'froufrou' ? 'js/demarrer.js' : 'main.js')), js = suivre(d + (j === 'froufrou' ? 'js/game.js' : 'jeu.js')), T = 'commun/rendu/theatre/'; let rust;
+  const d = `games/${j}/`, entree = d + (j === 'froufrou' ? 'js/demarrer.js' : 'main.js'), suite = d + (j === 'froufrou' ? 'js/game.js' : 'jeu.js'), base = suivre(entree), t = lit(entree), js = suivre(suite), T = 'commun/rendu/theatre/'; let rust;
   if (/choisirMoteur\(/.test(t)) { const m = /choisirMoteur\((.*)\)/.exec(t)[1], tetes = /tetes: \[([^\]]*)\]/.exec(m)?.[1].match(/\w+/g) || [], betes = [...(/betes: \{([^}]*)\}/.exec(m)?.[1] || '').matchAll(/: '(\w+)'/g)].map(x => x[1]); rust = suivre('commun/rendu/theatre.js', new Set(js)); if (/poussieres:/.test(m)) suivre('commun/rendu/poussieres.js', rust); for (const f of [T + 'moteur.js', T + 'moteur_bg.wasm', T + 'feuilles.bin', T + `programmes-${j}.txt`, ...tetes.map(n => T + `tete-${n}.bin`), ...betes.map(n => T + n + '.bin')]) if (existsSync(f)) rust.add(f); }
-  else { const r = d + 'rust/'; rust = suivre(existsSync(r + 'jeu.js') ? r + 'jeu.js' : d + 'jeu.js'); for (const f of readdirSync(r)) if (f === 'moteur.js' || f === 'moteur_bg.wasm' || /^(parc|rives|formes|zou|plateaux|complet|leger)\.bin$/.test(f) || j === 'houla' && f === 'animaux.bin') rust.add(r + f); }
-  // la version JavaScript de Froufrou a sa bibliothèque réduite
-  if (j === 'froufrou') { js.delete('commun/rendu/three.js'); js.delete(TROIS); rust.delete('games/froufrou/vendor/three.min.js'); suivre('commun/rendu/three.js', rust); }
+  else { const r = d + 'rust/'; rust = suivre(existsSync(r + 'jeu.js') ? r + 'jeu.js' : suite); for (const f of readdirSync(r)) if (f === 'moteur.js' || f === 'moteur_bg.wasm' || /^(parc|rives|formes|zou|plateaux|complet|leger|commun)\.bin$/.test(f) || j === 'houla' && f === 'animaux.bin') rust.add(r + f); }
   if (/choisirMoteur|avecSecours|ouvrirJeu|moteur\.js/.test(t)) rust.add('commun/rendu/devancer.js'); if (existsSync(d + 'programmes.json')) rust.add(d + 'programmes.json'); const sauf = L => [...L].filter(f => !base.has(f)); return { tous: [...base], rust: sauf(rust), js: sauf(js) };
 }
 

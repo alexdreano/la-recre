@@ -51,7 +51,7 @@ function assouplir() {
       if (s.flipY) { const f = new Uint8ClampedArray(o.length), l = w * 4; for (let y = 0; y < h; y++) f.set(o.subarray(y * l, y * l + l), (h - 1 - y) * l); o = f; } this.writeTexture({ texture: d.texture, mipLevel: d.mipLevel || 0 }, o, { bytesPerRow: w * 4 }, [w, h]);
     }
   };
-  for (const n of ['draw', 'drawIndexed']) { const f = P[n]; P[n] = function (...a) { if (this.attend) { if (this.ombre) return; programmes.trous++; if (globalThis.EXPLIQUE) (globalThis.TROUS ||= []).push([performance.now() | 0, this.nomme]); } else f.apply(this, a); }; }
+  for (const n of ['draw', 'drawIndexed']) { const f = P[n]; P[n] = function (...a) { if (this.attend) { if (this.ombre) { if (globalThis.EXPLIQUE) globalThis.SANS_OMBRE = (globalThis.SANS_OMBRE || 0) + 1; return; } programmes.trous++; if (globalThis.EXPLIQUE) (globalThis.TROUS ||= []).push([performance.now() | 0, this.nomme]); } else f.apply(this, a); }; }
 }
 
 class Pont {
