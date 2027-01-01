@@ -1,0 +1,3 @@
+//! Photographie le jeu sans navigateur : cargo run --profile rapide -- photo dossier [secondes] [largeur hauteur] [jeu] ; CIRCUIT=lagon choisit le circuit, LEGER=1 la version des téléphones
+use vivant::*; use vroum::*;
+fn main() { let id = std::env::var("CIRCUIT").unwrap_or("prairie".into()); let q = if std::env::var("LEGER").is_ok() { "leger" } else { "complet" }; photographier("vroum", q, |f, a, joue| { let mut o = f.to_vec(); o.extend(std::fs::read(format!("{}/../../../games/vroum/rust/{id}-{q}.bin", env!("CARGO_MANIFEST_DIR"))).expect("circuit absent")); let mut j = ouvrir(&o, 7, q == "leger", a).unwrap(); if joue { j.commencer(); j.robot(true); } j }); }

@@ -1,0 +1,101 @@
+//! Chut : Squatteur Black, gros chat noir, vole des biscuits la nuit sans réveiller la maison. Les règles sont dans `regles.rs`, le plan des nuits dans `nuits.rs` ; ici, ce qu'on voit. Le relevé (`games/chut/rust/`) apporte les matières, les animaux, le ciel et les lumières ; la maison se bâtit chaque nuit (`maison.rs`). Textes et sons sont à la page.
+pub mod aplats; pub mod betes; pub mod maison; pub mod meubles; pub mod nuits; pub mod regles; #[cfg(target_arch = "wasm32")] pub mod web;
+use libm::{cos, hypot, pow, sin}; use maison::*; use nuits::{dist, rayon, Zone, P2}; use regles::*; use std::f64::consts::PI; use vivant::*;
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Ecran { Accueil, Jeu, Fin }
+fn k(dt: f64, v: f64) -> f64 { 1. - libm::exp(-dt * v) } fn oui(b: bool) -> f64 { b as u8 as f64 }
+#[derive(Clone, Copy)] struct Onde { t: f64, r: f64, a: f64 }
+#[derive(Clone, Copy, Default)] struct Grain { t: f64, d: f64, p: [f64; 3], v: [f64; 3], s: f64, g: f64 }
+struct Signe { n: N, mat: Mat, t: f64, x: f64, v: Vol, vif: bool }
+/// un faisceau de lumière, arrêté par les murs et les meubles
+struct Faisceau { n: N, mat: Mat, vue: (f64, f64), op: f64, c: [[f64; 3]; 2] }
+struct Lieu { racine: N, ciel: N, lune: N, cible: N, lampes: Vec<N>, t: [R; 3], ici: R, points: [R; 2], ondes: Vec<(N, Mat, Onde)>, io: usize, grains: N, g: Vec<Grain>, ig: usize, signe: N, signes: Vec<Signe>, images: Vec<usize>, fleche: N, aura: N, ecoute: N }
+/// ce qui n'existe qu'à l'écran : le chat qui recule du nez devant un mur ou s'enfonce dans son carton, le cercle d'écoute, les ronflements
+#[derive(Default)] struct Vu { bas: f64, recul: f64, ecoute: f64, z: f64, ronfle: f64 }
+#[derive(Clone, Copy)] struct Cadre { x: f64, z: f64, p: V, ty: f64, f: f64 }
+pub struct Chut { m: Monde, scene: usize, leger: bool, l: Lieu, maison: Maison, chat: betes::Chat, chien: betes::Chien, ro: Vec<betes::Robot>, pe: Vec<betes::Perroquet>, f: Vec<Faisceau>, pub p: Partie, pub ecran: Ecran, v: Vu, t: f64, cam: Camera, cadre: Option<Cadre>, densite: f64, faits: Faits, de: De, pub auto: bool, pub manette: P2 }
+pub fn ouvrir(fichier: &[u8], graine: u64, leger: bool, aspect: f64) -> Result<Chut, String> {
+    let mut m = Monde::ouvrir(fichier)?; let mut de = De::nouveau(graine); let scene = m.scene("lieu"); let racine = m.scenes[scene].racine; let ondes: Vec<_> = m.liste("ondes").into_iter().map(|n| (n, m.mat_de(n), Onde { t: 1., r: 1., a: 1. })).collect(); let grains = m.n("grains"); let ng = m.maille(grains).combien();
+    let l = Lieu { racine, ciel: m.n("ciel"), lune: m.n("lune"), cible: m.n("cible"), lampes: m.liste("lampes"), t: ["tCiel", "tLuc", "tPou"].map(|n| m.partage(n)), ici: m.partage("oPou"), points: ["kLuc", "kPou"].map(|n| m.partage(n)), ondes, io: 0, grains, g: vec![Grain { t: 1., d: 1., ..Default::default() }; ng], ig: 0, signe: m.n("signe"), signes: vec![], images: m.textures["signes"].clone(), fleche: m.n("fleche"), aura: m.n("aura"), ecoute: m.n("ecoute") };
+    let maison = Maison::nouvelle(&mut m, leger); let (chat, chien) = (betes::Chat::nouveau(&mut m, &mut de), betes::Chien::nouveau(&mut m, &mut de)); let ro = (0..3).map(|i| betes::Robot::nouveau(&m, i, &mut de)).collect(); let pe = (0..2).map(|i| betes::Perroquet::nouveau(&m, i, &mut de)).collect();
+    let f = m.liste("ev").into_iter().enumerate().map(|(i, n)| Faisceau { n, mat: m.mat_de(n), vue: VUES[[0, 1, 1, 1, 2, 2][i]], op: 0., c: [teinte("#ffe07a"), teinte("#ff3b5c")] }).collect(); let cam = Camera { aspect, ..m.camera("cam") }; let p = Partie::vitrine(vitrine(), De::nouveau(graine ^ 77));
+    let mut j = Chut { scene, leger, l, maison, chat, chien, ro, pe, f, p, ecran: Ecran::Accueil, v: Vu { ecoute: 1.5, ..Default::default() }, t: 0., cam, cadre: None, densite: 1., faits: Faits::default(), de, auto: false, manette: (0., 0.), m }; j.batir(); j.animer(0.); Ok(j)
+}
+impl Chut {
+    /// la maison de cette nuit, et ses gardiens
+    fn batir(&mut self) {
+        let demo = self.p.demo; self.maison.batir(&mut self.m, &self.p.m, demo.then_some(BOCAL)); if demo { self.maison.sources.insert(0, Lampion { x: 4.6, y: 1.7, z: 6.1, c: teinte("#ffe3c4"), k: 0.75 }); } for s in &mut self.l.signes { s.vif = false; self.m[s.n].vu = false; } self.cadre = None; self.v = Vu { ecoute: 1.5, ..Default::default() };
+        let m = &mut self.m; for (i, r) in self.ro.iter().enumerate() { m[r.g].vu = i < self.p.ro.len(); } for (i, r) in self.pe.iter().enumerate() { m[r.g].vu = i < self.p.pe.len(); if let Some(o) = self.p.pe.get(i) { m[r.g].p = V(o.g.q.0, 0., o.g.q.1); m[r.g].r.1 = o.a0; } } for f in &mut self.f { f.op = 0.; m[f.n].vu = false; } self.chat.biscuits(m, &self.maison, self.p.pris);
+    }
+    /// une partie neuve, à partir de cette nuit
+    pub fn commencer(&mut self, n: usize, graine: Option<i64>) { let g = graine.unwrap_or_else(|| (self.de.un() * 1e9) as i64); self.p = Partie::nouvelle(n.max(1), g, De::nouveau((self.de.un() * 1e12) as u64)); self.ecran = Ecran::Jeu; self.chat.nouer(&mut self.m, &mut self.de); self.p.evts.push(Evt::Nuit); self.raconter(); }
+    pub fn bondir(&mut self) { if self.ecran == Ecran::Jeu { self.p.bondir(); self.raconter(); } }
+    /// tout le monde à sa place
+    pub fn placer(&mut self) { if self.ecran == Ecran::Jeu { self.p.placer(); self.raconter(); } }
+    /// points de l'image par point de la page
+    pub fn densite(&mut self, d: f64) { self.densite = d; }
+    /* ── Ce que racontent les règles ── */
+    fn raconter(&mut self) { for e in std::mem::take(&mut self.p.evts) { match e {
+        Evt::Son(nom, mot, n) => { let l = [nom, mot.unwrap_or("")]; self.faits.dire_mot("son", &l[..1 + mot.is_some() as usize], &n); } Evt::Mot(t, _) => self.faits.dire_mot("mot", &[t], &[]), Evt::Lacher => self.faits.dire("lacher", &[]),
+        Evt::Onde(q, r, c, a) => { let i = self.l.io % self.l.ondes.len(); self.l.io += 1; let (n, mat, o) = &mut self.l.ondes[i]; *o = Onde { t: 0., r, a }; let x = &mut self.m[*n]; x.p.0 = q.0; x.p.2 = q.1; x.vu = true; self.m.regler(*mat, "diffuse", &teinte(c)); }
+        Evt::Eclats([x, y, z], n, c, e) => for i in 0..n { let l = &mut self.l; let g = l.ig % l.g.len(); l.ig += 1; let d = &mut self.de; let (a, v) = (d.entre(0., 6.3), d.entre(0.5, 1.6) * e.f); l.g[g] = Grain { t: 0., d: e.d * d.entre(0.7, 1.3), p: [x, y, z], v: [cos(a) * v, d.entre(0.6, 2.6) * e.f, sin(a) * v], s: e.s * d.entre(0.6, 1.3), g: e.g }; self.m.maille(l.grains).teindre(g, teinte(c[i % c.len()])); },
+        Evt::Signe(i, q, v) => self.signe(i, q, v),
+        Evt::Mange => { let m = &mut self.m; for (b, pris) in self.maison.biscuits.iter().zip(&self.p.mange) { m[b.k].vu = !pris; m[b.lueur].vu = !pris; } self.chat.biscuits(m, &self.maison, self.p.pris); }
+        Evt::Nuit => { self.batir(); self.faits.dire("nuit", &[self.p.n as f64]); } Evt::Fin => { self.ecran = Ecran::Fin; self.faits.dire("fin", &[]); }
+    } } }
+    fn signe(&mut self, i: usize, [x, y, z]: [f64; 3], v: Vol) { let m = &mut self.m; let l = &mut self.l; let s = l.signes.iter().position(|s| !s.vif).unwrap_or_else(|| { let (n, _) = m.cloner(l.signe, l.racine); let b = m.mat_de(n); let mat = m.copier_mat(b); m.maille(n).parts[0].2 = mat; l.signes.push(Signe { n, mat, t: 0., x: 0., v, vif: true }); l.signes.len() - 1 }); let s = &mut l.signes[s]; (s.t, s.x, s.v, s.vif) = (0., x, v, true); m.montrer(s.mat, "map", Some(l.images[i])); let o = &mut m[s.n]; o.vu = true; o.p = V(x, y, z); o.taille(0.001); }
+
+    /* ── Images ── */
+    fn animer(&mut self, dt: f64) {
+        self.t += dt; let t = self.t; let p = &self.p; let c = &p.c; let jeu = !p.demo; let scene = p.scene.map(|s| s.0); let k = |v| k(dt, v); let boite = c.etat == Corps::Boite && scene != Some(Prise::Gagne); let ici = c.q;
+        let mut pres: Option<P2> = None; if jeu { for q in (p.ch.etat != Gueule::Dort).then_some(p.ch.g.q).into_iter().chain(p.ro.iter().map(|r| r.g.q)) { if pres.is_none_or(|o| dist(q, ici) < dist(o, ici)) { pres = Some(q); } } } let inquiet = pres.filter(|q| dist(*q, ici) < 3.4);
+        // le chat
+        let dedans = c.etat == Corps::Boite && c.t >= 1.; let assis = !jeu || dedans || (c.etat == Corps::Sol && c.repos > 1.1) || c.etat == Corps::Pris; let cible = inquiet.or((!jeu && t % 9. < 5.5).then_some(BOCAL.0)); let regard = match cible { Some(q) if assis => { let b = if jeu { 1.1 } else { 0.5 }; borne(ecart(c.a, vers(ici, q)), -b, b) } _ => borne(c.vir * 0.06, -0.5, 0.5) };
+        let bas = if !dedans { 0. } else if c.boite.is_some_and(|b| b.panier) { 0.13 } else { -0.3 - oui(inquiet.is_some()) * 0.17 }; self.v.bas += (bas - self.v.bas) * k(12.); let (sx, sz) = (sin(c.a), cos(c.a)); let un = |v: f64| if v == 0. { 1e-9 } else { v }; let nez = if jeu && c.etat == Corps::Sol { 0.74 - rayon(&p.m.solides, ici.0, ici.1, un(sx), un(sz), 0.74) } else { 0. }; self.v.recul += (nez - self.v.recul) * k(14.); // le nez contre un mur, il recule au lieu de le traverser
+        let m = &mut self.m; let q = V(ici.0 - sx * self.v.recul, c.y + self.v.bas, ici.1 - sz * self.v.recul); m[self.chat.g].p = q; m[self.chat.g].r.1 = c.a; m[self.l.aura].p = V(q.0, 0.058, q.2); self.chat.fantome(m, !dedans && jeu); let sol = c.etat == Corps::Sol; let tapi = if !sol { 0. } else if c.pose > 0. { 1. } else if c.vit < 2.7 { 0.9 } else { 0.15 };
+        self.chat.pose(m, dt, &betes::Allure { v: if sol && jeu { c.vit } else { 0. }, saut: if c.etat == Corps::Saut { c.t } else { -1. }, assis: oui(assis), tapi, peur: c.peur, regard, haut: if jeu { 0. } else { 0.12 }, virage: c.vir, etourdi: c.etat == Corps::Pris, sommeil: oui(scene == Some(Prise::Gagne)), malin: !jeu || c.vit > 0.1 && c.vit < 2.7 }, &mut self.de);
+        // les gardiens
+        let q = &p.ch; let g = &q.g; let dort = q.etat == Gueule::Dort; let y = (0.16 * (1. - (dist(g.q, p.m.chien.o.c()) - 0.5).max(0.) * 2.)).max(0.); m[self.chien.g].p = V(g.q.0, y, g.q.1); m[self.chien.g].r.1 = g.a; let slurp = scene == Some(Prise::Chien);
+        self.chien.pose(m, dt, &betes::Humeur { v: g.v, dort, oeil: if dort { q.oeil.max(if q.eveil > 0.5 { 0.7 } else { 0. }) } else { 1. }, regard: q.reg, surprise: q.su, ecoute: if dort { q.eveil } else { 0. }, fache: q.etat == Gueule::Chasse, renifle: q.etat == Gueule::Cherche, langue: if slurp { 1. } else if q.etat == Gueule::Chasse { 0.6 } else { 0. }, joie: slurp });
+        self.v.ecoute += (p.portee() - self.v.ecoute) * k(9.); let r = self.v.ecoute; let e = &mut m[self.l.ecoute]; e.vu = jeu && dort; e.p.0 = g.q.0; e.p.2 = g.q.1; e.e = V(r * 2.1, 1., r * 2.1); let e = m.mat_de(self.l.ecoute); let coul = melc(melc(teinte("#6fc8ff"), teinte("#ff9a3d"), b01(p.bruit * 1.3)), teinte("#ff3b5c"), q.eveil); m.regler(e, "r", &[r]); m.regler(e, "t", &[t]); m.regler(e, "c", &coul); m.regler(e, "a", &[0.75 + q.eveil * 0.5]);
+        self.v.z -= dt; let ronflant = (dort || q.etat == Gueule::Retour) && self.v.z < 0.; let lit = g.q; if ronflant { self.v.z = 1.05; } self.v.ronfle -= dt; if dort && self.v.ronfle < 0. && jeu && q.oeil <= 0.5 { self.v.ronfle = 3.3; self.faits.dire_mot("son", &["ronfle"], &[b01(1.25 - dist(g.q, ici) / 13.)]); }
+        for (r, o) in self.ro.iter_mut().zip(&p.ro) { m[r.g].p = V(o.g.q.0, 0.02, o.g.q.1); m[r.g].r.1 = o.g.a; r.pose(m, dt, matches!(o.etat, Tour::Chasse | Tour::Enquete), o.g.vu, &mut self.de); } for (r, o) in self.pe.iter_mut().zip(&p.pe) { r.pose(m, dt, ecart(o.a0, o.g.a), o.crie > 0., o.g.vu); }
+        for (i, f) in self.f.iter_mut().enumerate() { let (g, a) = match i { 0 => (&p.ch.g, p.ch.g.a + p.ch.reg), 1..=3 => match p.ro.get(i - 1) { Some(r) => (&r.g, r.g.a), None => continue }, _ => match p.pe.get(i - 4) { Some(r) => (&r.g, r.g.a), None => continue } }; f.op += (if scene.is_some() { 0. } else { g.voir } - f.op) * k(12.); let vu = jeu && f.op > 0.02; m[f.n].vu = vu; if !vu { continue; } m.regler(f.mat, "t", &[t]); m.regler(f.mat, "a", &[f.op * (0.85 + g.vu * 0.5)]); m.regler(f.mat, "c", &melc(f.c[0], f.c[1], g.vu)); f.dessiner(m, &p.m.opaques, g.q, a, g.ouvert); }
+        self.objets(); if ronflant { self.signe(DODO, [lit.0 + 0.5, 1.1, lit.1 - 0.2], Vol { taille: 0.48, vx: 0.25, vy: 0.75, duree: 2., zig: 0.1 }); }
+        // la flèche : vers le biscuit le plus proche, puis le panier
+        let (p, m) = (&self.p, &mut self.m); let fini = jeu && p.pris == p.mange.len() && scene.is_none(); let but = if self.ecran != Ecran::Jeu || scene.is_some() || boite { None } else if fini { Some(p.m.panier.c()) } else { p.m.biscuits.iter().zip(&p.mange).filter(|b| !b.1).map(|b| *b.0).min_by(|a, b| dist(*a, ici).total_cmp(&dist(*b, ici))) }; let loin = but.map_or(0., |q| b01((dist(q, ici) - 2.6) * 0.8)); let n = self.l.fleche; m[n].vu = loin > 0.02;
+        if let Some(q) = but { let a = vers(ici, q); let r = 1. + sin(t * 5.) * 0.07; m[n].p = V(ici.0 + sin(a) * r, 0.1, ici.1 + cos(a) * r); m[n].r.1 = a; let b = m.mat_de(n); m.regler(b, "opacity", &[loin * 0.9]); m.regler(b, "diffuse", &teinte(if fini { "#ff8fc0" } else { "#ffd257" })); }
+        if let Some(b) = self.maison.appel { let o = m.lu(b, "opacity")[0]; m.regler(b, "opacity", &[o + (if fini { 0.95 + sin(t * 5.) * 0.25 } else { 0.22 } - o) * k(6.)]); if let Some(q) = self.maison.panier { m[q].taille(1. + if fini { sin(t * 5.) * 0.045 } else { 0. }); } }
+        self.cadrer(dt); self.effets(dt);
+    }
+    /// biscuits qui tournent, jouets qui roulent, lattes qui plient, cartons qui tremblent
+    fn objets(&mut self) {
+        let (t, p, m, h) = (self.t, &self.p, &mut self.m, &self.maison);
+        for (i, b) in h.biscuits.iter().enumerate() { if p.mange[i] { continue; } let i = i as f64; m[b.k].p.1 = 0.3 + sin(t * 2.4 + i) * 0.07; m[b.k].r = V(0.55, t * 1.5 + i, 0.); m.regler(b.mat, "opacity", &[0.6 + sin(t * 3. + i) * 0.15]); }
+        for (j, o) in p.trucs.iter().zip(&h.jouets) { let g = &mut m[o.g]; g.vu = !j.casse; g.p = V(j.q.0, j.haut, j.q.1); g.r.1 = j.a; let s = sin(j.s * PI * 3.) * 0.22 * j.s; let e = if j.genre == "xylo" { 1.1 } else { 1.3 }; g.e = V(e * (1. + s), e * (1. - s), e * (1. + s)); m[o.o].r.0 = j.roule; let w = &mut m[o.ombre]; w.vu = !j.casse; w.p = V(j.q.0, 0.055, j.q.1); }
+        for (l, n) in p.lattes.iter().zip(&h.lattes) { let s = l.0; m[*n].p.1 = -sin(s * PI) * 0.02; m[*n].r = V(sin(s * 22.) * 0.035 * s, 0., cos(s * 19.) * 0.035 * s); }
+        let dedans = p.c.boite.filter(|_| p.cache()); for ((s, c), n) in p.cartons.iter().zip(&p.m.cartons).zip(&h.cartons) { let q = c.o.c(); let peur = dedans.is_some_and(|b| b.q == q) && (dist(p.ch.g.q, q) < 2.4 && p.ch.etat != Gueule::Dort || p.ro.iter().any(|r| dist(r.g.q, q) < 2.)); m[*n].r.2 = sin(s * 20.) * 0.1 * s + if peur { sin(t * 46.) * 0.025 } else { 0. }; m[*n].e.1 = 1. - sin(s * PI) * 0.12; }
+    }
+    fn cadrer(&mut self, dt: f64) {
+        let (t, a, p) = (self.t, self.cam.aspect, &self.p); let debout = a < 1.; let q = p.c.q; let b = if p.demo { if debout { Cadre { x: 5.02 + sin(t * 0.3) * 0.1, z: 3.7, p: V(4.95, 1.9, 9.9), ty: -0.1, f: 50. } } else { Cadre { x: 4.38 + sin(t * 0.3) * 0.12, z: 3.4, p: V(4.28 + sin(t * 0.22) * 0.2, 1.45, 7.55), ty: 0.98, f: 41. } } }
+        else { let (l, h) = (p.m.l, p.m.p); let mx = if debout { 4.1 } else { (l / 2.).min(7.5 * (a / 1.7).min(1.25)) }; let z = (h - if debout { 3.4 } else { 3.75 }).min(q.1 + if debout { 0.6 } else { 0.2 }).max(2.8); let x = if l > mx * 2. { borne(q.0, mx, l - mx) } else { l / 2. }; let d = if debout { 17.5 + (0.5 - a).max(0.) * 12. } else { 13.4 }; let (x, z, pr) = if p.scene.is_some() { (q.0, q.1, 0.72) } else { (x, z, 1.) }; Cadre { x, z, p: V(x, d * 0.84 * pr, z + d * 0.54 * pr), ty: 0., f: if debout { 44. } else { 40. } } };
+        let c = match self.cadre { None => b, Some(c) => { let (u, v) = (k(dt, 4.2), k(dt, 3.)); Cadre { x: mel(c.x, b.x, u), z: mel(c.z, b.z, u), p: c.p + (b.p - c.p) * u, ty: mel(c.ty, b.ty, u), f: mel(c.f, b.f, v) } } }; self.cadre = Some(c); self.cam.p = c.p; self.cam.vers(V(c.x, c.ty, c.z)); self.cam.fov = c.f;
+    }
+    /// ciel, lune, lampes les plus proches, signes, ondes de bruit et éclats
+    fn effets(&mut self, dt: f64) {
+        let (t, m, l) = (self.t, &mut self.m, &mut self.l); let c = self.cadre.unwrap(); let (x, z) = (c.x, c.z); for r in l.t { m.mettre(r, &[t]); } m.mettre(l.ici, &[x, 0., z]); for r in l.points { m.mettre(r, &[self.densite]); } m[l.ciel].p = V(x, 0., z); let (u, w) = ((x * 4.).round() / 4., (z * 4.).round() / 4.); m[l.lune].p = V(u - 7., 17., w + 7.); m[l.cible].p = V(u, 0., w);
+        let mut s: Vec<(Lampion, f64)> = self.maison.sources.iter().map(|s| (*s, hypot(s.x - x, s.z - z))).collect(); s.sort_by(|a, b| a.1.total_cmp(&b.1)); let lim = s.get(l.lampes.len()).map_or(99., |s| s.1); for (i, n) in l.lampes.iter().enumerate() { let o = &mut m[*n]; let Some((s, d)) = s.get(i) else { o.lampe.as_mut().unwrap().force = 0.; continue }; o.p = V(s.x, s.y, s.z); let a = o.lampe.as_mut().unwrap(); a.couleur = s.c; a.force = 10.5 * s.k * doux(lim, lim - 2.5, *d) * (1. + sin(t * 3. + s.x) * 0.03); }
+        for s in l.signes.iter_mut().filter(|s| s.vif) { s.t += dt; let u = s.t / s.v.duree; if u >= 1. { s.vif = false; m[s.n].vu = false; continue; } s.x += s.v.vx * dt; let o = &mut m[s.n]; o.p.0 = s.x + sin(s.t * 4.) * s.v.zig; o.p.1 += s.v.vy * dt * (1. - u * 0.5); o.taille(s.v.taille * (u * 7.).min(1.) * (1. + 0.25 * (1. - (u * 7. - 1.).abs()).max(0.))); m.regler(s.mat, "opacity", &[((1. - u) * 3.).min(1.)]); }
+        for (n, mat, o) in &mut l.ondes { if o.t >= 1. { continue; } o.t += dt * 1.7; let u = 1. - pow((1. - o.t).max(0.), 2.4); m[*n].taille((0.2 + o.r * u).max(0.01)); m[*n].vu = o.t < 1.; m.regler(*mat, "opacity", &[(1. - o.t).max(0.) * o.a]); }
+        for (i, g) in l.g.iter_mut().enumerate() { let vif = g.t < g.d; g.t += dt; let u = g.t / g.d; if u < 1. { g.v[1] -= g.g * dt; g.p[0] += g.v[0] * dt; g.p[2] += g.v[2] * dt; g.p[1] = (g.p[1] + g.v[1] * dt).max(0.04); } if vif || t == dt { let s = if u < 1. { g.s * (1. - u * u) } else { 0. }; m.maille(l.grains).poser(i, &composer(g.p.into(), [0., 0., 0., 1.], V(s, s, s))); } }
+    }
+}
+impl Faisceau { fn dessiner(&self, m: &mut Monde, murs: &[Zone], q: P2, a: f64, ouvert: f64) { let (demi, portee) = self.vue; let f = m.forme_de(self.n); let n = f.attributs["b"].v.len() / 4 - 1; let d: Vec<(f64, f64, f64)> = (0..=n).map(|i| { let w = a + (i as f64 / n as f64 * 2. - 1.) * demi * ouvert; let (x, z) = (sin(w), cos(w)); let u = |v: f64| if v == 0. { 1e-9 } else { v }; (x, z, rayon(murs, q.0, q.1, u(x), u(z), portee)) }).collect(); for (p, (x, z, l)) in f.sommets("position").chunks_exact_mut(6).zip(&d) { p[0] = q.0 as f32; p[2] = q.1 as f32; p[3] = (q.0 + x * l) as f32; p[5] = (q.1 + z * l) as f32; } for (b, (_, _, l)) in f.sommets("b").chunks_exact_mut(4).zip(&d) { b[3] = (l / portee) as f32; } } }
+impl Regles for Chut {
+    /// `touches` : gauche 1, droite 2, haut 4, bas 8
+    fn avancer(&mut self, dt: f64, touches: u32, aspect: f64) { self.cam.aspect = aspect; if self.ecran == Ecran::Jeu { self.p.touches = touches; self.p.manette = self.manette; if self.auto { self.p.pilote(); } self.p.avancer(dt); self.raconter(); self.p.c.pose = (self.p.c.pose - dt).max(0.); } self.animer(dt); }
+    fn monde(&mut self) -> &mut Monde { &mut self.m }
+    fn image(&self) -> Image { let i = Image::nue(&self.m, self.scene, self.cam, 1.12, self.t); if self.leger { i } else { Image { eclat: 0.36, sat: 1.064, ombre: teinte("#1a1a4c"), ..i } } }
+    fn faits(&mut self) -> String { self.faits.json() }
+    /// écran (0 accueil, 1 jeu, 2 fin), secondes, nuit, score, vies, biscuits pris, biscuits en tout, bruit, humeur de la lune (0 dort, 1 ouvre un œil, 2 réveillée), à quel point on est vu, rideau (1 ouvert, 0 fermé, -1 absent) et son centre, danger, état du chien (0 à 4), alarme
+    fn tableau(&self) -> Vec<f64> { let p = &self.p; let e = if p.alarme > 0. || matches!(p.ch.etat, Gueule::Chasse | Gueule::Leve) { 2. } else if p.bruit > 0.5 || p.ch.eveil > 0.25 || p.ch.oeil > 0.5 { 1. } else { 0. }; let r = p.rideau.map_or(-1., |(t, ouvre)| if ouvre { b01((t - 0.1) / 0.55) } else { 1. - b01(t / 0.5) }); let v = self.cam.projeter(V(p.c.q.0, 0.5, p.c.q.1)); vec![self.ecran as u8 as f64, p.t, p.n as f64, p.score as f64, p.vies as f64, p.pris as f64, p.mange.len() as f64, p.bruit, e, p.vu, r, v.0, v.1, p.danger, p.ch.etat as u8 as f64, p.alarme] }
+}

@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const NATIF = join(dirname(fileURLToPath(import.meta.url)), '..'), TEMOIN = 'temoin-secret-9c41e7';
-const NOTES = 'fastlane/metadata/ios/fr-FR/release_notes.txt', XCODE = 'ios/App/App.xcodeproj/project.pbxproj';
+const NOTES = 'fastlane/metadata/ios/fr-FR/release_notes.txt', XCODE = 'ios/App/App.xcodeproj/project.pbxproj', XCODE_TV = 'tvos/LaRecre.xcodeproj/project.pbxproj';
 const NOMS = ['RECRE_ASC_KEY_ID', 'RECRE_ASC_ISSUER_ID', 'RECRE_ASC_KEY_PATH', 'RECRE_APPLE_TEAM_ID', 'RECRE_PLAY_JSON_PATH', 'RECRE_ANDROID_KEYSTORE_PATH', 'RECRE_ANDROID_KEYSTORE_PASSWORD', 'RECRE_ANDROID_KEY_ALIAS', 'RECRE_ANDROID_KEY_PASSWORD'];
 const FASTLANE = `#!/bin/bash
 echo "fastlane $*" >> "$JOURNAL"
@@ -23,7 +23,7 @@ function publie(args, { env = {}, sans = [], pendant, avant } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'publie-')), depot = join(base, 'depot'), natif = join(depot, 'natif'), journal = join(base, 'journal');
   const git = (...a) => spawnSync('git', ['-c', 'user.name=essai', '-c', 'user.email=essai@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd: depot, encoding: 'utf8' });
   try {
-    for (const f of ['scripts', 'fastlane/metadata', 'package.json', XCODE]) { mkdirSync(dirname(join(natif, f)), { recursive: true }); cpSync(join(NATIF, f), join(natif, f), { recursive: true }); }
+    for (const f of ['scripts', 'fastlane/metadata', 'package.json', XCODE, XCODE_TV]) { mkdirSync(dirname(join(natif, f)), { recursive: true }); cpSync(join(NATIF, f), join(natif, f), { recursive: true }); }
     writeFileSync(join(natif, 'scripts/fastlane.sh'), FASTLANE);
     mkdirSync(join(depot, 'outils')); for (const o of ['verifier', 'embarquer']) writeFileSync(join(depot, `outils/${o}.mjs`), outil(o));
     mkdirSync(join(base, 'bin')); writeFileSync(join(base, 'bin/npx'), '#!/bin/bash\necho "npx $*" >> "$JOURNAL"\nif [ "${ECHEC:-}" = sync ]; then echo change >> package.json; fi\n', { mode: 0o755 });

@@ -91,7 +91,7 @@ public final class PafMoteur implements SurfaceHolder.Callback, Choreographer.Fr
   }
 
   private void fermer() { marche = false; demande = 0; if (jeu != 0) { Choreographer.getInstance().removeFrameCallback(this); fermer(jeu); jeu = 0; } surfacePrete = false; dernier = ""; }
-  private byte[] lire(String chemin) throws IOException { if (chemin.contains("..")) throw new IOException(chemin); try (InputStream i = fichiers.ouvrir(chemin)) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536]; for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n); return o.toByteArray(); } }
+  private byte[] lire(String chemin) throws IOException { if (chemin.contains("..")) throw new IOException(chemin); ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536]; for (String f : chemin.split("\\+")) /* un lieu, puis les animaux : mis bout à bout */ try (InputStream i = fichiers.ouvrir(f)) { for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n); } return o.toByteArray(); }
   private void repondre(int id, String v, String erreur) { js("PafNatif.repondre(" + id + "," + (v == null ? "null" : JSONObject.quote(v)) + "," + (erreur == null ? "null" : JSONObject.quote(erreur)) + ")"); }
   private void js(String t) { page.post(() -> page.evaluateJavascript(t, null)); }
 

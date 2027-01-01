@@ -1,0 +1,60 @@
+[package]
+name = "salon"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+# tous les jeux en Rust, derrière une seule porte : voir src/lib.rs
+[dependencies]
+scene-paf = { path = "../moteur" }
+houla = { path = "../houla" }
+zou = { path = "../zou" }
+plouf = { path = "../plouf" }
+patatras = { path = "../patatras" }
+# ceux dont le décor vient d'un relevé, sur le socle « vivant »
+vivant = { path = "../vivant" }
+pop = { path = "../pop" }
+hop = { path = "../hop" }
+splatch = { path = "../splatch" }
+oups = { path = "../oups" }
+ding = { path = "../ding" }
+gloups = { path = "../gloups" }
+fonce = { path = "../fonce" }
+chut = { path = "../chut" }
+badaboum = { path = "../badaboum" }
+ouf = { path = "../ouf" }
+tofu = { path = "../tofu" }
+vroum = { path = "../vroum" }
+dring = { path = "../dring" }
+but = { path = "../but" }
+tralala = { path = "../tralala" }
+miam = { path = "../miam" }
+bim = { path = "../bim" }
+boing = { path = "../boing" }
+scritch = { path = "../scritch" }
+cling = { path = "../cling" }
+psst = { path = "../psst" }
+dodo = { path = "../dodo" }
+ouste = { path = "../ouste" }
+pfiou = { path = "../pfiou" }
+toctoc = { path = "../toctoc" }
+clac = { path = "../clac" }
+froufrou = { path = "../froufrou" }
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
+pollster = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+# une panne devient une explication à l'écran, pas une fermeture (telephone::sans_casse)
+panic = "unwind"
+[profile.rapide]
+inherits = "release"
+lto = "off"
+codegen-units = 64
+incremental = true

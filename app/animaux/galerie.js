@@ -89,6 +89,6 @@ export async function lancer(racine, depart, { versAccueil, versImage } = {}) {
   await photo.decode().catch(() => { });
   try {
     const seul = await nouvelle('animaux.bin'), m = seul.j; C = JSON.parse(m.catalogue()); nouveau(m, C); if (!C.especes.includes(S.espece)) S.espece = C.especes[0]; if (C.especes.some(e => !NOMS[e])) { bande(); tailler(); } reglages(); prendre(seul); dessiner(0); await m.attendre(); if (m.perdue) throw new Error(m.perdue); photo.classList.add('cache'); toile.classList.remove('cache'); jouer('repos', Infinity); (racine.closest('#galerie') || racine).dataset.moteur = 'rust';
-  } catch (e) { console.warn('Galerie : moteur Rust indisponible, photos seules.', e); j = null; (racine.closest('#galerie') || racine).dataset.moteur = 'photos'; $('.g-loupe').remove(); $('.g-habiller').remove(); const a = E('button', '', 'Faire tourner'); a.type = 'button'; a.onclick = () => { location.href = ici('atelier.html'); }; $('.g-gestes').replaceChildren(a); }
+  } catch (e) { console.warn('Galerie : moteur Rust indisponible, photos seules.', e); j = null; (racine.closest('#galerie') || racine).dataset.moteur = 'photos'; $('.g-loupe').remove(); $('.g-habiller').remove(); $('.g-gestes').replaceChildren(); }
   return { choisir, tailler };
 }

@@ -48,6 +48,17 @@ npm test                             # les essais du script et des décisions
 - Les textes de la fiche ne partent pas tout seuls : seules les nouveautés suivent chaque version. Apple n'en prend pas pour une première version.
 - Les décisions (envoyer, sauter, refuser) sont dans `fastlane/publication.rb`, les voies dans `fastlane/Fastfile`, l'enchaînement et les contrôles dans `scripts/publie.sh`.
 
+### L'Apple TV
+
+La même fiche, le même identifiant, une autre plateforme. L'envoi se fait à la main, depuis un Mac ; `dev` et `main` n'envoient que l'iPhone, l'iPad et Android.
+
+```bash
+npm run fastlane -- ios tv_beta            # construit, signe et envoie sur TestFlight
+npm run fastlane -- ios tv_construit       # la même chose, sans rien envoyer
+```
+
+`tv_beta ipa:construction/tvos/LaRecreTV.ipa` envoie celle que `tv_construit` a laissée. Le numéro de build se calcule seul, au-dessus des derniers builds des deux plateformes. `salon:chemin/libsalon.a` reprend les jeux en Rust déjà construits, quand seul le Swift a changé. L'application : [tvos/LISEZMOI.md](tvos/LISEZMOI.md).
+
 ### Les clés
 
 Jamais dans le dépôt, ni dans une capture : le dépôt et les journaux de GitHub Actions sont publics. Sur un Mac, les fichiers et `cles.env` (lignes `NOM=valeur`, valeurs entre apostrophes) sont dans `~/.config/recre/`, en lecture pour soi seul (`chmod 600`).

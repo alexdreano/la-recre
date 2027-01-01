@@ -4,7 +4,7 @@ use crate::vue::*; use scene_paf::table::Table; use wasm_bindgen::prelude::*;
 fn non(e: impl std::fmt::Display) -> JsError { JsError::new(&e.to_string()) }
 #[wasm_bindgen]
 impl Jeu {
-    pub async fn ouvrir(toile: web_sys::HtmlCanvasElement, fichier: Vec<u8>) -> Result<Jeu, JsError> { let t = (toile.width(), toile.height()); let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let f = i.create_surface(wgpu::SurfaceTarget::Canvas(toile)).map_err(non)?; let (s, j) = crate::vue::ouvrir(&fichier, (js_sys::Math::random() * 1e9) as u64).map_err(non)?; Ok(Jeu(Table::ouvrir(&i, f, t, s, j).await.map_err(non)?)) }
+    pub async fn ouvrir(toile: web_sys::HtmlCanvasElement, fichier: Vec<u8>) -> Result<Jeu, JsError> { let t = (toile.width(), toile.height()); let i = scene_paf::instance(); let f = i.create_surface(wgpu::SurfaceTarget::Canvas(toile)).map_err(non)?; let (s, j) = crate::vue::ouvrir(&fichier, (js_sys::Math::random() * 1e9) as u64).map_err(non)?; Ok(Jeu(Table::ouvrir(&i, f, t, s, j).await.map_err(non)?)) }
     #[wasm_bindgen(getter)] pub fn perdue(&self) -> String { self.0.ecran.perdue() }
     #[wasm_bindgen(getter)] pub fn carte(&self) -> String { self.0.ecran.carte.clone() }
     pub fn tailler(&mut self, l: u32, h: u32) { self.0.ecran.tailler(l, h); }

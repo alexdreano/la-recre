@@ -1,0 +1,43 @@
+//! Oups : servir sans rien faire tomber. Repris de games/oups/jeu.js et musique.js.
+use crate::{cadre::*, son::*, timbres::*}; use vivant::Regles;
+const OUPS: u32 = 4; const AIRS: [(&str, f64); 3] = [("terrasse", 64. * 3. * 60. / 132.), ("bateau", 48. * 4. * 60. / 108.), ("neige", 48. * 4. * 60. / 138.)]; const TON: [f64; 3] = [65., 67., 62.]; /// les bruits suivent le ton du morceau : fa, sol, ré
+const GAMME: [f64; 10] = [0., 2., 4., 7., 9., 12., 14., 16., 19., 21.];
+struct Oups { p: oups::Oups, s: Timbres, d: Disque, ton: f64, t: Vec<f64>, frisson: f64, der: f64 }
+pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let p = oups::ouvrir(o, graine, false, 16. / 9.)?; let t = p.tableau(); let mut j = Oups { p, s: Timbres(c.son.clone()), d: Disque::nouveau(&c.son, "oups", &AIRS, 6.), ton: 65., t, frisson: 0., der: 0. }; j.lieu(); Ok((Decor::Monde(vec![]), Box::new(j))) }
+fn ton_record(c: &Cadre) -> String { if c.best > 0. { format!("Ton record : {}", nf(c.best)) } else { String::new() } }
+impl Oups {
+    fn lieu(&mut self) { self.t = self.p.tableau(); let i = self.t[4] as usize % 3; self.ton = TON[i]; self.d.air(AIRS[i].0); }
+    fn bruiter(&self, f: &Fait) { let (s, ton, t) = (&self.s, self.ton, |n: N| self.s.n(n)); use Filtre::*; let tri = Forme::Triangle; match f.nom.as_str() {
+        "commande" => { s.cloche(ton + 12., 0.14, 0., 1.1); s.cloche(ton + 16., 0.1, 0.13, 1.1); for i in 0..(f.n(0) as usize).min(3) { s.marimba(ton + [0., 4., 7.][i], 0.1, 0.3 + i as f64 * 0.16); } }
+        "pose" => match f.mot(0) { "melon" => { s.bois(170., 0.3, 0.); t(N { f: 120., vers: 70., dur: 0.12, vol: 0.22, ..N0 }); } "gateau" => { t(N { f: 150., vers: 85., dur: 0.13, vol: 0.26, ..N0 }); s.b(Grave, 700., 0., 0.05, 0.04, 0., 0.002); } _ => { t(N { f: 620., dur: 0.12, vol: 0.12, attaque: 0.003, lp: 1800., salle: true, ..N0 }); s.bois(300., 0.16, 0.); } },
+        "servi" => { let b = (f.n(0) as usize).saturating_sub(1).min(5); for (i, q) in [0, 2, 4].into_iter().enumerate() { let at = i as f64 * 0.085; s.marimba(ton + GAMME[(b + q).min(9)], 0.24, at); s.cloche(ton + 12. + GAMME[(b + q).min(7)], 0.06, at, 1.1); } }
+        "choc" => { t(N { f: 120., vers: 58., dur: 0.16, vol: (0.14 + f.n(0) * 0.07).min(0.42), ..N0 }); s.bois(210., 0.16, 0.); if f.oui(1) { t(N { f: 300., vers: 420., dur: 0.13, vol: 0.1, attaque: 0.02, lp: 1200., at: 0.08, ..N0 }); t(N { f: 400., vers: 260., dur: 0.2, vol: 0.1, attaque: 0.02, lp: 1200., at: 0.22, ..N0 }); } } "papier" => s.b(Bande, 900., 500., 0.16, 0.06, 0., 0.03),
+        "tinte" => { let w = (f.n(1) * 0.11).min(0.15); if f.mot(0) == "melon" { s.bois(200., w * 1.6, 0.); } else { t(N { f: s.hz(720., 860.), dur: 0.14, vol: w, attaque: 0.003, lp: 2000., salle: true, ..N0 }); s.bois(420., w * 0.6, 0.); } } "goutte" => { let f = s.hz(300., 480.); t(N { f, vers: f * 1.7, dur: 0.07, vol: 0.09, lp: 1400., ..N0 }); }
+        "derape" => { let (g, f) = (f.oui(0), f.n(1)); let v = 0.1 + 0.1 * f; t(N { f: if g { 720. } else { 430. }, vers: if g { 980. } else { 620. }, dur: 0.22, vol: v, attaque: 0.02, lp: 1500., salle: true, ..N0 }); t(N { f: if g { 940. } else { 600. }, vers: 250., dur: 0.5, vol: v, at: 0.2, attaque: 0.03, lp: 1300., salle: true, ..N0 }); for i in 0..3 { s.bois(s.hz(300., 420.), 0.1 * f, 0.08 + i as f64 * 0.11); } }
+        "clapote" => { t(N { f: s.hz(420., 520.), vers: 760., dur: 0.07, vol: 0.07, lp: 1500., ..N0 }); t(N { f: s.hz(360., 430.), vers: 620., dur: 0.06, vol: 0.05, at: 0.08, lp: 1500., ..N0 }); } "glisse" => t(N { f: 640., vers: 210., dur: 0.5, vol: 0.17, attaque: 0.03, lp: 1300., salle: true, ..N0 }),
+        "oups" => { let k = f.n(0) as usize; t(N { f: 110., vers: 46., dur: 0.3, vol: 0.5, ..N0 }); s.b(Grave, if k == 1 { 500. } else { 800. }, 240., 0.22, 0.2, 0., 0.002); if k == 0 { for i in 0..4 { t(N { f: s.hz(520., 800.), dur: 0.16, vol: 0.08, at: i as f64 * 0.06 + s.hz(0., 0.03), lp: 1700., salle: true, ..N0 }); } } for (i, n) in [ton - 5., ton - 6., ton - 12.].into_iter().enumerate() { t(N { f: midi(n), vers: midi(n - 0.8), forme: tri, dur: 0.3, vol: 0.22, at: 0.28 + i as f64 * 0.2, attaque: 0.025, lp: 800., salle: true }); } }
+        "vacille" => { t(N { f: midi(ton + 7.), vers: midi(ton + 12.), dur: 0.45, vol: 0.14, attaque: 0.05, lp: 1500., salle: true, ..N0 }); for i in 0..6 { s.bois(s.hz(380., 460.), 0.1, i as f64 * 0.07); } } "sauve" => { s.marimbas(&[ton + 7., ton + 12., ton + 16.], 0.2, 0.07, 0.); t(N { f: 300., vers: 190., dur: 0.35, vol: 0.08, at: 0.2, attaque: 0.08, lp: 900., ..N0 }); }
+        "cloche" => s.cloches(&[ton + 12., ton + 16., ton + 19., ton + 24.], 0.09, 0.1, 0., 1.1), "relais" => s.marimbas(&[ton + 9., ton + 14.], 0.13, 0.09, 0.),
+        "annonce" => match f.mot(0) { "leve" => { t(N { f: 190., vers: 260., forme: tri, dur: 0.2, vol: 0.12, attaque: 0.03, lp: 700., ..N0 }); t(N { f: 180., vers: 290., forme: tri, dur: 0.16, vol: 0.12, at: 0.24, attaque: 0.03, lp: 700., ..N0 }); } "petit" => for i in 0..3 { t(N { f: 230. - i as f64 * 20., vers: 120., dur: 0.1, vol: 0.2, at: i as f64 * 0.24, ..N0 }); }, "chariot" => s.cloches(&[ton + 19., ton + 19.], 0.05, 0.15, 0., 1.1), _ => s.marimbas(&[ton + 12., ton + 7.], 0.1, 0.12, 0.) }, _ => {} } }
+}
+impl Jeu for Oups {
+    fn image(&mut self) -> Image<'_> { Image::Vivant(&mut self.p) }
+    fn accueil(&mut self, c: &mut Cadre) -> Fiche { self.d.niveau(0.5); c.vue.capsules.clear(); Fiche { titre: "Oups".into(), lignes: vec!["Sers les plats sans rien faire tomber.".into(), "Un plat vacille ? Arrête-toi !".into()], gestes: vec![geste("manche", "marcher"), geste("a", "lever le plateau")], record: ton_record(c), rangs: vec![vec![principal("jouer", "Jouer"), quitter()]], ..Fiche::default() } }
+    fn commencer(&mut self, _: &mut Cadre) { self.p.commencer(); self.lieu(); self.d.niveau(0.78); }
+    fn pause(&mut self, oui: bool, _: &mut Cadre) { self.p.pause(oui); self.d.niveau(if oui { 0. } else { 0.78 }); }
+    fn avancer(&mut self, dt: f64, k: &Commandes, aspect: f64, c: &mut Cadre) {
+        let joue = c.vue.phase == Phase::Jeu; let (x, y) = if joue { k.pousse() } else { (0., 0.) }; self.p.manche(x, y); self.p.fenetre(1920., 1080.); self.p.avancer(dt, if joue && (k.tient(Touche::A) || k.tient(Touche::B)) { 16 } else { 0 }, aspect); self.t = self.p.tableau();
+        for f in lire_faits(&self.p.faits()) { self.bruiter(&f); let ici = |i: usize| ((f.n(i) + 1.) / 2., (1. - f.n(i + 1)) / 2.); match f.nom.as_str() {
+            "lieu" => self.lieu(), "servi" => { let (x, y) = ici(2); c.envol(format!("+{:.0}", f.n(1)), x, y, f.n(1) >= 14., false); } "sauve" => { let (x, y) = ici(0); c.envol("Ouf !".into(), x, y, false, false); } "derape" if f.n(1) > 0.5 => { let (x, y) = ici(2); c.envol("Ouh là !".into(), x, y, false, false); } "oups" => { let (x, y) = ici(1); c.envol("Oups !".into(), x, y, true, true); } "mort" => { c.record(f.n(0)); self.d.niveau(0.); }
+            "bilan" => { let (score, n) = (f.n(0), f.n(1)); let neuf = score > c.avant; let g = if neuf { &[0., 4., 7., 12., 7., 12., 16., 19.][..] } else { &[12., 9., 7., 4., 0.] }; for (i, n) in g.iter().enumerate() { self.s.marimba(self.ton + n, 0.2, i as f64 * if neuf { 0.12 } else { 0.17 }); if neuf { self.s.cloche(self.ton + n + 12., 0.06, i as f64 * 0.12, 1.1); } }
+                c.vue.phase = Phase::Fin; c.taire(); c.fiche(Fiche { titre: nf(score), record: if neuf { "Nouveau record !".into() } else { ton_record(c) }, lignes: vec![format!("{} plat{} servi{}", nf(n), s(n), s(n))], rangs: vec![vec![principal("rejouer", "Rejouer"), quitter()]], ..Fiche::default() }); } _ => {} } }
+        if c.vue.phase == Phase::Jeu {
+            let t = &self.t; c.vue.capsules = vec![jauge("gauche", "cloche", OUPS.saturating_sub(t[1] as u32), OUPS), capsule("gauche", "sourire", String::new()).part(t[3]), capsule("droite", "piece", nf(t[0]))]; c.vue.etiquettes.clear();
+            if t[6] > 0. { let a = t[7]; let n = ((a / std::f64::consts::TAU * 8.).round() as i32).rem_euclid(8) as usize; c.vue.etiquettes.push(etiquette(["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][n], 0.5 + a.sin() * 0.3 / aspect, 0.5 - a.cos() * 0.3)); }
+            // quand un plat vacille, la vaisselle se met à trembler
+            self.frisson += (t[5] - self.frisson) * 0.2; let m = self.s.0.maintenant(); if self.frisson >= 0.22 && m - self.der > 0.075 { self.der = m; let n = (self.s.0.hasard() * 3.).floor() * 2.; self.s.n(N { f: midi(self.ton + 19. + n), dur: 0.06, vol: 0.035 + self.frisson * 0.05, attaque: 0.004, lp: 2200., ..N0 }); }
+        }
+    }
+    fn sortir(&mut self, c: &mut Cadre) { if c.vue.phase == Phase::Pause { c.record(self.t[0]); } }
+    fn robot(&mut self, a: f64) { self.p.robot(a); }
+}

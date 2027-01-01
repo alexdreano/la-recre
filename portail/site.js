@@ -7,7 +7,7 @@ import { creerFiche } from './fiche.js';
 import { creerTirage } from './tirage.js';
 import './theme.js';
 import { monterInstaller } from './installer.js';
-import { preparer } from './avance.js';
+import { preparer, preparerJeux } from './avance.js';
 
 const H = document.documentElement, racine = H.dataset.racine = new URL(H.dataset.racine || './', document.baseURI).pathname, page = H.dataset.page, P = await lireJeux(racine);
 let C = chiffresGardes(); const { carte, informer } = cartes(P, () => C, racine), fiche = creerFiche({ P, racine, chiffres: () => C }); creerTirage({ P, racine, fiche }); monterInstaller(racine);
@@ -59,6 +59,7 @@ if (page === 'perdu') trouver('perdu');
 
 /* ── Au chargement ── */
 let suite = null;
+if (page === 'accueil' || page === 'jeux') preparerJeux(P, racine);
 if (page === 'accueil') accueil(); else if (page === 'jeux') suite = monterListe({ P, chiffres: () => C, racine, surprise, carte, informer }); else if (page === 'carnet') { carnet(); addEventListener('secret', carnet); } else if (page === 'vie-privee') $('#effacer').onclick = e => { const b = e.target; if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Toucher encore pour tout effacer'; return; } toutEffacer(); b.textContent = 'C\'est effacé'; b.disabled = true; };
 else informer();
 if (page === 'accueil' || page === 'jeux') chiffres().then(c => { if (!c) return; C = c; page === 'accueil' ? accueil() : suite?.(); });

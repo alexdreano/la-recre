@@ -1,0 +1,37 @@
+//! Ding : un flipper dont le plateau est une fête foraine. Repris de games/ding/jeu.js et musique.js.
+use crate::{cadre::*, son::*, timbres::*}; use ding::Partie; use vivant::Regles;
+const AIRS: [(&str, f64); 2] = [("valse", 64. * 3. * 60. / 112.), ("fete", 48. * 3. * 60. / 156.)]; const GAMME: [f64; 9] = [62., 64., 66., 69., 71., 74., 76., 78., 81.];
+const BUTS: [(&str, &str); 5] = [("manege", "#ff86c8"), ("canard", "#ffd257"), ("boites", "#4db4ff"), ("rampe", "#3fe0bd"), ("roue", "#ff9540")];
+struct Ding { p: Partie, s: Timbres, d: Disque, t: Vec<f64>, tour: usize }
+pub fn ouvrir(o: &[u8], graine: u64, c: &mut Cadre) -> super::Ouvert { let mut p = ding::ouvrir(o, graine, false, 16. / 9.)?; p.fenetre(1080.); let t = p.tableau(); let mut d = Disque::nouveau(&c.son, "ding", &AIRS, 0.9); d.air("valse"); Ok((Decor::Monde(p.dessus()), Box::new(Ding { p, s: Timbres(c.son.clone()), d, t, tour: 0 }))) }
+fn ton_record(c: &Cadre) -> String { if c.best > 0. { format!("Ton record : {}", nf(c.best)) } else { String::new() } }
+impl Ding {
+    fn bruiter(&mut self, nom: &str, a: f64) { self.tour += 1; let tour = self.tour; let (s, t) = (&self.s, |n: N| self.s.n(n)); use Filtre::*; let tri = Forme::Triangle; let i = a as usize; match nom {
+        "batteur" => { s.bois(230., 0.3, 0.); s.b(Bande, 900., 0., 0.03, 0.07, 0., 0.002); } "lache" => s.bois(170., 0.1, 0.), "frappe" => s.bois(320., (a * 0.008).min(0.2), 0.), "mur" => s.bois(380., (a * 0.005).min(0.12), 0.), "borne" => s.marimba(74. + [0., 2., 4.][tour % 3], 0.07, 0.),
+        "bumper" => { s.marimba(GAMME[(tour * 2 + i) % 9], 0.3, 0.); t(N { f: 150., vers: 62., dur: 0.14, vol: 0.34, ..N0 }); } "fronde" => { t(N { f: 210., vers: 430., forme: tri, dur: 0.12, vol: 0.22, lp: 900., ..N0 }); s.marimba(66., 0.1, 0.); }
+        "canards" => { for at in [0., 0.15] { t(N { f: 330. + a * 24., vers: 235. + a * 18., forme: Forme::Scie, dur: 0.12, vol: 0.17, at, attaque: 0.014, lp: 950., ..N0 }); s.0.bruit(Bruit { filtre: Bande, f: 700., q: 4., dur: 0.08, vol: 0.03, at, ..BRUIT }); } s.b(Grave, 900., 260., 0.3, 0.1, 0.2, 0.03); }
+        "boites" => { for i in 0..6 { let at = i as f64 * 0.055 + s.hz(0., 0.025); let f = s.hz(420., 900.); t(N { f, dur: 0.13, vol: 0.12, at, lp: 1700., salle: true, ..N0 }); s.bois(f * 0.6, 0.1, at); } s.b(Bande, 1000., 600., 0.16, 0.06, 0.02, 0.002); } "lettre" => { s.cloche([74., 78., 81., 86.][i.min(3)], 0.13, 0., 1.1); s.marimba([62., 66., 69., 74.][i.min(3)], 0.14, 0.02); }
+        "tend" => s.bois(130. + a * 130., 0.12, 0.), "lance" => { s.b(Bande, 350., 1300., 0.4, 0.14, 0., 0.03); t(N { f: 130., vers: 380. + a * 200., forme: tri, dur: 0.24, vol: 0.24, lp: 900., ..N0 }); }
+        "rampe" => { for i in 0..10 { let i = i as f64; s.bois(240. + i * 16., 0.13, i * 0.075); } s.0.bruit(Bruit { filtre: Bande, f: 380., vers: 1300., q: 1.1, dur: 2.4, vol: 0.1, at: 0.6, attaque: 0.7, ..BRUIT }); s.marimbas(&[62., 66., 69., 74., 78., 81.], 0.13, 0.11, 0.8); s.marimbas(&[78., 74., 69., 66.], 0.1, 0.13, 1.7); } "roue" => s.cloches(&[62., 66., 69., 74., 78., 81., 86.], 0.1, 0.16, 0., 1.1),
+        "trampo" => { t(N { f: 150., vers: 480., dur: 0.26, vol: 0.34, ..N0 }); t(N { f: 300., vers: 720., forme: tri, dur: 0.2, vol: 0.08, at: 0.05, lp: 1100., ..N0 }); } "fini" => { let l = [62., 66., 69., 74., 78.]; s.marimbas(&l, 0.2, 0.09, 0.); s.cloches(&l.map(|n| n + 12.), 0.06, 0.09, 0., 1.1); } "pret" => { let l = [69., 74., 78., 74., 78., 81.]; s.marimbas(&l, 0.17, 0.13, 0.); s.cloches(&l, 0.07, 0.13, 0., 1.1); }
+        "fete" => { let l = [50., 57., 62., 66., 69., 74., 78., 81., 86.]; s.marimbas(&l, 0.2, 0.08, 0.); s.cloches(&l[4..], 0.1, 0.08, 0.32, 1.6); t(N { f: 98., vers: 55., dur: 0.8, vol: 0.4, salle: true, ..N0 }); } "gros" => { s.cloches(&[74., 78., 81., 86.], 0.13, 0.09, 0., 1.4); s.marimba(62., 0.22, 0.); } "record" => { let l = [62., 66., 69., 74., 69., 74., 78., 81., 86.]; s.marimbas(&l, 0.2, 0.13, 0.); s.cloches(&l, 0.07, 0.13, 0., 1.1); } "fin" => s.marimbas(&[69., 66., 64., 62.], 0.2, 0.2, 0.),
+        "fusee" => { t(N { f: 90., vers: 42., dur: 0.45, vol: 0.22, salle: true, ..N0 }); s.0.bruit(Bruit { filtre: Bande, f: 1300., vers: 420., dur: 0.9, vol: 0.06, attaque: 0.02, salle: true, ..BRUIT }); } "sauve" => s.marimbas(&[66., 69., 74.], 0.2, 0.1, 0.), "perdue" => for (i, n) in [69., 66., 62., 57.].into_iter().enumerate() { t(N { f: midi(n), vers: midi(n - 0.7), forme: tri, dur: 0.36, vol: 0.2, at: i as f64 * 0.2, attaque: 0.02, lp: 900., salle: true }); },
+        "billes" => { t(N { f: 880., dur: 0.09, vol: 0.12, attaque: 0.003, salle: true, ..N0 }); t(N { f: 1320., dur: 0.05, vol: 0.04, attaque: 0.003, ..N0 }); } _ => {} } }
+}
+impl Jeu for Ding {
+    fn image(&mut self) -> Image<'_> { Image::Vivant(&mut self.p) }
+    fn accueil(&mut self, c: &mut Cadre) -> Fiche { self.d.niveau(0.5); c.vue.capsules.clear(); Fiche { titre: "Ding".into(), lignes: vec!["Allume les quatre attractions,".into(), "puis vise la grande roue !".into()], gestes: vec![geste("cote", "les batteurs"), geste("a", "tenir puis relâcher : lancer la bille")], record: ton_record(c), rangs: vec![vec![principal("jouer", "Jouer"), quitter()]], ..Fiche::default() } }
+    fn commencer(&mut self, c: &mut Cadre) { self.p.record(c.best); self.p.commencer(); self.p.faits(); self.d.air("valse"); self.d.niveau(0.8); }
+    fn pause(&mut self, oui: bool, _: &mut Cadre) { self.p.pause(oui); self.d.niveau(if oui { 0. } else { 0.8 }); }
+    fn avancer(&mut self, dt: f64, k: &Commandes, aspect: f64, c: &mut Cadre) {
+        let mut t = 0; if c.vue.phase == Phase::Jeu { let [g, d, ..] = k.sens(); let b = |t: Touche| k.tient(t) || k.neuve(t); let attend = self.t[11] > 0.; t = (g || b(Touche::Gauche) || b(Touche::L)) as u32 | ((d || b(Touche::Droite) || b(Touche::R)) as u32) << 1 | (b(Touche::A) as u32) << 2; if !attend && t & 4 > 0 { t |= 3; } } // la bille partie, le clic bat des deux côtés
+        self.p.avancer(dt, t, aspect); self.t = self.p.tableau();
+        for f in lire_faits(&self.p.faits()) { match f.nom.as_str() {
+            "son" => self.bruiter(f.mot(0), f.n(1)), "musique" => { let fete = f.oui(0); self.d.air(if fete { "fete" } else { "valse" }); self.d.niveau(if fete { 0.85 } else { 0.8 }); } "mot" => match f.mot(0) { "mult" => c.gros(&format!("×{:.0}", f.n(1))), "roue" => c.gros("La grande roue !"), "fete" => c.gros("Trois billes !"), "ding" => c.gros("Ding !"), "sauve" => c.gros("Encore !"), _ => {} },
+            "points" => c.envol(nf(f.n(1)), (f.n(2) + 1.) / 2., (1. - f.n(3)) / 2., f.oui(4), false),
+            "fin" => { let (score, neuf) = (f.n(0), f.oui(1)); c.record(score); c.vue.phase = Phase::Fin; c.taire(); c.aide("", ""); self.d.niveau(0.); self.bruiter(if neuf { "record" } else { "fin" }, 0.); c.fiche(Fiche { titre: nf(score), record: if neuf { "Nouveau record !".into() } else { ton_record(c) }, rangs: vec![vec![principal("rejouer", "Rejouer"), quitter()]], ..Fiche::default() }); } _ => {} } }
+        if c.vue.phase == Phase::Jeu { let t = &self.t; c.vue.capsules = vec![jauge("gauche", "bille", t[2] as u32, 3), capsule("droite", "etoile", nf(t[1]))]; for (i, (n, co)) in BUTS.iter().enumerate() { c.vue.capsules.push(capsule("gauche", n, String::new()).part(t[3 + i]).teinte(co)); } if t[10] > 0. { c.aide("a", "Appuie, puis relâche !"); } else { c.aide("", ""); } }
+    }
+    fn sortir(&mut self, c: &mut Cadre) { if c.vue.phase == Phase::Pause { c.record(self.t[0]); } }
+    fn robot(&mut self, a: f64) { self.p.robot(a); }
+}

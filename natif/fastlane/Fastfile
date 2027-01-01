@@ -144,6 +144,32 @@ platform :ios do
     )
   end
 
+  # L'Apple TV : la même fiche et le même identifiant, une autre plateforme. À la main seulement : ni dev ni main ne l'envoient.
+  desc "Construit l'application Apple TV signée, sans l'envoyer. numero:N ; salon:chemin/libsalon.a reprend un salon déjà construit"
+  lane :tv_construit do |options|
+    acces = cle_apple
+    # au-dessus des derniers builds des deux plateformes, pour s'y retrouver ; Apple, lui, les compte à part
+    n = numero(options) { %w[ios appletvos].map { |p| latest_testflight_build_number(api_key: acces, app_identifier: ID, platform: p, initial_build_number: 0).to_i }.max + 1 }
+    # comme pour l'iPhone : archivée sans certificat, puis signée par Apple à l'export
+    projet = { project: File.join(NATIF, "tvos/LaRecre.xcodeproj"), scheme: "LaRecre", configuration: "Release", destination: "generic/platform=tvOS", archive_path: File.join(SORTIE, "tvos/LaRecre.xcarchive"), skip_profile_detection: true }
+    salon = options[:salon] ? " SALON_PRET=#{File.expand_path(options[:salon]).shellescape}" : ""
+    build_app(**projet, clean: true, skip_package_ipa: true, xcargs: "CURRENT_PROJECT_VERSION=#{n} CODE_SIGNING_ALLOWED=NO#{salon}")
+    app = Dir[File.join(projet[:archive_path], "Products/Applications/*.app")].first
+    sh("codesign", "--force", "--sign", "-", app)
+    build_app(
+      **projet, skip_build_archive: true, export_method: "app-store-connect",
+      output_directory: File.join(SORTIE, "tvos"), output_name: "LaRecreTV.ipa",
+      export_options: { signingStyle: "automatic", teamID: cle("RECRE_APPLE_TEAM_ID"), manageAppVersionAndBuildNumber: false },
+      export_xcargs: "-allowProvisioningUpdates -authenticationKeyPath #{fichier('RECRE_ASC_KEY_PATH').shellescape} -authenticationKeyID #{cle('RECRE_ASC_KEY_ID')} -authenticationKeyIssuerID #{cle('RECRE_ASC_ISSUER_ID')}"
+    )
+  end
+
+  desc "Construit l'application Apple TV et l'envoie sur TestFlight, aux testeurs internes. ipa:chemin envoie celle que tv_construit a laissée"
+  lane :tv_beta do |options|
+    ipa = options[:ipa] || tv_construit(options)
+    upload_to_testflight(api_key: cle_apple, app_identifier: ID, app_platform: "appletvos", ipa: ipa, skip_waiting_for_build_processing: true)
+  end
+
   desc "Soumet à Apple le dernier build TestFlight de la version, sans reconstruire ; en ligne dès sa validation"
   lane :production do |options|
     remplace = options[:remplace].to_s == "true"
