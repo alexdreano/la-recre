@@ -16,6 +16,8 @@ final class Commandes {
     private var clic: Touche?
     private(set) var manette = false
     var enPartie = false
+    /// le jeu se joue aux quatre directions : un clic au bord en est une, même en partie
+    var croix = false
 
     /// vrai si la pression est pour nous. Un clavier Bluetooth joue comme sur le site
     func presse(_ p: UIPress, _ bas: Bool) -> Bool {
@@ -40,6 +42,7 @@ final class Commandes {
     private func telecommande(_ g: GCMicroGamepad, _ t: inout Set<Touche>, _ x: inout Float, _ y: inout Float) {
         g.reportsAbsoluteDpadValues = true; g.allowsRotation = false; let (px, py) = (g.dpad.xAxis.value, -g.dpad.yAxis.value), pose = px != 0 || py != 0
         if pose || g.buttonA.isPressed { manette = false }; if g.buttonX.isPressed { t.insert(enPartie ? .b : .pause) }; if g.buttonMenu.isPressed { t.insert(.retour) }
+        if enPartie, croix { if g.buttonA.isPressed { if clic == nil { clic = hypot(px, py) > 0.4 ? Self.sens(px, py) : .a }; t.insert(clic!) } else { clic = nil }; depart = nil; return }
         if enPartie { if pose { (x, y) = Self.zone(px, py, 0.16, 0.8) }; if g.buttonA.isPressed { t.insert(.a) }; depart = nil; clic = nil; return }
         if g.buttonA.isPressed { if clic == nil { clic = hypot(px, py) > 0.72 && t.isDisjoint(with: [.a]) ? Self.sens(px, py) : .a }; t.insert(clic!); depart = nil; return }; clic = nil
         guard pose else { depart = nil; return }; guard let d = depart else { depart = (px, py); return }; let (dx, dy) = (px - d.0, py - d.1); if hypot(dx, dy) > 0.55 { pulsion = (Self.sens(dx, dy), 2); depart = (px, py) }

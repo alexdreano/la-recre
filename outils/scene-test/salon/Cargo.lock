@@ -51,6 +51,36 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
+name = "badaboum"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
+name = "bim"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "bit-set"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -81,10 +111,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "boing"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
+
+[[package]]
+name = "but"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
 
 [[package]]
 name = "bytemuck"
@@ -123,6 +183,21 @@ name = "cfg_aliases"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
+
+[[package]]
+name = "chut"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
 
 [[package]]
 name = "codespan-reporting"
@@ -166,6 +241,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
+name = "ding"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "dispatch2"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -182,6 +272,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61"
 dependencies = [
  "litrs",
+]
+
+[[package]]
+name = "dring"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]
@@ -216,6 +321,21 @@ name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
+name = "fonce"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
 
 [[package]]
 name = "futures-core"
@@ -299,6 +419,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 dependencies = [
  "foldhash",
+]
+
+[[package]]
+name = "hop"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]
@@ -423,6 +558,21 @@ name = "meshopt-rs"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3e1e0ce77ff0b408e7d8a822cc5181997309a3825b4e9bfe0b6a04fd9c92f05"
+
+[[package]]
+name = "miam"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
 
 [[package]]
 name = "miniz_oxide"
@@ -604,6 +754,36 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f59006ce1e204c30956638535b74d317bca99477b9356dfaec54c37f6f600ab"
 dependencies = [
  "num-traits",
+]
+
+[[package]]
+name = "ouf"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
+name = "oups"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]
@@ -806,8 +986,20 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 name = "salon"
 version = "0.1.0"
 dependencies = [
+ "badaboum",
+ "bim",
+ "boing",
+ "but",
+ "chut",
+ "ding",
+ "dring",
+ "fonce",
  "gloups",
+ "hop",
  "houla",
+ "miam",
+ "ouf",
+ "oups",
  "patatras",
  "plouf",
  "pollster",
@@ -815,7 +1007,11 @@ dependencies = [
  "scene-paf",
  "serde",
  "serde_json",
+ "splatch",
+ "tofu",
+ "tralala",
  "vivant",
+ "vroum",
  "wgpu",
  "zou",
 ]
@@ -930,6 +1126,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "splatch"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1005,12 +1216,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "tofu"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "tokio"
 version = "1.55.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a24fcb985fb3225094813ef0a31bf46ac93c9cae3c875f0930cf111b55c347ec"
 dependencies = [
  "pin-project-lite",
+]
+
+[[package]]
+name = "tralala"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]
@@ -1037,6 +1278,21 @@ dependencies = [
  "serde",
  "serde_json",
  "theatre",
+ "wgpu",
+]
+
+[[package]]
+name = "vroum"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
  "wgpu",
 ]
 

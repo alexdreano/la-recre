@@ -17,7 +17,23 @@ patatras = { path = "../patatras" }
 # ceux dont le décor vient d'un relevé, sur le socle « vivant »
 vivant = { path = "../vivant" }
 pop = { path = "../pop" }
+hop = { path = "../hop" }
+splatch = { path = "../splatch" }
+oups = { path = "../oups" }
+ding = { path = "../ding" }
 gloups = { path = "../gloups" }
+fonce = { path = "../fonce" }
+chut = { path = "../chut" }
+badaboum = { path = "../badaboum" }
+ouf = { path = "../ouf" }
+tofu = { path = "../tofu" }
+vroum = { path = "../vroum" }
+dring = { path = "../dring" }
+but = { path = "../but" }
+tralala = { path = "../tralala" }
+miam = { path = "../miam" }
+bim = { path = "../bim" }
+boing = { path = "../boing" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }

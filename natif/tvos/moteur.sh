@@ -23,10 +23,10 @@ for p in json.load(open(f"{racine}/projets.json", encoding="utf8")):
     if n not in noms: continue
     d = f"{racine}/games/{n}"; css = open(f"{d}/style.css", encoding="utf8").read(); encre = re.search(r"--ink:\s*(#[0-9a-fA-F]{6})", css)
     copie(f"{racine}/{p['image']}", f"{vers}/images/{n}.jpg")
-    for sous, fin in (("rust", ".bin"), ("musique", ".m4a")):
+    for sous, fin in (("rust", ".bin"), ("musique", ".m4a"), ("img", (".webp", ".jpg"))):
         if os.path.isdir(f"{d}/{sous}"):
             for f in sorted(os.listdir(f"{d}/{sous}")):
-                if f.endswith(fin) and not (n == "paf" and f == "animaux.bin"): copie(f"{d}/{sous}/{f}", f"{vers}/{n}/{sous}/{f}")  # animaux.bin de Paf ne sert qu'à la galerie
+                if f.endswith(fin) and not f.endswith("leger.bin") and not (n == "paf" and f == "animaux.bin"): copie(f"{d}/{sous}/{f}", f"{vers}/{n}/{sous}/{f}")  # animaux.bin de Paf ne sert qu'à la galerie
     prets.append({"nom": n, "titre": p["titre"], "texte": p["texte"], "couleur": p["couleur"], "encre": encre.group(1) if encre else "#17121f"})
 manque = set(noms) - {p["nom"] for p in prets}
 if manque: sys.exit(f"error: absents de projets.json : {', '.join(sorted(manque))}")
