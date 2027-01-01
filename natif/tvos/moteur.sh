@@ -27,6 +27,8 @@ for p in json.load(open(f"{racine}/projets.json", encoding="utf8")):
         if os.path.isdir(f"{d}/{sous}"):
             for f in sorted(os.listdir(f"{d}/{sous}")):
                 if f.endswith(fin) and not f.endswith("leger.bin") and not (n == "paf" and f == "animaux.bin"): copie(f"{d}/{sous}/{f}", f"{vers}/{n}/{sous}/{f}")  # animaux.bin de Paf ne sert qu'à la galerie
+    i = f"{racine}/natif/tvos/Images/{n}"  # dessinées pour le téléviseur seulement : le site les dessine lui-même
+    for f in sorted(os.listdir(i)) if os.path.isdir(i) else []: copie(f"{i}/{f}", f"{vers}/{n}/img/{f}")
     prets.append({"nom": n, "titre": p["titre"], "texte": p["texte"], "couleur": p["couleur"], "encre": encre.group(1) if encre else "#17121f"})
 manque = set(noms) - {p["nom"] for p in prets}
 if manque: sys.exit(f"error: absents de projets.json : {', '.join(sorted(manque))}")

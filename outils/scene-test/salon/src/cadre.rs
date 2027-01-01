@@ -38,10 +38,11 @@ pub fn quitter() -> Bouton { bouton("quitter", "La Récré") }
     #[serde(skip_serializing_if = "Option::is_none")] pub sur: Option<(u32, u32)>, /// une barre qui se remplit, de 0 à 1
     #[serde(skip_serializing_if = "Option::is_none")] pub part: Option<f64>, #[serde(skip_serializing_if = "String::is_empty")] pub sous: String, /// la couleur de l'icône et de la barre, si ce n'est pas la leur
     #[serde(skip_serializing_if = "String::is_empty")] pub teinte: String, /// comme `Bouton::image`, à la place de l'icône
-    #[serde(skip_serializing_if = "String::is_empty")] pub image: String }
+    #[serde(skip_serializing_if = "String::is_empty")] pub image: String, /// une rangée de petites images : l'ordre des tours
+    #[serde(skip_serializing_if = "Vec::is_empty")] pub images: Vec<String> }
 impl Capsule { pub fn image(mut self, i: &str) -> Capsule { self.image = i.into(); self } pub fn teinte(mut self, c: &str) -> Capsule { self.teinte = c.into(); self } pub fn part(mut self, v: f64) -> Capsule { self.part = Some((v.clamp(0., 1.) * 100.).round() / 100.); self } pub fn sous(mut self, t: &str) -> Capsule { self.sous = t.into(); self } }
-pub fn capsule(place: &'static str, icone: &'static str, texte: String) -> Capsule { Capsule { place, icone, texte, sur: None, part: None, sous: String::new(), teinte: String::new(), image: String::new() } }
-pub fn jauge(place: &'static str, icone: &'static str, n: u32, sur: u32) -> Capsule { Capsule { place, icone, texte: String::new(), sur: Some((n.min(sur), sur)), part: None, sous: String::new(), teinte: String::new(), image: String::new() } }
+pub fn capsule(place: &'static str, icone: &'static str, texte: String) -> Capsule { Capsule { place, icone, texte, sur: None, part: None, sous: String::new(), teinte: String::new(), image: String::new(), images: vec![] } }
+pub fn jauge(place: &'static str, icone: &'static str, n: u32, sur: u32) -> Capsule { Capsule { place, icone, texte: String::new(), sur: Some((n.min(sur), sur)), part: None, sous: String::new(), teinte: String::new(), image: String::new(), images: vec![] } }
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Mot { pub texte: String, pub gros: bool, /// change à chaque annonce, même si le texte est le même
     pub rang: u32 }
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Vue { pub phase: Phase, pub fiche: Option<Fiche>, pub capsules: Vec<Capsule>, pub mot: Option<Mot>, /// une aide, en bas de l'écran
@@ -51,9 +52,16 @@ pub fn jauge(place: &'static str, icone: &'static str, n: u32, sur: u32) -> Caps
     pub iris: bool, /// en partie, un clic au bord de la télécommande est une direction, pas l'action
     pub croix: bool, #[serde(skip_serializing_if = "Option::is_none")] pub jauge: Option<Jauge>, #[serde(skip_serializing_if = "Option::is_none")] pub carte: Option<Plan>, /// des contours posés sur l'image : là où un objet irait bien
     #[serde(skip_serializing_if = "Vec::is_empty")] pub contours: Vec<Contour>, /// des objets à prendre, en rangée en bas de l'écran
-    #[serde(skip_serializing_if = "Vec::is_empty")] pub etagere: Vec<Objet> }
+    #[serde(skip_serializing_if = "Vec::is_empty")] pub etagere: Vec<Objet>, /// un cercle qui se referme : il faut appuyer quand il touche le but
+    #[serde(skip_serializing_if = "Option::is_none")] pub anneau: Option<Anneau>, /// quelqu'un parle, en bas de l'écran
+    #[serde(skip_serializing_if = "Option::is_none")] pub dialogue: Option<Dialogue> }
+/// x et y de 0 à 1 ; `taille` : 1 quand il touche le but
+#[derive(Clone, PartialEq, Debug, Serialize)] pub struct Anneau { pub x: f64, pub y: f64, pub taille: f64, pub couleur: &'static str, pub texte: String }
+#[derive(Clone, PartialEq, Debug, Serialize)] pub struct Dialogue { pub image: String, pub nom: String, pub texte: String }
 /// un objet de l'étagère : son image, s'il est désigné, s'il est dans la main
-#[derive(Clone, PartialEq, Debug, Serialize)] pub struct Objet { pub image: String, pub vise: bool, pub pris: bool }
+#[derive(Clone, PartialEq, Debug, Serialize)] pub struct Objet { pub image: String, pub vise: bool, pub pris: bool, /// son prix, en dessous
+    #[serde(skip_serializing_if = "String::is_empty")] pub texte: String, #[serde(skip_serializing_if = "std::ops::Not::not")] pub ferme: bool }
+pub fn objet(image: String, vise: bool, pris: bool) -> Objet { Objet { image, vise, pris, texte: String::new(), ferme: false } }
 /// un contour fermé : x, y, x, y… de 0 à 1
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Contour { pub points: Vec<f64>, pub couleur: &'static str }
 /// une jauge debout près de l'action : la valeur, la zone qui convient et la zone parfaite, de 0 à 1 ; x et y de 0 à 1
@@ -73,8 +81,9 @@ impl Pas {
 #[derive(Clone, Copy, PartialEq, Debug, Serialize)] pub struct Main { pub x: f64, pub y: f64, pub tient: bool }
 /// un petit mot qui suit un objet de l'image : x et y de 0 à 1 ; `part` : une barre, de 0 à 1. Le jeu refait la liste à chaque image
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Etiquette { pub texte: String, pub x: f64, pub y: f64, pub couleur: String, #[serde(skip_serializing_if = "Option::is_none")] pub part: Option<f64>, /// une bulle : une image de `games/` ou une icône, en grand
-    #[serde(skip_serializing_if = "String::is_empty")] pub image: String, #[serde(skip_serializing_if = "String::is_empty")] pub icone: String }
-pub fn etiquette(texte: &str, x: f64, y: f64) -> Etiquette { let a = |v: f64| (v * 2000.).round() / 2000.; Etiquette { texte: texte.into(), x: a(x), y: a(y), couleur: String::new(), part: None, image: String::new(), icone: String::new() } }
+    #[serde(skip_serializing_if = "String::is_empty")] pub image: String, #[serde(skip_serializing_if = "String::is_empty")] pub icone: String, /// c'est elle qu'on vise
+    #[serde(skip_serializing_if = "std::ops::Not::not")] pub vise: bool }
+pub fn etiquette(texte: &str, x: f64, y: f64) -> Etiquette { let a = |v: f64| (v * 2000.).round() / 2000.; Etiquette { texte: texte.into(), x: a(x), y: a(y), couleur: String::new(), part: None, image: String::new(), icone: String::new(), vise: false } }
 /// Le doigt des jeux tactiles, mené au manche, à la croix ou au pouce. Il part doucement et accélère ; lâché près d'un `aimant`, il s'y pose
 #[derive(Clone, Copy, Debug)] pub struct Curseur { pub x: f64, pub y: f64, v: f64 }
 impl Default for Curseur { fn default() -> Curseur { Curseur { x: 0.5, y: 0.5, v: 0. } } }
@@ -98,7 +107,7 @@ pub struct Cadre { pub son: Son, pub vue: Vue, pub best: f64, /// le record d'av
 pub fn nf(v: f64) -> String { let s = format!("{:.0}", v.abs().round()); let mut o = String::new(); for (i, c) in s.chars().enumerate() { if i > 0 && (s.len() - i) % 3 == 0 { o.push('\u{a0}'); } o.push(c); } if v <= -0.5 { format!("-{o}") } else { o } }
 pub fn s(n: f64) -> &'static str { if n > 1. { "s" } else { "" } }
 impl Cadre {
-    pub fn nouveau(nom: &'static str, son: Son, garde: BTreeMap<String, String>) -> Cadre { let best = garde.get(&format!("{nom}:record")).and_then(|v| v.parse().ok()).filter(|v: &f64| v.is_finite()).unwrap_or(0.); Cadre { son, vue: Vue { phase: Phase::Accueil, fiche: None, capsules: vec![], mot: None, aide: String::new(), aide_geste: String::new(), envols: vec![], voile: None, main: None, etiquettes: vec![], iris: false, croix: false, jauge: None, carte: None, contours: vec![], etagere: vec![] }, best, avant: best, nom, garde, a_garder: vec![], mots: 0, reste: 0., fins: vec![], partir: false, lieu: String::new(), vers: None } }
+    pub fn nouveau(nom: &'static str, son: Son, garde: BTreeMap<String, String>) -> Cadre { let best = garde.get(&format!("{nom}:record")).and_then(|v| v.parse().ok()).filter(|v: &f64| v.is_finite()).unwrap_or(0.); Cadre { son, vue: Vue { phase: Phase::Accueil, fiche: None, capsules: vec![], mot: None, aide: String::new(), aide_geste: String::new(), envols: vec![], voile: None, main: None, etiquettes: vec![], iris: false, croix: false, jauge: None, carte: None, contours: vec![], etagere: vec![], anneau: None, dialogue: None }, best, avant: best, nom, garde, a_garder: vec![], mots: 0, reste: 0., fins: vec![], partir: false, lieu: String::new(), vers: None } }
     /// une valeur gardée, sous la même clé que sur le site
     pub fn lire(&self, cle: &str) -> Option<&str> { self.garde.get(cle).map(|s| s.as_str()) }
     pub fn ecrire(&mut self, cle: &str, v: String) { if self.garde.get(cle) != Some(&v) { self.garde.insert(cle.into(), v.clone()); self.a_garder.push((cle.into(), v)); } }
@@ -115,7 +124,7 @@ impl Cadre {
     pub fn mot(&mut self, t: &str) { self.annoncer(t, false, 1.3); }
     pub fn gros(&mut self, t: &str) { self.annoncer(t, true, 1.6); }
     pub fn annoncer(&mut self, t: &str, gros: bool, dure: f64) { self.mots += 1; self.reste = dure; self.vue.mot = Some(Mot { texte: t.into(), gros, rang: self.mots }); }
-    pub fn taire(&mut self) { self.vue.mot = None; self.vue.envols.clear(); self.fins.clear(); self.vue.voile = None; self.vue.etiquettes.clear(); self.vue.main = None; self.vue.carte = None; self.vue.jauge = None; self.vue.contours.clear(); self.vue.etagere.clear(); }
+    pub fn taire(&mut self) { self.vue.mot = None; self.vue.envols.clear(); self.fins.clear(); self.vue.voile = None; self.vue.etiquettes.clear(); self.vue.main = None; self.vue.carte = None; self.vue.jauge = None; self.vue.contours.clear(); self.vue.etagere.clear(); self.vue.anneau = None; self.vue.dialogue = None; }
     pub fn envol(&mut self, texte: String, x: f64, y: f64, gros: bool, alerte: bool) { self.mots += 1; if self.vue.envols.len() > 11 { self.vue.envols.remove(0); self.fins.remove(0); } self.vue.envols.push(Envol { texte, gros, alerte, x: x.clamp(0.06, 0.94), y: y.clamp(0.1, 0.92), rang: self.mots }); self.fins.push(1.); }
     /// arrondi : la vue ne change que si cela se voit
     pub fn voile(&mut self, couleur: &'static str, force: f64) { let f = (force.clamp(0., 1.) * 20.).round() / 20.; self.vue.voile = (f > 0.).then_some((couleur, f)); }
