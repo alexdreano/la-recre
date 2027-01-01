@@ -1,0 +1,17 @@
+{
+  "layers": [
+    {
+      "filename": "Lettre.imagestacklayer"
+    },
+    {
+      "filename": "Cube.imagestacklayer"
+    },
+    {
+      "filename": "Fond.imagestacklayer"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
