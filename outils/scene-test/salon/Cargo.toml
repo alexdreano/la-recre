@@ -31,6 +31,7 @@ vroum = { path = "../vroum" }
 dring = { path = "../dring" }
 but = { path = "../but" }
 tralala = { path = "../tralala" }
+miam = { path = "../miam" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }

@@ -3,8 +3,9 @@ import SwiftUI
 
 struct Bouton: Decodable, Equatable { let id, texte: String; let principal, choix, choisi: Bool; let etoiles: Int?; let icone, image, sous, couleur: String?; let ferme: Bool? }
 struct Bilan: Decodable, Equatable { let oui: Bool, texte: String; init(from d: Decoder) throws { var c = try d.unkeyedContainer(); oui = try c.decode(Bool.self); texte = try c.decode(String.self) } }
-struct Fiche: Decodable, Equatable { let titre: String, lignes: [String], gestes: [[String]], bilan: [Bilan], record: String, rangs: [[Bouton]], foyer: [Int] }
-struct Capsule_: Decodable, Equatable { let place, icone, texte: String; let sur: [Int]?; let part: Double?; let sous, teinte: String? }
+struct Fiche: Decodable, Equatable { let titre: String, lignes: [String], gestes: [[String]], bilan: [Bilan], record: String, images: [String]?, rangs: [[Bouton]], foyer: [Int] }
+struct Capsule_: Decodable, Equatable { let place, icone, texte: String; let sur: [Int]?; let part: Double?; let sous, teinte, image: String? }
+struct Jauge_: Decodable, Equatable { let v: Double, bien, parfait: [Double], x, y: Double }
 struct Mot: Decodable, Equatable { let texte: String, gros: Bool, rang: Int }
 struct Envol: Decodable, Equatable, Identifiable { let texte: String, gros, alerte: Bool, x, y: Double, rang: Int; var id: Int { rang } }
 struct Voile: Decodable, Equatable { let couleur: String, force: Double; init(from d: Decoder) throws { var c = try d.unkeyedContainer(); couleur = try c.decode(String.self); force = try c.decode(Double.self) } }
@@ -12,7 +13,7 @@ struct Point_: Decodable, Equatable { let x, y: Double, couleur: String, moi: Bo
 struct Plan: Decodable, Equatable { let tour: [Double], points: [Point_] }
 struct Main: Decodable, Equatable { let x, y: Double, tient: Bool }
 struct Etiquette: Decodable, Equatable { let texte: String, x, y: Double, couleur: String, part: Double? }
-struct Vue: Decodable, Equatable { let phase: String, fiche: Fiche?, capsules: [Capsule_], mot: Mot?, aide: String, aide_geste: String, envols: [Envol], voile: Voile?, main: Main?, etiquettes: [Etiquette]?, iris, croix: Bool, carte: Plan? }
+struct Vue: Decodable, Equatable { let phase: String, fiche: Fiche?, capsules: [Capsule_], mot: Mot?, aide: String, aide_geste: String, envols: [Envol], voile: Voile?, main: Main?, etiquettes: [Etiquette]?, iris, croix: Bool, jauge: Jauge_?, carte: Plan? }
 
 final class EtatJeu: ObservableObject {
     @Published var vue: Vue?
@@ -35,6 +36,7 @@ struct Surimpression: View {
                 if let m = v.mot { Text(m.texte).font(Lettres.jeu(m.gros ? 118 : 60, 900)).foregroundStyle(m.gros ? .white : Color(hexa: "#fff3b0")).shadow(color: encre.opacity(0.75), radius: 3, y: 3).shadow(color: encre.opacity(0.6), radius: 22, y: 6).multilineTextAlignment(.center).id(m.rang).transition(.scale(scale: 0.7).combined(with: .opacity)).frame(maxHeight: .infinity, alignment: .top).padding(.top, 210) }
                 if let f = v.fiche { FicheVue(f: f, encre: encre, vif: etat.jeu.couleur, manette: etat.manette).transition(.move(edge: .leading).combined(with: .opacity)) }
             }
+            if let v = etat.vue, etat.pret, let j = v.jauge, v.fiche == nil { JaugeVue(j: j, encre: encre) }
             if let v = etat.vue, etat.pret { IrisVue(ferme: v.iris, encre: encre); if let m = v.main, v.fiche == nil, !v.iris { Image(systemName: m.tient ? "hand.point.up.left.fill" : "hand.point.up.left").font(.system(size: 62, weight: .bold)).foregroundStyle(.white).shadow(color: encre, radius: 3).shadow(color: encre.opacity(0.7), radius: 12).scaleEffect(m.tient ? 0.86 : 1, anchor: .topLeading).animation(.easeOut(duration: 0.1), value: m.tient).position(x: m.x * 1920 + 24, y: m.y * 1080 + 30) } }
             if !etat.pret { attente.transition(.opacity) }
         }.frame(width: 1920, height: 1080).ignoresSafeArea()
@@ -53,6 +55,14 @@ struct Surimpression: View {
     @ViewBuilder private func aide(_ v: Vue) -> some View { if !v.aide.isEmpty { HStack(spacing: 18) { if !v.aide_geste.isEmpty { Signe(g: v.aide_geste, manette: etat.manette, encre: encre) }; Text(v.aide).font(Lettres.jeu(32, 700)) }.foregroundStyle(.white).padding(.horizontal, 30).padding(.vertical, 14).background(encre.opacity(0.72), in: Capsule()).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 60).transition(.opacity) } }
 }
 
+/// Une jauge debout : la zone qui convient, la zone parfaite, et le repère
+private struct JaugeVue: View {
+    let j: Jauge_, encre: Color
+    var body: some View {
+        let h: CGFloat = 260, zone = { (a: [Double], c: String) in Capsule().fill(Color(hexa: c)).frame(width: 30, height: max(6, h * (a[1] - a[0]))).offset(y: -h * a[0]) }
+        ZStack(alignment: .bottom) { Capsule().fill(encre.opacity(0.85)).frame(width: 46, height: h + 16).offset(y: 8); zone(j.bien, "#ffd35a"); zone(j.parfait, "#57d98a"); Capsule().fill(.white).frame(width: 62, height: 12).offset(y: -h * j.v + 6).shadow(radius: 4) }.position(x: min(1840, j.x * 1920), y: j.y * 1080)
+    }
+}
 /// Le tour et les karts, vus de haut
 private struct PlanVue: View {
     let p: Plan, encre: Color
@@ -83,6 +93,12 @@ struct ImageDeJeu: View {
     let nom: String, cote: CGFloat
     private static let garde = NSCache<NSString, UIImage>()
     var body: some View { if let i = Self.lire(nom) { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: cote * 1.8, maxHeight: cote).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)) } }
+    /// les photos que le jeu vient de prendre : [[clé, côté, points en hexadécimal]]
+    static func recevoir(_ t: String) {
+        guard let l = try? JSONSerialization.jsonObject(with: Data(t.utf8)) as? [[Any]] else { return }
+        for f in l { guard f.count == 3, let cle = f[0] as? String, let n = f[1] as? Int, let h = f[2] as? String else { continue }; var o = [UInt8](); o.reserveCapacity(n * n * 4); var haut: UInt8?; for c in h.utf8 { let v = c < 58 ? c - 48 : c - 87; if let a = haut { o.append(a << 4 | v); haut = nil } else { haut = v } }
+            guard o.count == n * n * 4, let p = CGDataProvider(data: Data(o) as CFData), let i = CGImage(width: n, height: n, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { continue }; garde.setObject(UIImage(cgImage: i), forKey: cle as NSString) }
+    }
     private static func lire(_ nom: String) -> UIImage? {
         if let i = garde.object(forKey: nom as NSString) { return i }; let p = nom.split(separator: "#"); guard let f = p.first, var i = UIImage(contentsOfFile: Jeu.dossier.appendingPathComponent(String(f)).path) else { return nil }
         if p.count > 1 { let n = p[1].split(separator: "/").compactMap { Int($0) }; if n.count == 3, n[1] > 0, n[2] > 0, let c = i.cgImage { let l = c.width / n[1], h = c.height / n[2]; if let d = c.cropping(to: CGRect(x: n[0] % n[1] * l, y: n[0] / n[1] * h, width: l, height: h)) { i = UIImage(cgImage: d) } } }
@@ -108,6 +124,7 @@ private struct CapsuleVue: View {
     var body: some View {
         let i = Self.icones[c.icone].map { ($0.0, c.teinte ?? $0.1) }
         HStack(spacing: 14) {
+            if let f = c.image { ImageDeJeu(nom: f, cote: c.place == "haut" ? 190 : 62) }
             if let s = c.sur, c.icone != "point" { ForEach(0..<s[1], id: \.self) { k in image(i).foregroundStyle(k < s[0] ? Color(hexa: i?.1 ?? "#ffffff") : .white.opacity(0.28)).scaleEffect(k < s[0] ? 1 : 0.82).animation(.spring(response: 0.4, dampingFraction: 0.5), value: s[0]) } }
             else { if i != nil { image(i).foregroundStyle(Color(hexa: i!.1)) }
                 VStack(alignment: .leading, spacing: 0) { if let t = c.sous, !t.isEmpty { Text(t).font(Lettres.jeu(23, 700)).opacity(0.85) }; if !c.texte.isEmpty { Text(c.texte).font(Lettres.jeu(48, 900)).contentTransition(.numericText()) } }
@@ -127,6 +144,7 @@ private struct FicheVue: View {
                 Text(f.titre).font(Lettres.jeu(108, 900)).foregroundStyle(vif)
                 if !f.lignes.isEmpty { VStack(alignment: .leading, spacing: 4) { ForEach(f.lignes, id: \.self) { Text($0).font(Lettres.jeu(36, 700)) } } }
                 if !f.bilan.isEmpty { VStack(alignment: .leading, spacing: 14) { ForEach(Array(f.bilan.enumerated()), id: \.offset) { _, b in HStack(spacing: 20) { Etoile(oui: b.oui, t: 48); Text(b.texte).font(Lettres.jeu(38, 800)) }.opacity(b.oui ? 1 : 0.6) } } }
+                if let l = f.images { HStack(spacing: 14) { ForEach(l, id: \.self) { ImageDeJeu(nom: $0, cote: l.count > 6 ? 110 : 150) } } }
                 if !f.gestes.isEmpty { VStack(alignment: .leading, spacing: 14) { ForEach(f.gestes.filter { manette || Signe.telecommande($0[0]) }, id: \.self) { g in HStack(spacing: 20) { Signe(g: g[0], manette: manette, encre: encre); Text(g[1]).font(Lettres.jeu(31, 600)) } } } }
                 if !f.record.isEmpty { Text(f.record).font(Lettres.jeu(32, 800)).foregroundStyle(vif) }
                 VStack(alignment: .leading, spacing: 20) { ForEach(Array(f.rangs.enumerated()), id: \.offset) { i, r in HStack(spacing: 20) { ForEach(Array(r.enumerated()), id: \.element.id) { j, b in BoutonVue(b: b, ici: f.foyer == [i, j], encre: encre, vif: vif) } } } }.padding(.top, 10)

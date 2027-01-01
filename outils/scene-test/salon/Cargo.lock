@@ -530,6 +530,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3e1e0ce77ff0b408e7d8a822cc5181997309a3825b4e9bfe0b6a04fd9c92f05"
 
 [[package]]
+name = "miam"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "miniz_oxide"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -950,6 +965,7 @@ dependencies = [
  "gloups",
  "hop",
  "houla",
+ "miam",
  "ouf",
  "oups",
  "patatras",

@@ -20,6 +20,7 @@ void salon_pause(Salon *p);
 bool salon_image(Salon *p, double dt);
 char *salon_vue(Salon *p);
 char *salon_garder(Salon *p);
+char *salon_photos(Salon *p);
 bool salon_parti(Salon *p);
 char *salon_perdue(Salon *p);
 char *salon_cadence(Salon *p);
