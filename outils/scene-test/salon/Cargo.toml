@@ -19,6 +19,8 @@ vivant = { path = "../vivant" }
 pop = { path = "../pop" }
 hop = { path = "../hop" }
 splatch = { path = "../splatch" }
+oups = { path = "../oups" }
+ding = { path = "../ding" }
 gloups = { path = "../gloups" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 pollster = "0.4"
