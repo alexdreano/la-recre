@@ -20,13 +20,16 @@ pub const BRUIT: Bruit = Bruit { f: 2000., vers: 0., filtre: Filtre::Aigu, q: 0.
 /// des échantillons, une ou deux voies entrelacées
 pub struct Bande { pub taux: f64, pub voies: usize, pub v: Vec<f32> }
 impl Bande {
+    /// décalage de décodage : un « top » est gravé à un dixième de seconde du début de certaines bandes
+    pub fn decalage(&self) -> f64 { let (mut m, mut o) = (0f32, 0); for (i, c) in self.v.chunks_exact(self.voies).take((self.taux * 0.3) as usize).enumerate() { if c[0].abs() > m { m = c[0].abs(); o = i; } } if m > 0.3 { o as f64 / self.taux - 0.1 } else { 0. } }
     fn long(&self) -> f64 { (self.v.len() / self.voies) as f64 }
     fn lire(&self, p: f64) -> (f32, f32) { let n = self.v.len() / self.voies; let i = p as usize; if i + 1 >= n { return (0., 0.); } let k = (p - i as f64) as f32; let l = |c: usize| { let a = self.v[i * self.voies + c]; a + (self.v[(i + 1) * self.voies + c] - a) * k }; let g = l(0); (g, if self.voies > 1 { l(1) } else { g }) }
 }
 /// la musique voulue : une bande, une boucle, un volume. `fondu` : secondes pour passer d'un morceau à l'autre
 #[derive(Clone)] struct Air { nom: String, bande: Option<Arc<Bande>>, /// une seconde bande, jouée avec la première, qui monte avec `Son::plein`
-    avec: Option<String>, plein: Option<Arc<Bande>>, debut: f64, long: f64, fondu: f64 }
-enum Ordre { Ton(Ton, f64), Bruit(Bruit, f64), Lire(Lecture), Relacher(f64, f64, u8), Air(Option<Air>), Niveau(f64), Plein(f64), Souffle(usize, Filtre, f64, f64, f64, f64), Ronfle([f64; 4]), Reglage(u8), Doux(bool), Vider }
+    avec: Option<String>, plein: Option<Arc<Bande>>, debut: f64, long: f64, fondu: f64, /// quand elle part, sur l'horloge du son ; et jouée une seule fois
+    t: f64, une: bool }
+enum Ordre { Ton(Ton, f64), Bruit(Bruit, f64), Lire(Lecture), Relacher(f64, f64, u8), Air(Option<Air>), Niveau(f64), Plein(f64, f64), Souffle(usize, Filtre, f64, f64, f64, f64), Ronfle([f64; 4]), Reglage(u8), Doux(bool), Vider }
 
 /// ce que tient un jeu
 #[derive(Clone)] pub struct Son { file: Arc<Mutex<Vec<Ordre>>>, temps: Arc<AtomicU64>, joue: Arc<AtomicBool>, taux: f64, des: Arc<Mutex<(u64, HashMap<(u32, u32), Arc<Bande>>)>>, bandes: Arc<Mutex<Bandes>> }
@@ -55,10 +58,12 @@ impl Son {
     /// joue ce fichier en boucle, dès qu'il est prêt
     pub fn air(&self, nom: &str, debut: f64, long: f64, fondu: f64) { self.airs(nom, None, debut, long, fondu); }
     /// le même, avec une seconde bande
-    pub fn airs(&self, nom: &str, avec: Option<&str>, debut: f64, long: f64, fondu: f64) { let a = { let mut b = self.bandes.lock().unwrap(); b.vouloir(nom); if let Some(q) = avec { b.vouloir(q); } let a = Air { nom: nom.into(), bande: b.pretes.get(nom).cloned(), avec: avec.map(|q| q.into()), plein: avec.and_then(|q| b.pretes.get(q).cloned()), debut, long, fondu }; b.air = Some(a.clone()); let (g, h) = (a.nom.clone(), a.avec.clone().unwrap_or_default()); if b.pretes.len() > 2 { b.pretes.retain(|n, _| *n == g || *n == h || !n.contains("/musique/") || n.contains("#")); b.demandees.retain(|n| *n == g || *n == h || n.contains('#')); } a }; self.dire(Ordre::Air(Some(a))); }
+    pub fn airs(&self, nom: &str, avec: Option<&str>, debut: f64, long: f64, fondu: f64) { let a = { let mut b = self.bandes.lock().unwrap(); b.vouloir(nom); if let Some(q) = avec { b.vouloir(q); } let a = Air { nom: nom.into(), bande: b.pretes.get(nom).cloned(), avec: avec.map(|q| q.into()), plein: avec.and_then(|q| b.pretes.get(q).cloned()), debut, long, fondu, t: 0., une: false }; b.air = Some(a.clone()); let (g, h) = (a.nom.clone(), a.avec.clone().unwrap_or_default()); if b.pretes.len() > 2 { b.pretes.retain(|n, _| *n == g || *n == h || !n.contains("/musique/") || n.contains("#")); b.demandees.retain(|n| *n == g || *n == h || n.contains('#')); } a }; self.dire(Ordre::Air(Some(a))); }
     pub fn silence(&self) { self.bandes.lock().unwrap().air = None; self.dire(Ordre::Air(None)); }
-    /// la part de la seconde bande, de 0 à 1
-    pub fn plein(&self, v: f64) { self.dire(Ordre::Plein(v)); }
+    /// la part de la seconde bande, de 0 à 1 ; `tau` : le temps pour y venir
+    pub fn plein(&self, v: f64) { self.dire(Ordre::Plein(v, 1.6)); } pub fn plein_en(&self, v: f64, tau: f64) { self.dire(Ordre::Plein(v, tau)); }
+    /// joue une bande déjà prête une seule fois, à partir de la seconde `debut`, à l'instant `t` exactement : la musique d'un jeu de rythme. Faux si elle n'est pas prête
+    pub fn caler(&self, nom: &str, avec: Option<&str>, debut: f64, t: f64) -> bool { let a = { let mut b = self.bandes.lock().unwrap(); let Some(bande) = b.pretes.get(nom).cloned() else { return false }; let plein = avec.and_then(|q| b.pretes.get(q).cloned()); b.air = None; Air { nom: format!("{nom}@{t}"), bande: Some(bande), avec: None, plein, debut, long: 1e9, fondu: 0.1, t, une: true } }; self.dire(Ordre::Air(Some(a))); true }
     /// volume de la musique enregistrée
     pub fn niveau(&self, v: f64) { self.dire(Ordre::Niveau(v)); }
     /// demande un enregistrement à garder ; `#` devant son nom : il ne sera pas jeté quand la musique change
@@ -88,7 +93,7 @@ struct Note { l: Lecture, p: f64, g: f64, grave: Tamis, fin: u64, lache: f64, t:
 struct Fil { f: Filtre, freq: [f64; 2], q: f64, vol: [f64; 2], tau: f64, tamis: Tamis, i: usize }
 /// scie, carré une octave plus bas, triangle une quinte plus haut, derrière un filtre grave
 struct Ronfle { ph: [f64; 3], de: [f64; 3], vers: [f64; 4], tamis: Tamis }
-struct Piste { a: Air, p: f64, g: f64, but: f64, tau: f64, meurt: bool }
+struct Piste { part: u64, a: Air, p: f64, g: f64, but: f64, tau: f64, meurt: bool }
 /// la salle : huit retards qui se répondent, amortis dans l'aigu ; à peu près la réverbération de 1,8 seconde de son.js
 struct Salle { l: [Vec<f32>; 8], i: [usize; 8], bas: [f32; 8] }
 impl Salle {
@@ -96,11 +101,11 @@ impl Salle {
     fn passer(&mut self, g: f32, d: f32) -> (f32, f32) { let mut o = [0f32; 8]; for k in 0..8 { let v = self.l[k][self.i[k]]; self.bas[k] += (v - self.bas[k]) * 0.62; o[k] = self.bas[k]; } let s = o.iter().sum::<f32>() * 0.25; for k in 0..8 { let n = self.l[k].len(); let r = 0.001f32.powf(n as f32 / 48000. / 1.25); self.l[k][self.i[k]] = (o[k] - s) * r + if k % 2 == 0 { g } else { d }; self.i[k] = (self.i[k] + 1) % n; } ((o[0] + o[2] - o[4] + o[6]) * 0.5, (o[1] - o[3] + o[5] + o[7]) * 0.5) }
 }
 
-pub struct Orgue { sr: f64, n: u64, file: Arc<Mutex<Vec<Ordre>>>, temps: Arc<AtomicU64>, voix: Vec<Voix>, notes: Vec<Note>, pistes: Vec<Piste>, niveau: f64, plein: [f64; 2], fils: [Option<Fil>; 4], ronfle: Option<Ronfle>, bruit: Vec<f32>, salle: Salle, env: f64, porte: [f64; 2], maitre: [f64; 2], doux: [f64; 2] }
+pub struct Orgue { sr: f64, n: u64, file: Arc<Mutex<Vec<Ordre>>>, temps: Arc<AtomicU64>, voix: Vec<Voix>, notes: Vec<Note>, pistes: Vec<Piste>, niveau: f64, plein: [f64; 3], fils: [Option<Fil>; 4], ronfle: Option<Ronfle>, bruit: Vec<f32>, salle: Salle, env: f64, porte: [f64; 2], maitre: [f64; 2], doux: [f64; 2] }
 /// l'orgue pour l'appareil, le son pour les jeux
 pub fn ouvrir(taux: f64) -> (Orgue, Son) {
     let (file, temps) = (Arc::new(Mutex::new(vec![])), Arc::new(AtomicU64::new(0))); let mut g = 0x2545_f491_4f6c_dd1du64; let bruit = (0..(taux * 2.) as usize).map(|_| { g ^= g << 13; g ^= g >> 7; g ^= g << 17; ((g >> 40) as f32 / (1u64 << 24) as f32) * 2. - 1. }).collect();
-    (Orgue { sr: taux, n: 0, file: file.clone(), temps: temps.clone(), voix: vec![], notes: vec![], pistes: vec![], niveau: 0.8, plein: [0.; 2], fils: [None, None, None, None], ronfle: None, bruit, salle: Salle::neuve(taux), env: 0., porte: [1.; 2], maitre: [0.8; 2], doux: [0.; 2] }, Son { file, temps, joue: Arc::new(AtomicBool::new(true)), taux, des: Arc::new(Mutex::new((g, HashMap::new()))), bandes: Default::default() })
+    (Orgue { sr: taux, n: 0, file: file.clone(), temps: temps.clone(), voix: vec![], notes: vec![], pistes: vec![], niveau: 0.8, plein: [0., 0., 1.6], fils: [None, None, None, None], ronfle: None, bruit, salle: Salle::neuve(taux), env: 0., porte: [1.; 2], maitre: [0.8; 2], doux: [0.; 2] }, Son { file, temps, joue: Arc::new(AtomicBool::new(true)), taux, des: Arc::new(Mutex::new((g, HashMap::new()))), bandes: Default::default() })
 }
 impl Son { pub fn permettre(&self, oui: bool) { self.joue.store(oui, Relaxed); } }
 impl Orgue {
@@ -112,9 +117,9 @@ impl Orgue {
             Ordre::Lire(l) => if self.notes.len() < 160 { let t = quand(l.t, self.n); let mut grave = Tamis::default(); if l.grave > 0. { grave.regler(Filtre::Grave, l.grave, 0.3, sr); } self.notes.push(Note { p: l.debut * l.bande.taux, g: l.vol, grave, fin: t + (l.tenue * sr) as u64, lache: l.lache, t, reste: l.long * l.bande.taux, l }); },
             Ordre::Relacher(t, lache, f) => { let t = quand(t, self.n); for v in &mut self.notes { if v.l.famille & f != 0 && v.t < t && v.fin > t { v.fin = t; v.lache = lache; } } }
             Ordre::Air(None) => for p in &mut self.pistes { p.meurt = true; p.but = 0.; p.tau = 0.15; },
-            Ordre::Air(Some(a)) => { if let Some(p) = self.pistes.iter_mut().find(|p| !p.meurt && p.a.nom == a.nom) { p.a.plein = a.plein; continue; } if a.bande.is_none() { continue; } for p in &mut self.pistes { p.meurt = true; p.but = 0.; p.tau = a.fondu / 4.; } let b = a.bande.as_ref().unwrap(); self.pistes.push(Piste { p: a.debut * b.taux, g: 0., but: self.niveau, tau: 0.5, meurt: false, a }); }
+            Ordre::Air(Some(a)) => { if let Some(p) = self.pistes.iter_mut().find(|p| !p.meurt && p.a.nom == a.nom) { p.a.plein = a.plein; continue; } if a.bande.is_none() { continue; } for p in &mut self.pistes { p.meurt = true; p.but = 0.; p.tau = a.fondu / 4.; } let b = a.bande.as_ref().unwrap(); let (part, tau) = if a.une { (quand(a.t, self.n), 0.01) } else { (0, 0.5) }; self.pistes.push(Piste { part, p: a.debut * b.taux, g: 0., but: self.niveau, tau, meurt: false, a }); }
             Ordre::Niveau(v) => if v != self.niveau { self.niveau = v; for p in self.pistes.iter_mut().filter(|p| !p.meurt) { p.but = v; p.tau = 0.33; } },
-            Ordre::Plein(v) => self.plein[1] = v,
+            Ordre::Plein(v, tau) => { self.plein[1] = v; self.plein[2] = tau; }
             Ordre::Souffle(k, f, fr, q, vol, tau) => { let Some(c) = self.fils.get_mut(k) else { continue }; match c { Some(c) => { c.f = f; c.freq[1] = fr; c.q = q; c.vol[1] = vol; c.tau = tau; } None if vol > 0. => *c = Some(Fil { f, freq: [fr; 2], q, vol: [0., vol], tau, tamis: Tamis::default(), i: k * 9973 }), None => {} } }
             Ordre::Ronfle(v) => match &mut self.ronfle { Some(r) => r.vers = v, None if v[1] > 0. => self.ronfle = Some(Ronfle { ph: [0.; 3], de: [v[0], 0., v[2]], vers: v, tamis: Tamis::default() }), None => {} },
             Ordre::Reglage(r) => { self.porte[1] = if r == 0 { 1. } else { 0. }; self.maitre[1] = if r == 2 { 0. } else { 0.8 }; }
@@ -137,8 +142,8 @@ impl Orgue {
         self.notes.retain(|v| v.g > 1e-5 && v.reste > 0.);
         for c in self.fils.iter_mut().flatten() { let k = 1. - (-1. / (c.tau.max(0.005) * sr)).exp(); for x in 0..l { c.vol[0] += (c.vol[1] - c.vol[0]) * k; c.freq[0] += (c.freq[1] - c.freq[0]) * k; if x % 16 == 0 { c.tamis.regler(c.f, c.freq[0], c.q, sr); } c.i = (c.i + 1) % self.bruit.len(); let o = c.tamis.passer(self.bruit[c.i] as f64) * c.vol[0] * 0.9; m[JEU][x][0] += o; m[JEU][x][1] += o; } }
         if let Some(r) = &mut self.ronfle { let k = 1. - (-1. / (r.vers[3].max(0.005) * sr)).exp(); for x in 0..l { for i in 0..3 { r.de[i] += (r.vers[i] - r.de[i]) * k; } if x % 16 == 0 { r.tamis.regler(Filtre::Grave, r.de[2], 1., sr); } for (p, m) in r.ph.iter_mut().zip([1., 0.5, 1.5]) { *p = (*p + r.de[0] * m / sr).fract(); } let [a, b, c] = r.ph; let o = (2. * a - 1.) * 0.3 + if b < 0.5 { 0.16 } else { -0.16 } + (1. - 4. * (c - 0.5).abs()) * 0.5; let o = r.tamis.passer(o) * r.de[1] * 0.9; m[JEU][x][0] += o; m[JEU][x][1] += o; } if r.vers[1] == 0. && r.de[1] < 1e-5 { self.ronfle = None; } }
-        for p in &mut self.pistes { let Some(b) = p.a.bande.clone() else { continue }; let pas = b.taux / sr; let fin = ((p.a.debut + p.a.long) * b.taux).min(b.long() - 1.); let k = 1. - (-1. / (p.tau.max(0.01) * sr)).exp(); for v in &mut m[PORTE][..l] { p.g += (p.but - p.g) * k; let (mut g, mut d) = b.lire(p.p); if let Some(q) = &p.a.plein { let (a, z) = q.lire(p.p); let k = self.plein[0] as f32; g += a * k; d += z * k; } v[0] += g as f64 * p.g * 0.5; v[1] += d as f64 * p.g * 0.5; p.p += pas; if p.p >= fin { p.p -= p.a.long * b.taux; } } }
-        self.plein[0] += (self.plein[1] - self.plein[0]) * (1. - (-(l as f64) / (1.6 * sr)).exp()); self.pistes.retain(|p| !p.meurt || p.g > 1e-4);
+        for p in &mut self.pistes { let Some(b) = p.a.bande.clone() else { continue }; let pas = b.taux / sr; let fin = ((p.a.debut + p.a.long) * b.taux).min(b.long() - 1.); let k = 1. - (-1. / (p.tau.max(0.01) * sr)).exp(); let depart = p.part.saturating_sub(n0).min(l as u64) as usize; for v in &mut m[PORTE][depart..l] { p.g += (p.but - p.g) * k; let (mut g, mut d) = b.lire(p.p); if let Some(q) = &p.a.plein { let (a, z) = q.lire(p.p); let k = self.plein[0] as f32; g += a * k; d += z * k; } v[0] += g as f64 * p.g * 0.5; v[1] += d as f64 * p.g * 0.5; p.p += pas; if p.p >= fin { if p.a.une { p.meurt = true; p.g = 0.; break; } p.p -= p.a.long * b.taux; } } }
+        self.plein[0] += (self.plein[1] - self.plein[0]) * (1. - (-(l as f64) / (self.plein[2].max(0.01) * sr)).exp()); self.pistes.retain(|p| !p.meurt || p.g > 1e-4);
         // la salle, les réglages, puis le compresseur : seuil −14 dB, genou de 30 dB, rapport 5, comme son.js
         let lent = 1. - (-1. / (0.03 * sr)).exp(); let (vite, relache) = (1. - (-1. / (0.003 * sr)).exp(), 1. - (-1. / (0.25 * sr)).exp());
         let courbe = |db: f64| { let g = 30.; let d = db + 14.; if d <= 0. { 0. } else if d < g { let p = 0.8 * d * d / (2. * g); -p } else { -(0.8 * (d - g / 2.)) } }; let plein = 10f64.powf(-courbe(0.) / 20. * 0.6);
@@ -183,6 +188,7 @@ impl Mesure {
     #[test] fn un_ton_sonne_puis_se_tait() { let (mut o, s) = ouvrir(48000.); s.ton(Ton { f: 440., dur: 0.2, ..TON }); let v = jouer(&mut o, 0.6); assert!(fort(&v[..6000]) > 0.02); assert!(fort(&v[20000..]) < 1e-4); let c = v[..4800].windows(2).filter(|w| w[0] < 0. && w[1] >= 0.).count(); assert!((42..=46).contains(&c), "{c}"); }
     #[test] fn rien_ne_sature_ni_ne_deraille() { let (mut o, s) = ouvrir(48000.); for i in 0..200 { s.ton(Ton { f: 100. + i as f64 * 9., forme: Forme::Scie, vol: 0.9, dur: 1., salle: true, ..TON }); s.bruit(Bruit { vol: 0.9, dur: 1., vers: 300., salle: true, ..BRUIT }); } s.souffle(0, Filtre::Bande, 400., 0.6, 0.5, 0.05); let v = jouer(&mut o, 4.); assert!(v.iter().all(|x| x.is_finite() && x.abs() <= 1.)); }
     #[test] fn le_moteur_tourne_puis_se_tait() { let (mut o, s) = ouvrir(48000.); s.ronfle(90., 0.08, 700., 0.05); let v = jouer(&mut o, 0.5); assert!(fort(&v[12000..]) > 1e-3); s.taire_souffles(); jouer(&mut o, 1.); assert!(fort(&jouer(&mut o, 0.2)) < 1e-4); }
+    #[test] fn une_bande_part_a_l_heure() { let (mut o, s) = ouvrir(48000.); let b = Bande { taux: 48000., voies: 1, v: vec![0.5; 48000] }; s.vouloir("a"); s.a_decoder(); assert!(!s.caler("a", None, 0., 0.5)); s.fournir("a", b); assert!(s.caler("a", None, 0.25, 0.5)); let v = jouer(&mut o, 2.); let de = v.iter().position(|x| x.abs() > 1e-4).unwrap() as f64 / 48000.; assert!((de - 0.5).abs() < 0.002, "{de}"); assert!(v[48000 * 13 / 10..].iter().all(|x| x.abs() < 1e-3)); }
     #[test] fn la_salle_s_eteint() { let (mut o, s) = ouvrir(48000.); s.ton(Ton { salle: true, ..TON }); jouer(&mut o, 0.3); let a = fort(&jouer(&mut o, 0.3)); assert!(a > 1e-4, "{a}"); jouer(&mut o, 2.5); assert!(fort(&jouer(&mut o, 0.3)) < a / 100.); }
     #[test] fn la_musique_boucle_et_change() { let (mut o, s) = ouvrir(48000.); let b = |v: f32| Bande { taux: 44100., voies: 2, v: vec![v; 44100 * 4] }; s.air("a", 0.5, 1., 1.6); assert_eq!(s.a_decoder(), ["a"]); s.fournir("a", b(0.4)); let v = jouer(&mut o, 5.); assert!(v[48000 * 4] > 0.05, "{}", v[48000 * 4]); s.silence(); assert!(fort(&jouer(&mut o, 3.)[48000 * 2..]) < 1e-3); }
     #[test] fn le_reglage_coupe_la_musique_seule() { let (mut o, s) = ouvrir(48000.); s.regler(1); jouer(&mut o, 0.5); s.ton(Ton { bus: Bus::Musique, ..TON }); assert!(fort(&jouer(&mut o, 0.2)) < 1e-4); s.ton(TON); assert!(fort(&jouer(&mut o, 0.2)) > 1e-3); }

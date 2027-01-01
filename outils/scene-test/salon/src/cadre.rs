@@ -46,7 +46,8 @@ pub fn jauge(place: &'static str, icone: &'static str, n: u32, sur: u32) -> Caps
     pub aide: String, pub aide_geste: String, pub envols: Vec<Envol>, /// une couleur qui gagne les bords, et sa force de 0 à 1
     #[serde(skip_serializing_if = "Option::is_none")] pub voile: Option<(&'static str, f64)>, /// la main qui montre, pour les jeux qu'on touche du doigt
     #[serde(skip_serializing_if = "Option::is_none")] pub main: Option<Main>, #[serde(skip_serializing_if = "Vec::is_empty")] pub etiquettes: Vec<Etiquette>, /// l'écran se ferme en rond, le temps de changer de lieu
-    pub iris: bool, #[serde(skip_serializing_if = "Option::is_none")] pub carte: Option<Plan> }
+    pub iris: bool, /// en partie, un clic au bord de la télécommande est une direction, pas l'action
+    pub croix: bool, #[serde(skip_serializing_if = "Option::is_none")] pub carte: Option<Plan> }
 /// une petite carte, en bas à droite : le tour (x, y, x, y… de 0 à 1) et ce qui y bouge
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Plan { pub tour: Vec<f64>, pub points: Vec<(f64, f64, &'static str, bool)> }
 /// x et y de 0 à 1, depuis le haut à gauche ; `tient` : le doigt est posé
@@ -77,7 +78,7 @@ pub struct Cadre { pub son: Son, pub vue: Vue, pub best: f64, /// le record d'av
 pub fn nf(v: f64) -> String { let s = format!("{:.0}", v.abs().round()); let mut o = String::new(); for (i, c) in s.chars().enumerate() { if i > 0 && (s.len() - i) % 3 == 0 { o.push('\u{a0}'); } o.push(c); } if v <= -0.5 { format!("-{o}") } else { o } }
 pub fn s(n: f64) -> &'static str { if n > 1. { "s" } else { "" } }
 impl Cadre {
-    pub fn nouveau(nom: &'static str, son: Son, garde: BTreeMap<String, String>) -> Cadre { let best = garde.get(&format!("{nom}:record")).and_then(|v| v.parse().ok()).filter(|v: &f64| v.is_finite()).unwrap_or(0.); Cadre { son, vue: Vue { phase: Phase::Accueil, fiche: None, capsules: vec![], mot: None, aide: String::new(), aide_geste: String::new(), envols: vec![], voile: None, main: None, etiquettes: vec![], iris: false, carte: None }, best, avant: best, nom, garde, a_garder: vec![], mots: 0, reste: 0., fins: vec![], partir: false, lieu: String::new(), vers: None } }
+    pub fn nouveau(nom: &'static str, son: Son, garde: BTreeMap<String, String>) -> Cadre { let best = garde.get(&format!("{nom}:record")).and_then(|v| v.parse().ok()).filter(|v: &f64| v.is_finite()).unwrap_or(0.); Cadre { son, vue: Vue { phase: Phase::Accueil, fiche: None, capsules: vec![], mot: None, aide: String::new(), aide_geste: String::new(), envols: vec![], voile: None, main: None, etiquettes: vec![], iris: false, croix: false, carte: None }, best, avant: best, nom, garde, a_garder: vec![], mots: 0, reste: 0., fins: vec![], partir: false, lieu: String::new(), vers: None } }
     /// une valeur gardée, sous la même clé que sur le site
     pub fn lire(&self, cle: &str) -> Option<&str> { self.garde.get(cle).map(|s| s.as_str()) }
     pub fn ecrire(&mut self, cle: &str, v: String) { if self.garde.get(cle) != Some(&v) { self.garde.insert(cle.into(), v.clone()); self.a_garder.push((cle.into(), v)); } }
@@ -177,7 +178,8 @@ impl Seance {
 }
 /// un fait de la partie : son nom, puis ses nombres (voir `Regles::faits`)
 pub struct Fait { pub nom: String, a: Vec<serde_json::Value> }
-impl Fait { pub fn n(&self, i: usize) -> f64 { self.a.get(i).and_then(|v| v.as_f64().or(v.as_bool().map(|b| b as u8 as f64))).unwrap_or(0.) } pub fn oui(&self, i: usize) -> bool { self.n(i) != 0. } pub fn mot(&self, i: usize) -> &str { self.a.get(i).and_then(|v| v.as_str()).unwrap_or("") } }
+impl Fait { /// combien de valeurs après le nom
+    pub fn len(&self) -> usize { self.a.len() } pub fn is_empty(&self) -> bool { self.a.is_empty() } pub fn n(&self, i: usize) -> f64 { self.a.get(i).and_then(|v| v.as_f64().or(v.as_bool().map(|b| b as u8 as f64))).unwrap_or(0.) } pub fn oui(&self, i: usize) -> bool { self.n(i) != 0. } pub fn mot(&self, i: usize) -> &str { self.a.get(i).and_then(|v| v.as_str()).unwrap_or("") } }
 pub fn faits(r: &dyn Regles) -> Vec<Fait> { lire_faits(&r.faits()) }
 pub fn lire_faits(t: &str) -> Vec<Fait> { serde_json::from_str::<Vec<Vec<serde_json::Value>>>(t).unwrap_or_default().into_iter().filter_map(|mut l| { if l.is_empty() { return None; } let nom = l.remove(0).as_str()?.to_string(); Some(Fait { nom, a: l }) }).collect() }
 /// un geste et ce qu'il fait

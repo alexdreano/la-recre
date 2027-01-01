@@ -58,7 +58,7 @@ final class EcranJeu: GCEventViewController {
         let systeme = GCController.controllers().isEmpty; if controllerUserInteractionEnabled != systeme { controllerUserInteractionEnabled = systeme }
         commandes.lire(p); if etat.manette != commandes.manette { etat.manette = commandes.manette }
         let bon = salon_image(p, dt); images += 1; Sono.commune.servir()
-        if let v = salon_vue(p) { etat.lire(prendre(v)); commandes.enPartie = etat.vue?.phase == "jeu" }
+        if let v = salon_vue(p) { etat.lire(prendre(v)); commandes.enPartie = etat.vue?.phase == "jeu"; commandes.croix = etat.vue?.croix ?? false }
         if let g = salon_garder(p), let l = try? JSONSerialization.jsonObject(with: Data(prendre(g).utf8)) as? [[String]] { Garde.ecrire(l) }
         if !etat.pret, bon { withAnimation(.easeOut(duration: 0.4)) { etat.pret = true } }
         if images % 600 == 0 { print("salon : \(jeu.nom), \(prendre(salon_cadence(p)))") }
