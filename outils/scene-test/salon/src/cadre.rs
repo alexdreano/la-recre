@@ -85,8 +85,8 @@ impl Cadre {
     pub fn relire<T: serde::de::DeserializeOwned + Default>(&self, cle: &str) -> T { self.lire(cle).and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default() }
     /// le lieu déjà ouvert avec le jeu (« vent » pour vent-complet.bin) ; à dire dans `ouvrir`
     pub fn ici(&mut self, lieu: &str) { self.lieu = lieu.into(); }
-    /// va dans un autre lieu : l'écran se ferme, le relevé est lu, puis `Jeu::arriver` est appelé. Rien d'autre ne se passe entre-temps
-    pub fn aller(&mut self, lieu: &str) { if self.vers.is_none() && self.lieu != lieu { self.vers = Some(lieu.into()); self.vue.iris = true; } }
+    /// va dans un autre lieu : l'écran se ferme, le relevé est lu, puis `Jeu::arriver` est appelé. Rien d'autre ne se passe entre-temps. Faux si on y est déjà
+    pub fn aller(&mut self, lieu: &str) -> bool { if self.vers.is_none() && self.lieu != lieu { self.vers = Some(lieu.into()); self.vue.iris = true; } self.vers.is_some() }
     pub fn en_route(&self) -> bool { self.vers.is_some() }
     /// garde un record s'il est meilleur ; vrai si c'en est un nouveau
     pub fn record(&mut self, v: f64) -> bool { let v = v.round(); if v <= self.best { return false; } self.best = v; self.ecrire(&format!("{}:record", self.nom), format!("{v:.0}")); true }
@@ -139,7 +139,7 @@ impl Seance {
     /// À appeler avant chaque image : le lieu attendu, une fois l'écran fermé. `toile` : là où le jeu se dessine, s'il se dessine
     pub fn lieux(&mut self, toile: Option<&mut vivant::Toile>) -> Result<(), String> {
         if self.rideau < 0.4 { return Ok(()); } let Some(vers) = self.c.vers.clone() else { return Ok(()) }; let c = format!("{}/{vers}-complet.bin", self.dossier); let o = std::fs::read(&c).map_err(|e| format!("{c} : {e}"))?; self.jeu.quitter_lieu();
-        { let m = match self.jeu.image() { Image::Vivant(r) => r.monde(), Image::Monde { m, .. } => m, Image::Scene(_) => return Err("ce jeu n'a qu'un lieu".into()) }; let parti = m.oublier(&self.c.lieu); let mut l = &o[..]; match toile { Some(t) => { if let Some(p) = parti { t.oublier(&p); } while !l.is_empty() { l = m.joindre(l)?; } pollster::block_on(t.completer(m))?; } None => while !l.is_empty() { l = m.joindre(l)?; } } }
+        { let m = match self.jeu.image() { Image::Vivant(r) => r.monde(), Image::Monde { m, .. } => m, Image::Scene(_) => return Err("ce jeu n'a qu'un lieu".into()) }; let parti = m.oublier(&self.c.lieu); if !m.places_saines() { return Err("des places ont été rendues deux fois".into()); } let mut l = &o[..]; match toile { Some(t) => { if let Some(p) = parti { t.oublier(&p); } while !l.is_empty() { l = m.joindre(l)?; } pollster::block_on(t.completer(m))?; } None => while !l.is_empty() { l = m.joindre(l)?; } } }
         self.c.vers = None; self.c.lieu = vers.clone(); self.c.vue.iris = false; self.rideau = 0.; self.jeu.arriver(&vers, &mut self.c); Ok(())
     }
     pub fn touche(&mut self, t: Touche, bas: bool) { let b = 1 << t as u32; if bas { if self.k.tenues & b == 0 { self.k.neuves |= b; } self.k.tenues |= b; } else { self.k.tenues &= !b; self.k.attendre &= !b; } }
@@ -151,7 +151,7 @@ impl Seance {
     /// une partie, sans passer par la fiche : pour les essais
     pub fn lancer(&mut self) { if self.c.vue.phase != Phase::Jeu { self.commencer(); } }
     fn quitter(&mut self) { if !self.c.partir { self.jeu.sortir(&mut self.c); self.c.partir = true; self.c.son.taire_souffles(); self.c.son.silence(); } }
-    fn presser(&mut self, id: &str) { match id { "jouer" | "rejouer" | "recommencer" => self.commencer(), "reprendre" => self.reprendre(), "quitter" => self.quitter(), "accueil" => { self.c.vue.phase = Phase::Accueil; let f = self.jeu.accueil(&mut self.c); self.c.fiche(f); self.calme = 0.25; } _ => { let p = self.c.vue.phase; self.jeu.choix(id, &mut self.c); match (p, self.c.vue.phase) { (Phase::Pause, Phase::Jeu) => self.reprendre(), (Phase::Choix, Phase::Jeu) => { self.c.vue.fiche = None; self.k.attendre = self.k.tenues; } _ => {} } } } }
+    fn presser(&mut self, id: &str) { match id { "jouer" | "rejouer" | "recommencer" => self.commencer(), "reprendre" => self.reprendre(), "quitter" => self.quitter(), "accueil" => { self.c.vue.phase = Phase::Accueil; let f = self.jeu.accueil(&mut self.c); self.c.fiche(f); self.calme = 0.25; } _ => { let p = self.c.vue.phase; self.jeu.choix(id, &mut self.c); match (p, self.c.vue.phase) { (Phase::Pause, Phase::Jeu) => self.reprendre(), (Phase::Choix | Phase::Accueil | Phase::Fin, Phase::Jeu) => { self.c.vue.fiche = None; self.k.attendre = self.k.tenues; } _ => {} } } } }
     /// d'un bouton à l'autre ; un réglage se choisit dès qu'on passe dessus
     fn aller(&mut self, t: Touche) {
         let Some(f) = &mut self.c.vue.fiche else { return }; let (mut i, mut j) = f.foyer; let n = f.rangs.len(); let part = |j: usize, a: usize, b: usize| if a > 1 { ((j as f64 + 0.5) / a as f64 * b as f64) as usize } else { b / 2 }.min(b.saturating_sub(1));
