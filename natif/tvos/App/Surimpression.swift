@@ -12,9 +12,10 @@ struct Voile: Decodable, Equatable { let couleur: String, force: Double; init(fr
 struct Point_: Decodable, Equatable { let x, y: Double, couleur: String, moi: Bool; init(from d: Decoder) throws { var c = try d.unkeyedContainer(); x = try c.decode(Double.self); y = try c.decode(Double.self); couleur = try c.decode(String.self); moi = try c.decode(Bool.self) } }
 struct Plan: Decodable, Equatable { let tour: [Double], points: [Point_] }
 struct Main: Decodable, Equatable { let x, y: Double, tient: Bool }
-struct Etiquette: Decodable, Equatable { let texte: String, x, y: Double, couleur: String, part: Double? }
+struct Etiquette: Decodable, Equatable { let texte: String, x, y: Double, couleur: String, part: Double?, image, icone: String? }
+struct Objet: Decodable, Equatable { let image: String, vise, pris: Bool }
 struct Contour: Decodable, Equatable { let points: [Double], couleur: String }
-struct Vue: Decodable, Equatable { let phase: String, fiche: Fiche?, capsules: [Capsule_], mot: Mot?, aide: String, aide_geste: String, envols: [Envol], voile: Voile?, main: Main?, etiquettes: [Etiquette]?, iris, croix: Bool, jauge: Jauge_?, carte: Plan?, contours: [Contour]? }
+struct Vue: Decodable, Equatable { let phase: String, fiche: Fiche?, capsules: [Capsule_], mot: Mot?, aide: String, aide_geste: String, envols: [Envol], voile: Voile?, main: Main?, etiquettes: [Etiquette]?, iris, croix: Bool, jauge: Jauge_?, carte: Plan?, contours: [Contour]?, etagere: [Objet]? }
 
 final class EtatJeu: ObservableObject {
     @Published var vue: Vue?
@@ -33,6 +34,7 @@ struct Surimpression: View {
                 if let b = v.voile { RadialGradient(colors: [.clear, Color(hexa: b.couleur).opacity(b.force)], center: .center, startRadius: 620, endRadius: 1150).animation(.easeOut(duration: 0.15), value: b.force) }
                 if let l = v.contours { ContoursVue(l: l) }
                 if let l = v.etiquettes { ForEach(Array(l.enumerated()), id: \.offset) { _, e in EtiquetteVue(e: e, encre: encre) } }
+                if let l = v.etagere, v.fiche == nil { EtagereVue(l: l, encre: encre, vif: etat.jeu.couleur).transition(.move(edge: .bottom).combined(with: .opacity)) }
                 ForEach(v.envols) { EnvolVue(e: $0, encre: encre) }
                 if v.phase == "jeu" || v.phase == "choix" { tableau(v).transition(.move(edge: .top).combined(with: .opacity)); aide(v); if let p = v.carte { PlanVue(p: p, encre: encre).frame(width: 250, height: 250).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(.trailing, 80).padding(.bottom, 60) } }
                 if let m = v.mot { Text(m.texte).font(Lettres.jeu(m.gros ? 118 : 60, 900)).foregroundStyle(m.gros ? .white : Color(hexa: "#fff3b0")).shadow(color: encre.opacity(0.75), radius: 3, y: 3).shadow(color: encre.opacity(0.6), radius: 22, y: 6).multilineTextAlignment(.center).id(m.rang).transition(.scale(scale: 0.7).combined(with: .opacity)).frame(maxHeight: .infinity, alignment: .top).padding(.top, 210) }
@@ -91,10 +93,25 @@ private struct PlanVue: View {
 private struct EtiquetteVue: View {
     let e: Etiquette, encre: Color
     var body: some View {
+        if let i = e.image { bulle { ImageDeJeu(nom: i, cote: 104) } } else if let i = e.icone.flatMap({ CapsuleVue.icones[$0] }) { bulle { Image(systemName: i.0).font(.system(size: 62, weight: .bold)).foregroundStyle(Color(hexa: i.1)) } } else { mot }
+    }
+    /// ce que demande un personnage ; l'anneau se remplit quand on l'aide
+    private func bulle<C: View>(@ViewBuilder _ c: () -> C) -> some View {
+        c().frame(width: 150, height: 150).background(Color(hexa: "#fffaf0"), in: Circle()).overlay { Circle().trim(from: 0, to: e.part ?? 0).stroke(couleur, style: StrokeStyle(lineWidth: 12, lineCap: .round)).rotationEffect(.degrees(-90)) }.shadow(color: encre.opacity(0.35), radius: 12, y: 6).position(x: e.x * 1920, y: e.y * 1080)
+    }
+    private var mot: some View {
         VStack(spacing: 5) { if !e.texte.isEmpty { Text(e.texte).font(Lettres.jeu(27, 800)).foregroundStyle(.white) }; if let p = e.part { Capsule().fill(.black.opacity(0.4)).frame(width: 96, height: 13).overlay(alignment: .leading) { Capsule().fill(couleur).frame(width: max(13, 96 * p), height: 13) } } }
             .padding(.horizontal, 14).padding(.vertical, 7).background(encre.opacity(0.7), in: RoundedRectangle(cornerRadius: 16, style: .continuous)).position(x: e.x * 1920, y: e.y * 1080)
     }
     private var couleur: Color { Color(hexa: e.couleur.isEmpty ? "#8ff0a0" : e.couleur) }
+}
+/// Les objets à prendre, en bas de l'écran
+private struct EtagereVue: View {
+    let l: [Objet], encre: Color, vif: Color
+    var body: some View {
+        HStack(spacing: 14) { ForEach(Array(l.enumerated()), id: \.offset) { _, o in ImageDeJeu(nom: o.image, cote: 92).frame(width: 112, height: 112).background(o.vise || o.pris ? Color.white : .white.opacity(0.3), in: RoundedRectangle(cornerRadius: 30, style: .continuous)).overlay { if o.pris { RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(vif, lineWidth: 7) } }.scaleEffect(o.vise ? 1.16 : 1).animation(.spring(response: 0.28, dampingFraction: 0.6), value: o.vise) } }
+            .padding(14).background(encre.opacity(0.6), in: RoundedRectangle(cornerRadius: 42, style: .continuous)).position(x: 960, y: 1002)
+    }
 }
 /// L'écran qui se ferme en rond, puis se rouvre ailleurs
 private struct IrisVue: View {
@@ -133,7 +150,7 @@ private struct EnvolVue: View {
 /// Un compteur : une icône et un nombre, ou une rangée d'icônes pleines et vides
 private struct CapsuleVue: View {
     let c: Capsule_, encre: Color, vif: Color
-    private static let icones: [String: (String, String)] = ["coeur": ("heart.fill", "#ff5474"), "grelot": ("bell.fill", "#ffbf3a"), "fleur": ("camera.macro", "#ff8fb5"), "avion": ("paperplane.fill", "#ffffff"), "anneau": ("circle.dashed", "#ffe08a"), "feuille": ("leaf.fill", "#b9ee5c"), "planche": ("skateboard.fill", "#ff9a5c"), "etoile": ("star.fill", "#ffc93c"), "loin": ("figure.run", "#ffffff"), "vol": ("umbrella.fill", "#ff8fb0"), "melon": ("circle.lefthalf.filled", "#6fd05a"), "aimant": ("dot.radiowaves.left.and.right", "#ff6f7a"), "ressort": ("arrow.up.and.down", "#a8b4ff"), "bulles": ("bubble.fill", "#8fe0ff"), "chat": ("cat.fill", "#ffd83d"), "biscuit": ("circle.grid.2x2.fill", "#f0ad5c"), "lune": ("moon.fill", "#fff0b8"), "bruit": ("ear.fill", "#ffffff"), "reveil": ("eye.fill", "#ff5f7a"), "casque": ("shield.fill", "#ffd86a"), "couteau": ("fork.knife", "#e6f0f8"), "cube": ("cube.fill", "#fff6e6"), "place": ("flag.checkered", "#ffffff"), "tour": ("arrow.triangle.2.circlepath", "#8fe3ff"), "piment": ("flame.fill", "#ff4a3d"), "ballon": ("soccerball", "#ffffff"), "confiture": ("drop.fill", "#e8307a"), "protection": ("shield.lefthalf.filled", "#8fe3ff"), "sous": ("centsign.circle.fill", "#ffc24a"), "ravi": ("face.smiling.fill", "#ffb45c"), "maison": ("house.fill", "#ff7f6a"), "gant": ("hand.raised.fill", "#8fb4ff"), "flamme": ("flame.fill", "#ff8a2a"), "note": ("music.note", "#ffb92b"), "manche": ("circle.fill", "#ffe14d"), "coupe": ("trophy.fill", "#ffc83a"), "drapeau": ("flag.fill", "#ff5f4a"), "maillet": ("figure.golf", "#ffffff"), "joueur": ("person.fill", "#8fe3ff"), "elan": ("bolt.fill", "#ffc93c"), "tasse": ("cup.and.saucer.fill", "#ffffff"), "oeil": ("eye.fill", "#ffffff"), "cloche": ("bell.fill", "#ffb45c"), "sourire": ("face.smiling.fill", "#ffffff"), "piece": ("star.circle.fill", "#ffc24a"), "bille": ("circle.fill", "#e8eefc"), "manege": ("tent.fill", "#ff86c8"), "canard": ("bird.fill", "#ffd257"), "boites": ("shippingbox.fill", "#4db4ff"), "rampe": ("point.topleft.down.to.point.bottomright.curvepath.fill", "#3fe0bd"), "roue": ("circle.hexagongrid.fill", "#ff9540"), "pinceau": ("paintpalette.fill", "#ffffff"), "monde": ("globe.europe.africa.fill", "#8fd8ff"), "chrono": ("stopwatch.fill", "#ffffff"), "grande": ("star.circle.fill", "#ff6fc4"), "bulle": ("bubbles.and.sparkles.fill", "#f7a6c4"), "fruit": ("carrot.fill", "#ff9a5e"), "chenille": ("ladybug.fill", "#d5e86a"), "papillon": ("sparkles", "#ff9ad0")]
+    static let icones: [String: (String, String)] = ["bisou": ("heart.fill", "#ff6f8f"), "boutons": ("circle.grid.2x2.fill", "#e0a04a"), "couette": ("bed.double.fill", "#7a8cf0"), "lampes": ("lightbulb.slash.fill", "#e8a820"), "berce": ("arrow.left.arrow.right", "#7a6af0"), "caresse": ("hand.raised.fill", "#e09a68"), "coeur": ("heart.fill", "#ff5474"), "grelot": ("bell.fill", "#ffbf3a"), "fleur": ("camera.macro", "#ff8fb5"), "avion": ("paperplane.fill", "#ffffff"), "anneau": ("circle.dashed", "#ffe08a"), "feuille": ("leaf.fill", "#b9ee5c"), "planche": ("skateboard.fill", "#ff9a5c"), "etoile": ("star.fill", "#ffc93c"), "loin": ("figure.run", "#ffffff"), "vol": ("umbrella.fill", "#ff8fb0"), "melon": ("circle.lefthalf.filled", "#6fd05a"), "aimant": ("dot.radiowaves.left.and.right", "#ff6f7a"), "ressort": ("arrow.up.and.down", "#a8b4ff"), "bulles": ("bubble.fill", "#8fe0ff"), "chat": ("cat.fill", "#ffd83d"), "biscuit": ("circle.grid.2x2.fill", "#f0ad5c"), "lune": ("moon.fill", "#fff0b8"), "bruit": ("ear.fill", "#ffffff"), "reveil": ("eye.fill", "#ff5f7a"), "casque": ("shield.fill", "#ffd86a"), "couteau": ("fork.knife", "#e6f0f8"), "cube": ("cube.fill", "#fff6e6"), "place": ("flag.checkered", "#ffffff"), "tour": ("arrow.triangle.2.circlepath", "#8fe3ff"), "piment": ("flame.fill", "#ff4a3d"), "ballon": ("soccerball", "#ffffff"), "confiture": ("drop.fill", "#e8307a"), "protection": ("shield.lefthalf.filled", "#8fe3ff"), "sous": ("centsign.circle.fill", "#ffc24a"), "ravi": ("face.smiling.fill", "#ffb45c"), "maison": ("house.fill", "#ff7f6a"), "gant": ("hand.raised.fill", "#8fb4ff"), "flamme": ("flame.fill", "#ff8a2a"), "note": ("music.note", "#ffb92b"), "manche": ("circle.fill", "#ffe14d"), "coupe": ("trophy.fill", "#ffc83a"), "drapeau": ("flag.fill", "#ff5f4a"), "maillet": ("figure.golf", "#ffffff"), "joueur": ("person.fill", "#8fe3ff"), "elan": ("bolt.fill", "#ffc93c"), "tasse": ("cup.and.saucer.fill", "#ffffff"), "oeil": ("eye.fill", "#ffffff"), "cloche": ("bell.fill", "#ffb45c"), "sourire": ("face.smiling.fill", "#ffffff"), "piece": ("star.circle.fill", "#ffc24a"), "bille": ("circle.fill", "#e8eefc"), "manege": ("tent.fill", "#ff86c8"), "canard": ("bird.fill", "#ffd257"), "boites": ("shippingbox.fill", "#4db4ff"), "rampe": ("point.topleft.down.to.point.bottomright.curvepath.fill", "#3fe0bd"), "roue": ("circle.hexagongrid.fill", "#ff9540"), "pinceau": ("paintpalette.fill", "#ffffff"), "monde": ("globe.europe.africa.fill", "#8fd8ff"), "chrono": ("stopwatch.fill", "#ffffff"), "grande": ("star.circle.fill", "#ff6fc4"), "bulle": ("bubbles.and.sparkles.fill", "#f7a6c4"), "fruit": ("carrot.fill", "#ff9a5e"), "chenille": ("ladybug.fill", "#d5e86a"), "papillon": ("sparkles", "#ff9ad0")]
     var body: some View {
         let i = Self.icones[c.icone].map { ($0.0, c.teinte ?? $0.1) }
         HStack(spacing: 14) {

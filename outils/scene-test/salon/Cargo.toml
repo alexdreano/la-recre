@@ -37,6 +37,7 @@ boing = { path = "../boing" }
 scritch = { path = "../scritch" }
 cling = { path = "../cling" }
 psst = { path = "../psst" }
+dodo = { path = "../dodo" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
