@@ -70,7 +70,7 @@ salon! {
     salon_pause(p) { p.s.lacher(); p.s.pause(); }
     /// avance et dessine ; faux si l'écran n'était pas prêt ou si une panne arrête le jeu (`salon_perdue`)
     salon_image(p, dt: f64) -> bool { let (l, h) = p.ecran.taille(); let fige = p.s.c.vue.phase == Phase::Pause; if !fige && let Some(k) = p.r.image(dt) { let k = k * p.base; p.ecran.reduire(k); }
-        if let Err(e) = sans_casse(|| { p.s.avancer(dt, l as f64 / h as f64); Ok(()) }) { eprintln!("salon : {e}"); p.s.c.partir = true; return false; } if fige && p.s.c.vue.phase == Phase::Pause && !p.noir { return true; } p.noir = !p.ecran.dessiner(p.s.jeu.image()); !p.noir }
+        if let Err(e) = sans_casse(|| { p.s.avancer(dt, l as f64 / h as f64); Ok(()) }) { eprintln!("salon : {e}"); p.s.c.partir = true; return false; } if fige && p.s.c.vue.phase == Phase::Pause && !p.noir { return true; } match sans_casse(|| Ok(p.ecran.dessiner(p.s.jeu.image()))) { Ok(v) => p.noir = !v, Err(e) => { eprintln!("salon : {e}"); p.s.c.partir = true; return false; } } !p.noir }
     /// ce qu'il faut afficher par-dessus, en JSON (`cadre::Vue`), ou null si rien n'a changé
     salon_vue(p) -> *mut c_char { let v = serde_json::to_string(&p.s.c.vue).unwrap_or_default(); if v == p.vue { return ptr::null_mut(); } p.vue = v.clone(); texte(v) }
     /// ce qu'il faut garder, en JSON : [[clé, valeur]], ou null
