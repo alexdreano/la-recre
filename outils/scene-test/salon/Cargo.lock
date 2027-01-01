@@ -111,6 +111,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "boing"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -973,6 +988,7 @@ version = "0.1.0"
 dependencies = [
  "badaboum",
  "bim",
+ "boing",
  "but",
  "chut",
  "ding",
