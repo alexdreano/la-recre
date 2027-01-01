@@ -239,31 +239,21 @@ Tout nouveau jeu et toute refonte le suivent d'office. L'idée : **un monde mini
 
 ## Froufrou
 
-Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a sa propre interface et ne suit pas le contrat ci-dessus.
+Jeu d'habillage, à la souris et au doigt, en portrait comme en paysage : il a sa propre interface et ne suit pas le contrat ci-dessus. N'existe que dans le moteur Rust.
 
-| Fichier de `games/froufrou/js/` | Contenu |
+| Dossier | Contenu |
 |---|---|
-| `themes.js` | les 26 thèmes : noms, indices, couleurs |
-| `clothes.js`, `clothes2.js` | hauts, bas, robes et ensembles |
-| `homme.js`, `homme2.js` | articles propres à l'homme : hauts, bas et ensembles ; accessoires |
-| `catalog.js` | tous les articles ; qui porte quoi (`va`), noms et couleurs adaptés à l'homme (`nom`, `teintes`) |
-| `accessories.js`, `accessories2.js` | chaussures, bijoux, coiffes, lunettes, ailes et capes, gants et objets |
-| `body.js`, `visage.js`, `hair.js`, `doll.js` | corps (deux gabarits, `f` et `h`), visage dessiné par la matière (yeux, bouche, clignements), coiffures et barbes, assemblage, poses et réactions |
-| `materials.js`, `matiere.js`, `image.js` | tissus, peau et cheveux ; matières du décor et herbe ; rendu final : ombres douces, lointains flous, lueurs, couleurs |
-| `scenes*.js`, `decor.js`, `betes.js` | décors, éléments communs aux décors, petits animaux qui les habitent (table `BETES`) |
-| `game.js`, `audio.js`, `orchestre.js` | niveaux, notes, album, interface ; lecture de la musique et bruitages ; partition des six airs de `musique/*.m4a` (`LIEUX` dans `audio.js` dit quel air va avec quel thème) |
-| `thumbs.js`, `thumbs-h.js` | ordre des vignettes dans `img/vignettes.webp` (femme) et `img/vignettes-h.webp` (homme) |
+| `games/froufrou/js/` | la page : écrans, album, touches (`game.js`), dessin des motifs dans la palette (`motifs.js`), icônes, musique et bruitages (`audio.js` : `LIEUX` dit quel air va avec quel thème), partition des six airs (`orchestre.js`), ordre des vignettes de `img/vignettes.webp` et `img/vignettes-h.webp` (`thumbs.js`, `thumbs-h.js`) |
+| `games/froufrou/rust/` | le module, la poupée et ses matières (`commun.bin`), un fichier par décor (`noel.bin`), le même pour tous les appareils, un par vêtement, coiffure et barbe (`habits/`) : tous chargés seulement quand on les choisit |
+| `outils/scene-test/froufrou/src/` | niveaux, notes, retours en arrière et sauvegarde, sans affichage (`regles.rs`), corps et os (`corps.rs`), poses, humeurs, visage et habillage (`poupee.rs`), lecture des habits (`patron.rs`), vie et lumière des décors (`decors.rs`), tenues d'accueil (`vitrines.rs`), caméra et gestes (`vue.rs`), le tout assemblé (`lib.rs`), ce que voit la page (`web.rs`), essais (`essais.rs`) |
+| `outils/scene-test/froufrou/atelier/` | la garde-robe : thèmes (`themes.js`), vêtements (`clothes*.js`, `homme*.js`), accessoires (`accessories*.js`), coiffures (`hair.js`), corps (`body.js`), liste de tous les articles (`catalog.js`) |
 
-- `th: 'h2 a1'` dans un article : points rapportés par thème ; le code est le `k` de `themes.js` (`h` hiver, `va` Saint-Valentin).
-- Le choix Femme / Homme est à l'accueil ; Échap (ou la flèche retour) y ramène à tout moment. Chacun a son niveau et sa tenue : `S.m` dit qui joue, `S.alt` garde la partie de l'autre.
-- `gabarit('f' ou 'h')` change le corps actif (`MOD`) ; `new Doll(m)` l'appelle. Un vêtement doit donc lire `torsoA`, `J`… au moment où il est construit, jamais au chargement du module.
-- Un article sans `m` va aux deux, sauf ceux de la liste `FEMME` de `catalog.js` ; `m: 'h'` le réserve à l'homme. Garder au moins un article à 2 points par thème pour les hauts, les bas, les ensembles et les chaussures de l'homme.
-- Tout est disponible dès le départ, rien à débloquer.
-- Un article absent de `thumbs.js` est dessiné par le jeu. Si l'apparence d'un article change, vider la liste (`export default [];`) pour tout redessiner. `?test` puis `jeu.dbg.vignettes('f')` ou `('h')` rend une planche : `L` est la liste, `png` l'image (à passer en WebP).
-- Pour regarder de près : `jeu.dbg.vue({ m: 'h', decor: 'noel', tenue: { haut: 'pull', bas: 'jean' }, vue: 'visage', ry: .4 })` ; `vitrine: 1` met la tenue d'accueil du décor.
-- Un décor règle sa lumière dans ce qu'il renvoie (`key`, `hemi`, `rim`, `env`, et `eclat`, `sat`, `flou`, `expo` pour l'image finale). Les couleurs passent à l'écran une seule fois, à la fin, dans `image.js`.
-- Avec le moteur Rust, `index.html` remplace `vendor/three.min.js` par la bibliothèque commune (`commun/rendu/three.js`) ; `js/demarrer.js` branche le moteur avant le jeu.
-- Three.js est ici une version réduite, dans `vendor/` : une classe qui n'y est pas encore doit y être ajoutée en la reconstruisant.
+- **Ajouter ou changer un article** : le modifier dans `atelier/`, puis `node outils/scene-test/froufrou/atelier/coudre.mjs`, qui écrit `rust/habits/` et `src/catalogue.json`, et refaire le module (`node web/module.mjs froufrou ../../games/froufrou/rust`, dans `outils/scene-test/`). Sa vignette se peint à part, dans la planche : l'ajouter à la fin de `thumbs.js` ou `thumbs-h.js`.
+- `th: 'h2 a1'` dans un article : points rapportés par thème ; le code est le `k` de `themes.js` (`h` hiver, `va` Saint-Valentin). Un article sans `m` va aux deux, sauf ceux de la liste `FEMME` de `catalog.js` ; `m: 'h'` le réserve à l'homme. Garder au moins un article à 2 points par thème pour les hauts, les bas, les ensembles et les chaussures de l'homme.
+- Les décors viennent de la dernière version Three.js (« Froufrou : ce que son relevé nomme » dans l'historique) : pour en changer un, l'y refaire et relever de nouveau (`relever.mjs froufrou '' noel` pour un seul).
+- Le choix Femme / Homme est à l'accueil ; Échap (ou la flèche retour) y ramène à tout moment. Chacun a son niveau et sa tenue. Tout est disponible dès le départ, rien à débloquer.
+- `?test` : `jeu.dbg.vue({ m: 'h', decor: 'noel', tenue: { haut: 'pull', bas: 'jean' }, vue: 'visage', ry: .4 })` regarde de près (`vitrine: 1` : la tenue d'accueil du décor) ; `begin()` lance un niveau, `sim(secondes, adresse)` joue tout seul, `decor('noel')` change de décor, `finish()` termine, `arrete()` et `go()` figent et relancent l'affichage.
+- Dans `outils/scene-test/froufrou/` : `cargo test --profile rapide` après tout changement ; `DECOR=noel VUE='{"m":"h","vitrine":1}' cargo run --profile rapide -- photo dossier 2 1350 840` photographie sans navigateur.
 - Les sauvegardes gardent l'ancien nom (`girlz-v1`, base `girlz`) pour ne perdre ni niveau ni photo.
 
 ## Tester un changement

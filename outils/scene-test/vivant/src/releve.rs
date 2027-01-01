@@ -29,7 +29,14 @@ fn un() -> u32 { 1 }
 #[derive(Deserialize, Clone, Debug)] pub struct Squelette { pub noeuds: Vec<usize>, pub inverses: Nombres }
 #[derive(Deserialize, Clone, Debug)] pub struct Vue { #[serde(default)] pub fov: Option<f64>, pub pres: f64, pub loin: f64, pub p: [f64; 3], pub q: [f64; 4], #[serde(default)] pub aspect: Option<f64>, #[serde(default)] pub haut: Option<[f64; 4]>, #[serde(default)] pub zoom: Option<f64> }
 #[derive(Deserialize, Clone, Debug)] pub struct Tete { pub noeuds: Vec<Noeud>, pub formes: Vec<Forme>, pub matieres: Vec<Matiere>, pub images: Vec<Image>, pub programmes: Vec<Programme>, pub lignes: Vec<String>, pub partages: Vec<Partage>, pub scenes: HashMap<String, Scene>, pub noms: HashMap<String, i64>, pub mats: HashMap<String, Vec<usize>>, pub os: Vec<Squelette>, #[serde(default)] pub especes: Vec<Espece>, #[serde(default)] pub palettes: Vec<Nombres>, #[serde(default)] pub feuilles: Option<usize>, /// un relevé à part, pour un lieu : ses noms commencent par le sien
-    #[serde(default)] pub lieu: String, pub cameras: HashMap<String, Vue>, #[serde(default)] pub plus: serde_json::Value, #[serde(default)] pub textures: HashMap<String, Vec<i64>>, #[serde(default)] pub polices: HashMap<String, Lettres>, #[serde(default)] pub lointains: Option<Lointains>, #[serde(default)] pub poussieres: f64, pub blocs: Vec<(usize, usize)> }
+    #[serde(default)] pub lieu: String, pub cameras: HashMap<String, Vue>, #[serde(default)] pub plus: serde_json::Value, #[serde(default)] pub textures: HashMap<String, Vec<i64>>, #[serde(default)] pub polices: HashMap<String, Lettres>, #[serde(default)] pub lointains: Option<Lointains>, #[serde(default)] pub poussieres: f64, pub blocs: Vec<(usize, usize)>, /// un relevé commun : ce qu'il prête aux lieux ; un lieu : ce qu'il lui emprunte (voir ../partager.mjs)
+    #[serde(default)] pub prets: Option<Prets>, #[serde(default)] pub emprunts: Option<Emprunts> }
+/// à partir de quel bloc les siens ne servent qu'aux lieux, et des programmes écrits avec ses lignes
+#[derive(Deserialize, Clone, Debug)] pub struct Prets { pub blocs: usize, pub programmes: Vec<Programme> }
+/// pour chaque programme du lieu, son numéro parmi les prêts, ou -1 ; et ses blocs qui sont là-bas. Ses propres programmes comptent les lignes à la suite de celles du commun
+#[derive(Deserialize, Clone, Debug)] pub struct Emprunts { pub programmes: Vec<i64>, pub blocs: Vec<(usize, usize)> }
+/// ce qu'un relevé commun prête, gardé pour les lieux à venir
+pub struct Fonds { lignes: Vec<String>, blocs: Vec<Vec<u8>>, programmes: Vec<Programme> }
 #[derive(Deserialize, Clone, Debug)] pub struct Lettres { pub taille: f64, pub l: usize, pub h: usize, pub signes: HashMap<char, (usize, usize, f64)>, pub bloc: usize }
 /// pour un jeu sans image finale à lui : où le flou commence, s'installe et finit
 #[derive(Deserialize, Clone, Copy, Debug)] pub struct Lointains { pub net: f64, pub vite: f64, pub fond: f64, pub flou: f64 }
@@ -47,6 +54,14 @@ fn ouvrir(fichier: &[u8]) -> Result<(Vec<u8>, usize), String> {
 impl Releve {
     /// lit le premier relevé du fichier ; rend aussi ce qui suit : on peut en mettre plusieurs bout à bout
     pub fn lire(fichier: &[u8]) -> Result<(Releve, &[u8]), String> { let (octets, lus) = ouvrir(fichier)?; let n = u32::from_le_bytes(octets.get(..4).ok_or("relevé vide")?.try_into().unwrap()) as usize; let t: Tete = serde_json::from_slice(octets.get(4..4 + n).ok_or("relevé trop court")?).map_err(|e| format!("relevé : {e}"))?; if t.blocs.iter().any(|(o, l)| 4 + n + o + l > octets.len()) { return Err("relevé trop court".into()); } Ok((Releve { t, octets, debut: 4 + n }, &fichier[lus..])) }
+    pub fn fonds(&self) -> Option<Fonds> { let p = self.t.prets.as_ref()?; Some(Fonds { lignes: self.t.lignes.clone(), blocs: (p.blocs..self.t.blocs.len()).map(|i| self.bloc(i).to_vec()).collect(), programmes: p.programmes.clone() }) }
+    /// complète un lieu avec ce que son relevé commun lui prête
+    pub fn emprunter(&mut self, f: Option<&Fonds>) -> Result<(), String> {
+        let Some(e) = self.t.emprunts.take() else { return Ok(()) }; let non = || format!("{} : le relevé commun a changé, refaire les lieux", self.t.lieu); let f = f.ok_or_else(non)?;
+        for &(i, k) in &e.blocs { let b = f.blocs.get(k).ok_or_else(non)?; self.t.blocs[i] = (self.octets.len() - self.debut, b.len()); self.octets.extend(b); }
+        let mut siens = std::mem::take(&mut self.t.programmes).into_iter(); let l = e.programmes.iter().map(|&k| if k < 0 { siens.next() } else { f.programmes.get(k as usize).cloned() }.ok_or_else(non)).collect::<Result<Vec<_>, _>>()?; self.t.programmes = l;
+        let a = std::mem::take(&mut self.t.lignes); self.t.lignes = f.lignes.iter().cloned().chain(a).collect(); if self.t.programmes.iter().any(|p| p.vs.iter().chain(&p.fs).chain(&p.trous).any(|i| *i >= self.t.lignes.len())) { return Err(non()); } Ok(())
+    }
     pub fn bloc(&self, i: usize) -> &[u8] { let (o, l) = self.t.blocs[i]; &self.octets[self.debut + o..self.debut + o + l] }
     pub fn nombres(&self, a: &Nombres) -> Vec<f32> {
         let v = self.suite(a); if a.cartes { return v.chunks_exact(8).flat_map(coins).collect(); } if a.fois > 1 { return v.chunks_exact(a.pas).flat_map(|x| std::iter::repeat_n(x, a.fois).flatten().copied()).collect(); } v
