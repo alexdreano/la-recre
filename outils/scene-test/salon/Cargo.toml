@@ -18,6 +18,7 @@ patatras = { path = "../patatras" }
 vivant = { path = "../vivant" }
 pop = { path = "../pop" }
 hop = { path = "../hop" }
+splatch = { path = "../splatch" }
 gloups = { path = "../gloups" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 pollster = "0.4"

@@ -4,7 +4,7 @@ import SwiftUI
 struct Bouton: Decodable, Equatable { let id, texte: String; let principal, choix, choisi: Bool; let etoiles: Int?; let icone, image, sous, couleur: String?; let ferme: Bool? }
 struct Bilan: Decodable, Equatable { let oui: Bool, texte: String; init(from d: Decoder) throws { var c = try d.unkeyedContainer(); oui = try c.decode(Bool.self); texte = try c.decode(String.self) } }
 struct Fiche: Decodable, Equatable { let titre: String, lignes: [String], gestes: [[String]], bilan: [Bilan], record: String, rangs: [[Bouton]], foyer: [Int] }
-struct Capsule_: Decodable, Equatable { let place, icone, texte: String; let sur: [Int]?; let part: Double?; let sous: String? }
+struct Capsule_: Decodable, Equatable { let place, icone, texte: String; let sur: [Int]?; let part: Double?; let sous, teinte: String? }
 struct Mot: Decodable, Equatable { let texte: String, gros: Bool, rang: Int }
 struct Envol: Decodable, Equatable, Identifiable { let texte: String, gros, alerte: Bool, x, y: Double, rang: Int; var id: Int { rang } }
 struct Voile: Decodable, Equatable { let couleur: String, force: Double; init(from d: Decoder) throws { var c = try d.unkeyedContainer(); couleur = try c.decode(String.self); force = try c.decode(Double.self) } }
@@ -91,14 +91,14 @@ private struct EnvolVue: View {
 /// Un compteur : une icône et un nombre, ou une rangée d'icônes pleines et vides
 private struct CapsuleVue: View {
     let c: Capsule_, encre: Color, vif: Color
-    private static let icones: [String: (String, String)] = ["coeur": ("heart.fill", "#ff5474"), "grelot": ("bell.fill", "#ffbf3a"), "fleur": ("camera.macro", "#ff8fb5"), "avion": ("paperplane.fill", "#ffffff"), "anneau": ("circle.dashed", "#ffe08a"), "feuille": ("leaf.fill", "#b9ee5c"), "planche": ("skateboard.fill", "#ff9a5c"), "etoile": ("star.fill", "#ffc93c"), "grande": ("star.circle.fill", "#ff6fc4"), "bulle": ("bubbles.and.sparkles.fill", "#f7a6c4"), "fruit": ("carrot.fill", "#ff9a5e"), "chenille": ("ladybug.fill", "#d5e86a"), "papillon": ("sparkles", "#ff9ad0")]
+    private static let icones: [String: (String, String)] = ["coeur": ("heart.fill", "#ff5474"), "grelot": ("bell.fill", "#ffbf3a"), "fleur": ("camera.macro", "#ff8fb5"), "avion": ("paperplane.fill", "#ffffff"), "anneau": ("circle.dashed", "#ffe08a"), "feuille": ("leaf.fill", "#b9ee5c"), "planche": ("skateboard.fill", "#ff9a5c"), "etoile": ("star.fill", "#ffc93c"), "pinceau": ("paintpalette.fill", "#ffffff"), "monde": ("globe.europe.africa.fill", "#8fd8ff"), "chrono": ("stopwatch.fill", "#ffffff"), "grande": ("star.circle.fill", "#ff6fc4"), "bulle": ("bubbles.and.sparkles.fill", "#f7a6c4"), "fruit": ("carrot.fill", "#ff9a5e"), "chenille": ("ladybug.fill", "#d5e86a"), "papillon": ("sparkles", "#ff9ad0")]
     var body: some View {
-        let i = Self.icones[c.icone]
+        let i = Self.icones[c.icone].map { ($0.0, c.teinte ?? $0.1) }
         HStack(spacing: 14) {
             if let s = c.sur, c.icone != "point" { ForEach(0..<s[1], id: \.self) { k in image(i).foregroundStyle(k < s[0] ? Color(hexa: i?.1 ?? "#ffffff") : .white.opacity(0.28)).scaleEffect(k < s[0] ? 1 : 0.82).animation(.spring(response: 0.4, dampingFraction: 0.5), value: s[0]) } }
             else { if i != nil { image(i).foregroundStyle(Color(hexa: i!.1)) }
                 VStack(alignment: .leading, spacing: 0) { if let t = c.sous, !t.isEmpty { Text(t).font(Lettres.jeu(23, 700)).opacity(0.85) }; if !c.texte.isEmpty { Text(c.texte).font(Lettres.jeu(48, 900)).contentTransition(.numericText()) } }
-                if let p = c.part { Capsule().fill(.white.opacity(0.22)).frame(width: 230, height: 22).overlay(alignment: .leading) { Capsule().fill(c.icone == "papillon" ? Color(hexa: "#ff9ad0") : vif).frame(width: max(22, 230 * p), height: 22) }.animation(.easeOut(duration: 0.3), value: p) }
+                if let p = c.part { Capsule().fill(.white.opacity(0.22)).frame(width: 230, height: 22).overlay(alignment: .leading) { Capsule().fill(c.teinte.map { Color(hexa: $0) } ?? (c.icone == "papillon" ? Color(hexa: "#ff9ad0") : vif)).frame(width: max(22, 230 * p), height: 22) }.animation(.easeOut(duration: 0.3), value: p) }
                 if let s = c.sur { VStack(spacing: 8) { ForEach(0..<s[1], id: \.self) { k in Circle().fill(k < s[0] ? vif : .white.opacity(0.28)).frame(width: 17, height: 17) } } } }
         }.foregroundStyle(.white).padding(.horizontal, 28).padding(.vertical, 13).background(encre.opacity(0.66), in: Capsule()).shadow(color: encre.opacity(0.3), radius: 10, y: 5)
     }

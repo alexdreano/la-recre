@@ -831,6 +831,7 @@ dependencies = [
  "scene-paf",
  "serde",
  "serde_json",
+ "splatch",
  "vivant",
  "wgpu",
  "zou",
@@ -943,6 +944,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d9571ea910ebd84c86af4b3ed27f9dbdc6ad06f17c5f96146b2b671e2976744f"
 dependencies = [
  "bitflags",
+]
+
+[[package]]
+name = "splatch"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]

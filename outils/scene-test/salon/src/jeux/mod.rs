@@ -1,12 +1,12 @@
 //! Le déroulé de chaque jeu, et la liste de ceux qui sont prêts. Pour en ajouter un : un fichier ici, une ligne dans `JEUX`.
-pub mod airs; pub mod gloups; pub mod hop; pub mod houla; pub mod paf; pub mod patatras; pub mod plouf; pub mod pop; pub mod zou;
+pub mod airs; pub mod gloups; pub mod hop; pub mod houla; pub mod paf; pub mod patatras; pub mod plouf; pub mod pop; pub mod splatch; pub mod zou;
 use crate::cadre::*; use std::collections::BTreeMap;
 type Ouvert = Result<(Decor, Box<dyn Jeu>), String>;
 /// les valeurs gardées, par clé
 pub type Garde = BTreeMap<String, String>;
 /// `nom` : le dossier de `games/` ; `cle` : celle du record sur le site ; `fichiers` : dans `games/<nom>/rust/`, mis bout à bout ; choisis d'après un tirage et ce qui est gardé
 pub struct Carte { pub nom: &'static str, pub cle: &'static str, pub fichiers: fn(u64, &Garde) -> Vec<&'static str>, pub ouvrir: fn(&[u8], u64, &mut Cadre) -> Ouvert }
-pub const JEUX: [Carte; 8] = [
+pub const JEUX: [Carte; 9] = [
     Carte { nom: "houla", cle: "houla", fichiers: |_, _| vec!["plateaux.bin", "animaux.bin"], ouvrir: houla::ouvrir },
     Carte { nom: "zou", cle: "zou", fichiers: |_, _| vec!["zou.bin"], ouvrir: zou::ouvrir },
     Carte { nom: "plouf", cle: "plouf", fichiers: |_, _| vec!["rives.bin", "formes.bin"], ouvrir: plouf::ouvrir },
@@ -15,4 +15,5 @@ pub const JEUX: [Carte; 8] = [
     Carte { nom: "pop", cle: "pop", fichiers: |_, _| vec!["complet.bin"], ouvrir: pop::ouvrir },
     Carte { nom: "gloups", cle: "gloups", fichiers: |_, _| vec!["complet.bin"], ouvrir: gloups::ouvrir },
     Carte { nom: "hop", cle: "hop", fichiers: |_, g| vec!["complet.bin", hop::MONDES[hop::depart(g)].3], ouvrir: hop::ouvrir },
+    Carte { nom: "splatch", cle: "splatch", fichiers: |_, _| vec!["complet.bin"], ouvrir: splatch::ouvrir },
 ];

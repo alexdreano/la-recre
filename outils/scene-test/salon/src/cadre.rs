@@ -35,9 +35,11 @@ pub fn quitter() -> Bouton { bouton("quitter", "La Récré") }
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Capsule { /// « gauche », « centre » ou « droite »
     pub place: &'static str, pub icone: &'static str, pub texte: String, /// combien d'icônes pleines, sur combien
     #[serde(skip_serializing_if = "Option::is_none")] pub sur: Option<(u32, u32)>, /// une barre qui se remplit, de 0 à 1
-    #[serde(skip_serializing_if = "Option::is_none")] pub part: Option<f64>, #[serde(skip_serializing_if = "String::is_empty")] pub sous: String }
-pub fn capsule(place: &'static str, icone: &'static str, texte: String) -> Capsule { Capsule { place, icone, texte, sur: None, part: None, sous: String::new() } }
-pub fn jauge(place: &'static str, icone: &'static str, n: u32, sur: u32) -> Capsule { Capsule { place, icone, texte: String::new(), sur: Some((n.min(sur), sur)), part: None, sous: String::new() } }
+    #[serde(skip_serializing_if = "Option::is_none")] pub part: Option<f64>, #[serde(skip_serializing_if = "String::is_empty")] pub sous: String, /// la couleur de l'icône et de la barre, si ce n'est pas la leur
+    #[serde(skip_serializing_if = "String::is_empty")] pub teinte: String }
+impl Capsule { pub fn teinte(mut self, c: &str) -> Capsule { self.teinte = c.into(); self } pub fn part(mut self, v: f64) -> Capsule { self.part = Some((v.clamp(0., 1.) * 100.).round() / 100.); self } pub fn sous(mut self, t: &str) -> Capsule { self.sous = t.into(); self } }
+pub fn capsule(place: &'static str, icone: &'static str, texte: String) -> Capsule { Capsule { place, icone, texte, sur: None, part: None, sous: String::new(), teinte: String::new() } }
+pub fn jauge(place: &'static str, icone: &'static str, n: u32, sur: u32) -> Capsule { Capsule { place, icone, texte: String::new(), sur: Some((n.min(sur), sur)), part: None, sous: String::new(), teinte: String::new() } }
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Mot { pub texte: String, pub gros: bool, /// change à chaque annonce, même si le texte est le même
     pub rang: u32 }
 #[derive(Clone, PartialEq, Debug, Serialize)] pub struct Vue { pub phase: Phase, pub fiche: Option<Fiche>, pub capsules: Vec<Capsule>, pub mot: Option<Mot>, /// une aide, en bas de l'écran
