@@ -34,6 +34,7 @@ tralala = { path = "../tralala" }
 miam = { path = "../miam" }
 bim = { path = "../bim" }
 boing = { path = "../boing" }
+scritch = { path = "../scritch" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
