@@ -4,7 +4,7 @@
 // Où en est le démarrage : de quoi savoir, sur un appareil qu'on n'a pas, à quelle étape il s'arrête
 import { tirer, etape } from './attente.js';
 import { prendre, inscrits, urgent, presser as hater } from './devancer.js';
-import { presser, traduits } from './webgl.js';
+import { presser, traduits, premiers } from './webgl.js';
 let debut = 0, etapes = [], programmes = [], alerte = null, guet = null; export const guetter = f => { guet = f; }, jalon = n => etapes.push(`${n} ${((performance.now() - debut) / 1000).toFixed(1)}`);
 export const avance = () => ({ faits: programmes.filter(p => p.fin).length, tous: programmes.length });
 export function journal() { const m = programmes.filter(p => !p.fin).map(p => p.nom), { faits, tous } = avance(), lents = programmes.filter(p => p.fin).sort((a, b) => b.fin - a.fin).slice(0, 3).map(p => `${p.nom} ${(p.fin / 1000).toFixed(1)}`); return `v2 ; ${etapes.join(', ')} ; programmes ${faits}/${tous}${m.length ? ', manquent ' + [...new Set(m)].join(' ') : ''}${lents.length ? ', plus longs ' + lents.join(' ') : ''}`; }
@@ -30,7 +30,7 @@ export async function charger(toile, { moteur, fichier, classe = 'Jeu', plus = [
   const [b, M] = await Promise.all([donnees, moteur().then(async M => { if (webgl) presser(); else { sansReclamer(); ensemble(); } await M.default(); jalon('moteur'); return M; })]);
   // une panne dans le moteur ne revient pas à celui qui l'appelle : sans cette écoute, on attendrait pour rien
   let entendre; const panne = new Promise((_, non) => { alerte = non; entendre = e => { const x = e.reason ?? e.error; if (/moteur|wasm/.test((e.filename || '') + x?.stack)) non(new Error('panne du moteur : ' + (x?.message || e.message))); }; }); panne.catch(() => { }); for (const n of ['error', 'unhandledrejection']) addEventListener(n, entendre);
-  const miens = attendus = [], reste = plusTard = presse && !webgl ? [] : null, ouvrir = async () => { if (!webgl) await Promise.race([inscrits, new Promise(r => setTimeout(r, 1500))]); const j = await M[classe].ouvrir(toile, new Uint8Array(b), ...plus); attendus = plusTard = null; jalon('ouvert'); etape(.62); let k = 0; for (const p of miens) p.then(() => etape(.62 + .3 * ++k / miens.length), () => { }); await Promise.all(miens); if (webgl) await traduits((faits, tous) => etape(.62 + .3 * faits / tous)); jalon('programmes');
+  const miens = attendus = [], reste = plusTard = presse && !webgl ? [] : null, ouvrir = async () => { if (!webgl) await Promise.race([inscrits, new Promise(r => setTimeout(r, 1500))]); const j = await M[classe].ouvrir(toile, new Uint8Array(b), ...plus); attendus = plusTard = null; jalon('ouvert'); etape(.62); let k = 0; for (const p of miens) p.then(() => etape(.62 + .3 * ++k / miens.length), () => { }); await Promise.all(miens); const dire = (faits, tous) => etape(.62 + .3 * faits / tous); if (webgl && presse) { const { suite } = await premiers(() => { j.avancer(0, 0); j.dessiner(); }, dire); j.refaire_ombres?.(); suite?.then(() => { jalon('tout'); j.refaire_ombres?.(); }, e => { alerte?.(e); guet?.(e); console.error(e); }); } else if (webgl) await traduits(dire); jalon('programmes');
     // l'accueil change d'un jour à l'autre (animal, lieu) : une première image pour rien dit ce qui lui manque encore
     if (reste?.length) { souple = true; voulus.clear(); j.avancer(0, 0); j.dessiner(); await Promise.all(voulus); jalon('accueil'); Promise.allSettled(reste).then(() => { souple = false; jalon('tout'); j.refaire_ombres?.(); }); }
     return j; };
