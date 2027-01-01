@@ -22,21 +22,24 @@ final class Racine: UIHostingController<Accueil> {
     init() { super.init(rootView: Accueil(choix: choix)); choix.ouvrir = { [weak self] in self?.ouvrir($0) } }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     func ouvrir(_ j: Jeu) {
-        guard presentedViewController == nil else { return }
-        let e = EcranJeu(j); e.modalPresentationStyle = .fullScreen; e.modalTransitionStyle = .crossDissolve; e.fini = { [weak self] in self?.dismiss(animated: true); self?.choix.relire() }; present(e, animated: true)
+        // par-dessus l'accueil, ou par-dessus la recherche
+        var dessous: UIViewController = self; while let d = dessous.presentedViewController, !d.isBeingDismissed { dessous = d }; guard !(dessous is EcranJeu) else { return }
+        choix.ouvert(j); let e = EcranJeu(j); e.modalPresentationStyle = .fullScreen; e.modalTransitionStyle = .crossDissolve; e.fini = { [weak self, weak dessous] in dessous?.dismiss(animated: true); self?.choix.relire() }; dessous.present(e, animated: true)
     }
 }
 
 /// Un jeu prêt : ce que dit projets.json, pour ceux que le salon sait ouvrir. L'ordre est « Notre choix »
 struct Jeu: Identifiable, Hashable {
-    let nom, cle, titre, texte, image: String, couleur: Color, encre: Color
+    let nom, cle, titre, texte: String, couleur: Color, encre: Color, ajoute: Date, tags: [String], mots, detail: String
     var id: String { nom }
     static let dossier = Bundle.main.resourceURL!.appendingPathComponent("jeux")
     var vignette: UIImage? { UIImage(contentsOfFile: Self.dossier.appendingPathComponent("images/\(nom).jpg").path) }
+    /// « 2026-12-28T08:06+01:00 », avec ou sans les secondes
+    private static func date(_ t: String) -> Date { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); for m in ["yyyy-MM-dd'T'HH:mmXXX", "yyyy-MM-dd'T'HH:mm:ssXXX"] { f.dateFormat = m; if let d = f.date(from: t) { return d } }; return .distantPast }
     static let tous: [Jeu] = {
         guard let d = try? Data(contentsOf: dossier.appendingPathComponent("liste.json")), let l = try? JSONSerialization.jsonObject(with: d) as? [[String: String]], let p = try? JSONSerialization.jsonObject(with: Data(prendre(salon_jeux()).utf8)) as? [[String: String]] else { return [] }
         let cles = Dictionary(uniqueKeysWithValues: p.compactMap { j in j["nom"].flatMap { n in j["cle"].map { (n, $0) } } })
-        return l.compactMap { j in guard let n = j["nom"], let c = cles[n] else { return nil }; return Jeu(nom: n, cle: c, titre: j["titre"] ?? n, texte: j["texte"] ?? "", image: n, couleur: Color(hexa: j["couleur"] ?? "#ffc65c"), encre: Color(hexa: j["encre"] ?? "#17121f")) }
+        return l.compactMap { j in guard let n = j["nom"], let c = cles[n] else { return nil }; return Jeu(nom: n, cle: c, titre: j["titre"] ?? n, texte: j["texte"] ?? "", couleur: Color(hexa: j["couleur"] ?? "#ffc65c"), encre: Color(hexa: j["encre"] ?? "#17121f"), ajoute: date(j["ajoute"] ?? ""), tags: (j["tags"] ?? "").split(separator: "|").map(String.init), mots: j["mots"] ?? "", detail: j["detail"] ?? "") }
     }()
 }
 

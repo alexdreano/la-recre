@@ -8,7 +8,8 @@ case "$PLATFORM_NAME" in appletvos) c=aarch64-apple-tvos ;; appletvsimulator) c=
 [ "$CONFIGURATION" = Debug ] && p=rapide || p=release
 # les réglages d'Xcode gêneraient les outils que cargo construit pour le Mac : on ne garde que le nécessaire
 propre() { env -i HOME="$HOME" PATH="$PATH" DEVELOPER_DIR="$DEVELOPER_DIR" TVOS_DEPLOYMENT_TARGET="$TVOS_DEPLOYMENT_TARGET" "$@"; }
-(cd "$M"; propre rustup target add "$c"; propre cargo build --profile "$p" --lib --target "$c"); cp "$M/target/$c/$p/libsalon.a" "$DERIVED_FILE_DIR/libsalon.a"
+# SALON_PRET=chemin/libsalon.a : reprend un salon déjà construit, quand seul le Swift change
+if [ -n "${SALON_PRET:-}" ]; then cp "$SALON_PRET" "$DERIVED_FILE_DIR/libsalon.a"; else (cd "$M"; propre rustup target add "$c"; propre cargo build --profile "$p" --lib --target "$c"); cp "$M/target/$c/$p/libsalon.a" "$DERIVED_FILE_DIR/libsalon.a"; fi
 
 # Les fichiers des jeux que le salon connaît : données, musiques, vignette, et leur fiche tirée de projets.json
 V="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/jeux"; mkdir -p "$V/images"
@@ -29,8 +30,12 @@ for p in json.load(open(f"{racine}/projets.json", encoding="utf8")):
                 if f.endswith(fin) and not f.endswith("leger.bin") and not (n == "paf" and f == "animaux.bin"): copie(f"{d}/{sous}/{f}", f"{vers}/{n}/{sous}/{f}")  # animaux.bin de Paf ne sert qu'à la galerie
     i = f"{racine}/natif/tvos/Images/{n}"  # dessinées pour le téléviseur seulement : le site les dessine lui-même
     for f in sorted(os.listdir(i)) if os.path.isdir(i) else []: copie(f"{i}/{f}", f"{vers}/{n}/img/{f}")
-    prets.append({"nom": n, "titre": p["titre"], "texte": p["texte"], "couleur": p["couleur"], "encre": encre.group(1) if encre else "#17121f"})
+    prets.append({"nom": n, "titre": p["titre"], "texte": p["texte"], "couleur": p["couleur"], "encre": encre.group(1) if encre else "#17121f", "ajoute": p.get("ajoute", ""), "tags": "|".join(p.get("tags", [])), "mots": p.get("mots", ""), "detail": p.get("detail", "")})
 manque = set(noms) - {p["nom"] for p in prets}
 if manque: sys.exit(f"error: absents de projets.json : {', '.join(sorted(manque))}")
 json.dump(prets, open(f"{vers}/liste.json", "w", encoding="utf8"), ensure_ascii=False)
+# les mots proches de la recherche du site : une seule source, portail/recherche.js
+js = open(f"{racine}/portail/recherche.js", encoding="utf8").read(); familles = re.search(r"const FAMILLES = `\n(.*?)\n`", js, re.S); vides = re.search(r"const VIDES = new Set\('(.*?)'", js)
+if not familles or not vides: sys.exit("error: portail/recherche.js a changé de forme : la recherche de l'Apple TV ne trouve plus ses mots")
+json.dump({"familles": familles.group(1).split("\n"), "vides": vides.group(1)}, open(f"{vers}/recherche.json", "w", encoding="utf8"), ensure_ascii=False)
 PY
