@@ -302,6 +302,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "hop"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "houla"
 version = "0.1.0"
 dependencies = [
@@ -807,6 +822,7 @@ name = "salon"
 version = "0.1.0"
 dependencies = [
  "gloups",
+ "hop",
  "houla",
  "patatras",
  "plouf",

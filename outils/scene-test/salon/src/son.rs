@@ -136,6 +136,25 @@ impl Orgue {
     }
 }
 
+/// les musiques enregistrées d'un jeu (`games/<jeu>/musique/<air>.m4a`), une à la fois, en boucle : (nom, durée de la boucle en secondes). Chaque fichier a un quart de seconde de marge au début
+pub struct Disque { s: Son, jeu: &'static str, airs: &'static [(&'static str, f64)], fondu: f64, ici: &'static str }
+impl Disque {
+    pub fn nouveau(s: &Son, jeu: &'static str, airs: &'static [(&'static str, f64)], fondu: f64) -> Disque { Disque { s: s.clone(), jeu, airs, fondu, ici: "" } }
+    /// met cet air, s'il ne joue pas déjà ; au volume donné par `niveau`
+    pub fn air(&mut self, nom: &str) { let Some((n, d)) = self.airs.iter().find(|a| a.0 == nom) else { return }; if self.ici != *n { self.ici = n; self.s.air(&format!("{}/musique/{n}.m4a", self.jeu), 0.25, *d, self.fondu); } }
+    pub fn niveau(&self, v: f64) { self.s.niveau(v); }
+    pub fn taire(&mut self) { self.ici = ""; self.s.silence(); }
+}
+/// les bruits que tous les jeux partagent dans son.js
+impl Son {
+    pub fn pas(&self) { let f = 700. + self.hasard() * 300.; self.bruit(Bruit { dur: 0.03, vol: 0.03, filtre: Filtre::Bande, f, ..BRUIT }); }
+    pub fn clic(&self) { self.ton(Ton { f: 520., forme: Forme::Carre, dur: 0.05, vol: 0.09, ..TON }); }
+    pub fn bon(&self) { self.ton(Ton { f: 520., forme: Forme::Carre, dur: 0.06, vol: 0.1, ..TON }); self.ton(Ton { f: 780., forme: Forme::Carre, dur: 0.1, vol: 0.1, at: 0.06, ..TON }); }
+    pub fn non(&self) { self.ton(Ton { f: 170., forme: Forme::Scie, dur: 0.12, vol: 0.12, ..TON }); self.ton(Ton { f: 130., forme: Forme::Scie, dur: 0.18, vol: 0.12, at: 0.1, ..TON }); }
+    pub fn alerte(&self) { self.ton(Ton { f: 900., forme: Forme::Carre, dur: 0.08, vol: 0.14, ..TON }); self.ton(Ton { f: 1350., forme: Forme::Carre, dur: 0.22, vol: 0.14, at: 0.08, ..TON }); }
+    pub fn taiko(&self, vol: f64, f: f64, t: Option<f64>, bus: Bus) { self.ton(Ton { f: f * 1.7, vers: f * 0.55, dur: 0.5, vol, t, salle: true, bus, ..TON }); self.bruit(Bruit { dur: 0.05, vol: vol * 0.35, filtre: Filtre::Grave, f: 900., t, bus, ..BRUIT }); }
+}
+
 /// des pas réguliers, donnés un peu d'avance : `(numéro, instant)`
 pub struct Mesure { pub bpm: f64, div: f64, n: u32, t: Option<f64> }
 impl Mesure {

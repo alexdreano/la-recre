@@ -2,7 +2,7 @@
 use salon::{cadre::*, jeux::JEUX, porte::seance, son}; use std::collections::BTreeMap;
 const A: f64 = 16. / 9.;
 fn ouvrir(nom: &str, garde: &[(&str, &str)]) -> (Seance, son::Orgue) { let (o, s) = son::ouvrir(48000.); let g: BTreeMap<_, _> = garde.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(); (seance(nom, "../../../games", g, &s, 5).unwrap().1, o) }
-fn passer(p: &mut Seance, o: &mut son::Orgue, s: f64) { for _ in 0..(s * 60.) as usize { p.avancer(1. / 60., A); let (mut g, mut d) = ([0.; 800], [0.; 800]); o.remplir(&mut g, &mut d); assert!(g.iter().chain(&d).all(|v| v.is_finite() && v.abs() <= 1.)); } }
+fn passer(p: &mut Seance, o: &mut son::Orgue, s: f64) { for _ in 0..(s * 60.) as usize { p.lieux(None).unwrap(); p.avancer(1. / 60., A); let (mut g, mut d) = ([0.; 800], [0.; 800]); o.remplir(&mut g, &mut d); assert!(g.iter().chain(&d).all(|v| v.is_finite() && v.abs() <= 1.)); } }
 fn presser(p: &mut Seance, t: Touche) { p.touche(t, true); p.avancer(1. / 60., A); p.touche(t, false); p.avancer(1. / 60., A); }
 fn foyer(p: &Seance) -> String { let f = p.c.vue.fiche.as_ref().expect("une fiche"); f.rangs[f.foyer.0][f.foyer.1].id.clone() }
 fn tour(nom: &str) {
@@ -16,11 +16,17 @@ fn finir(nom: &str, adresse: f64, max: f64) -> Vec<(String, String)> {
     let (mut p, mut o) = ouvrir(nom, &[]); passer(&mut p, &mut o, 0.5); presser(&mut p, Touche::A); p.jeu.robot(adresse); let mut s = 0.; while p.c.vue.phase == Phase::Jeu && s < max { passer(&mut p, &mut o, 1.); s += 1.; } assert_eq!(p.c.vue.phase, Phase::Fin, "{nom} : pas fini après {s} secondes"); println!("{nom} : fini en {s} s, {:?}", p.c.vue.fiche);
     passer(&mut p, &mut o, 1.); let g = p.c.a_garder(); let id = p.c.vue.fiche.as_ref().unwrap().rangs.iter().flatten().find(|b| b.id == "rejouer").map(|b| b.id.clone()); assert_eq!(id.as_deref(), Some("rejouer")); presser(&mut p, Touche::A); assert_eq!(p.c.vue.phase, Phase::Jeu); passer(&mut p, &mut o, 1.); g
 }
-#[test] fn houla_tour() { tour("houla") } #[test] fn zou_tour() { tour("zou") } #[test] fn plouf_tour() { tour("plouf") } #[test] fn patatras_tour() { tour("patatras") } #[test] fn paf_tour() { tour("paf") } #[test] fn pop_tour() { tour("pop") } #[test] fn gloups_tour() { tour("gloups") }
+#[test] fn houla_tour() { tour("houla") } #[test] fn zou_tour() { tour("zou") } #[test] fn plouf_tour() { tour("plouf") } #[test] fn patatras_tour() { tour("patatras") } #[test] fn paf_tour() { tour("paf") } #[test] fn pop_tour() { tour("pop") } #[test] fn gloups_tour() { tour("gloups") } #[test] fn hop_tour() { tour("hop") }
 #[test] fn houla_finit() { let g = finir("houla", 0.9, 150.); assert!(g.iter().any(|(k, v)| k == "houla:etoiles" && v.starts_with('[')), "{g:?}"); assert!(g.iter().any(|(k, _)| k == "houla:record")); }
 #[test] fn zou_finit() { assert!(finir("zou", 0.1, 400.).iter().any(|(k, _)| k == "zou:record")); }
 #[test] fn plouf_finit() { assert!(finir("plouf", 0.1, 400.).iter().any(|(k, _)| k == "plouf:record")); }
 #[test] fn pop_finit() { assert!(finir("pop", 0.2, 400.).iter().any(|(k, _)| k == "pop:record")); }
+/// un monde fini ouvre le suivant ; on y va derrière l'écran fermé, et le choix est gardé
+#[test] fn hop_change_de_monde() {
+    let (mut p, mut o) = ouvrir("hop", &[]); passer(&mut p, &mut o, 0.5); { let f = p.c.vue.fiche.as_ref().unwrap(); assert_eq!(f.rangs[0].iter().map(|b| b.ferme).collect::<Vec<_>>(), [false, true, true, true, true]); } presser(&mut p, Touche::Haut); presser(&mut p, Touche::Droite); assert_eq!(foyer(&p), "monde:0", "un monde fermé ne se choisit pas");
+    presser(&mut p, Touche::A); assert_eq!(p.c.vue.phase, Phase::Jeu); p.jeu.robot(1.); let mut s = 0.; while p.c.vue.phase == Phase::Jeu && s < 200. { passer(&mut p, &mut o, 1.); s += 1.; } assert_eq!(p.c.vue.phase, Phase::Fin); println!("hop : monde fini en {s} s"); passer(&mut p, &mut o, 1.); assert_eq!(foyer(&p), "suivant"); presser(&mut p, Touche::A); assert!(p.c.vue.iris); passer(&mut p, &mut o, 1.); assert!(!p.c.vue.iris); assert_eq!(p.c.vue.phase, Phase::Jeu); assert_eq!(p.c.vue.mot.as_ref().unwrap().texte, "Le grand vent");
+    let g = p.c.a_garder(); let m = g.iter().rev().find(|(k, _)| k == "hop:mondes").unwrap(); assert!(m.1.contains("\"f\":1"), "{m:?}"); assert!(g.iter().any(|(k, _)| k == "hop:record")); let (p, _) = ouvrir("hop", &[("hop:mondes", &m.1)]); let f = p.c.vue.fiche.unwrap(); assert!(f.rangs[0][1].choisi && !f.rangs[0][1].ferme && f.rangs[0][2].ferme);
+}
 /// son robot ne se cogne presque jamais : il joue vingt secondes, puis lâche tout
 #[test] fn gloups_finit() { let (mut p, mut o) = ouvrir("gloups", &[]); passer(&mut p, &mut o, 0.5); presser(&mut p, Touche::A); p.jeu.robot(0.5); passer(&mut p, &mut o, 20.); assert_eq!(p.c.vue.phase, Phase::Jeu); p.jeu.robot(-1.); passer(&mut p, &mut o, 20.); assert_eq!(p.c.vue.phase, Phase::Fin); assert_eq!(p.c.vue.fiche.as_ref().unwrap().record, "Nouveau record !"); assert!(p.c.a_garder().iter().any(|(k, _)| k == "gloups:record")); presser(&mut p, Touche::A); assert_eq!(p.c.vue.phase, Phase::Jeu); }
 #[test] fn paf_finit() { finir("paf", 0.8, 900.); }
@@ -33,4 +39,4 @@ fn finir(nom: &str, adresse: f64, max: f64) -> Vec<(String, String)> {
 /// la croix et le manche visent
 #[test] fn pop_vise() { for m in [false, true] { let (mut p, mut o) = ouvrir("pop", &[]); passer(&mut p, &mut o, 0.5); presser(&mut p, Touche::A); if m { p.manche(0.9, 0.); } else { p.touche(Touche::Droite, true); } passer(&mut p, &mut o, 0.6); presser(&mut p, Touche::A); passer(&mut p, &mut o, 1.); presser(&mut p, Touche::B); assert_eq!(p.c.vue.phase, Phase::Jeu); } }
 /// tous les fichiers annoncés existent, et le nom de chaque jeu est celui de son dossier
-#[test] fn fichiers() { for j in JEUX { for g in 0..5 { for f in (j.fichiers)(g) { assert!(std::path::Path::new(&format!("../../../games/{}/rust/{f}", j.nom)).exists(), "{} {f}", j.nom); } } } }
+#[test] fn fichiers() { for j in JEUX { for g in 0..5 { for f in (j.fichiers)(g, &BTreeMap::new()) { assert!(std::path::Path::new(&format!("../../../games/{}/rust/{f}", j.nom)).exists(), "{} {f}", j.nom); } } } }

@@ -1,14 +1,16 @@
 // Ce qu'un jeu demande de montrer par-dessus son image : fiches, tableau de bord, annonces. Le salon décide de tout, y compris du bouton choisi ; ici, on dessine.
 import SwiftUI
 
-struct Bouton: Decodable, Equatable { let id, texte: String; let principal, choix, choisi: Bool; let etoiles: Int?; let icone: String? }
+struct Bouton: Decodable, Equatable { let id, texte: String; let principal, choix, choisi: Bool; let etoiles: Int?; let icone, image, sous, couleur: String?; let ferme: Bool? }
 struct Bilan: Decodable, Equatable { let oui: Bool, texte: String; init(from d: Decoder) throws { var c = try d.unkeyedContainer(); oui = try c.decode(Bool.self); texte = try c.decode(String.self) } }
 struct Fiche: Decodable, Equatable { let titre: String, lignes: [String], gestes: [[String]], bilan: [Bilan], record: String, rangs: [[Bouton]], foyer: [Int] }
 struct Capsule_: Decodable, Equatable { let place, icone, texte: String; let sur: [Int]?; let part: Double?; let sous: String? }
 struct Mot: Decodable, Equatable { let texte: String, gros: Bool, rang: Int }
 struct Envol: Decodable, Equatable, Identifiable { let texte: String, gros, alerte: Bool, x, y: Double, rang: Int; var id: Int { rang } }
 struct Voile: Decodable, Equatable { let couleur: String, force: Double; init(from d: Decoder) throws { var c = try d.unkeyedContainer(); couleur = try c.decode(String.self); force = try c.decode(Double.self) } }
-struct Vue: Decodable, Equatable { let phase: String, fiche: Fiche?, capsules: [Capsule_], mot: Mot?, aide: String, aide_geste: String, envols: [Envol], voile: Voile? }
+struct Main: Decodable, Equatable { let x, y: Double, tient: Bool }
+struct Etiquette: Decodable, Equatable { let texte: String, x, y: Double, couleur: String, part: Double? }
+struct Vue: Decodable, Equatable { let phase: String, fiche: Fiche?, capsules: [Capsule_], mot: Mot?, aide: String, aide_geste: String, envols: [Envol], voile: Voile?, main: Main?, etiquettes: [Etiquette]?, iris: Bool }
 
 final class EtatJeu: ObservableObject {
     @Published var vue: Vue?
@@ -25,11 +27,13 @@ struct Surimpression: View {
         ZStack {
             if let v = etat.vue, etat.pret {
                 if let b = v.voile { RadialGradient(colors: [.clear, Color(hexa: b.couleur).opacity(b.force)], center: .center, startRadius: 620, endRadius: 1150).animation(.easeOut(duration: 0.15), value: b.force) }
+                if let l = v.etiquettes { ForEach(Array(l.enumerated()), id: \.offset) { _, e in EtiquetteVue(e: e, encre: encre) } }
                 ForEach(v.envols) { EnvolVue(e: $0, encre: encre) }
-                if v.phase == "jeu" { tableau(v).transition(.move(edge: .top).combined(with: .opacity)); aide(v) }
+                if v.phase == "jeu" || v.phase == "choix" { tableau(v).transition(.move(edge: .top).combined(with: .opacity)); aide(v) }
                 if let m = v.mot { Text(m.texte).font(Lettres.jeu(m.gros ? 118 : 60, 900)).foregroundStyle(m.gros ? .white : Color(hexa: "#fff3b0")).shadow(color: encre.opacity(0.75), radius: 3, y: 3).shadow(color: encre.opacity(0.6), radius: 22, y: 6).multilineTextAlignment(.center).id(m.rang).transition(.scale(scale: 0.7).combined(with: .opacity)).frame(maxHeight: .infinity, alignment: .top).padding(.top, 210) }
                 if let f = v.fiche { FicheVue(f: f, encre: encre, vif: etat.jeu.couleur, manette: etat.manette).transition(.move(edge: .leading).combined(with: .opacity)) }
             }
+            if let v = etat.vue, etat.pret { IrisVue(ferme: v.iris, encre: encre); if let m = v.main, v.fiche == nil, !v.iris { Image(systemName: m.tient ? "hand.point.up.left.fill" : "hand.point.up.left").font(.system(size: 62, weight: .bold)).foregroundStyle(.white).shadow(color: encre, radius: 3).shadow(color: encre.opacity(0.7), radius: 12).scaleEffect(m.tient ? 0.86 : 1, anchor: .topLeading).animation(.easeOut(duration: 0.1), value: m.tient).position(x: m.x * 1920 + 24, y: m.y * 1080 + 30) } }
             if !etat.pret { attente.transition(.opacity) }
         }.frame(width: 1920, height: 1080).ignoresSafeArea()
     }
@@ -47,6 +51,31 @@ struct Surimpression: View {
     @ViewBuilder private func aide(_ v: Vue) -> some View { if !v.aide.isEmpty { HStack(spacing: 18) { if !v.aide_geste.isEmpty { Signe(g: v.aide_geste, manette: etat.manette, encre: encre) }; Text(v.aide).font(Lettres.jeu(32, 700)) }.foregroundStyle(.white).padding(.horizontal, 30).padding(.vertical, 14).background(encre.opacity(0.72), in: Capsule()).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 60).transition(.opacity) } }
 }
 
+/// Un petit mot posé sur un objet, avec sa barre
+private struct EtiquetteVue: View {
+    let e: Etiquette, encre: Color
+    var body: some View {
+        VStack(spacing: 5) { if !e.texte.isEmpty { Text(e.texte).font(Lettres.jeu(27, 800)).foregroundStyle(.white) }; if let p = e.part { Capsule().fill(.black.opacity(0.4)).frame(width: 96, height: 13).overlay(alignment: .leading) { Capsule().fill(couleur).frame(width: max(13, 96 * p), height: 13) } } }
+            .padding(.horizontal, 14).padding(.vertical, 7).background(encre.opacity(0.7), in: RoundedRectangle(cornerRadius: 16, style: .continuous)).position(x: e.x * 1920, y: e.y * 1080)
+    }
+    private var couleur: Color { Color(hexa: e.couleur.isEmpty ? "#8ff0a0" : e.couleur) }
+}
+/// L'écran qui se ferme en rond, puis se rouvre ailleurs
+private struct IrisVue: View {
+    let ferme: Bool, encre: Color
+    var body: some View { Rectangle().fill(encre).overlay { Circle().frame(width: ferme ? 1 : 2400, height: ferme ? 1 : 2400).blendMode(.destinationOut) }.compositingGroup().opacity(ferme ? 1 : 0.999).animation(ferme ? .easeIn(duration: 0.36) : .easeOut(duration: 0.5), value: ferme).allowsHitTesting(false) }
+}
+/// Une image de `games/`, ou une case d'une planche : « chemin#case/colonnes/rangées »
+struct ImageDeJeu: View {
+    let nom: String, cote: CGFloat
+    private static let garde = NSCache<NSString, UIImage>()
+    var body: some View { if let i = Self.lire(nom) { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: cote * 1.8, maxHeight: cote).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)) } }
+    private static func lire(_ nom: String) -> UIImage? {
+        if let i = garde.object(forKey: nom as NSString) { return i }; let p = nom.split(separator: "#"); guard let f = p.first, var i = UIImage(contentsOfFile: Jeu.dossier.appendingPathComponent(String(f)).path) else { return nil }
+        if p.count > 1 { let n = p[1].split(separator: "/").compactMap { Int($0) }; if n.count == 3, n[1] > 0, n[2] > 0, let c = i.cgImage { let l = c.width / n[1], h = c.height / n[2]; if let d = c.cropping(to: CGRect(x: n[0] % n[1] * l, y: n[0] / n[1] * h, width: l, height: h)) { i = UIImage(cgImage: d) } } }
+        garde.setObject(i, forKey: nom as NSString); return i
+    }
+}
 /// Un mot qui grossit, monte, puis s'efface, là où c'est arrivé
 private struct EnvolVue: View {
     let e: Envol, encre: Color
@@ -62,7 +91,7 @@ private struct EnvolVue: View {
 /// Un compteur : une icône et un nombre, ou une rangée d'icônes pleines et vides
 private struct CapsuleVue: View {
     let c: Capsule_, encre: Color, vif: Color
-    private static let icones: [String: (String, String)] = ["coeur": ("heart.fill", "#ff5474"), "grelot": ("bell.fill", "#ffbf3a"), "fleur": ("camera.macro", "#ff8fb5"), "avion": ("paperplane.fill", "#ffffff"), "anneau": ("circle.dashed", "#ffe08a"), "feuille": ("leaf.fill", "#b9ee5c"), "planche": ("skateboard.fill", "#ff9a5c"), "etoile": ("star.fill", "#ffc93c"), "bulle": ("bubbles.and.sparkles.fill", "#f7a6c4"), "fruit": ("carrot.fill", "#ff9a5e"), "chenille": ("ladybug.fill", "#d5e86a"), "papillon": ("sparkles", "#ff9ad0")]
+    private static let icones: [String: (String, String)] = ["coeur": ("heart.fill", "#ff5474"), "grelot": ("bell.fill", "#ffbf3a"), "fleur": ("camera.macro", "#ff8fb5"), "avion": ("paperplane.fill", "#ffffff"), "anneau": ("circle.dashed", "#ffe08a"), "feuille": ("leaf.fill", "#b9ee5c"), "planche": ("skateboard.fill", "#ff9a5c"), "etoile": ("star.fill", "#ffc93c"), "grande": ("star.circle.fill", "#ff6fc4"), "bulle": ("bubbles.and.sparkles.fill", "#f7a6c4"), "fruit": ("carrot.fill", "#ff9a5e"), "chenille": ("ladybug.fill", "#d5e86a"), "papillon": ("sparkles", "#ff9ad0")]
     var body: some View {
         let i = Self.icones[c.icone]
         HStack(spacing: 14) {
@@ -97,14 +126,18 @@ private struct BoutonVue: View {
     private static let icones = ["soleil": "sun.max.fill", "couchant": "sunset.fill", "lune": "moon.stars.fill"]
     var body: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 14) { if let i = b.icone.flatMap({ Self.icones[$0] }) { Image(systemName: i).font(.system(size: 32, weight: .bold)) }; Text(b.texte).font(Lettres.jeu(b.choix ? 31 : 36, 800)) }
+            if let i = b.image { ImageDeJeu(nom: i, cote: 150) }
+            HStack(spacing: 14) { if b.ferme == true { Image(systemName: "lock.fill").font(.system(size: 26, weight: .bold)) }; if let i = b.icone.flatMap({ Self.icones[$0] }) { Image(systemName: i).font(.system(size: 32, weight: .bold)) }; Text(b.texte).font(Lettres.jeu(b.choix ? 31 : 36, 800)) }
+            if let t = b.sous { Text(t).font(Lettres.jeu(24, 700)).opacity(0.85).multilineTextAlignment(.center).frame(maxWidth: 330) }
             if let e = b.etoiles { HStack(spacing: 5) { ForEach(0..<3, id: \.self) { Etoile(oui: e >> $0 & 1 == 1, t: 23, clair: ici || b.choisi) } } }
         }
         .frame(minWidth: b.choix ? 170 : 0).padding(.horizontal, b.choix ? 18 : 38).padding(.vertical, b.choix ? 15 : 19)
-        .foregroundStyle(ici || b.choisi ? encre : .white).background(ici ? (b.principal ? vif : .white) : b.choisi ? .white.opacity(0.78) : .white.opacity(0.18), in: RoundedRectangle(cornerRadius: b.choix ? 26 : 60, style: .continuous))
+        .foregroundStyle(ici || b.choisi ? encre : .white).background(fond, in: RoundedRectangle(cornerRadius: b.choix ? 26 : 60, style: .continuous))
         .scaleEffect(ici ? 1.09 : 1).shadow(color: .black.opacity(ici ? 0.35 : 0), radius: 18, y: 10).animation(.spring(response: 0.28, dampingFraction: 0.62), value: ici)
-        .accessibilityElement(children: .combine).accessibilityAddTraits(ici ? [.isButton, .isSelected] : .isButton)
+        .opacity(b.ferme == true ? 0.5 : 1).accessibilityElement(children: .combine).accessibilityAddTraits(ici ? [.isButton, .isSelected] : .isButton)
     }
+    private var teinte: Color? { b.couleur.map { Color(hexa: $0) } }
+    private var fond: Color { ici ? (b.principal ? vif : teinte ?? .white) : b.choisi ? (teinte ?? .white).opacity(0.78) : (teinte ?? .white).opacity(teinte == nil ? 0.18 : 0.34) }
 }
 private struct Etoile: View { let oui: Bool, t: CGFloat; var clair = false; var body: some View { Image(systemName: "star.fill").font(.system(size: t, weight: .bold)).foregroundStyle(oui ? Color(hexa: "#ffb52e") : clair ? .black.opacity(0.18) : .white.opacity(0.28)) } }
 

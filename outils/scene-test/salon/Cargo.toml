@@ -17,6 +17,7 @@ patatras = { path = "../patatras" }
 # ceux dont le décor vient d'un relevé, sur le socle « vivant »
 vivant = { path = "../vivant" }
 pop = { path = "../pop" }
+hop = { path = "../hop" }
 gloups = { path = "../gloups" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 pollster = "0.4"
