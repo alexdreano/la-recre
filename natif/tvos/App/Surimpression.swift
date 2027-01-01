@@ -13,7 +13,8 @@ struct Point_: Decodable, Equatable { let x, y: Double, couleur: String, moi: Bo
 struct Plan: Decodable, Equatable { let tour: [Double], points: [Point_] }
 struct Main: Decodable, Equatable { let x, y: Double, tient: Bool }
 struct Etiquette: Decodable, Equatable { let texte: String, x, y: Double, couleur: String, part: Double? }
-struct Vue: Decodable, Equatable { let phase: String, fiche: Fiche?, capsules: [Capsule_], mot: Mot?, aide: String, aide_geste: String, envols: [Envol], voile: Voile?, main: Main?, etiquettes: [Etiquette]?, iris, croix: Bool, jauge: Jauge_?, carte: Plan? }
+struct Contour: Decodable, Equatable { let points: [Double], couleur: String }
+struct Vue: Decodable, Equatable { let phase: String, fiche: Fiche?, capsules: [Capsule_], mot: Mot?, aide: String, aide_geste: String, envols: [Envol], voile: Voile?, main: Main?, etiquettes: [Etiquette]?, iris, croix: Bool, jauge: Jauge_?, carte: Plan?, contours: [Contour]? }
 
 final class EtatJeu: ObservableObject {
     @Published var vue: Vue?
@@ -30,6 +31,7 @@ struct Surimpression: View {
         ZStack {
             if let v = etat.vue, etat.pret {
                 if let b = v.voile { RadialGradient(colors: [.clear, Color(hexa: b.couleur).opacity(b.force)], center: .center, startRadius: 620, endRadius: 1150).animation(.easeOut(duration: 0.15), value: b.force) }
+                if let l = v.contours { ContoursVue(l: l) }
                 if let l = v.etiquettes { ForEach(Array(l.enumerated()), id: \.offset) { _, e in EtiquetteVue(e: e, encre: encre) } }
                 ForEach(v.envols) { EnvolVue(e: $0, encre: encre) }
                 if v.phase == "jeu" || v.phase == "choix" { tableau(v).transition(.move(edge: .top).combined(with: .opacity)); aide(v); if let p = v.carte { PlanVue(p: p, encre: encre).frame(width: 250, height: 250).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(.trailing, 80).padding(.bottom, 60) } }
@@ -64,6 +66,17 @@ private struct JaugeVue: View {
     }
 }
 /// Le tour et les karts, vus de haut
+/// des contours en pointillés qui respirent, là où un objet irait bien
+private struct ContoursVue: View {
+    let l: [Contour]
+    @State private var fort = false
+    var body: some View {
+        GeometryReader { g in ForEach(Array(l.enumerated()), id: \.offset) { _, c in
+            let t = Path { p in for i in stride(from: 0, to: c.points.count - 1, by: 2) { let q = CGPoint(x: c.points[i] * g.size.width, y: c.points[i + 1] * g.size.height); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }; p.closeSubpath() }
+            t.fill(Color(hexa: c.couleur).opacity(0.22)); t.stroke(Color(hexa: c.couleur), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round, dash: [16, 12]))
+        } }.opacity(fort ? 1 : 0.55).ignoresSafeArea().allowsHitTesting(false).onAppear { withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { fort = true } }
+    }
+}
 private struct PlanVue: View {
     let p: Plan, encre: Color
     var body: some View {
@@ -120,7 +133,7 @@ private struct EnvolVue: View {
 /// Un compteur : une icône et un nombre, ou une rangée d'icônes pleines et vides
 private struct CapsuleVue: View {
     let c: Capsule_, encre: Color, vif: Color
-    private static let icones: [String: (String, String)] = ["coeur": ("heart.fill", "#ff5474"), "grelot": ("bell.fill", "#ffbf3a"), "fleur": ("camera.macro", "#ff8fb5"), "avion": ("paperplane.fill", "#ffffff"), "anneau": ("circle.dashed", "#ffe08a"), "feuille": ("leaf.fill", "#b9ee5c"), "planche": ("skateboard.fill", "#ff9a5c"), "etoile": ("star.fill", "#ffc93c"), "loin": ("figure.run", "#ffffff"), "vol": ("umbrella.fill", "#ff8fb0"), "melon": ("circle.lefthalf.filled", "#6fd05a"), "aimant": ("dot.radiowaves.left.and.right", "#ff6f7a"), "ressort": ("arrow.up.and.down", "#a8b4ff"), "bulles": ("bubble.fill", "#8fe0ff"), "chat": ("cat.fill", "#ffd83d"), "biscuit": ("circle.grid.2x2.fill", "#f0ad5c"), "lune": ("moon.fill", "#fff0b8"), "bruit": ("ear.fill", "#ffffff"), "reveil": ("eye.fill", "#ff5f7a"), "casque": ("shield.fill", "#ffd86a"), "couteau": ("fork.knife", "#e6f0f8"), "cube": ("cube.fill", "#fff6e6"), "place": ("flag.checkered", "#ffffff"), "tour": ("arrow.triangle.2.circlepath", "#8fe3ff"), "piment": ("flame.fill", "#ff4a3d"), "ballon": ("soccerball", "#ffffff"), "confiture": ("drop.fill", "#e8307a"), "protection": ("shield.lefthalf.filled", "#8fe3ff"), "sous": ("centsign.circle.fill", "#ffc24a"), "ravi": ("face.smiling.fill", "#ffb45c"), "maison": ("house.fill", "#ff7f6a"), "gant": ("hand.raised.fill", "#8fb4ff"), "flamme": ("flame.fill", "#ff8a2a"), "note": ("music.note", "#ffb92b"), "manche": ("circle.fill", "#ffe14d"), "coupe": ("trophy.fill", "#ffc83a"), "drapeau": ("flag.fill", "#ff5f4a"), "maillet": ("figure.golf", "#ffffff"), "joueur": ("person.fill", "#8fe3ff"), "elan": ("bolt.fill", "#ffc93c"), "oeil": ("eye.fill", "#ffffff"), "cloche": ("bell.fill", "#ffb45c"), "sourire": ("face.smiling.fill", "#ffffff"), "piece": ("star.circle.fill", "#ffc24a"), "bille": ("circle.fill", "#e8eefc"), "manege": ("tent.fill", "#ff86c8"), "canard": ("bird.fill", "#ffd257"), "boites": ("shippingbox.fill", "#4db4ff"), "rampe": ("point.topleft.down.to.point.bottomright.curvepath.fill", "#3fe0bd"), "roue": ("circle.hexagongrid.fill", "#ff9540"), "pinceau": ("paintpalette.fill", "#ffffff"), "monde": ("globe.europe.africa.fill", "#8fd8ff"), "chrono": ("stopwatch.fill", "#ffffff"), "grande": ("star.circle.fill", "#ff6fc4"), "bulle": ("bubbles.and.sparkles.fill", "#f7a6c4"), "fruit": ("carrot.fill", "#ff9a5e"), "chenille": ("ladybug.fill", "#d5e86a"), "papillon": ("sparkles", "#ff9ad0")]
+    private static let icones: [String: (String, String)] = ["coeur": ("heart.fill", "#ff5474"), "grelot": ("bell.fill", "#ffbf3a"), "fleur": ("camera.macro", "#ff8fb5"), "avion": ("paperplane.fill", "#ffffff"), "anneau": ("circle.dashed", "#ffe08a"), "feuille": ("leaf.fill", "#b9ee5c"), "planche": ("skateboard.fill", "#ff9a5c"), "etoile": ("star.fill", "#ffc93c"), "loin": ("figure.run", "#ffffff"), "vol": ("umbrella.fill", "#ff8fb0"), "melon": ("circle.lefthalf.filled", "#6fd05a"), "aimant": ("dot.radiowaves.left.and.right", "#ff6f7a"), "ressort": ("arrow.up.and.down", "#a8b4ff"), "bulles": ("bubble.fill", "#8fe0ff"), "chat": ("cat.fill", "#ffd83d"), "biscuit": ("circle.grid.2x2.fill", "#f0ad5c"), "lune": ("moon.fill", "#fff0b8"), "bruit": ("ear.fill", "#ffffff"), "reveil": ("eye.fill", "#ff5f7a"), "casque": ("shield.fill", "#ffd86a"), "couteau": ("fork.knife", "#e6f0f8"), "cube": ("cube.fill", "#fff6e6"), "place": ("flag.checkered", "#ffffff"), "tour": ("arrow.triangle.2.circlepath", "#8fe3ff"), "piment": ("flame.fill", "#ff4a3d"), "ballon": ("soccerball", "#ffffff"), "confiture": ("drop.fill", "#e8307a"), "protection": ("shield.lefthalf.filled", "#8fe3ff"), "sous": ("centsign.circle.fill", "#ffc24a"), "ravi": ("face.smiling.fill", "#ffb45c"), "maison": ("house.fill", "#ff7f6a"), "gant": ("hand.raised.fill", "#8fb4ff"), "flamme": ("flame.fill", "#ff8a2a"), "note": ("music.note", "#ffb92b"), "manche": ("circle.fill", "#ffe14d"), "coupe": ("trophy.fill", "#ffc83a"), "drapeau": ("flag.fill", "#ff5f4a"), "maillet": ("figure.golf", "#ffffff"), "joueur": ("person.fill", "#8fe3ff"), "elan": ("bolt.fill", "#ffc93c"), "tasse": ("cup.and.saucer.fill", "#ffffff"), "oeil": ("eye.fill", "#ffffff"), "cloche": ("bell.fill", "#ffb45c"), "sourire": ("face.smiling.fill", "#ffffff"), "piece": ("star.circle.fill", "#ffc24a"), "bille": ("circle.fill", "#e8eefc"), "manege": ("tent.fill", "#ff86c8"), "canard": ("bird.fill", "#ffd257"), "boites": ("shippingbox.fill", "#4db4ff"), "rampe": ("point.topleft.down.to.point.bottomright.curvepath.fill", "#3fe0bd"), "roue": ("circle.hexagongrid.fill", "#ff9540"), "pinceau": ("paintpalette.fill", "#ffffff"), "monde": ("globe.europe.africa.fill", "#8fd8ff"), "chrono": ("stopwatch.fill", "#ffffff"), "grande": ("star.circle.fill", "#ff6fc4"), "bulle": ("bubbles.and.sparkles.fill", "#f7a6c4"), "fruit": ("carrot.fill", "#ff9a5e"), "chenille": ("ladybug.fill", "#d5e86a"), "papillon": ("sparkles", "#ff9ad0")]
     var body: some View {
         let i = Self.icones[c.icone].map { ($0.0, c.teinte ?? $0.1) }
         HStack(spacing: 14) {

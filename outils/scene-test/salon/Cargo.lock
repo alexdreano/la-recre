@@ -221,6 +221,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "cling"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "pollster",
+ "serde_json",
+ "vivant",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "codespan-reporting"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1294,6 +1309,7 @@ dependencies = [
  "boing",
  "but",
  "chut",
+ "cling",
  "ding",
  "dring",
  "fonce",
