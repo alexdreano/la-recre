@@ -7,6 +7,7 @@
 //!   scene-paf sculpter [espèce…]                   refait les animaux (modeles/) dans moteur/jeu/betes.bin
 //!   scene-paf batir                                refait le décor (modeles/decor) dans moteur/jeu/decor.bin
 //!   scene-paf reunir <paf.bin> <decor.bin> <betes.bin>      range le décor et les animaux à la suite de la scène du jeu
+//!   scene-paf lieu <paf.bin> <animaux.bin> <sortie>      prépare un lieu exporté (serre, aurore, ocean) : sa scène, sans les animaux. LIEU=serre fait jouer plateau, noir, couts et effets là
 //!   scene-paf corps [matchs]                      vérifie que rien ne se traverse, en jouant de vrais matchs
 //!   scene-paf poser <espèce,espèce…|tous> <dossier> [court]     photographie des animaux au repos, de tous les côtés (VUES=face,visage : ces vues seulement)
 //!   scene-paf bouger <espèce> <dossier> <geste…>   une planche par geste (droit, revers, volee, lob, smash, course, joie0…)
@@ -26,6 +27,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ["compter", d] => { let s = lire(d)?; let mut cles: Vec<_> = s.d.comptes.iter().collect(); cles.sort(); let mut bon = true; for (k, n) in cles { let (t, f) = k.split_once('-').unwrap(); let vu = s.compter(&s.image(f.parse()?), t == "opaque"); bon &= vu == *n; println!("{} {k} : {} dessins, {} triangles, {} points{}", if vu == *n { "✓" } else { "✗" }, vu[0], vu[1], vu[2], if vu == *n { String::new() } else { format!(" ; Three.js : {n:?}") }); } if !bon { std::process::exit(1); } }
         ["sculpter", ref n @ ..] => scene_paf::atelier::sculpter(if n.is_empty() { &scene_paf::modeles::SCULPTEES } else { n }, Path::new("jeu/betes.bin"))?,
         ["reunir", jeu, decor, betes] => fs::write(jeu, scene_paf::paf::paquet::reunir(&fs::read(jeu)?, &fs::read(decor)?, &fs::read(betes)?)?)?,
+        ["lieu", jeu, animaux, vers] => { let l = scene_paf::paf::paquet::lieu(&fs::read(jeu)?, &fs::read(animaux)?)?; println!("{vers} : {:.2} Mo", l.len() as f64 / 1e6); fs::write(vers, l)? },
         ["batir"] => { let d = scene_paf::modeles::decor::batir(); let o = d.ecrire(); println!("decor.bin : {} ko", o.len() / 1000); fs::write("jeu/decor.bin", o)? },
         ["corps", ref n @ ..] => if !scene_paf::controle::corps(n.first().map_or(Ok(20), |n| n.parse())?) { std::process::exit(1); },
         ["poser", nom, d, ref r @ ..] => {

@@ -1,4 +1,0 @@
-// « But » : l'image finale. Lointains adoucis, lumières qui rayonnent, couleurs étalonnées.
-import { imageSimple } from '../../commun/rendu/image.js';
-
-export const creerImage = (R, leger) => imageSimple(R, leger, { paliers: (d, o) => [d + (o.net || 9), d + 34, d + 190] });

@@ -11,6 +11,8 @@ crate-type = ["rlib", "cdylib", "staticlib"]
 default = ["paf"]
 # Paf lui-même : règles, écrans, contrôles. Les autres jeux s'en passent
 paf = []
+# dessiner sans WebGPU, par WebGL 2 : un second module, chargé seulement là où il le faut
+webgl = ["wgpu/webgl"]
 
 [[bin]]
 name = "scene-paf"
@@ -55,6 +57,8 @@ panic = "abort"
 # pour travailler : mêmes calculs, mais compilé par morceaux et repris là où on en était (cargo build --profile rapide)
 [profile.rapide]
 inherits = "release"
+# comme les essais : sinon theatre et moteur seraient compilés deux fois sous le même nom, et se mélangeraient
+panic = "unwind"
 lto = "off"
 codegen-units = 64
 incremental = true

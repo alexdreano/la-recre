@@ -49,9 +49,10 @@ fn peint(s: S) -> vec4f {
   if (PELAGE) {
     if (s.d.y > 0.) { discard; }
     // chaque poil est une petite cellule de l'espace au repos ; les poils se rassemblent en mèches
-    let mq = s.b * 47.; let me = .5 + .3 * sin(mq.yzx * 1.7 + 1.6 * sin(mq.zxy * 1.3)) + .2 * sin(mq.zxy * 3.1 + 1.2 * sin(mq * 2.3)); let w = s.b * 285. + .5 * sin(s.b.yzx * 90.); let k = h3(floor(w)); let d = length(fract(w) - .5 - (k - .5) * .5); let taille = .5 + .32 * me.x + .3 * k.x; let br = .66 * (1. - h / taille) - d; let loin = lisse(.35, 1.1, large * 285.);
+    // les mèches : de l'espace tordu deux fois, à des pas sans rapport ; plus simple, il dessinait des carreaux sur les oreilles
+    let mp = s.b * 47.; let mo = mp + 2.1 * sin(mp.zxy * .37 + 1.9 * sin(mp.yzx * .23)); let mq = mo + .9 * sin(mo.yzx * .83 + mo.z); let me = .5 + .3 * sin(mq.yzx * 1.7 + 1.6 * sin(mq.zxy * 1.3)) + .2 * sin(mq.zxy * 3.1 + 1.2 * sin(mq * 2.3)); let w = s.b * 285. + .5 * sin(s.b.yzx * 90.); let k = h3(floor(w)); let d = length(fract(w) - .5 - (k - .5) * .5); let taille = .5 + .32 * me.x + .3 * k.x; let br = .66 * (1. - h / taille) - d; let loin = lisse(.35, 1.1, large * 285.);
     // de loin, un poil est plus fin qu'un point de l'écran : ce qui reste est la part de surface qu'il couvre, mèche par mèche
-    let ta = .42 + .5 * me.x; let part = clamp((ta - h) * 3.2, 0., 1.) * mix(1., .8, h); alpha = mix(clamp(br / max(large * 285., .03) + .5, 0., 1.), part, loin);
+    let ta = .42 + mix(.5, .28, loin) * (me.x - .5) + .25; let part = clamp((ta - h) * 3.2, 0., 1.) * mix(1., .8, h); alpha = mix(clamp(br / max(large * 285., .03) + .5, 0., 1.), part, loin);
     if (g == 6u) { alpha *= 1. - bouche(s.b, os[62]).a; } if (alpha < .1 || s.d.z < .02) { discard; }
     base *= mix(.62, 1.1, h) * mix(.86 + .2 * k.y + .1 * me.y, .88 + .2 * me.y, loin); n = normalize(n + (k - .5) * .5 + (me - .5) * .25); c = lumiereDouce(base, n, normalize(s.t), v, s.m, mix(creux * creux, min(1., creux + .25), h), .35 + h, .10 * h);
   } else if (g == 5u) { large = max(max(fu.x, fu.y), 1e-5); c = oeil(s, n, v); }

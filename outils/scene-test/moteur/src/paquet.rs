@@ -12,6 +12,12 @@ pub fn ouvrir(o: &[u8]) -> Result<(Description, Vec<u8>, usize), String> {
     for b in &t.blocs { let brut = o.get(a..a + b.poids).ok_or("fichier coupé")?; a += b.poids; let brut = if let Some(l) = b.deflate { let v = degonfler(brut)?; if v.len() != l { return Err("bloc abîmé".into()); } Cow::Owned(v) } else { Cow::Borrowed(brut) }; ouvrir_bloc(b, &brut, bin.get_mut(b.octets..b.octets + b.taille).ok_or("bloc hors du fichier")?)?; }
     Ok((t.scene, bin, a))
 }
+/// où finit la scène qui commence ce fichier, sans l'ouvrir
+pub fn longueur(o: &[u8]) -> Result<usize, String> {
+    #[derive(Deserialize)] struct Poids { poids: usize } #[derive(Deserialize)] struct Blocs { blocs: Vec<Poids> }
+    let n = u32::from_le_bytes(o.get(4..8).ok_or("fichier coupé")?.try_into().unwrap()) as usize; let t: Blocs = serde_json::from_slice(&degonfler(o.get(8..8 + n).ok_or("fichier coupé")?)?).map_err(|e| format!("en-tête : {e}"))?;
+    let l = 8 + n + t.blocs.iter().map(|b| b.poids).sum::<usize>(); if l > o.len() { return Err("fichier coupé".into()); } Ok(l)
+}
 fn ouvrir_bloc(b: &Bloc, o: &[u8], vers: &mut [u8]) -> Result<(), String> {
     let juste = |bon: bool| if bon { Ok(()) } else { Err(format!("bloc {} mal rangé", b.code)) };
     match b.code.as_str() {
@@ -35,3 +41,5 @@ fn ouvrir_bloc(b: &Bloc, o: &[u8], vers: &mut [u8]) -> Result<(), String> {
 fn sommets(vers: &mut [u8], pas: usize, o: &[u8]) -> Result<(), String> {
     macro_rules! tailles { ($($n:literal)*) => { match pas { $($n => meshopt_rs::vertex::buffer::decode_vertex_buffer(bytemuck::cast_slice_mut::<u8, [u8; $n]>(vers), o).map_err(|e| format!("sommets : {e:?}")),)* _ => Err(format!("sommets de {pas} octets")) } } } tailles!(4 8 12 16)
 }
+/// une image WebP, en quatre octets par point
+pub fn webp(o: &[u8]) -> Option<Vec<u8>> { let mut d = image_webp::WebPDecoder::new(std::io::Cursor::new(o)).ok()?; let mut v = vec![0; d.output_buffer_size()?]; d.read_image(&mut v).ok()?; if d.has_alpha() { return Some(v); } Some(v.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect()) }

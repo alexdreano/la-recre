@@ -5,7 +5,7 @@ fn non(e: impl std::fmt::Display) -> JsError { JsError::new(&e.to_string()) }
 #[wasm_bindgen]
 impl Jeu {
     /// `fichier` : paf.bin
-    pub async fn ouvrir(toile: web_sys::HtmlCanvasElement, fichier: Vec<u8>) -> Result<Jeu, JsError> { let t = (toile.width(), toile.height()); let i = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()); let s = i.create_surface(wgpu::SurfaceTarget::Canvas(toile)).map_err(non)?; Ok(Jeu(jeu::Jeu::ouvrir(&i, s, t, &fichier, js_sys::Math::random).await.map_err(non)?)) }
+    pub async fn ouvrir(toile: web_sys::HtmlCanvasElement, fichier: Vec<u8>) -> Result<Jeu, JsError> { let t = (toile.width(), toile.height()); let i = crate::instance(); let s = i.create_surface(wgpu::SurfaceTarget::Canvas(toile)).map_err(non)?; Ok(Jeu(jeu::Jeu::ouvrir(&i, s, t, &fichier, js_sys::Math::random).await.map_err(non)?)) }
     #[wasm_bindgen(getter)] pub fn perdue(&self) -> String { self.0.perdue() }
     #[wasm_bindgen(getter)] pub fn carte(&self) -> String { self.0.ecran.carte.clone() }
     /// la toile a changé de taille, en pixels

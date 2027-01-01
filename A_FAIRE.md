@@ -21,17 +21,22 @@ Ce qui reste, en une ligne chacun. Quand c'est fait, retirer la ligne ; quand qu
 **Paf en Rust**
 - Ombre sous les pieds, grillage qui vibre, sons selon la force du coup.
 - Queue encore trop vive pendant quelques gros coups.
-- Les trois autres lieux : serre, aurore, océan.
+- Regarder la serre, l'aurore et l'océan sur un vrai appareil : fluidité, Safari, et les applications iPhone et Android (deux fichiers à ouvrir au lieu d'un).
 - La visière des animaux.
 - Le moteur natif dans l'application Android.
 
 **Les jeux dessinés par le théâtre**
 - Animaux sculptés comme à Paf dans les autres jeux : seuls Clac et Ouste ! les ont, chaque jeu a ses propres animaux et gestes.
 
+**Apple TV** (`natif/tvos/LISEZMOI.md`)
+- Sur une vraie Apple TV : images par seconde, télécommande (le pouce comme manche, les pas dans les fiches), manette, son à l'oreille.
+- Les vingt-sept autres jeux, à mesure que leurs règles et leurs scènes passent en Rust.
+- L'envoi sur TestFlight ; les records partagés entre appareils.
+
 **La galerie**
 - L'atelier d'images sur un vrai téléphone : pincer, enregistrer, partager, et la mémoire sur un ancien iPhone.
 
 **En fond, dans le cloud**
-- Scènes construites plus vite : Fonce, Dodo, Toc Toc, Vroum, Ouste, Oups, Dring.
+- Scènes construites plus vite : Fonce, Dodo, Toc Toc, Vroum, Ouste, Dring.
 - La galerie : émotions, accessoires et pelages dans le moteur ; la page les affichera dès qu'il les annonce.
 - Le moteur Rust pour Chut, Scritch, Badaboum et Boing, et le fonds commun de décors et d'animaux : `node outils/fond/file.mjs` dit où ça en est.

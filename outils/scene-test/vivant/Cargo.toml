@@ -1,0 +1,33 @@
+[package]
+name = "vivant"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# le socle des jeux dont la scène vient d'un relevé : ni navigateur, ni règles de jeu
+[features]
+webgl = ["theatre/webgl"]
+
+[dependencies]
+scene-paf = { path = "../moteur", default-features = false }
+theatre = { path = "../theatre", default-features = false }
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libm = "0.2"
+bytemuck = "1"
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+pollster = "0.4"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+[profile.rapide]
+inherits = "release"
+# comme les essais : sinon theatre et moteur seraient compilés deux fois sous le même nom, et se mélangeraient
+panic = "unwind"
+lto = "off"
+codegen-units = 64
+incremental = true
